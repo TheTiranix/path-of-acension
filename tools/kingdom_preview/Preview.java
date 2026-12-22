@@ -205,6 +205,10 @@ public final class Preview {
         // jar civ tamaño semilla salida [giro inclinacion distancia objetivoX objetivoY objetivoZ]
         jar = new ZipFile(a[0]);
         long t0 = System.nanoTime();
+        // "reino@bioma" lo dibuja con los materiales de ese bioma (ver Regional)
+        String[] where = a[1].split("@");
+        a[1] = where[0];
+        String changes = where.length > 1 ? Regional.changes(where[0], where[1]) : null;
         bp = Cities.build(a[1], Integer.parseInt(a[2]), Long.parseLong(a[3]));
         long ms = (System.nanoTime() - t0) / 1000000;
         natural = 0x7DA650;
@@ -222,8 +226,9 @@ public final class Preview {
         }
         for (short i = 3; i < shapes.length; i++) {
             if (count[i] == 0) continue;
-            String base = Blueprint.base(bp.name(i));
-            shapes[i] = parts(bp.name(i));
+            String name = Regional.apply(bp.name(i), changes, n -> jar.getEntry("assets/minecraft/blockstates/" + n + ".json") != null);
+            String base = Blueprint.base(name);
+            shapes[i] = parts(name);
             if (base.equals("water")) flat[i] = 0x3F76E4;
             else if (base.equals("lava")) flat[i] = 0xF07A1A;
             else if (shapes[i].stream().allMatch(p -> p.elements.isEmpty())) flat[i] = base.endsWith("_bed") ? 0xA03030 : base.contains("banner") ? 0xC0A040 : base.contains("skull") || base.contains("head") ? 0xD8D8C8 : base.contains("chest") ? 0x9A6A2A : 0;

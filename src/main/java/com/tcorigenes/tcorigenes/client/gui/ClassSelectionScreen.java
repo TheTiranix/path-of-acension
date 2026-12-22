@@ -16,12 +16,20 @@ import net.minecraft.resources.ResourceLocation;
  *  El Autómata no puede ser Ritualista Arcano (tiene prohibido usar magia), asi que ni se muestra. */
 public class ClassSelectionScreen extends OriginSelectionScreen<PlayerClass> {
     public ClassSelectionScreen() {
-        super(Component.translatable("pa.msg.bc10b05221"), options());
+        this(ownRace());
     }
 
-    private static List<PlayerClass> options() {
+    public ClassSelectionScreen(Race race) {
+        super(Component.translatable("pa.msg.bc10b05221"), options(race));
+    }
+
+    private static Race ownRace() {
         var player = Minecraft.getInstance().player;
-        boolean automata = player != null && ClientRaceData.get(player.getUUID()) == Race.AUTOMATA;
+        return player == null ? Race.HUMANO : ClientRaceData.get(player.getUUID());
+    }
+
+    private static List<PlayerClass> options(Race race) {
+        boolean automata = race == Race.AUTOMATA;
         return Arrays.stream(PlayerClass.values())
                 .filter(c -> c != PlayerClass.NINGUNA && !(automata && c == PlayerClass.RITUALISTA_ARCANO))
                 .toList();

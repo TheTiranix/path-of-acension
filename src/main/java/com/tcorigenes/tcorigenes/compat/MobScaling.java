@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,8 +89,8 @@ public final class MobScaling {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        // Todos los mobs (vanilla y de mods), salvo mascotas domesticadas y los NPC propios del mod.
-        if ((mob instanceof TamableAnimal tamable && tamable.isTame()) || "tcorigenes".equals(mob.getType().builtInRegistryHolder().key().location().getNamespace())) {
+        // Todos los mobs (vanilla y de mods), salvo mascotas domesticadas y las criaturas propias del mod (la gente de los reinos si).
+        if ((mob instanceof TamableAnimal tamable && tamable.isTame()) || !(mob instanceof FactionNpcEntity) && "tcorigenes".equals(mob.getType().builtInRegistryHolder().key().location().getNamespace())) {
             return;
         }
         if (mob.getPersistentData().getBoolean(SCALED_KEY)) {

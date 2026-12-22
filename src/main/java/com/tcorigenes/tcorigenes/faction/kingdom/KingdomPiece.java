@@ -20,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -56,6 +57,7 @@ public class KingdomPiece extends StructurePiece {
     private static final int MAX_FOUNDATION = 40;
     /** Gente por tamaño de ciudad; el plano marca mas lugares de los que se usan. */
     private static final int[] PEOPLE = {14, 28, 46};
+    private static final int[] ARCHERS = {6, 14, 26};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -90,6 +92,30 @@ public class KingdomPiece extends StructurePiece {
                 center.getX() + r, heights.getMaxBuildHeight() - 1, center.getZ() + r);
     }
 
+    /** Si ese lugar es parte de una ciudad: su contorno y un poco mas, desde los sotanos hasta los techos. */
+    public static boolean isInCity(ServerLevel level, BlockPos pos) {
+        for (var entry : level.structureManager().getAllStructuresAt(pos).entrySet()) {
+            if (!(entry.getKey() instanceof KingdomStructure)) {
+                continue;
+            }
+            boolean[] in = {false};
+            level.structureManager().fillStartsForStructure(entry.getKey(), entry.getValue(), start -> {
+                for (StructurePiece piece : start.getPieces()) {
+                    in[0] |= piece instanceof KingdomPiece city && city.covers(pos);
+                }
+            });
+            if (in[0]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean covers(BlockPos pos) {
+        int dy = pos.getY() - center.getY();
+        return dy >= -16 && dy <= 90 && Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= Cities.RADIUS[size] + 8;
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putString("Kingdom", kingdom);
@@ -117,15 +143,16 @@ public class KingdomPiece extends StructurePiece {
     };
 
     /** Una ciudad se pide una vez por chunk: el plano queda guardado mientras haya memoria. */
-    private static synchronized Plan plan(String kingdom, int size, long seed) {
-        String key = kingdom + size + ":" + seed;
+    private static synchronized Plan plan(String kingdom, int size, long seed, String biome) {
+        String key = kingdom + size + ":" + seed + biome;
         SoftReference<Plan> known = PLANS.get(key);
         Plan plan = known == null ? null : known.get();
         if (plan == null) {
             Blueprint bp = Cities.build(kingdom, size, seed);
             BlockState[] states = new BlockState[bp.paletteSize()];
+            String changes = Regional.changes(kingdom, biome);
             for (short id = Blueprint.AIR; id < states.length; id++) {
-                states[id] = id == Blueprint.NATURAL ? null : parse(bp.name(id));
+                states[id] = id == Blueprint.NATURAL ? null : parse(Regional.apply(bp.name(id), changes, name -> BuiltInRegistries.BLOCK.containsKey(new ResourceLocation(name))));
             }
             plan = new Plan(bp, states, edge(bp));
             PLANS.put(key, new SoftReference<>(plan));
@@ -205,7 +232,9 @@ public class KingdomPiece extends StructurePiece {
     }
 
     private void build(WorldGenLevel level, BoundingBox box, RandomSource random) {
-        Plan plan = plan(kingdom, size, seed);
+        // el bioma del centro, igual para todos los chunks de la ciudad
+        String biome = level.getBiome(center).unwrapKey().map(key -> key.location().getPath()).orElse("");
+        Plan plan = plan(kingdom, size, seed, biome);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int margin = 16;
         for (int x = box.minX() - margin; x <= box.maxX() + margin; x++) {
@@ -476,8 +505,12 @@ public class KingdomPiece extends StructurePiece {
     // ------------------------------------------------------------------ gente
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
-        List<Blueprint.Spot> spots = plan.bp.people;
-        double step = Math.max(1.0, (double) spots.size() / PEOPLE[size]);
+        people(level, plan.bp.people.stream().filter(s -> !s.archer()).toList(), PEOPLE[size], box, random);
+        people(level, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+    }
+
+    private void people(WorldGenLevel level, List<Blueprint.Spot> spots, int most, BoundingBox box, RandomSource random) {
+        double step = Math.max(1.0, (double) spots.size() / most);
         for (double i = 0; i < spots.size(); i += step) {
             Blueprint.Spot spot = spots.get((int) i);
             BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
@@ -487,6 +520,9 @@ public class KingdomPiece extends StructurePiece {
             FactionNpcEntity npc = ModEntityTypes.FACTION_NPC.get().create(level.getLevel());
             if (npc != null) {
                 npc.settle(Kingdom.byId(kingdom), spot.guard(), random);
+                if (spot.archer()) {
+                    npc.arm();
+                }
                 npc.setHome(at);
                 npc.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
                 level.addFreshEntity(npc);

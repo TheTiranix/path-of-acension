@@ -7,6 +7,9 @@ import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -23,13 +26,16 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
 
     public FactionNpcRenderer(EntityRendererProvider.Context context) {
         super(context, null, 0.5F);
+        // horneado aparte y no con bakeLayer: los packs que cambian al jugador (EMF) lo tocarian
+        HumanoidModel<FactionNpcEntity> body = new HumanoidModel<>(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 64).bakeRoot());
         Map<String, Outfit> baked = new HashMap<>();
-        NpcModels.all().forEach((name, entry) -> baked.put(name, new Outfit(new FactionNpcModel(context.bakeLayer(entry.layer())), entry.looks())));
+        NpcModels.all().forEach((name, entry) -> baked.put(name, new Outfit(new FactionNpcModel(context.bakeLayer(entry.layer()), body), entry.looks())));
         outfits = new Outfit[Kingdom.values().length][];
         for (Kingdom kingdom : Kingdom.values()) {
             outfits[kingdom.ordinal()] = new Outfit[]{baked.get(kingdom.id() + "_m"), baked.get(kingdom.id() + "_f"), baked.get(kingdom.id() + "_g")};
         }
         this.model = outfits[0][0].model;
+        addLayer(new NpcArmorLayer(this, body, context.getModelManager()));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 

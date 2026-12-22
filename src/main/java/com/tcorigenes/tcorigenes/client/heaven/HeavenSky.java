@@ -1,0 +1,107 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.client.heaven;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.joml.Matrix4f;
+
+/**
+ * El cielo del Cielo: roto, violeta y carmesi, con una herida de luz y hebras negras que cuelgan (texturas de tools/gen_heaven_sky.py).
+ * Es un cubo alrededor de la camara; las hebras van en otro mas cerca que se mece apenas, y la luz de la herida late.
+ */
+@EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class HeavenSky extends DimensionSpecialEffects {
+    private static final ResourceLocation SKY = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/heaven_sky.png");
+    private static final ResourceLocation STRANDS = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/heaven_strands.png");
+    /** Hacia donde mira cada cara, su derecha y su arriba; el mismo orden que FACES en el script que pinta las texturas. */
+    private static final int[][] FACES = {
+            {0, 0, -1, 1, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 1, 0, 1, 0}, {0, 0, 1, -1, 0, 0, 0, 1, 0},
+            {-1, 0, 0, 0, 0, -1, 0, 1, 0}, {0, 1, 0, 1, 0, 0, 0, 0, 1}, {0, -1, 0, 1, 0, 0, 0, 0, -1}};
+    /** Medio pixel hacia adentro de cada cara, para que no se vea la costura con la de al lado. */
+    private static final float INSET = 0.5F / 256.0F;
+
+    private HeavenSky() {
+        super(Float.NaN, true, SkyType.NORMAL, false, false);
+    }
+
+    @SubscribeEvent
+    public static void onRegister(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(ResourceLocation.fromNamespaceAndPath("tcorigenes", "heaven"), new HeavenSky());
+    }
+
+    @Override
+    public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
+        return color;
+    }
+
+    @Override
+    public boolean isFoggyAt(int x, int z) {
+        return false;
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack pose, Camera camera, Matrix4f projection, boolean isFoggy, Runnable setupFog) {
+        float time = ticks + partialTick;
+        // dos ondas que no coinciden: late, pero no como un reloj
+        float pulse = 0.93F + 0.05F * Mth.sin(time * 0.021F) + 0.03F * Mth.sin(time * 0.053F + 1.3F);
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(pulse, pulse, pulse, 1.0F);
+        cube(pose.last().pose(), SKY, 100.0F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        pose.pushPose();
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.011F) * 0.9F));
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.008F + 2.0F) * 0.9F));
+        cube(pose.last().pose(), STRANDS, 90.0F);
+        pose.popPose();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        return true;
+    }
+
+    /** Sin nubes de vanilla: blancas y cuadradas, taparian la herida. */
+    @Override
+    public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack pose, double camX, double camY, double camZ, Matrix4f projection) {
+        return true;
+    }
+
+    private static void cube(Matrix4f matrix, ResourceLocation texture, float size) {
+        RenderSystem.setShaderTexture(0, texture);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (int i = 0; i < 6; i++) {
+            corner(buffer, matrix, i, -1, -1, size);
+            corner(buffer, matrix, i, 1, -1, size);
+            corner(buffer, matrix, i, 1, 1, size);
+            corner(buffer, matrix, i, -1, 1, size);
+        }
+        BufferUploader.drawWithShader(buffer.end());
+    }
+
+    private static void corner(BufferBuilder buffer, Matrix4f matrix, int face, int right, int up, float size) {
+        int[] f = FACES[face];
+        float u = right < 0 ? INSET : 1.0F - INSET;
+        float v = up > 0 ? INSET : 1.0F - INSET;
+        buffer.vertex(matrix, (f[0] + right * f[3] + up * f[6]) * size, (f[1] + right * f[4] + up * f[7]) * size, (f[2] + right * f[5] + up * f[8]) * size)
+                .uv((face % 3 + u) / 3.0F, (face / 3 + v) / 2.0F).endVertex();
+    }
+}

@@ -5,7 +5,6 @@ import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.favor.FavorManager;
 import java.util.Locale;
-import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -13,24 +12,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biome;
 
 /** Los reinos: de que dios son, que razas viven ahi (pesos en el orden de People) y a quien no soportan. */
 public enum Kingdom {
-    PATER_1(Faction.PATER, Side.CREATOR, () -> Items.IRON_SWORD, 60, 22, 10, 0, 8),
-    PATER_2(Faction.PATER, Side.CREATOR, () -> Items.GOLDEN_SWORD, 30, 70, 0, 0, 0),
-    FILIS(Faction.FILIS, Side.NONE, () -> Items.IRON_SWORD, 60, 12, 18, 0, 10),
-    DEIROS_1(Faction.DEIROS, Side.REBEL, () -> Items.STONE_SWORD, 70, 0, 0, 18, 12),
-    DEIROS_2(Faction.DEIROS, Side.REBEL, () -> Items.NETHERITE_SWORD, 25, 0, 0, 65, 10),
-    LUNA(Faction.LUNA, Side.REBEL, () -> Items.IRON_SWORD, 70, 0, 0, 18, 12),
-    MEIDRIS_1(Faction.MEIDRIS, Side.NONE, () -> Items.IRON_SWORD, 58, 10, 20, 0, 12),
-    MEIDRIS_2(Faction.MEIDRIS, Side.NONE, () -> Items.IRON_SWORD, 18, 6, 70, 0, 6),
+    PATER_1(Faction.PATER, Side.CREATOR, 60, 22, 10, 0, 8),
+    PATER_2(Faction.PATER, Side.CREATOR, 30, 70, 0, 0, 0),
+    FILIS(Faction.FILIS, Side.NONE, 60, 12, 18, 0, 10),
+    DEIROS_1(Faction.DEIROS, Side.REBEL, 70, 0, 0, 18, 12),
+    DEIROS_2(Faction.DEIROS, Side.REBEL, 25, 0, 0, 65, 10),
+    LUNA(Faction.LUNA, Side.REBEL, 70, 0, 0, 18, 12),
+    MEIDRIS_1(Faction.MEIDRIS, Side.NONE, 58, 10, 20, 0, 12),
+    MEIDRIS_2(Faction.MEIDRIS, Side.NONE, 18, 6, 70, 0, 6),
     /** Sin dios: sus guardias atacan a la gente de cualquier otro reino. */
-    HEREJE(null, Side.HERETIC, () -> Items.IRON_AXE, 60, 10, 10, 10, 10),
+    HEREJE(null, Side.HERETIC, 60, 10, 10, 10, 10),
     /** La gente de Tempo anda suelta: todavia no tiene ciudad. */
-    TEMPO(Faction.TEMPO, Side.NONE, () -> Items.IRON_SWORD, 100, 0, 0, 0, 0);
+    TEMPO(Faction.TEMPO, Side.NONE, 100, 0, 0, 0, 0);
 
     /** Razas de los habitantes; la letra es la de sus texturas (ver tools/npc_models). */
     public enum People {
@@ -55,15 +52,13 @@ public enum Kingdom {
 
     /** null en el Hereje. */
     public final Faction faction;
-    public final Supplier<Item> weapon;
     private final Side side;
     private final int[] weights;
     private final TagKey<Biome> biomes;
 
-    Kingdom(Faction faction, Side side, Supplier<Item> weapon, int... weights) {
+    Kingdom(Faction faction, Side side, int... weights) {
         this.faction = faction;
         this.side = side;
-        this.weapon = weapon;
         this.weights = weights;
         this.biomes = TagKey.create(Registries.BIOME, id("has_structure/kingdom_" + id()));
     }

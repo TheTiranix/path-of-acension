@@ -69,7 +69,8 @@ final class CityPaterPlains {
         }
         k.scatter(radius - 4, 3, 14 + size * 14, c -> c.tree(5 + c.rnd.nextInt(2), 2.6, "oak_log", "oak"));
         k.scatter(radius - 3, 1, size * 10 + 6, c -> c.b(0, 1, 0, c.rnd.nextBoolean() ? "hay_block" : "barrel[facing=up]"));
-        k.streetLights(radius - 2, 9, CityPaterPlains::lamp);
+        k.kerb("stone_bricks*4|mossy_stone_bricks|cracked_stone_bricks");
+        k.streetLights(radius - 2, 8, CityPaterPlains::lamp);
         k.crowd(radius - 6, 6 + size * 9, false);
         k.crowd(radius - 6, 2 + size * 4, true);
     }
@@ -82,11 +83,15 @@ final class CityPaterPlains {
         k.path(0, 0, -length - 10, 0, 2.6, STREET);
     }
 
+    /** Farol de la calle: poste con dos brazos de losa y un farol colgando de cada uno. */
     private static void lamp(Kit k) {
         k.b(0, 1, 0, "cobblestone_wall");
-        k.b(0, 2, 0, "spruce_fence");
-        k.b(0, 3, 0, "spruce_fence");
-        k.b(0, 4, 0, "lantern[hanging=false]");
+        k.box(0, 2, 0, 0, 4, 0, "spruce_fence");
+        k.b(0, 5, 0, "spruce_slab[type=bottom]");
+        for (int s : new int[] {-1, 1}) {
+            k.b(s, 4, 0, "spruce_slab[type=top]");
+            k.b(s, 3, 0, "lantern[hanging=true]");
+        }
     }
 
     // ------------------------------------------------------------------ fortificaciones
@@ -118,6 +123,12 @@ final class CityPaterPlains {
         }
         k.b(x, h - 1, z + 1, "lantern[hanging=true]");
         k.b(x, 5, z + 1, "lantern[hanging=true]");
+        for (int y = 6; y < h - 2; y += 6) {
+            k.archers(x, y + 1, z, r - 1, "stone_brick_slab");
+        }
+        if (cone == 0) {
+            k.archers(x, h + 1, z, r, "stone_brick_slab");
+        }
     }
 
     private static void cityWall(Kit k, int r) {
@@ -138,6 +149,13 @@ final class CityPaterPlains {
         k.battlement(-5, -7, 5, 0, 14, STONE);
         roundTower(k, -8, -3, r, 16, roofs ? 12 : 0, STONE, SLATE);
         roundTower(k, 8, -3, r, 16, roofs ? 12 : 0, STONE, SLATE);
+        // sala de guardia sobre el paso
+        for (int x : new int[] {-3, 0, 3}) {
+            k.loophole(x, 9, -1, "stone_brick_slab");
+        }
+        k.box(-4, 9, -6, -4, 10, -6, "barrel[facing=up]");
+        k.b(4, 9, -6, "fletching_table");
+        k.b(4, 9, -5, "target");
         k.arch(0, 2, 1, 6, -7, 0, "air");
         k.box(-2, 6, -2, 2, 6, -2, "iron_bars");
         k.box(-2, 0, -7, 2, 0, 0, STREET);
@@ -299,6 +317,16 @@ final class CityPaterPlains {
         k.furnish(-5, -13, 4, -3, 15, "bookshelf", "blue_wool");
         k.bed(0, 15, -11, "blue");
         k.chest(-3, 15, -11);
+        // troneras en las cuatro esquinas de los pisos altos
+        for (int y : new int[] {8, 15}) {
+            for (int d = 0; d < 4; d++) {
+                Kit s = k.at(0, y, -8, d);
+                s.loophole(-4, 0, 5, "stone_brick_slab");
+                s.loophole(4, 0, 5, "stone_brick_slab");
+            }
+        }
+        k.b(5, 8, -3, "fletching_table");
+        k.b(-5, 8, -3, "target");
         k.person(0, 1, -7, true);
         k.person(2, 8, -7, false);
         k.person(-3, 1, 0, true);

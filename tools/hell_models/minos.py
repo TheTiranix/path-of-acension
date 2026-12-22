@@ -120,7 +120,7 @@ def head(m):
 
 
 def gavel(m, x):
-    """El mazo: el martillo de un juez del tamano de una casa, de cabeza octogonal y con una calavera en cada golpe."""
+    """El mazo: el martillo de un juez del tamano de una casa, de cabeza octogonal; cada golpe termina en un aro de oro y una punta escalonada."""
     m.bone('mazo', 'antebrazo_der', (x, 12, 0), (80, 0, -8)); drop = 18.6           # apoyado en el piso, con la mano arriba del palo
     m.cube(x - 2, 12 - drop, -2, 4, drop + 18, 4, 'iron'); m.cube(x - 2.7, 4, -2.7, 5.4, 17, 5.4, 'dark'); m.cube(x - 3.6, 28, -3.6, 7.2, 5, 7.2, 'gold'); m.cube(x - 2.2, 33, -2.2, 4.4, 4, 4.4, 'gold')
     for y in (2, 21.5): m.cube(x - 3.2, y, -3.2, 6.4, 2.4, 6.4, 'gold')
@@ -128,7 +128,8 @@ def gavel(m, x):
     for a in (0, 45): m.cube(x - 8.6, y - 8.6, -17, 17.2, 17.2, 34, 'marble_d', rot=(0, 0, a), pivot=(x, y, 0))
     for s in (-1, 1):
         for a in (0, 45): m.cube(x - 9.8, y - 9.8, s * 13.5 - 2.2, 19.6, 19.6, 4.4, 'gold', rot=(0, 0, a), pivot=(x, y, 0)); m.cube(x - 7.6, y - 7.6, s * 18.4 - 2.4, 15.2, 15.2, 4.8, 'iron', rot=(0, 0, a), pivot=(x, y, 0))
-        m.cube(x - 6, y - 6, s * 21 - 0.8, 12, 12, 1.6, 'bone', faces={'north': 'skull', 'south': 'skull'})
+        for r, z, t, mat in ((5.6, 21.2, 1.4, 'gold'), (4.5, 21.6, 2.2, 'dark'), (3.2, 22.8, 2.2, 'iron'), (2.1, 24.4, 2.0, 'iron'), (1.1, 25.8, 1.8, 'gold')):
+            for a in (0, 45): m.cube(x - r, y - r, s * z - t / 2, r * 2, r * 2, t, mat, rot=(0, 0, a), pivot=(x, y, 0))
         m.cube(x + s * 9.8 - 0.6, y - 5.4, -5.4, 1.2, 10.8, 10.8, 'gold', faces={'east': 'coin', 'west': 'coin'})
     m.cube(x - 4.4, y + 8, -4.4, 8.8, 4.4, 8.8, 'gold')
 
@@ -176,10 +177,38 @@ def icon():
     d.polygon([(11, 9), (18, 2), (30, 14), (23, 21)], fill=(70, 66, 74, 255), outline=edge); d.line([(13, 9), (18, 4)], fill=(126, 120, 130, 255), width=1)
     for a in ((11, 9, 18, 2), (23, 21, 30, 14)): d.line(a, fill=gold, width=3); d.line((a[0], a[1] - 1, a[2] - 1, a[3]), fill=light, width=1)
     for p in ([(9, 7), (12, 8), (11, 10)], [(16, 1), (20, 1), (18, 4)], [(22, 22), (25, 22), (24, 19)], [(30, 12), (31, 16), (28, 15)]): d.polygon(p, fill=light, outline=edge)
-    d.ellipse([17, 8, 24, 15], fill=(232, 222, 206, 255), outline=edge); d.ellipse([19, 9, 22, 14], fill=(240, 130, 20, 255)); d.line([(20, 10), (20, 13)], fill=(20, 10, 10, 255)); return im
+    d.polygon([(20, 7), (25, 11), (21, 16), (16, 12)], fill=(48, 42, 50, 255), outline=gold); d.rectangle([20, 11, 21, 12], fill=light); return im
+
+
+def held(model, tex):
+    """El mismo mazo del jefe como modelo 3D para la mano del jugador: assets/tcorigenes/models/item/mazo_de_minos_held.json y su textura. Va dado vuelta, con la cabeza arriba."""
+    k, spots, x, y, shelf = 0.8, {}, 0, 0, 0; sheet = Image.new('RGBA', (128, 128)); elements = []
+    bone = next(b for b in model.bones if b['name'] == 'mazo'); ax = bone['pivot'][0]
+    flip = lambda p: [8 - (p[0] - ax) * k, 31.5 - (p[1] + 20.5) * k, 8 + p[2] * k]
+    for c in bone['cubes']:
+        a, b = flip(c['origin']), flip([o + q for o, q in zip(c['origin'], c['size'])]); faces = {}
+        for face, uv in c['uv'].items():
+            u, v = uv['uv']; w, h = (max(1, min(32, round(q / 2))) for q in uv['uv_size']); mat = (int(u) // 128, int(v) // 128); key = (mat, w, h)
+            if key not in spots:                       # medio pixel por cada uno del jefe; las caras iguales comparten lugar
+                if x + w > 128: x, y, shelf = 0, y + shelf, 0
+                spots[key] = (x, y); sheet.paste(tex.crop((int(u), int(v), int(u) + w * 2, int(v) + h * 2)).resize((w, h), Image.NEAREST), (x, y)); x += w; shelf = max(shelf, h)
+            sx, sy = spots[key]; assert sy + h <= 128, 'no entra en la textura'
+            faces[{'up': 'down', 'down': 'up', 'east': 'west', 'west': 'east'}.get(face, face)] = {'uv': [q / 8 for q in (sx, sy, sx + w, sy + h)], 'texture': '#0'}
+        e = {'from': [round(min(p, q), 3) for p, q in zip(a, b)], 'to': [round(max(p, q), 3) for p, q in zip(a, b)], 'faces': faces}
+        if any(c.get('rotation', ())): e['rotation'] = {'origin': [round(q, 3) for q in flip(c['pivot'])], 'axis': 'z', 'angle': c['rotation'][2]}
+        elements.append(e)
+    sheet.save(os.path.join(A, 'textures/item/mazo_de_minos_held.png'))
+    hand = lambda r, t, s: {'rotation': r, 'translation': t, 'scale': [s] * 3}
+    dump('models/item/mazo_de_minos_held.json', {'credit': 'tools/hell_models/minos.py', 'textures': {'0': 'tcorigenes:item/mazo_de_minos_held', 'particle': 'tcorigenes:item/mazo_de_minos_held'}, 'elements': elements,
+         'display': {'thirdperson_righthand': hand([0, 0, 0], [0, 8, 1], .62), 'thirdperson_lefthand': hand([0, 0, 0], [0, 8, 1], .62),
+                     'firstperson_righthand': hand([-14, 0, -6], [2, 3, -2], .42), 'firstperson_lefthand': hand([-14, 0, 6], [2, 3, -2], .42)}})
+    icon = {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'tcorigenes:item/mazo_de_minos'}}
+    dump('models/item/mazo_de_minos.json', {'loader': 'forge:separate_transforms', 'parent': 'minecraft:item/handheld', 'base': {'parent': 'tcorigenes:item/mazo_de_minos_held'}, 'perspectives': {p: icon for p in ('gui', 'ground', 'fixed')}})
+    print('mazo en la mano:', len(elements), 'cubos')
 
 
 if __name__ == '__main__':
     tex = use(*MATERIALS); model = boss()
     save('minos', model, tex, grounded(model, alive(animations(), 'animation.minos.quieto'), 'estatua', 'quieto', 'caminar', 'mazazo', 'barrido', 'sentencia', 'coletazo', 'pisoton', 'muerte', skip=HANDS), 48, 30)
     icon().save(os.path.join(A, 'textures/item/mazo_de_minos.png'))
+    held(model, tex)

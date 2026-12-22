@@ -262,24 +262,16 @@ public class ModItems {
                     net.minecraft.world.item.ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<Item> HOLY_HOOD = ITEMS.register(
-            "holy_hood", () -> new net.minecraft.world.item.ArmorItem(
-                    com.tudominio.testamentodelacarne.util.HolyArmorMaterial.INSTANCE,
-                    net.minecraft.world.item.ArmorItem.Type.HELMET, new Item.Properties()));
+            "holy_hood", () -> new HolyArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
 
     public static final RegistryObject<Item> HOLY_ROBES = ITEMS.register(
-            "holy_robes", () -> new net.minecraft.world.item.ArmorItem(
-                    com.tudominio.testamentodelacarne.util.HolyArmorMaterial.INSTANCE,
-                    net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            "holy_robes", () -> new HolyArmorItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
 
     public static final RegistryObject<Item> HOLY_TROUSERS = ITEMS.register(
-            "holy_trousers", () -> new net.minecraft.world.item.ArmorItem(
-                    com.tudominio.testamentodelacarne.util.HolyArmorMaterial.INSTANCE,
-                    net.minecraft.world.item.ArmorItem.Type.LEGGINGS, new Item.Properties()));
+            "holy_trousers", () -> new HolyArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
 
     public static final RegistryObject<Item> HOLY_FOOTPADS = ITEMS.register(
-            "holy_footpads", () -> new net.minecraft.world.item.ArmorItem(
-                    com.tudominio.testamentodelacarne.util.HolyArmorMaterial.INSTANCE,
-                    net.minecraft.world.item.ArmorItem.Type.BOOTS, new Item.Properties()));
+            "holy_footpads", () -> new HolyArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
 
     public static final RegistryObject<Item> DIASCITE_SWORD = ITEMS.register(
             "diascite_sword", () -> new net.minecraft.world.item.SwordItem(

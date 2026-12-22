@@ -169,7 +169,12 @@ final class CityMeidrisElven {
         k.b(-1, 9, 0, "lectern[facing=east]");
         k.chest(1, h + 2, 0);
         k.person(1, 1, 1, false);
-        k.person(0, h + 2, r + 1, true);
+        for (int d = 0; d < 4; d++) {
+            k.at(0, h + 2, 0, d).loophole(0, 0, r + 1, "birch_slab");
+        }
+        for (int y = 8; y < h - 3; y += 8) {
+            k.archers(0, y + 1, 0, (int) Math.round(r * 0.8) - 2, "birch_slab");
+        }
     }
 
     // ------------------------------------------------------------------ palacio

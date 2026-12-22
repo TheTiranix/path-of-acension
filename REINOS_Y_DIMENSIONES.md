@@ -19,6 +19,14 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 
 - Cada ciudad sale grande (50%), mediana (30%) o chica (20%); si el terreno no da, prueba con el tamaño menor.
 - `/factionnpc locate <id>` busca la ciudad más cercana y `/factionnpc spawn <id> [guardia]` invoca un habitante.
+- Los habitantes tienen más nivel cuanto más lejos del centro del mundo están. Los guardias llevan armas y armaduras del pack (`GuardGear.java`),
+  y todos pelean contra los monstruos. Adentro de una ciudad no aparecen monstruos.
+- Los materiales cambian según el bioma (`Regional.java`): la misma ciudad en un prado o en una llanura usa otra madera, otra piedra y otros colores.
+- `Finish.java` repasa cada plano al final: cuelga de cadenas lo que quedó flotando, abre puertas y escaleras a los cuartos cerrados, pone losas en
+  ventanas y cumbreras, y faroles donde falta luz. `tools/kingdom_preview/audit.sh <reino|todas> <tamaño|todos> <semillas>` cuenta lo que queda.
+- Las torres de los castillos y de las murallas tienen puestos de tiro: troneras, mesa de flechas, blanco de práctica y arqueros que defienden sin bajar
+  de su lugar (`Kit.archers`, `ShootFromPostGoal.java`).
+- Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
 
 | # | Dios / bando | Dimensiones | Composición | Relaciones |

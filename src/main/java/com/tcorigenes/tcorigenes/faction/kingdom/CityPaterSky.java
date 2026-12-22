@@ -104,7 +104,8 @@ final class CityPaterSky {
             c.box(-1, 1, -1, 1, 1, 1, "azure_bluet|oxeye_daisy|lily_of_the_valley|white_tulip|air");
             c.b(0, 1, 0, "flowering_azalea");
         });
-        k.streetLights(radius - 3, 11, c -> {
+        k.kerb("smooth_sandstone*3|cut_sandstone");
+        k.streetLights(radius - 3, 7, c -> {
             c.box(0, 1, 0, 0, 3, 0, COLUMN);
             c.b(0, 4, 0, "sea_lantern");
             c.b(0, 5, 0, "quartz_slab[type=bottom]");

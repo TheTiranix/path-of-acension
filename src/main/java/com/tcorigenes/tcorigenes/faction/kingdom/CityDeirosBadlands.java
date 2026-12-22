@@ -376,6 +376,9 @@ final class CityDeirosBadlands {
         k.box(-22, 0, -37, 22, 0, 0, SACBE);
         for (int x = -20; x <= 20; x += 5) {
             for (int z = -2; z >= -12; z -= 5) {
+                if (x == 0) {
+                    continue; // el medio queda libre: es el paso a la escalinata
+                }
                 k.box(x, 1, z, x, 6, z, x % 10 == 0 ? RED : CREAM);
                 k.b(x, 3, z, PAINT);
                 k.b(x, 7, z, "smooth_sandstone");

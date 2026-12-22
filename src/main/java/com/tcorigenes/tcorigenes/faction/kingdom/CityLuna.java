@@ -748,9 +748,17 @@ final class CityLuna {
         k.rampartCrown(r, 10, "smooth_sandstone", open);
         k.rampartCrown(r, 11, "sandstone_wall", open);
         k.towers(r, 38, 24, open, (c, i) -> {
+            c.cyl(0, 0, 4, 1, 13, "air"); // la muralla pasa por adentro
             c.revolve(0, 0, 0, 14, t -> 6 - 1.4 * t, mud);
             c.cyl(0, 0, 4, 14, 14, "cut_sandstone");
             c.ring(0, 0, 5, 1, 12, 13, PANEL);
+            // por dentro: escalera de mano y un piso de arqueros
+            c.cyl(0, 0, 4, 7, 7, "smooth_sandstone");
+            for (int y = 1; y <= 14; y++) {
+                c.b(0, y, -4, "cut_sandstone");
+                c.b(0, y, -3, "ladder[facing=south]");
+            }
+            c.archers(0, 8, 0, 4, "mud_brick_slab");
             c.dome(0, 0, 4.4, 15, 5, i % 2 == 0 ? NIGHT : TURQUOISE);
             c.b(0, 20, 0, "gold_block");
         }, 1, 2, 3);

@@ -88,11 +88,11 @@ public final class IntroManager {
 
     /** Respuestas recibidas: se calcula y se aplica la raza y la clase. */
     public static void finish(ServerPlayer player, int[] answers) {
-        if (!ACTIVE.contains(player.getUUID())) {
-            return;
-        }
-        IntroContent.Result result = IntroContent.compute(answers);
-        if (result == null) {
+        finish(player, IntroContent.compute(answers));
+    }
+
+    static void finish(ServerPlayer player, IntroContent.Result result) {
+        if (result == null || !ACTIVE.contains(player.getUUID())) {
             return;
         }
         ACTIVE.remove(player.getUUID());

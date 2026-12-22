@@ -3,8 +3,8 @@
   "downfall": 0.0,
   "has_precipitation": false,
   "effects": {
-    "sky_color": 7907327,
-    "fog_color": 15134975,
+    "sky_color": 2756659,
+    "fog_color": 4856642,
     "water_color": 8378098,
     "water_fog_color": 3837872,
     "grass_color": 9416324,
@@ -12,7 +12,7 @@
     "particle": {
       "probability": 0.006,
       "options": {
-        "type": "minecraft:cloud"
+        "type": "minecraft:white_ash"
       }
     },
     "ambient_sound": "tcorigenes:heaven.loop",

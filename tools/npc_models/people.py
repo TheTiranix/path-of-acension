@@ -104,6 +104,18 @@ def hand(k):
     return [f]
 
 
+def bust(m):
+    """Tres medidas de busto; el juego muestra una o ninguna segun quien sea. Usa el pedazo de tela que ya tiene la prenda de arriba."""
+    over = {'pater_2_f': 'peplo', 'deiros_1_f': 'huipil', 'hereje_f': 'delantal'}.get(m.name, 'torso')
+    g = next(c for c in m.cubes if c['name'] == over)
+    (x, y, z), (w, h, d) = g['frm'], g['size']
+    for i, deep in enumerate((.45, .85, 1.25)):
+        bone = 'bust%d' % (i + 1)
+        m.bones[bone] = ['torso', (0, 20, z)]
+        c = m.box(bone, (-4, 18, z - g['inflate'] - deep), (8, 4, 2), [], g['inflate'] * .5 - .04, (-9 - 3 * i, 0, 0), (0, 18, z), name='busto', uv=g)
+        c['shift'] = (d - 2 + (w - 8) // 2, d - 2 + y + h - 22)
+
+
 def races(m):
     """Rasgos de raza que van en todos los modelos y el juego muestra segun quien sea."""
     bone = lambda v: (cloth('#3a2a2c', 0, -.5)(v), v.light(np.where(v.Y % 3 == 0, .7, 1.1)))

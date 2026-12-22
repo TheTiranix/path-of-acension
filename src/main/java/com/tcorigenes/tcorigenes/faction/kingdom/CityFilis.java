@@ -259,6 +259,7 @@ final class CityFilis {
             }
             k.b(0, y + 3, 0, "lantern[hanging=true]");
             k.b(0, y + 4, 0, WOOD);
+            k.archers(0, y, 0, e - 1, "dark_oak_slab");
             if (f < floors - 1) {
                 eaves(k, -e, -e, e, e, y + 4, 1, 2, "deepslate_tile");
                 y += 5;
@@ -485,6 +486,7 @@ final class CityFilis {
     }
 
     private static void greatTorii(Kit k, int half, int h) {
+        k.take(-half - 6, -5, half + 6, 6); // el techo es mas ancho que los postes: que no le construyan casas encima
         for (int s : new int[] {-1, 1}) {
             k.box(s * half - 1, 1, -1, s * half + 1, 2, 1, "black_concrete");
             k.box(s * half, 1, 0, s * half, h, 0, RED);
@@ -731,10 +733,8 @@ final class CityFilis {
             if (f < floors - 1) {
                 eaves(k, -e, zb, e, zf, y + 4, 1, 2, roof);
                 k.box(-e + 1, y + 4, zb + 1, e - 1, y + 4, zf - 1, wood + "_planks");
-                for (int i = y; i <= y + 4; i++) {
-                    k.b(e - 2, i, zb + 1, "ladder[facing=south]");
-                }
-                k.box(e - 2, y + 5, zb + 1, e - 2, y + 5, zb + 1, "air");
+                // el piso de arriba esta un bloque retirado: la escalera va contra un poste, asi sale adentro y no en la pared
+                k.box(e - 2, y, zb + 1, e - 2, y + 3, zb + 1, "stripped_" + wood + "_log[axis=y]");
             } else {
                 k.box(-e, y + 4, zb, e, y + 4, zf, wood + "_planks");
                 irimoya(k, -e, zb, e, zf, y + 4, false, roof);
@@ -742,9 +742,11 @@ final class CityFilis {
             }
         }
         if (floors == 2) {
-            // la escalera llega al piso de arriba, que esta un bloque retirado
-            k.b(h - 2, 6, back + 1, "ladder[facing=south]");
             k.box(-h + 2, 6, back + 2, h - 2, 6, -2, wood + "_planks");
+            for (int i = 2; i <= 6; i++) {
+                k.b(h - 2, i, back + 2, "ladder[facing=south]");
+            }
+            k.box(h - 2, 7, back + 2, h - 2, 8, back + 2, "air");
         }
         k.air(0, 2, 0, 0, 3, 0);
         k.door(0, 2, 0, wood);

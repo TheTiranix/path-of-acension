@@ -127,6 +127,12 @@ public class Networking {
                 .consumerMainThread(com.tcorigenes.tcorigenes.intro.IntroAnswersPacket::handle)
                 .add();
 
+        net.messageBuilder(com.tcorigenes.tcorigenes.intro.IntroManualPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.tcorigenes.tcorigenes.intro.IntroManualPacket::new)
+                .encoder(com.tcorigenes.tcorigenes.intro.IntroManualPacket::toBytes)
+                .consumerMainThread(com.tcorigenes.tcorigenes.intro.IntroManualPacket::handle)
+                .add();
+
         net.messageBuilder(com.tcorigenes.tcorigenes.intro.IntroResultPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(com.tcorigenes.tcorigenes.intro.IntroResultPacket::new)
                 .encoder(com.tcorigenes.tcorigenes.intro.IntroResultPacket::toBytes)

@@ -8,12 +8,17 @@ import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.List;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Persona con codos, rodillas, capa y pollera; los rasgos de raza (cuernos, alas, orejas...) estan en todos y se muestran segun quien sea. */
 public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements ArmedModel {
+    /** El humanoide de vanilla del que toman la pose los guardias; uno solo para todos los modelos. */
+    private final HumanoidModel<FactionNpcEntity> body;
     private final ModelPart root;
     private final ModelPart torso;
     private final ModelPart head;
@@ -36,11 +41,14 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
     private final ModelPart tail;
     private final ModelPart tail2;
     private final ModelPart tail3;
+    /** Las tres medidas de busto de las mujeres; los demas modelos no tienen. */
+    private final List<ModelPart> busts;
     private final List<ModelPart> moving;
     /** Con pollera larga los pasos son cortos, para que las piernas no la atraviesen. */
     private final float stride;
 
-    public FactionNpcModel(ModelPart baked) {
+    public FactionNpcModel(ModelPart baked, HumanoidModel<FactionNpcEntity> body) {
+        this.body = body;
         root = baked.getChild("root");
         torso = root.getChild("torso");
         head = torso.getChild("head");
@@ -63,6 +71,7 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         tail = torso.getChild("tail");
         tail2 = tail.getChild("tail2");
         tail3 = tail2.getChild("tail3");
+        busts = torso.hasChild("bust1") ? List.of(torso.getChild("bust1"), torso.getChild("bust2"), torso.getChild("bust3")) : List.of();
         moving = List.of(torso, head, armR, armL, foreR, foreL, legR, legL, shinR, shinL, robeR, robeL, cape, halo, wingR, wingL, tail, tail2, tail3);
         float[] hem = {0.0F};
         robeR.visit(new PoseStack(), (pose, path, index, cube) -> hem[0] = Math.max(hem[0], cube.maxY));
@@ -76,11 +85,33 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         horns.visible = tail.visible = people == Kingdom.People.DEMON;
         halo.visible = wingR.visible = wingL.visible = people == Kingdom.People.ANGEL;
         ears.visible = people == Kingdom.People.ELF;
+        int bust = npc.getUUID().hashCode() >>> 11 & 3; // 3: ninguna
+        for (int i = 0; i < busts.size(); i++) {
+            busts.get(i).visible = i == bust;
+        }
 
+        float breath = Mth.sin(age * 0.067F) * 0.03F;
+        float amount = Math.min(1.0F, limbSwingAmount);
+        if (npc.isGuard()) {
+            poseGuard(npc, limbSwing, limbSwingAmount, age, headYaw, headPitch);
+        } else {
+            poseCivilian(npc, limbSwing, amount, breath, headYaw, headPitch);
+        }
+
+        cape.xRot = 0.06F + amount * 0.55F + breath;
+        float flap = 0.35F + Mth.sin(age * 0.06F) * 0.1F;
+        wingR.yRot = flap;
+        wingL.yRot = -flap;
+        halo.y += Mth.sin(age * 0.07F) * 0.3F;
+        tail.yRot = Mth.sin(age * 0.08F) * 0.18F;
+        tail2.yRot = Mth.sin(age * 0.08F - 0.8F) * 0.25F;
+        tail3.yRot = Mth.sin(age * 0.08F - 1.6F) * 0.3F;
+    }
+
+    private void poseCivilian(FactionNpcEntity npc, float limbSwing, float amount, float breath, float headYaw, float headPitch) {
         head.yRot = headYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
 
-        float amount = Math.min(1.0F, limbSwingAmount);
         float step = Mth.cos(limbSwing * 0.6662F) * amount;
         float lift = Mth.sin(limbSwing * 0.6662F) * amount * stride;
         legR.xRot = robeR.xRot = step * 1.1F * stride;
@@ -88,16 +119,12 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         shinR.xRot = Math.max(0.0F, lift) * 0.9F;
         shinL.xRot = Math.max(0.0F, -lift) * 0.9F;
 
-        float breath = Mth.sin(age * 0.067F) * 0.03F;
         armR.xRot = -step * 0.8F + breath;
         armL.xRot = step * 0.8F - breath;
         armR.zRot = 0.09F + breath;
         armL.zRot = -0.09F - breath;
         foreR.xRot = -0.12F - amount * 0.35F;
         foreL.xRot = -0.12F - amount * 0.35F;
-        if (npc.isGuard()) {
-            foreR.xRot -= 0.3F;
-        }
         if (npc.isAggressive()) {
             armR.xRot -= 0.7F;
         }
@@ -113,15 +140,55 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
             legL.yRot = robeL.yRot = -0.25F;
             shinR.xRot = shinL.xRot = 1.1F;
         }
+    }
 
-        cape.xRot = 0.06F + amount * 0.55F + breath;
-        float flap = 0.35F + Mth.sin(age * 0.06F) * 0.1F;
-        wingR.yRot = flap;
-        wingL.yRot = -flap;
-        halo.y += Mth.sin(age * 0.07F) * 0.3F;
-        tail.yRot = Mth.sin(age * 0.08F) * 0.18F;
-        tail2.yRot = Mth.sin(age * 0.08F - 0.8F) * 0.25F;
-        tail3.yRot = Mth.sin(age * 0.08F - 1.6F) * 0.3F;
+    @Override
+    public void prepareMobModel(FactionNpcEntity npc, float limbSwing, float limbSwingAmount, float partialTick) {
+        body.prepareMobModel(npc, limbSwing, limbSwingAmount, partialTick);
+    }
+
+    /**
+     * Los guardias se mueven como un humanoide de vanilla: asi les sirven las armaduras de cualquier mod y los ataques y poses de Better Combat
+     * (Better Mob Combat los aplica en HumanoidModel.setupAnim). Aca la cabeza y los brazos cuelgan del torso, y el torso gira en la cintura.
+     */
+    private void poseGuard(FactionNpcEntity npc, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch) {
+        body.attackTime = attackTime;
+        body.riding = riding;
+        body.young = false;
+        body.rightArmPose = npc.isArcher() && npc.isAggressive() ? HumanoidModel.ArmPose.BOW_AND_ARROW : HumanoidModel.ArmPose.ITEM;
+        body.setupAnim(npc, limbSwing, limbSwingAmount, age, headYaw, headPitch);
+        Quaternionf turn = rotation(body.body);
+        Vector3f waist = new Vector3f(0.0F, 12.0F, 0.0F).rotate(turn).add(body.body.x, body.body.y, body.body.z);
+        torso.setPos(waist.x, waist.y - 24.0F, waist.z);
+        torso.setRotation(body.body.xRot, body.body.yRot, body.body.zRot);
+        Quaternionf back = turn.conjugate();
+        hang(head, body.head, waist, back);
+        hang(armR, body.rightArm, waist, back);
+        hang(armL, body.leftArm, waist, back);
+        for (ModelPart part : new ModelPart[] {legR, robeR}) {
+            step(part, body.rightLeg, -1.9F);
+        }
+        for (ModelPart part : new ModelPart[] {legL, robeL}) {
+            step(part, body.leftLeg, 1.9F);
+        }
+    }
+
+    private static Quaternionf rotation(ModelPart part) {
+        return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
+    }
+
+    private static void hang(ModelPart part, ModelPart from, Vector3f waist, Quaternionf back) {
+        Vector3f at = new Vector3f(from.x, from.y, from.z).sub(waist).rotate(back);
+        Vector3f angles = new Quaternionf(back).mul(rotation(from)).getEulerAnglesZYX(new Vector3f());
+        part.setPos(at.x, at.y, at.z);
+        part.setRotation(angles.x, angles.y, angles.z);
+    }
+
+    private static void step(ModelPart part, ModelPart from, float x) {
+        part.x += from.x - x;
+        part.y += from.y - 12.0F;
+        part.z += from.z;
+        part.setRotation(from.xRot, from.yRot, from.zRot);
     }
 
     @Override

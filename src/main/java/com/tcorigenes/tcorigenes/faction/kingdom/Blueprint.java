@@ -20,7 +20,7 @@ public final class Blueprint {
     /** Suelo natural del bioma donde cayo el asentamiento. */
     public static final short NATURAL = 2;
 
-    public record Spot(int x, int y, int z, boolean guard) {
+    public record Spot(int x, int y, int z, boolean guard, boolean archer) {
     }
 
     public final int radius;

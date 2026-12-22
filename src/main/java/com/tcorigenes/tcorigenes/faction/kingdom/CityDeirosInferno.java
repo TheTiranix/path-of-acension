@@ -144,6 +144,7 @@ final class CityDeirosInferno {
                 claw(c, Math.sin(b) * 5, 14, Math.cos(b) * 5, -Math.sin(b), -Math.cos(b), 11, 1.2, BONE);
             }
             c.b(0, 16, 0, "soul_campfire[lit=true]");
+            c.archers(0, 16, 0, 4, "polished_blackstone_brick_slab");
         }, 0, 1, 2, 3);
         k.gates(r, g -> {
             g.box(-9, 0, -5, 9, 16, 2, BLACK);

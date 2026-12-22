@@ -2,10 +2,13 @@
 package com.tcorigenes.tcorigenes.intro.client;
 
 import com.tcorigenes.tcorigenes.core.Tr;
+import com.tcorigenes.tcorigenes.client.gui.ClassSelectionScreen;
 import com.tcorigenes.tcorigenes.client.gui.OriginInfo;
+import com.tcorigenes.tcorigenes.client.gui.RaceSelectionScreen;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.intro.IntroAnswersPacket;
 import com.tcorigenes.tcorigenes.intro.IntroContent;
+import com.tcorigenes.tcorigenes.intro.IntroManualPacket;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import java.util.ArrayList;
@@ -277,7 +280,8 @@ public class IntroScreen extends Screen {
     protected void init() {
         Minecraft mc = Minecraft.getInstance();
         if (steps.isEmpty() || idx != 0 || stepTicks != 0) {
-            return; // init se vuelve a llamar al cambiar el tamaño de la ventana
+            mc.options.hideGui = true;
+            return; // init se vuelve a llamar al cambiar el tamaño de la ventana y al volver de elegir a mano
         }
         if (mc.player != null) {
             baseYaw = mc.player.getYRot();
@@ -445,6 +449,10 @@ public class IntroScreen extends Screen {
         if (fadeState == 1 || waitingResult) {
             return true;
         }
+        if (overManual(mouseX, mouseY)) {
+            chooseByHand();
+            return true;
+        }
         Step step = step();
         if (!typingDone) {
             typedChars = Float.MAX_VALUE / 4; // saltea la maquina de escribir
@@ -484,6 +492,67 @@ public class IntroScreen extends Screen {
             return true;
         }
         return true; // se traga todo el resto (ESC incluido)
+    }
+
+    // boton de la barra de arriba: las pantallas del Orbe de Origenes, sin contestar las preguntas
+    private static final int MANUAL_HEIGHT = 16;
+
+    private static String manualLabel() {
+        return Tr.s("Elegir mi origen a mano");
+    }
+
+    private int manualLeft() {
+        return width - font.width(manualLabel()) - 24;
+    }
+
+    private int manualTop() {
+        return (barHeight() - MANUAL_HEIGHT) / 2;
+    }
+
+    private boolean overManual(double x, double y) {
+        return !finishing && !descending && x >= manualLeft() && x <= width - 8 && y >= manualTop() && y <= manualTop() + MANUAL_HEIGHT;
+    }
+
+    private void renderManual(GuiGraphics g, int mouseX, int mouseY) {
+        boolean over = overManual(mouseX, mouseY);
+        int x = manualLeft();
+        int y = manualTop();
+        g.fill(x, y, width - 8, y + MANUAL_HEIGHT, over ? 0xFF3A3320 : 0xFF14110B);
+        g.renderOutline(x, y, width - 8 - x, MANUAL_HEIGHT, over ? 0xFFC9A44C : 0xFF5A4C2A);
+        g.drawString(font, manualLabel(), x + 8, y + 4, over ? 0xFFFFFFFF : 0xFFCFC6B2, false);
+    }
+
+    private void chooseByHand() {
+        play(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new RaceSelectionScreen(null) {
+            private Race picked;
+
+            @Override
+            protected void choose(Race race) {
+                picked = race;
+            }
+
+            @Override
+            public void onClose() {
+                mc.setScreen(picked == null ? IntroScreen.this : chooseClass(picked)); // ESC: de vuelta a la cinematica
+            }
+        });
+    }
+
+    private Screen chooseClass(Race race) {
+        return new ClassSelectionScreen(race) {
+            @Override
+            protected void choose(PlayerClass playerClass) {
+                waitingResult = true;
+                Networking.sendToServer(new IntroManualPacket(race, playerClass));
+            }
+
+            @Override
+            public void onClose() {
+                Minecraft.getInstance().setScreen(IntroScreen.this);
+            }
+        };
     }
 
     private void choose(int question, int option) {
@@ -575,6 +644,10 @@ public class IntroScreen extends Screen {
             if (typingDone && (stepTicks / 12) % 2 == 0) {
                 g.drawCenteredString(font, finishing ? Tr.s("[ clic para empezar ]") : Tr.s("[ clic para continuar ]"), width / 2, height - bar + 6, 0xFF8F8878);
             }
+        }
+
+        if (!finishing) {
+            renderManual(g, mouseX, mouseY);
         }
 
         // fundido a negro

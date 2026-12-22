@@ -132,7 +132,7 @@ public final class RacialAbilities {
         return entity.getPersistentData().contains(SERVANT_KEY) && entity.getPersistentData().getString(SERVANT_KEY).equals(owner.toString());
     }
 
-    private static boolean isServant(Entity entity) {
+    public static boolean isServant(Entity entity) {
         return entity.getPersistentData().contains(SERVANT_KEY);
     }
 
@@ -379,6 +379,7 @@ public final class RacialAbilities {
     private static void makeServant(ServerPlayer player, Mob mob) {
         mob.getPersistentData().putString(SERVANT_KEY, player.getUUID().toString());
         mob.setPersistenceRequired();
+        mob.clearRestriction(); // la gente de los reinos vuelve sola a su puesto: ahora sigue a su dueño
         mob.setTarget(null);
         mob.setGlowingTag(true);
         addServantGoals(mob, player.getUUID());

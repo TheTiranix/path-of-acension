@@ -147,7 +147,8 @@ final class CityHeretic {
                 }
                 t.b(0, 15, 0, "lantern[hanging=true]");
                 t.b(0, 16, 0, "spruce_planks");
-                t.person(1, 13, 1, true);
+                t.archers(0, 13, 0, 3, "spruce_slab");
+                t.archers(0, 7, 0, 2, "spruce_slab");
         }, 0, 2, 3);
     }
 

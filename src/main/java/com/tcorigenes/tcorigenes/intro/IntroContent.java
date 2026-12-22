@@ -146,8 +146,8 @@ public final class IntroContent {
         PlayerClass chosen = PlayerClass.BERSERKER;
         int bestClass = -1;
         for (PlayerClass candidate : PlayerClass.values()) {
-            if (candidate == PlayerClass.NINGUNA || candidate == PlayerClass.RITUALISTA_ARCANO && race == Race.AUTOMATA) {
-                continue; // el Automata tiene prohibido usar magia
+            if (!allowed(race, candidate)) {
+                continue;
             }
             int score = classScore.getOrDefault(candidate, 0);
             if (score > bestClass) {
@@ -156,5 +156,10 @@ public final class IntroContent {
             }
         }
         return new Result(race, chosen);
+    }
+
+    /** El Automata tiene prohibido usar magia. */
+    static boolean allowed(Race race, PlayerClass playerClass) {
+        return playerClass != PlayerClass.NINGUNA && !(playerClass == PlayerClass.RITUALISTA_ARCANO && race == Race.AUTOMATA);
     }
 }

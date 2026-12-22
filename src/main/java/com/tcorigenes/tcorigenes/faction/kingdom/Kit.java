@@ -352,7 +352,41 @@ final class Kit {
     }
 
     void person(int x, int y, int z, boolean guard) {
-        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard));
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard, false));
+    }
+
+    /**
+     * Tronera con su arquero, que se para en x,y,z y tira hacia +z por la pared de al lado. Si afuera hay otra construccion o esa celda es la
+     * escalera, no hace nada. sill es la media losa de abajo: con un bloque entero, desde arriba no se llega a ver el suelo.
+     */
+    void loophole(int x, int y, int z, String sill) {
+        for (int i = 2; i <= 7; i++) {
+            if (!empty(x, y + 1, z + i)) {
+                return;
+            }
+        }
+        if (bp.name(get(x, y, z)).startsWith("ladder") || bp.name(get(x, y, z - 1)).startsWith("ladder") || empty(x, y - 1, z)) {
+            return;
+        }
+        box(x, y, z, x, y + 1, z, "air");
+        b(x, y + 1, z + 1, "air");
+        b(x, y, z + 1, sill + "[type=bottom]");
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), true, true));
+    }
+
+    /** Puesto de tiro en un piso de torre: una tronera por lado y en los rincones flechas, barriles y un blanco para practicar. in: del centro a la pared. */
+    void archers(int x, int y, int z, int in, String sill) {
+        String[] things = {"fletching_table", "barrel[facing=up]", "target", "hay_block[axis=y]"};
+        for (int d = 0; d < 4; d++) {
+            Kit s = at(x, y, z, d);
+            s.loophole(0, 0, in, sill);
+            for (int c = in; c > 0; c--) {
+                if (s.empty(c, 0, c) && !s.empty(c, -1, c)) {
+                    s.b(c, 0, c, things[d]);
+                    break;
+                }
+            }
+        }
     }
 
     /** Muebles al azar contra las paredes de una pieza ya techada. Deja libre el medio y la entrada (lado sur). */
@@ -561,6 +595,26 @@ final class Kit {
         }
     }
 
+    /** Cordon: el borde de todas las calles en otro material, para que se distingan del pasto. */
+    void kerb(String spec) {
+        List<int[]> edge = new ArrayList<>();
+        for (int x = -bp.radius; x <= bp.radius; x++) {
+            for (int z = -bp.radius; z <= bp.radius; z++) {
+                for (int d = 0; bp.isRoad(x, z) && d < 4; d++) {
+                    int nx = x + Blueprint.dx(d);
+                    int nz = z + Blueprint.dz(d);
+                    if (!bp.isRoad(nx, nz) && (bp.get(nx, 0, nz) <= Blueprint.NATURAL || bp.name(bp.get(nx, 0, nz)).startsWith("grass_block"))) {
+                        edge.add(new int[] {x, z});
+                        break;
+                    }
+                }
+            }
+        }
+        for (int[] e : edge) {
+            bp.set(e[0], 0, e[1], bp.pick(bp.mix(spec), e[0], 0, e[1]));
+        }
+    }
+
     void ringRoad(double radius, double width, String spec, int cx, int cz) {
         at(cx, 0, cz, 0).ringRoad(radius, width, spec);
     }
@@ -717,6 +771,30 @@ final class Kit {
                 }
             }
         }
+        // las plazas tambien por el medio, donde no llegan los de los bordes
+        for (int x = -n; x <= n; x++) {
+            for (int z = -n; z <= n; z++) {
+                int fx = x;
+                int fz = z;
+                if (bp.far(x, z) <= maxRadius && square(x, z) && put.stream().noneMatch(p -> Math.abs(p[0] - fx) + Math.abs(p[1] - fz) < every * 2)) {
+                    put.add(new int[] {x, z});
+                    bp.take(x, z);
+                    lamp.accept(global(x, z, 0));
+                }
+            }
+        }
+    }
+
+    /** Medio de una plaza: todo calle y nada construido alrededor. */
+    private boolean square(int x, int z) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (!bp.isRoad(x + dx, z + dz) || bp.isTaken(x + dx, z + dz) || bp.get(x + dx, 1, z + dz) > Blueprint.AIR) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private boolean free1(int x, int z) {
@@ -729,7 +807,7 @@ final class Kit {
             int x = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
             int z = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
             if (bp.far(x, z) <= maxRadius && bp.isRoad(x, z) && !bp.name(bp.get(x, 0, z)).matches("(water|air).*") && bp.get(x, 1, z) <= Blueprint.AIR && bp.get(x, 2, z) <= Blueprint.AIR) {
-                bp.people.add(new Blueprint.Spot(x, 1, z, guards));
+                bp.people.add(new Blueprint.Spot(x, 1, z, guards, false));
                 count--;
             }
         }

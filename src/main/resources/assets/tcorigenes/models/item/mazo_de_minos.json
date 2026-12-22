@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "tcorigenes:item/mazo_de_minos"
-  }
-}
+{"loader":"forge:separate_transforms","parent":"minecraft:item/handheld","base":{"parent":"tcorigenes:item/mazo_de_minos_held"},"perspectives":{"gui":{"parent":"minecraft:item/generated","textures":{"layer0":"tcorigenes:item/mazo_de_minos"}},"ground":{"parent":"minecraft:item/generated","textures":{"layer0":"tcorigenes:item/mazo_de_minos"}},"fixed":{"parent":"minecraft:item/generated","textures":{"layer0":"tcorigenes:item/mazo_de_minos"}}}}

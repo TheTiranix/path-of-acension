@@ -27,6 +27,13 @@ public final class Cities {
             case "hereje" -> CityHeretic.build(k, size);
             default -> throw new IllegalArgumentException("reino desconocido: " + id);
         }
+        Finish.apply(bp, switch (id) {
+            case "pater_2", "meidris_2" -> "birch";
+            case "deiros_1" -> "acacia";
+            case "deiros_2" -> "crimson";
+            case "meidris_1", "hereje" -> "spruce";
+            default -> "dark_oak";
+        }, id.equals("luna") || id.equals("deiros_2") ? "soul_lantern" : "lantern");
         bp.connect();
         return bp;
     }

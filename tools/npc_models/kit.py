@@ -373,7 +373,8 @@ class Model:
                 H += bh
         for c in self.cubes:
             if c['uvof'] is not None:
-                c['uv'] = c['uvof']['uv']
+                u, t = c['uvof']['uv']
+                c['uv'] = (u + c.get('shift', (0, 0))[0], t + c.get('shift', (0, 0))[1])
         self.W, self.H = W, next(k for k in (32, 64, 96, 128, 192, 256) if k >= H)
 
     def texture(self, look):

@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
 import com.tcorigenes.tcorigenes.faction.Faction;
+import com.tcorigenes.tcorigenes.faction.GuardGear;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -35,14 +38,15 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Habitante de un reino (ver Kingdom): civil o guardia, hombre o mujer y de alguna de las razas que viven ahi. No es un
  * Villager de vanilla: entidad y modelos propios. Los civiles pasean y solo se defienden; los guardias atacan a la vista
- * a quienes su reino no soporta.
+ * a los monstruos y a quienes su reino no soporta.
  */
 public class FactionNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> KINGDOM =
@@ -57,6 +61,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private static final UUID GIANT_BONUS = UUID.fromString("c7f8a1a4-3a52-4e0f-8a57-2d1f9be0c6b3");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
+    /** El arquero se queda en su tronera. */
+    private static final int POST_RANGE = 2;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). */
     private static final List<String> NAMES = List.of(
@@ -91,9 +97,20 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true));
+        this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
+            @Override
+            public boolean canUse() {
+                return !isArcher() && super.canUse();
+            }
+        });
         this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
+            @Override
+            public boolean canUse() {
+                return !isArcher() && super.canUse();
+            }
+        });
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this) {
@@ -108,7 +125,14 @@ public class FactionNpcEntity extends PathfinderMob {
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 20, true, false, this::isEnemy) {
             @Override
             public boolean canUse() {
+                this.targetConditions.range(getFollowDistance());
                 return isGuard() && super.canUse();
+            }
+
+            @Override
+            protected AABB getTargetSearchArea(double range) {
+                // desde una torre lo de abajo queda a mas de los 4 bloques de alto que mira el de vanilla
+                return isArcher() ? getBoundingBox().inflate(range) : super.getTargetSearchArea(range);
             }
         });
     }
@@ -117,12 +141,15 @@ public class FactionNpcEntity extends PathfinderMob {
         if (target instanceof FactionNpcEntity other) {
             return getKingdom().hates(other.getKingdom(), other.getPeople());
         }
-        return target instanceof ServerPlayer player ? getKingdom().hates(player) : getKingdom().hates(target.getType());
+        return target instanceof ServerPlayer player ? getKingdom().hates(player)
+                : getKingdom().hates(target.getType()) || KingdomEvents.isMonster(target);
     }
 
     @Override
     public boolean isAlliedTo(Entity entity) {
-        return entity instanceof FactionNpcEntity other && other.getKingdom() == getKingdom() || super.isAlliedTo(entity);
+        // el que quedo corrompido por un Siervo de la Luna ya no es de los suyos: si pega, le devuelven
+        return entity instanceof FactionNpcEntity other && other.getKingdom() == getKingdom()
+                && RacialAbilities.isServant(this) == RacialAbilities.isServant(other) || super.isAlliedTo(entity);
     }
 
     public Kingdom getKingdom() {
@@ -137,11 +164,16 @@ public class FactionNpcEntity extends PathfinderMob {
         return this.entityData.get(GUARD);
     }
 
+    /** Guardia de torre: es el que lleva arco. */
+    public boolean isArcher() {
+        return isGuard() && getMainHandItem().getItem() instanceof BowItem;
+    }
+
     public boolean isFemale() {
         return this.entityData.get(FEMALE);
     }
 
-    /** Le da identidad: raza al azar entre las del reino, nombre y, si es guardia, arma y mas aguante. Una sola vez, al nacer. */
+    /** Le da identidad: raza al azar entre las del reino, nombre y, si es guardia, su equipo y mas aguante. Una sola vez, al nacer. */
     public void settle(Kingdom kingdom, boolean guard, RandomSource random) {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
@@ -153,10 +185,8 @@ public class FactionNpcEntity extends PathfinderMob {
         setCustomNameVisible(true);
         if (guard) {
             bonus(Attributes.MAX_HEALTH, GUARD_BONUS, 20.0D);
-            bonus(Attributes.ARMOR, GUARD_BONUS, 8.0D);
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
-            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(kingdom.weapon.get()));
-            setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+            GuardGear.equip(this);
         }
         if (getPeople() == Kingdom.People.GIANT) {
             bonus(Attributes.MAX_HEALTH, GIANT_BONUS, 20.0D);
@@ -167,6 +197,12 @@ public class FactionNpcEntity extends PathfinderMob {
         setHealth(getMaxHealth());
     }
 
+    /** Lo pone de arquero: arco en la mano y vista larga. Va despues de settle. */
+    public void arm() {
+        GuardGear.giveBow(this);
+        bonus(Attributes.FOLLOW_RANGE, GUARD_BONUS, 16.0D);
+    }
+
     private void bonus(Attribute attribute, UUID id, double amount) {
         getAttribute(attribute).addPermanentModifier(new AttributeModifier(id, "kingdom", amount, AttributeModifier.Operation.ADDITION));
     }
@@ -174,7 +210,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Lo deja viviendo en una ciudad: no desaparece y no se va lejos de su puesto. */
     public void setHome(BlockPos home) {
         setPersistenceRequired();
-        restrictTo(home, HOME_RANGE);
+        restrictTo(home, isArcher() ? POST_RANGE : HOME_RANGE);
     }
 
     @Nullable
@@ -211,8 +247,13 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, tag.getInt("People"));
         this.entityData.set(GUARD, tag.getBoolean("Guard"));
+        if (isGuard() && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+            // guardia de antes del equipo real: tenia la proteccion como un numero suelto
+            getAttribute(Attributes.ARMOR).removeModifier(GUARD_BONUS);
+            GuardGear.equip(this);
+        }
         if (tag.contains("Home")) {
-            restrictTo(BlockPos.of(tag.getLong("Home")), HOME_RANGE);
+            restrictTo(BlockPos.of(tag.getLong("Home")), isArcher() ? POST_RANGE : HOME_RANGE);
         }
     }
 
