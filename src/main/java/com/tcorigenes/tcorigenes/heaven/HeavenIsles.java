@@ -12,7 +12,7 @@ import java.util.Random;
  * El Cielo mas alla de las ruinas: un archipielago que no termina, distinto en cada mundo, para recorrer volando. Sin clases de Minecraft, como HeavenShape.
  */
 public final class HeavenIsles {
-    /** Semilla del mundo (ver HellEvents). */
+    /** Semilla del mundo (ver MapUpdate). */
     public static volatile int seed;
     /** Distancia al trono desde donde empieza. */
     static final double FROM = 1130;

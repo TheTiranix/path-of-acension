@@ -1179,5 +1179,8 @@
   "biome.tcorigenes.hell_feathers": "The Feather Forest",
   "biome.tcorigenes.hell_flesh": "Inside Deiros",
   "travelerstitles.tcorigenes.hell": "The Corpse of Deiros",
-  "travelerstitles.tcorigenes.hell.color": "c0281c"
+  "travelerstitles.tcorigenes.hell.color": "c0281c",
+  "entity.tcorigenes.alma": "Damned Soul",
+  "entity.tcorigenes.malebranche": "Malebranche",
+  "entity.tcorigenes.diablillo": "Imp"
 }

@@ -4,7 +4,8 @@ El cuerpo murió, el ojo no. Páter clavó a Deiros con su lanza y lo que quedó
 la cuenca vacía. Lo que se conoce como Deiros es el ojo, que se arrancó solo. Cuatro guardianes cuidan el cadáver y cada uno lleva un ojo suyo.
 
 ## El lugar
-Es igual en todos los mundos. El cuerpo mide unos 1.200 bloques y la lanza llega a y=539. La lava está en y=109.
+El cuerpo es igual en todos los mundos: mide unos 1.200 bloques y la lanza llega a y=539. La lava está en y=109. Se cae a los pies, y se entra por el
+**tajo de la rodilla derecha**: la pierna está hueca y lleva a la cadera y al vientre.
 
 | Zona | Guardián | Arena |
 |---|---|---|
@@ -15,6 +16,27 @@ Es igual en todos los mundos. El cuerpo mide unos 1.200 bloques y la lanza llega
 | Adentro del cráneo | Deiros | la cuenca |
 
 El Flegetonte, el río de lava, sale del vientre y une todas las zonas.
+
+### El páramo
+A unos 1.200 bloques del centro termina lo de Deiros y empieza lo de los otros ángeles que cayeron con él. **No tiene borde y es distinto en cada
+mundo** (`hell/HellWastes.java`).
+
+| Terreno | Qué hay |
+|---|---|
+| Ceniza | campos de estacas con jaulas, torres, fosas de almas, puertas sin salida, cráneos, costillares y manos gigantes, árboles que sangran |
+| Mares de lava | islas de basalto, volcanes y ángeles atravesados por lanzas |
+| Montañas de basalto | hasta y=300, con torres y volcanes |
+| Páramo congelado | gigantes y condenados atrapados en el hielo |
+| Tierra de carne | bocas con dientes, ojos que miran, manos |
+
+Torres, cráneos y altares tienen cofre (`chests/hell_wastes`).
+
+### Quiénes lo habitan
+- **Almas condenadas:** lloran, suplican, se arrastran o caminan en fila con su cadena. No atacan. Si pasás cerca te piden ayuda; matarlas las libera.
+- **Malebranche:** 160 de vida. Buscan almas y las azotan. Si ven a un jugador, van por él.
+- **Diablillos:** 45 de vida. Vuelan alrededor y tiran fuego.
+
+No aparecen en las arenas de los guardianes (`hell/HellLife.java`).
 
 ## Cómo se entra
 Es el rito del Cielo hecho al revés: la **Memoria del Cielo** en el Altar de Páter, a cielo abierto, entre cuatro columnas de piedra negra con magma
@@ -69,9 +91,11 @@ anteriores. `hell/Guardian.java` tiene lo que comparten los cuatro.
 ## Los modelos
 `tools/hell_models/`: un generador por jefe (`caronte.py`, `cerbero.py`, `minos.py`, `alecto.py`) sobre `taller.py`, y los `.bbmodel` para abrirlos en
 Blockbench. De dónde sale cada uno: Caronte de Doré, Miguel Ángel y el Charun etrusco; Cerbero de Blake y los vasos griegos; Minos de Doré y Miguel
-Ángel; Alecto de Bouguereau y los vasos griegos.
+Ángel; Alecto de Bouguereau y los vasos griegos. Las almas y los demonios están en `condenados.py`, sobre los Malebranche de Doré.
 
 ## Para tocarlo
 `hell/HellShape.java` dibuja todo sin clases de Minecraft, 1,75 veces más grande que sus medidas de diseño. `INFIERNO=-Dinfierno=true
-tools/heaven_preview/render.sh` lo muestra sin abrir el juego. Lo que ya esté generado en un mundo no cambia: para ver cambios del terreno hay que borrar
-`dimensions/tcorigenes/hell` de ese mundo.
+tools/heaven_preview/render.sh` lo muestra sin abrir el juego. Si cambia el terreno, sumar uno en `hell/MapUpdate.java`: los mundos que ya lo tenían lo generan
+de nuevo y lo anterior queda en `dimensions/tcorigenes/hell/mapa_viejo_N`.
+
+Los sonidos salen de `tools/gen_dimension_sounds.py`.

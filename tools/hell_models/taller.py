@@ -201,6 +201,15 @@ def painters():
         if a < 0.10 and 0.36 < v < 0.60: return [c * k * 1.08 for c in (190, 176, 172)] if u < 0.02 else [c * k * 0.7 for c in (190, 176, 172)]
         return [c * k * (0.68 if a > 0.62 and v > 0.52 or eye < 1.35 else 1) for c in (190, 176, 172)]
     fill('fury', fury)
+    # ---- los demonios
+    def hide(base):                # cuero quemado: venas de brasa, arrugas y cicatrices
+        def f(x, y):
+            k = 0.66 + 0.34 * q(n(x, y, 10), 5) + 0.12 * n(x, y, 2); crack = abs(n(x, y, 21) - 0.5)
+            if crack < 0.008 and n(x + 30, y, 34) > 0.62: return (232, 110, 34)
+            if abs(n(y, x * 2, 8) - 0.5) < 0.02 and n(x, y, 27) > 0.5: return [v * k * 0.55 for v in base]
+            return [v * k for v in ((base[0] * 0.8, base[1] * 0.9, base[2]) if n(x, y + 50, 19) > 0.7 else base)]
+        return f
+    fill('hide', hide((150, 52, 40))); fill('hide_d', hide((84, 30, 28))); fill('horn', lambda x, y: [v * (0.55 + 0.35 * (y % 7 > 1) + 0.25 * n(x, y, 5)) for v in (74, 62, 56)])
     return P
 
 

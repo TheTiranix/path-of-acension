@@ -4,7 +4,7 @@ Páter busca lo perfecto, y para él lo perfecto es simétrico. Después de la C
 alrededor flotan los pedazos de lo que Deiros rompió.
 
 ## El lugar
-Es igual en todos los mundos. Desde el centro hacia afuera:
+Hasta el Umbral es igual en todos los mundos. Desde el centro hacia afuera:
 
 | Zona | Distancia | Qué hay |
 |---|---|---|
@@ -12,6 +12,7 @@ Es igual en todos los mundos. Desde el centro hacia afuera:
 | Los Jardines Perfectos | hasta 505 | cuatro templos con campana, cuatro laberintos con cofres y árbol dorado, ocho glorietas, muralla con puertas |
 | Las Ruinas de la Caída | hasta 890 | islas rotas, quemaduras de Deiros, ocho tipos de ruinas con cofres |
 | El Umbral del Cielo | hasta 1250 | la isla de llegada (0, 960), con el Pozo de la Caída |
+| El archipiélago | sin fin | islas distintas en cada mundo: praderas con cascadas, bosques dorados, ruinas, cristales, cementerios de espadas, templos enteros, picos y aros para pasar volando. Ballenas y animales del Aether |
 
 Los jardines son simétricos bloque a bloque en ocho partes. Lo único sin reflejo es el trono.
 
@@ -31,5 +32,5 @@ Del Cielo no se sale: se cae. Quien salta al vacío o al Pozo cae sobre el mundo
 
 ## Para tocarlo
 `heaven/HeavenShape.java` dibuja todo sin clases de Minecraft. `tools/heaven_preview/render.sh` lo muestra con las texturas reales sin abrir el
-juego, y con `prueba` revisa la simetría y que se llegue caminando a las campanas. El que ya esté generado en un mundo no cambia: para ver
-cambios del terreno hay que borrar `dimensions/tcorigenes/heaven` de ese mundo.
+juego, y con `prueba` revisa la simetría y que se llegue caminando a las campanas. El archipiélago
+está en `heaven/HeavenIsles.java`. Si cambia el terreno, ver `hell/MapUpdate.java`.

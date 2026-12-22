@@ -18,7 +18,7 @@ import com.tcorigenes.tcorigenes.hell.HellShape.Limb;
  * bloques reales. Sin clases de Minecraft, como HellShape.
  */
 public final class HellWastes {
-    /** Semilla del mundo (ver HellEvents). */
+    /** Semilla del mundo (ver MapUpdate). */
     public static volatile int seed;
     /** Hasta donde manda el cuerpo de Deiros y desde donde manda el paramo, medido desde el centro del cuerpo. */
     static final double FROM = 950, TO = 1230;

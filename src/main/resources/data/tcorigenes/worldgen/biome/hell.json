@@ -15,7 +15,7 @@
         "type": "minecraft:ash"
       }
     },
-    "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
+    "ambient_sound": "tcorigenes:hell.loop",
     "mood_sound": {
       "sound": "minecraft:ambient.basalt_deltas.mood",
       "tick_delay": 6000,
@@ -23,8 +23,8 @@
       "offset": 2.0
     },
     "additions_sound": {
-      "sound": "minecraft:ambient.basalt_deltas.additions",
-      "tick_chance": 0.0111
+      "sound": "tcorigenes:hell.additions",
+      "tick_chance": 0.004
     },
     "music": {
       "sound": "minecraft:music.nether.basalt_deltas",

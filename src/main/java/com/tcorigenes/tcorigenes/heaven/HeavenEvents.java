@@ -19,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -50,6 +51,8 @@ public final class HeavenEvents {
     // Mobs de HolyHell (viene en el modpack); sin ese mod el Cielo queda vacio de guardianes.
     private static final List<String> RUINS_MOBS = List.of("holyhell:heretic", "holyhell:heretic", "holyhell:kamikaze", "holyhell:kamikaze", "holyhell:revenant");
     private static final List<String> GUARDIANS = List.of("holyhell:angel", "holyhell:angel", "holyhell:cherub", "holyhell:holy_spirit");
+
+    private static final List<String> WILDLIFE = List.of("aether:sheepuff", "aether:phyg", "aether:flying_cow", "aether:aerbunny", "aether:moa");
 
     private HeavenEvents() {
     }
@@ -216,9 +219,27 @@ public final class HeavenEvents {
             }
             boolean perfect = HeavenShape.isPerfect(player.getBlockX(), player.getBlockZ());
             int around = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64.0), mob -> mob instanceof Enemy).size();
+            if (Math.hypot(player.getX(), player.getZ()) > HeavenIsles.FROM) {
+                wildlife(level, player);
+            }
             if (around < (perfect ? 7 : 5)) {
                 spawnGuard(level, player.blockPosition(), 22, 44, perfect ? GUARDIANS : RUINS_MOBS);
             }
+        }
+    }
+
+    /** En las islas lejanas viven los animales del Aether, y entre isla e isla nadan las ballenas del cielo. */
+    private static void wildlife(ServerLevel level, ServerPlayer player) {
+        AABB sky = player.getBoundingBox().inflate(80.0);
+        EntityType.byString("aether:aerwhale").filter(whale -> level.getEntities(whale, sky.inflate(40.0), found -> true).size() < 2).ifPresent(whale -> {
+            double angle = level.getRandom().nextDouble() * Math.PI * 2;
+            BlockPos at = player.blockPosition().offset((int) (70 * Math.cos(angle)), 8 + level.getRandom().nextInt(16), (int) (70 * Math.sin(angle)));
+            if (level.hasChunkAt(at) && level.noCollision(whale.getAABB(at.getX(), at.getY(), at.getZ()))) {
+                whale.spawn(level, at, MobSpawnType.EVENT);
+            }
+        });
+        if (level.getEntitiesOfClass(Animal.class, sky).size() < 8) {
+            spawnGuard(level, player.blockPosition(), 18, 60, WILDLIFE);
         }
     }
 
@@ -247,24 +268,38 @@ public final class HeavenEvents {
     }
 
     private static void spawnGuard(ServerLevel level, BlockPos around, int min, int max, List<String> types) {
+        EntityType<?> type = EntityType.byString(types.get(level.getRandom().nextInt(types.size()))).orElse(null);
+        BlockPos at = type == null ? null : spot(level, around, min, max, type);
+        if (at != null) {
+            type.spawn(level, at, MobSpawnType.EVENT);
+        }
+    }
+
+    /** Un lugar con piso a esa distancia, donde type entre parado; null si no se encontro. */
+    public static BlockPos spot(ServerLevel level, BlockPos around, int min, int max, EntityType<?> type) {
         RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double distance = min + random.nextDouble() * (max - min);
-            int x = around.getX() + (int) (Math.cos(angle) * distance);
-            int z = around.getZ() + (int) (Math.sin(angle) * distance);
-            EntityType<?> type = EntityType.byString(types.get(random.nextInt(types.size()))).orElse(null);
-            if (type == null || !level.hasChunkAt(new BlockPos(x, around.getY(), z))) {
-                continue;
-            }
-            // el primer piso con lugar cerca de la altura del jugador: sirve igual adentro de un templo que en el pasto
-            BlockPos.MutableBlockPos spot = new BlockPos.MutableBlockPos();
-            for (int y = around.getY() + 8; y > around.getY() - 16; y--) {
-                if (level.getBlockState(spot.set(x, y - 1, z)).isFaceSturdy(level, spot, Direction.UP) && level.noCollision(type.getAABB(x + 0.5, y, z + 0.5))) {
-                    type.spawn(level, new BlockPos(x, y, z), MobSpawnType.EVENT);
-                    return;
-                }
+            BlockPos at = floor(level, around.getX() + (int) (Math.cos(angle) * distance), around.getY(), around.getZ() + (int) (Math.sin(angle) * distance), type);
+            if (at != null) {
+                return at;
             }
         }
+        return null;
+    }
+
+    /** El primer piso con lugar cerca de esa altura: sirve igual adentro de un templo que en el pasto. */
+    public static BlockPos floor(ServerLevel level, int x, int around, int z, EntityType<?> type) {
+        BlockPos.MutableBlockPos spot = new BlockPos.MutableBlockPos(x, around, z);
+        if (!level.hasChunkAt(spot)) {
+            return null;
+        }
+        for (int y = around + 8; y > around - 16; y--) {
+            if (level.getBlockState(spot.set(x, y - 1, z)).isFaceSturdy(level, spot, Direction.UP) && level.noCollision(type.getAABB(x + 0.5, y, z + 0.5))) {
+                return new BlockPos(x, y, z);
+            }
+        }
+        return null;
     }
 }

@@ -473,5 +473,8 @@
   "biome.tcorigenes.hell_feathers": "El Bosque de Plumas",
   "biome.tcorigenes.hell_flesh": "Adentro de Deiros",
   "travelerstitles.tcorigenes.hell": "El Cadáver de Deiros",
-  "travelerstitles.tcorigenes.hell.color": "c0281c"
+  "travelerstitles.tcorigenes.hell.color": "c0281c",
+  "entity.tcorigenes.alma": "Alma condenada",
+  "entity.tcorigenes.malebranche": "Malebranche",
+  "entity.tcorigenes.diablillo": "Diablillo"
 }

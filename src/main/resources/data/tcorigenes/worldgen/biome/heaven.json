@@ -14,6 +14,11 @@
       "options": {
         "type": "minecraft:cloud"
       }
+    },
+    "ambient_sound": "tcorigenes:heaven.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:heaven.additions",
+      "tick_chance": 0.0012
     }
   },
   "spawners": {

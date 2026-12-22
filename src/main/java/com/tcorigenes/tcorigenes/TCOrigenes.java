@@ -45,6 +45,7 @@ public class TCOrigenes {
         com.tcorigenes.tcorigenes.effect.ModEffects.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModEntityTypes.register(modEventBus);
+        com.tcorigenes.tcorigenes.hell.ModSounds.SOUNDS.register(modEventBus);
         ModStructurePieceTypes.register(modEventBus);
         ModStructureTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
@@ -84,6 +85,9 @@ public class TCOrigenes {
         event.put(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.hell.CaronteEntity.createAttributes().build());
         event.put(ModEntityTypes.CERBERO.get(), com.tcorigenes.tcorigenes.hell.CerberoEntity.createAttributes().build());
         event.put(ModEntityTypes.MINOS.get(), com.tcorigenes.tcorigenes.hell.MinosEntity.createAttributes().build());
+        event.put(ModEntityTypes.ALMA.get(), com.tcorigenes.tcorigenes.hell.AlmaEntity.createAttributes().build());
+        event.put(ModEntityTypes.MALEBRANCHE.get(), com.tcorigenes.tcorigenes.hell.MalebrancheEntity.createAttributes().build());
+        event.put(ModEntityTypes.DIABLILLO.get(), com.tcorigenes.tcorigenes.hell.DiablilloEntity.createAttributes().build());
         event.put(ModEntityTypes.ALECTO.get(), com.tcorigenes.tcorigenes.hell.AlectoEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
             event.put(god.get(), com.tcorigenes.tcorigenes.boss.GodBossEntity.createAttributes().build());
@@ -97,9 +101,12 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.client.DamageDummyRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.CaronteRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.BarcaRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "cerbero", 2.2F));
-        event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "minos", 2.2F));
-        event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "alecto", 1.6F));
+        event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "cerbero", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "minos", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "alecto", 1.6F));
+        event.registerEntityRenderer(ModEntityTypes.ALMA.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "alma", 1.0F));
+        event.registerEntityRenderer(ModEntityTypes.MALEBRANCHE.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "malebranche", 1.15F));
+        event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "diablillo", 1.1F));
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];

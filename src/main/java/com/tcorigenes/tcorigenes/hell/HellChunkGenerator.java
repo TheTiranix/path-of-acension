@@ -24,11 +24,13 @@ public final class HellChunkGenerator extends HeavenChunkGenerator {
     public static final Codec<HellChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RegistryOps.retrieveElement(biome("hell")),
             RegistryOps.retrieveElement(biome("hell_feathers")),
-            RegistryOps.retrieveElement(biome("hell_flesh"))
+            RegistryOps.retrieveElement(biome("hell_flesh")),
+            RegistryOps.retrieveElement(biome("hell_frost")),
+            RegistryOps.retrieveElement(biome("hell_fire"))
     ).apply(instance, instance.stable(HellChunkGenerator::new)));
 
-    private HellChunkGenerator(Holder<Biome> ash, Holder<Biome> feathers, Holder<Biome> flesh) {
-        super(new Zones(List.of(ash, feathers, flesh)));
+    private HellChunkGenerator(Holder<Biome> ash, Holder<Biome> feathers, Holder<Biome> flesh, Holder<Biome> frost, Holder<Biome> fire) {
+        super(new Zones(List.of(ash, feathers, flesh, frost, fire)));
     }
 
     /** Un bioma por zona, en el orden de HellShape.Zone. Adentro del cuerpo es otro bioma que afuera, a la misma altura. */
@@ -78,6 +80,11 @@ public final class HellChunkGenerator extends HeavenChunkGenerator {
     @Override
     protected HeavenCanvas paint(int chunkX, int chunkZ) {
         return HellShape.draw(chunkX, chunkZ);
+    }
+
+    @Override
+    protected String loot(int x, int z) {
+        return "tcorigenes:chests/hell_wastes";
     }
 
     @Override

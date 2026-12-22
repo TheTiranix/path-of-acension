@@ -14,6 +14,11 @@
       "options": {
         "type": "minecraft:ash"
       }
+    },
+    "ambient_sound": "tcorigenes:heaven.ruins.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:heaven.additions",
+      "tick_chance": 0.001
     }
   },
   "spawners": {

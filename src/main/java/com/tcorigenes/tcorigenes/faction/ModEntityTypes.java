@@ -98,6 +98,24 @@ public final class ModEntityTypes {
                     .noSave()
                     .fireImmune()
                     .build("alecto"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.AlmaEntity>> ALMA = ENTITY_TYPES.register("alma",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.AlmaEntity>of(com.tcorigenes.tcorigenes.hell.AlmaEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(6)
+                    .fireImmune()
+                    .build("alma"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.MalebrancheEntity>> MALEBRANCHE = ENTITY_TYPES.register("malebranche",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.MalebrancheEntity>of(com.tcorigenes.tcorigenes.hell.MalebrancheEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 2.9F)
+                    .clientTrackingRange(6)
+                    .fireImmune()
+                    .build("malebranche"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.DiablilloEntity>> DIABLILLO = ENTITY_TYPES.register("diablillo",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.DiablilloEntity>of(com.tcorigenes.tcorigenes.hell.DiablilloEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.4F)
+                    .clientTrackingRange(6)
+                    .fireImmune()
+                    .build("diablillo"));
     public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.AgarreEntity>> AGARRE = ENTITY_TYPES.register("agarre",
             () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.AgarreEntity>of(com.tcorigenes.tcorigenes.hell.AgarreEntity::new, MobCategory.MISC)
                     .sized(0.2F, 0.2F)

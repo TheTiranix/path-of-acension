@@ -14,5 +14,217 @@
         "stream": true
       }
     ]
+  },
+  "hell.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/hell_loop"
+      }
+    ]
+  },
+  "hell.flesh.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/hell_flesh_loop"
+      }
+    ]
+  },
+  "hell.frost.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/hell_frost_loop"
+      }
+    ]
+  },
+  "hell.fire.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/hell_fire_loop"
+      }
+    ]
+  },
+  "heaven.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/heaven_loop"
+      }
+    ]
+  },
+  "heaven.ruins.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/heaven_ruins_loop"
+      }
+    ]
+  },
+  "hell.additions": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/far_wail1",
+        "weight": 4
+      },
+      {
+        "name": "tcorigenes:dim/far_wail2",
+        "weight": 4
+      },
+      {
+        "name": "tcorigenes:dim/far_wail3",
+        "weight": 4
+      },
+      {
+        "name": "tcorigenes:dim/far_wail4",
+        "weight": 4
+      },
+      {
+        "name": "tcorigenes:dim/far_scream1",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_scream2",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_scream3",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_scream1",
+        "weight": 2,
+        "pitch": 0.82
+      },
+      {
+        "name": "tcorigenes:dim/far_scream2",
+        "weight": 2,
+        "pitch": 0.82
+      },
+      {
+        "name": "tcorigenes:dim/far_chain1",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_chain2",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_laugh1",
+        "weight": 2
+      },
+      {
+        "name": "tcorigenes:dim/far_laugh2",
+        "weight": 2
+      }
+    ]
+  },
+  "heaven.additions": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/far_bell1",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_bell2",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_bell2",
+        "weight": 2,
+        "pitch": 1.33
+      },
+      {
+        "name": "tcorigenes:dim/far_choir1",
+        "weight": 3
+      },
+      {
+        "name": "tcorigenes:dim/far_choir2",
+        "weight": 3
+      }
+    ]
+  },
+  "soul.moan": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/soul_moan1"
+      },
+      {
+        "name": "tcorigenes:dim/soul_moan2"
+      },
+      {
+        "name": "tcorigenes:dim/soul_moan3"
+      }
+    ]
+  },
+  "soul.sob": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/soul_sob1"
+      },
+      {
+        "name": "tcorigenes:dim/soul_sob2"
+      }
+    ]
+  },
+  "soul.hurt": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/soul_hurt1"
+      },
+      {
+        "name": "tcorigenes:dim/soul_hurt2"
+      }
+    ]
+  },
+  "demon.idle": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/demon_idle1"
+      },
+      {
+        "name": "tcorigenes:dim/demon_idle2"
+      },
+      {
+        "name": "tcorigenes:dim/demon_idle3"
+      }
+    ]
+  },
+  "demon.hurt": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/demon_hurt1"
+      },
+      {
+        "name": "tcorigenes:dim/demon_hurt2"
+      }
+    ]
+  },
+  "imp.laugh": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/imp_laugh1"
+      },
+      {
+        "name": "tcorigenes:dim/imp_laugh2"
+      }
+    ]
+  },
+  "soul.free": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/soul_free"
+      }
+    ]
+  },
+  "demon.death": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/demon_death"
+      }
+    ]
+  },
+  "demon.whip": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/demon_whip"
+      }
+    ]
   }
 }

@@ -147,6 +147,9 @@ public final class HellEvents {
             }
         }
         deiros(level, peaceful ? null : worthy, anyone);
+        if (level.getGameTime() % 40 == 0) {
+            HellLife.tick(level);
+        }
     }
 
     private static void spawn(ServerLevel level, Post post) {
