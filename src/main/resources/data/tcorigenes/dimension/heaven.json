@@ -1,26 +1,6 @@
 {
   "type": "tcorigenes:heaven",
   "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "tcorigenes:heaven",
-      "features": false,
-      "lakes": false,
-      "structure_overrides": [],
-      "layers": [
-        {
-          "block": "minecraft:air",
-          "height": 254
-        },
-        {
-          "block": "minecraft:barrier",
-          "height": 1
-        },
-        {
-          "block": "aether:cold_aercloud",
-          "height": 1
-        }
-      ]
-    }
+    "type": "tcorigenes:heaven"
   }
 }

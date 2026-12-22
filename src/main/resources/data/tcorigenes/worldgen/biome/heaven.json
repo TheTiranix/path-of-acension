@@ -5,8 +5,10 @@
   "effects": {
     "sky_color": 7907327,
     "fog_color": 15134975,
-    "water_color": 4159204,
-    "water_fog_color": 329011,
+    "water_color": 8378098,
+    "water_fog_color": 3837872,
+    "grass_color": 9416324,
+    "foliage_color": 9414776,
     "particle": {
       "probability": 0.006,
       "options": {

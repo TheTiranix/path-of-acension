@@ -1,0 +1,35 @@
+# El Cielo de Páter (dimensión `tcorigenes:heaven`)
+
+Páter busca lo perfecto, y para él lo perfecto es simétrico. Después de la Caída cerró el cielo: el centro quedó intacto y sin un solo error;
+alrededor flotan los pedazos de lo que Deiros rompió.
+
+## El lugar
+Es igual en todos los mundos. Desde el centro hacia afuera:
+
+| Zona | Distancia | Qué hay |
+|---|---|---|
+| El Trono de Páter | 0 a 165 | palacio con cúpula y un único trono, a la medida de Páter, mirando a la entrada |
+| Los Jardines Perfectos | hasta 505 | cuatro templos con campana, cuatro laberintos con cofres y árbol dorado, ocho glorietas, muralla con puertas |
+| Las Ruinas de la Caída | hasta 890 | islas rotas, quemaduras de Deiros, ocho tipos de ruinas con cofres |
+| El Umbral del Cielo | hasta 1250 | la isla de llegada (0, 960), con el Pozo de la Caída |
+
+Los jardines son simétricos bloque a bloque en ocho partes. Lo único sin reflejo es el trono.
+
+## Cómo se sube
+1. Altar de Páter en el Overworld, a cielo abierto.
+2. Cuatro columnas a 3 bloques en diagonal del altar: tres bloques de cuarzo y uno de oro encima.
+3. Todo lo que rodea al altar (4 bloques a cada lado, 5 de alto) tiene que ser simétrico. Si no lo es, Páter marca el error con un rayo.
+4. Click derecho en el altar con la **Memoria del Cielo** (no se gasta). Suben todos los que estén entre las columnas.
+
+## Cómo se vuelve
+Del Cielo no se sale: se cae. Quien salta al vacío o al Pozo cae sobre el mundo, encima del altar por el que subió, sin daño.
+
+## Reglas
+- **Lo perfecto no se toca:** romper o poner bloques adentro de la muralla está prohibido y trae un rayo. Las ruinas se pueden minar.
+- **Las cuatro campanas:** cada una llama guardianes. Con las cuatro, Páter despierta en su trono; al morir, las campanas se callan y se puede repetir.
+- **Guardianes** (mod HolyHell): ángeles, querubines y espíritus en los jardines; herejes, kamikazes y resucitados en las ruinas. Nivel base +25.
+
+## Para tocarlo
+`heaven/HeavenShape.java` dibuja todo sin clases de Minecraft. `tools/heaven_preview/render.sh` lo muestra con las texturas reales sin abrir el
+juego, y con `prueba` revisa la simetría y que se llegue caminando a las campanas. El que ya esté generado en un mundo no cambia: para ver
+cambios del terreno hay que borrar `dimensions/tcorigenes/heaven` de ese mundo.

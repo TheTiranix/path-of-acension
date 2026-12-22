@@ -26,6 +26,9 @@ public class ModItems {
     public static final RegistryObject<Item> ESCAFANDRA = ITEMS.register(
             "escafandra", () -> new EscafandraItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> MEMORIA_DEL_CIELO = ITEMS.register(
+            "memoria_del_cielo", () -> new MemoriaDelCieloItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
     public static final RegistryObject<Item> BRAZALETE_CUERO = ITEMS.register(
             "brazalete_cuero", () -> new BrazaleteItem(new Item.Properties().stacksTo(1), 0.25));
 

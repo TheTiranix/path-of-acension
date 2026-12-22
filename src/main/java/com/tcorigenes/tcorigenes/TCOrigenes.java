@@ -47,6 +47,7 @@ public class TCOrigenes {
         ModEntityTypes.register(modEventBus);
         ModStructurePieceTypes.register(modEventBus);
         ModStructureTypes.register(modEventBus);
+        com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
         AbilityRegistry.registerDefaults();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
@@ -123,6 +124,7 @@ public class TCOrigenes {
             event.accept(ModItems.BATERIA_LUNAR);
             event.accept(ModItems.VINCULO_DE_CARNE);
             event.accept(ModItems.ESCAFANDRA);
+            event.accept(ModItems.MEMORIA_DEL_CIELO);
             event.accept(ModItems.BRAZALETE_CUERO);
             event.accept(ModItems.BRAZALETE_HIERRO);
             event.accept(ModItems.BRAZALETE_DARK_METAL);

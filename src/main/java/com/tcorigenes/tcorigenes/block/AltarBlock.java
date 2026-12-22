@@ -4,6 +4,8 @@ package com.tcorigenes.tcorigenes.block;
 import com.tcorigenes.tcorigenes.favor.AltarOfferings;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.favor.FavorManager;
+import com.tcorigenes.tcorigenes.heaven.HeavenGate;
+import com.tcorigenes.tcorigenes.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -44,6 +46,10 @@ public class AltarBlock extends Block {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.isEmpty() && player.isCrouching()) {
             return handlePrayer(serverPlayer, level, pos);
+        }
+
+        if (deity == Deity.PATER && stack.is(ModItems.MEMORIA_DEL_CIELO.get())) {
+            return HeavenGate.offer(serverPlayer, (ServerLevel) level, pos);
         }
 
         Integer favorAmount = AltarOfferings.getFavorValue(deity, stack.getItem());

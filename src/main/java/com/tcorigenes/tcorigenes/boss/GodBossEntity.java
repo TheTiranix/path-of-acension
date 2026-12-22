@@ -167,6 +167,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
             return boss.getTarget() != null && boss.getTarget().isAlive();
         }
 
+        /** Por defecto un objetivo corre un tick si y uno no, y en el tick que no corre el control de vuelo frena al dios. */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
         @Override
         public void tick() {
             LivingEntity target = boss.getTarget();
@@ -179,7 +185,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 boss.getMoveControl().setWantedPosition(target.getX(), target.getY() + 2.0, target.getZ(), 1.0);
             }
             if (--attackDelay <= 0 && boss.distanceToSqr(target) <= (reach + 1.5) * (reach + 1.5)) {
-                attackDelay = 24;
+                attackDelay = 48;
                 boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 if (usesGeoModel(boss.god)) {
                     boss.triggerAnim("ataque", "ataque");
@@ -187,6 +193,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 boss.doHurtTarget(target);
             }
         }
+    }
+
+    /** El juego les da 0.02 fijo a los mobs en el aire (0.4 m/s aca: nunca alcanzaban a nadie). Asi van a unos 5 m/s: mas que caminar, menos que correr. */
+    @Override
+    protected float getFlyingSpeed() {
+        return 0.045F;
     }
 
     @Override
@@ -199,12 +211,15 @@ public class GodBossEntity extends Monster implements GeoEntity {
         LivingEntity target = this.getTarget();
         this.setAggressive(target != null); // se sincroniza al cliente: Deiros abre los ojos
         if (target == null) {
+            this.noPhysics = false;
             // sin blanco flota a poca altura del suelo
             if (this.level().getBlockState(this.blockPosition().below(3)).isAir()) {
                 this.setDeltaMovement(this.getDeltaMovement().add(0.0, -0.01, 0.0));
             }
             return;
         }
+        // a Pater no lo frena una pared: si no, alcanza con esconderse detras de su trono
+        this.noPhysics = "pater".equals(this.god) && !this.hasLineOfSight(target);
         if (--this.abilityCooldown <= 0 && this.distanceToSqr(target) < 40.0 * 40.0) {
             this.abilityCooldown = 90 + this.random.nextInt(60);
             useAbility(target);
@@ -218,7 +233,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         AABB near = this.getBoundingBox().inflate(24.0);
         switch (this.god) {
             case "pater" -> { // rayos del Creador sobre los jugadores cercanos
-                for (Player player : level.getEntitiesOfClass(Player.class, near, p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
+                for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(40.0), p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
                     for (int i = 0; i < 3; i++) {
                         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                         if (bolt != null) {
@@ -307,6 +322,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return source.is(net.minecraft.tags.DamageTypeTags.IS_FALL) || source.is(net.minecraft.tags.DamageTypeTags.IS_DROWNING)
-                || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) || super.isInvulnerableTo(source);
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
     }
 }

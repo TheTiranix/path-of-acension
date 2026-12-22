@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FLF",
+    "DND",
+    "FLF"
+  ],
+  "key": {
+    "F": {
+      "item": "testamentodelacarne:fragmento_de_memoria"
+    },
+    "L": {
+      "item": "testamentodelacarne:lagrima_consagrada"
+    },
+    "D": {
+      "item": "minecraft:dragon_breath"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "item": "tcorigenes:memoria_del_cielo"
+  }
+}
