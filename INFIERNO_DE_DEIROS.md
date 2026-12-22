@@ -63,7 +63,10 @@ Cada guardián aparece recién cuando ese jugador venció a los anteriores.
   *almas* que te persiguen (se deshacen contra las costillas rotas de la isla); *marea*, un anillo de fuego que hay que saltar; y *embestida*: marca
   el camino, cruza la isla y queda encallado 6 segundos recibiendo la mitad más de daño.
 - **Segunda parte, él.** Al romperse la barca se la queda cada jugador, y Caronte (90.000) flota en la lava. Hay que perseguirlo navegando. Escapa,
-  se hunde y sale en otro lado, y hace saltar géiseres donde vas a estar.
+  se hunde y sale en otro lado, y hace saltar géiseres donde vas a estar. A distancia usa magia de fuego: a flote tira ráfagas de *bolas de fuego* con el
+  farol, y sumergido (ahí no se lo puede golpear) nada por debajo mientras de la lava salen *bombas* que caen donde está marcado.
+- **En la isla.** Cada 20 segundos, si hay alguien en la isla, sube de un salto (el lugar se marca; al caer sale un anillo de fuego) y pelea a pie unos 16
+  segundos, con remazos y golpes al suelo. Es el mejor momento para pegarle. Después vuelve a la lava, antes si todos se fueron de la isla.
 - Si no queda nadie peleando, empieza de nuevo.
 
 ### Cerbero

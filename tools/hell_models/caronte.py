@@ -194,6 +194,19 @@ def animations():
                     faldon=w(9, 0, 4, -.15, (-5, 0, 0)), capa=w(8, 4, 3, -.2, (11, 0, 0)), capa_baja=w(13, 0, 6, -.33, (13, 0, 0)),
                     barba=w(6, 0, 7, -.25, (-7, 0, 0)), barba_punta=w(9, 0, 10, -.37, (-6, 0, 0)), melena=w(5, 0, 4, -.25, (4, 0, 0)))
     float_, flee = swim(3.6, 1.0, 5), swim(1.8, 1.35, 13)
+
+    def walk(L):
+        """En la isla: zancadas largas y encorvadas, con el remo al costado y el farol colgando. El cuerpo baja en cada apoyo."""
+        w = lambda x=0, y=0, z=0, phase=0.0, base=(0, 0, 0): {'rotation': wave(L, x, y, z, phase, base, snap=.2)}
+        return anim(L, True, raiz={'position': wave(L, y=1.7, phase=.12, cycles=2), 'rotation': wave(L, z=3, y=4)},
+                    cintura=w(0, 8, 3), torso=w(3, -11, 4, -.05, (9, 0, 0)), cabeza=w(-2, 7, -3, -.1, (-7, 0, 0)), mandibula=w(3, base=(4, 0, 0)),
+                    brazo_der=w(-15, 0, 3, 0, (-4, 0, 4)), antebrazo_der=w(-8, phase=-.1, base=(-6, 0, 0)), remo=w(12, 0, 3, -.05),
+                    brazo_izq=w(17, 0, -5, 0, (-2, 0, -6)), antebrazo_izq=w(9, phase=-.1), farol=w(16, 0, 11, -.22),
+                    pierna_der=w(29, 0, 0), canilla_der=w(17, phase=-.24, base=(17, 0, 0)), pierna_izq=w(-29, 0, 0), canilla_izq=w(-17, phase=-.24, base=(17, 0, 0)),
+                    faldon=w(-12, 0, 5, -.1, (-6, 0, 0)), capa=w(6, 4, 3, -.15, (12, 0, 0)), capa_baja=w(10, 0, 6, -.28, (15, 0, 0)),
+                    barba=w(5, 0, 6, -.2, (-5, 0, 0)), barba_punta=w(8, 0, 9, -.3, (-5, 0, 0)), melena=w(5, 0, 4, -.2, (5, 0, 0)))
+    stand = anim(3.2, True, raiz={'position': wave(3.2, y=.7)}, **{**sway(3.2), **dict(torso={'rotation': wave(3.2, x=3, y=3, base=(5, 0, 0))},
+                 brazo_der={'rotation': wave(3.2, x=5, z=2, phase=.1)}, brazo_izq={'rotation': wave(3.2, x=-5, z=-2, phase=.15)}, canilla_der={'rotation': wave(3.2, x=2)}, canilla_izq={'rotation': wave(3.2, x=2)})})
     # los golpes. El juego tarda 4 ticks en entrar a cada uno: el impacto va 0,2 segundos antes de lo que dice CaronteEntity
     swing = dict(torso=turns((0, 0, 0, 0), (.3, -12, 56, -5), (.5, 20, -52, 5), (.64, 25, -68, 7), (.95, 14, -40, 3), (1.4, 0, 0, 0)), cintura=turns((0, 0, 0, 0), (.3, 0, 22, 0), (.5, 0, -20, 0), (.7, 0, -28, 0), (1.4, 0, 0, 0)),
                  cabeza=turns((0, 0, 0, 0), (.3, 4, -36, 0), (.5, -8, 30, 0), (.7, -10, 40, 0), (1.4, 0, 0, 0)), brazo_der=turns((0, 0, 0, 0), (.3, -64, 0, 52), (.5, -58, 0, -20), (.66, -48, 0, -36), (1, -24, 0, -14), (1.4, 0, 0, 0)),
@@ -205,6 +218,11 @@ def animations():
     slam = dict(torso=turns((0, 0, 0, 0), (.48, -32, 0, 0), (.7, 34, 0, 0), (.85, 40, 0, 0), (1.15, 26, 0, 0), (1.7, 0, 0, 0)), cabeza=turns((0, 0, 0, 0), (.48, 16, 0, 0), (.7, -26, 0, 0), (1.15, -20, 0, 0), (1.7, 0, 0, 0)),
                 brazo_der=turns((0, 0, 0, 0), (.48, -150, 0, -10), (.7, -26, 0, -10), (.85, -14, 0, -10), (1.7, 0, 0, 0)), antebrazo_der=turns((0, 0, 0, 0), (.48, -20, 0, 0), (.7, 20, 0, 0), (1.7, 0, 0, 0)), remo=turns((0, 0, 0, 0), (.48, 10, 0, 0), (.7, -30, 0, 0), (1.7, 0, 0, 0)),
                 brazo_izq=turns((0, 0, 0, 0), (.48, -70, 0, -30), (.7, 24, 0, -26), (1.7, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.48, 32, 0, 0), (1.1, 32, 0, 0), (1.7, 0, 0, 0)))
+    # revolea el farol una vez por bola: una cada 0,2 segundos
+    cast = dict(torso=turns((0, 0, 0, 0), (.4, -16, -26, 0), (1.9, -8, 14, 0), (2.3, 0, 0, 0)), cabeza=turns((0, 0, 0, 0), (.4, -8, 18, 0), (1.9, -6, -8, 0), (2.3, 0, 0, 0)),
+                brazo_izq=turns((0, 0, 0, 0), (.4, -112, 0, -22), *[(round(.6 + i * .1, 1), -74 if i % 2 == 0 else -108, 0, -8 if i % 2 == 0 else -20) for i in range(13)], (2.3, 0, 0, 0)),
+                antebrazo_izq=turns((0, 0, 0, 0), (.4, -18, 0, 0), (.6, 24, 0, 0), (1.8, 22, 0, 0), (2.3, 0, 0, 0)), farol=turns((0, 0, 0, 0), (.4, 60, 0, 0), (1.8, 48, 0, 0), (2.3, 0, 0, 0)),
+                brazo_der=turns((0, 0, 0, 0), (.4, 14, 0, 26), (1.8, 10, 0, 20), (2.3, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.4, 30, 0, 0), (1.8, 30, 0, 0), (2.3, 0, 0, 0)))
     moves = lambda *k: keys(*[(t, 0, y, 0) for t, y in k])
     return {
         'animation.caronte.navegar': row, 'animation.caronte.flotar': float_, 'animation.caronte.huir': flee,
@@ -218,6 +236,18 @@ def animations():
         'animation.caronte.remazo_lava': over(float_, 1.4, **swing, raiz={'position': moves((0, 0), (.3, -7), (.52, 7), (.85, -5), (1.4, 0)), 'rotation': keys((0, 0, 0, 0), (.3, -6, 0, 9), (.55, 9, 0, -13), (.9, 3, 0, -5), (1.4, 0, 0, 0))}),
         'animation.caronte.almas_lava': over(float_, 1.9, **summon, raiz={'position': moves((0, 0), (.2, -4), (.5, 12), (1.4, 9), (1.9, 0)), 'rotation': keys((0, 0, 0, 0), (.5, -6, 0, 0), (1.4, -5, 0, 0), (1.9, 0, 0, 0))}),
         'animation.caronte.geiseres': over(float_, 1.7, **slam, raiz={'position': moves((0, 0), (.48, 15), (.72, -14), (1.05, 4), (1.35, -3), (1.7, 0)), 'rotation': keys((0, 0, 0, 0), (.48, -9, 0, 0), (.72, 15, 0, 0), (1.1, 4, 0, 0), (1.7, 0, 0, 0))}),
+        'animation.caronte.fuego': over(float_, 2.3, **cast, raiz={'position': moves((0, 0), (.2, -4), (.5, 12), (1.8, 10), (2.3, 0)), 'rotation': turns((0, 0, 0, 0), (.5, -6, 0, 0), (1.8, 4, 0, 0), (2.3, 0, 0, 0))['rotation']}),
+        # la segunda mitad de hundirse: sale empujando con el remo
+        'animation.caronte.salir': over(float_, 1.1, raiz=turns((0, 26, 0, 0), (.4, -16, 0, 0), (1.1, 0, 0, 0)), brazo_der=turns((0, -140, 0, 6), (.5, -40, 0, 24), (1.1, 0, 0, 0)), brazo_izq=turns((0, -110, 0, 0), (.5, -30, 0, -24), (1.1, 0, 0, 0))),
+        # en la isla
+        'animation.caronte.parado': stand, 'animation.caronte.caminar': walk(1.1),
+        'animation.caronte.remazo_tierra': over(stand, 1.4, **swing, pierna_der=turns((0, 0, 0, 0), (.3, 12, 0, 0), (.55, -24, 0, 0), (1, -16, 0, 0), (1.4, 0, 0, 0)), pierna_izq=turns((0, 0, 0, 0), (.3, -8, 0, 0), (.55, 18, 0, 0), (1.4, 0, 0, 0))),
+        'animation.caronte.golpe': over(stand, 1.7, **slam, raiz={'position': moves((0, 0), (.48, 5), (.72, -2), (1.05, 0), (1.7, 0))}),
+        'animation.caronte.saltar': over(stand, 1.5, raiz=turns((0, 0, 0, 0), (.15, 14, 0, 0), (.6, -14, 0, 0), (1.1, 16, 0, 0), (1.5, 0, 0, 0)), torso=turns((0, 0, 0, 0), (.15, 26, 0, 0), (.6, -20, 0, 0), (1.1, 26, 0, 0), (1.5, 0, 0, 0)),
+                                         brazo_der=turns((0, 0, 0, 0), (.6, -132, 0, 10), (1, -140, 0, 6), (1.2, -30, 0, 0), (1.5, 0, 0, 0)), brazo_izq=turns((0, 0, 0, 0), (.6, -64, 0, -44), (1.1, -40, 0, -36), (1.5, 0, 0, 0)),
+                                         pierna_der=turns((0, 0, 0, 0), (.15, -26, 0, 0), (.6, -52, 0, 0), (1.1, -14, 0, 0), (1.5, 0, 0, 0)), pierna_izq=turns((0, 0, 0, 0), (.15, -26, 0, 0), (.6, 16, 0, 0), (1.1, -20, 0, 0), (1.5, 0, 0, 0)),
+                                         canilla_der=turns((0, 0, 0, 0), (.15, 40, 0, 0), (.6, 58, 0, 0), (1.1, 12, 0, 0), (1.5, 0, 0, 0)), canilla_izq=turns((0, 0, 0, 0), (.15, 40, 0, 0), (.6, 44, 0, 0), (1.1, 16, 0, 0), (1.5, 0, 0, 0)),
+                                         mandibula=turns((0, 0, 0, 0), (.4, 30, 0, 0), (1.1, 30, 0, 0), (1.5, 0, 0, 0))),
         # se parte la barca: salta por el aire, se hunde y vuelve a salir
         'animation.caronte.romper': over(float_, 2.4, raiz={'position': moves((0, -SUNK), (.35, 34), (.75, 8), (1.15, -44), (1.7, 9), (2.1, -4), (2.4, 0)), 'rotation': keys((0, 0, 0, 0), (.35, -17, 0, 11), (.75, -24, 0, -14), (1.15, -4, 0, 0), (1.7, 9, 0, 4), (2.4, 0, 0, 0))},
                                          torso=turns((0, 0, 0, 0), (.35, -22, 18, 0), (.8, 20, -24, 0), (1.2, 10, 0, 0), (1.7, -14, 0, 0), (2.4, 0, 0, 0)), cabeza=turns((0, 0, 0, 0), (.35, 18, -14, 0), (.8, -26, 10, 0), (1.7, -18, 0, 0), (2.4, 0, 0, 0)),

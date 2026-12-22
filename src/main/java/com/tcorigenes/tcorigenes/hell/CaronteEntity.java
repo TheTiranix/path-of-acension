@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -30,11 +33,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Caronte, el primer guardian. Pelea en dos partes: primero sobre su barca, dando vueltas a la isla (lo que se golpea es la barca), y cuando se la
- * rompen flota en la lava y hay que perseguirlo navegando con la misma barca, que queda para el jugador.
+ * rompen flota en la lava y hay que perseguirlo navegando con la misma barca, que queda para el jugador. Desde la lava, a flote o sumergido, tira
+ * magia de fuego; cada tanto salta a la isla y pelea a pie.
  * Se mueve solo, sin la IA ni la fisica del juego: es un barco de 24 bloques en un lago de lava.
  */
 public class CaronteEntity extends Guardian {
-    public static final int NAVEGA = 1, EMBISTE = 2, VARADO = 3, DERIVA = 4;
+    public static final int NAVEGA = 1, EMBISTE = 2, VARADO = 3, DERIVA = 4, TIERRA = 5;
 
     private static final double BOAT_HEALTH = 60_000.0, OWN_HEALTH = 90_000.0;
     /** Caronte va parado atras del centro de la barca. */
@@ -43,6 +47,8 @@ public class CaronteEntity extends Guardian {
     /** Angulo alrededor de la isla (0 = norte). Al sur esta el muelle: no pasa. */
     private static final double LIMIT = 2.45;
     private static final int RAM_WARNING = 34, STRANDED = 130, GLIDE = 50, DIVE = 44, GEYSER = 28;
+    /** Ticks seguidos en la lava, a pie en la isla, sumergido tirando bombas, y lo que tarda en caer cada bomba. */
+    private static final int IN_LAVA = 420, ASHORE = 320, DEEP = 110, BOMB = 32;
 
     private static final class Soul {
         private Vec3 pos, speed;
@@ -63,15 +69,47 @@ public class CaronteEntity extends Guardian {
         }
     }
 
+    /** Bola de fuego: va derecho. */
+    private static final class Ball {
+        private Vec3 pos;
+        private final Vec3 speed;
+        private final Entity flame;
+        private int life = 80;
+
+        private Ball(ServerLevel level, Vec3 pos, Vec3 speed) {
+            this.pos = pos;
+            this.speed = speed;
+            this.flame = flame(level, pos, 3.0F);
+        }
+    }
+
+    /** Bomba de fuego: sale de la lava y cae donde esta marcado. */
+    private static final class Bomb {
+        private final Vec3 from, to;
+        private final Entity flame;
+        private int age;
+
+        private Bomb(ServerLevel level, Vec3 from, Vec3 to) {
+            this.from = from;
+            this.to = to;
+            this.flame = flame(level, from, 3.6F);
+        }
+    }
+
+    private final List<Ball> balls = new ArrayList<>();
+    private final List<Bomb> bombs = new ArrayList<>();
     private final List<Soul> souls = new ArrayList<>();
     private final List<Geyser> geysers = new ArrayList<>();
     private final Set<UUID> rammed = new HashSet<>(), given = new HashSet<>();
 
     private double angle, speed, away = 7.0;
     private int heading = 1;
-    private int attacksDone, dive;
+    private int attacksDone, dive, diveLength = DIVE;
     private Vec3 ramFrom = Vec3.ZERO, ramTo = Vec3.ZERO, glideFrom;
     private double ramDone;
+    /** El salto entre la lava y la isla, y para que lado viene esquivando las costillas. */
+    private Vec3 leapFrom, leapTo;
+    private int leapTick, leapLength, detour = 1;
     /** Solo para dibujarlo: hacia donde se desliza, visto desde el, y cuanto hace que se separo de la barca (0 a 1). */
     private Vec3 lean = Vec3.ZERO, leanOld = Vec3.ZERO;
     private float apart, apartOld;
@@ -86,7 +124,7 @@ public class CaronteEntity extends Guardian {
     }
 
     public boolean onBoat() {
-        return state() != DERIVA;
+        return state() < DERIVA;
     }
 
     @Override
@@ -106,7 +144,8 @@ public class CaronteEntity extends Guardian {
 
     @Override
     protected List<String> moves() {
-        return List.of("remazo", "almas", "marea", "remazo_lava", "almas_lava", "geiseres", "romper", "hundirse");
+        return List.of("remazo", "almas", "marea", "remazo_lava", "almas_lava", "geiseres", "romper", "hundirse", "salir", "fuego", "saltar", "remazo_tierra",
+                "golpe");
     }
 
     @Override
@@ -115,6 +154,7 @@ public class CaronteEntity extends Guardian {
             case EMBISTE -> "embestir";
             case VARADO -> "varado";
             case DERIVA -> lean.horizontalDistance() > 0.22 ? "huir" : "flotar";
+            case TIERRA -> pace() > 0.06 ? "caminar" : "parado";
             default -> "navegar";
         };
     }
@@ -155,6 +195,7 @@ public class CaronteEntity extends Guardian {
             breakBoat();
             return;
         }
+        dropFlames();
         super.die(source);
     }
 
@@ -163,7 +204,7 @@ public class CaronteEntity extends Guardian {
     protected void tickDeath() {
         super.tickDeath();
         if (level() instanceof ServerLevel level && !isRemoved()) {
-            level.sendParticles(ParticleTypes.LAVA, getX(), SURFACE, getZ(), 6, 1.5, 0.2, 1.5, 0.0);
+            level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.5, getZ(), 6, 1.5, 0.2, 1.5, 0.0);
         }
     }
 
@@ -183,7 +224,7 @@ public class CaronteEntity extends Guardian {
 
     @Override
     protected void fight(ServerLevel level, List<ServerPlayer> fighters, ServerPlayer target) {
-        if (tickCount % 20 == 0 && state() == DERIVA) {
+        if (tickCount % 20 == 0 && !onBoat()) {
             fighters.forEach(this::giveBoat); // tambien para el que llego tarde
         }
         switch (state()) {
@@ -208,13 +249,22 @@ public class CaronteEntity extends Guardian {
                     sound(SoundEvents.TRIDENT_RIPTIDE_2, 2.0F, 0.6F);
                 }
             }
-            default -> drift(level, target);
+            default -> {
+                if (leapTo != null) {
+                    leaping(level, fighters);
+                } else if (state() == TIERRA) {
+                    stalk(target);
+                } else {
+                    drift(level, fighters, target);
+                }
+            }
         }
         if (!attack.isEmpty()) {
             runAttack(level, fighters);
         }
         tickSouls(level, fighters);
         tickGeysers(level, fighters);
+        tickFire(level, fighters);
         if (target != null) { // el cuerpo mira al jugador aunque la barca vaya para otro lado
             Vec3 ferryman = ferryman();
             facing = Mth.approachDegrees(facing, yaw(target.getX() - ferryman.x, target.getZ() - ferryman.z), 9.0F);
@@ -369,19 +419,22 @@ public class CaronteEntity extends Guardian {
         double distance = ferryman().distanceTo(target.position());
         if (distance < (onBoat() ? 15.0 : 9.0) && random.nextInt(3) > 0) {
             begin(onBoat() ? "remazo" : "remazo_lava");
-        } else if (random.nextBoolean()) {
-            begin(onBoat() ? "almas" : "almas_lava");
         } else if (onBoat()) {
-            begin("marea");
+            begin(random.nextBoolean() ? "almas" : "marea");
         } else {
-            begin("geiseres");
+            switch (random.nextInt(6)) {
+                case 0 -> begin("almas_lava");
+                case 1 -> begin("geiseres");
+                case 2, 3 -> submerge(DEEP);
+                default -> begin("fuego");
+            }
         }
     }
 
     private void runAttack(ServerLevel level, List<ServerPlayer> fighters) {
         Vec3 from = ferryman();
         switch (attack) {
-            case "remazo", "remazo_lava" -> {
+            case "remazo", "remazo_lava", "remazo_tierra" -> {
                 if (attackTick == 9) {
                     sound(SoundEvents.TRIDENT_RIPTIDE_1, 2.5F, 0.5F);
                 } else if (attackTick == 14) {
@@ -410,11 +463,23 @@ public class CaronteEntity extends Guardian {
                     end(40);
                 }
             }
-            case "marea" -> {
+            case "marea", "golpe" -> {
                 if (attackTick == 18) {
                     wave(from);
                 } else if (attackTick >= 34) {
                     end(36);
+                }
+            }
+            case "fuego" -> {
+                if (attackTick >= 12 && attackTick <= 36 && attackTick % 4 == 0 && !fighters.isEmpty()) {
+                    Vec3 lamp = from.add(way(facing).scale(3.0)).add(0.0, 8.5, 0.0);
+                    ServerPlayer player = fighters.get(random.nextInt(fighters.size()));
+                    double far = player.position().distanceTo(lamp);
+                    Vec3 aim = ahead(player, attackTick % 8 == 0 ? far * 0.8 : 0.0).add(random.nextGaussian() * 0.8, 0.9, random.nextGaussian() * 0.8); // una adonde va, otra adonde esta
+                    balls.add(new Ball(level, lamp, aim.subtract(lamp).normalize().scale(1.1)));
+                    level.playSound(null, BlockPos.containing(lamp), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 4.0F, 0.5F + random.nextFloat() * 0.2F);
+                } else if (attackTick > 44) {
+                    end(26);
                 }
             }
             case "geiseres" -> {
@@ -490,6 +555,83 @@ public class CaronteEntity extends Guardian {
         }
     }
 
+    private void tickFire(ServerLevel level, List<ServerPlayer> fighters) {
+        for (Iterator<Ball> it = balls.iterator(); it.hasNext(); ) {
+            Ball ball = it.next();
+            ball.pos = ball.pos.add(ball.speed);
+            ball.flame.setPos(ball.pos);
+            level.sendParticles(ParticleTypes.FLAME, ball.pos.x, ball.pos.y, ball.pos.z, 12, 0.28, 0.28, 0.28, 0.01);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, ball.pos.x, ball.pos.y, ball.pos.z, 2, 0.2, 0.2, 0.2, 0.0);
+            BlockPos at = BlockPos.containing(ball.pos);
+            if (--ball.life <= 0 || !level.getBlockState(at).getCollisionShape(level, at).isEmpty() || ball.pos.y < SURFACE
+                    || fighters.stream().anyMatch(p -> p.getBoundingBox().inflate(0.6).contains(ball.pos))) {
+                burst(level, fighters, ball.pos, 2.4, 0.5F);
+                ball.flame.discard();
+                it.remove();
+            }
+        }
+        for (Iterator<Bomb> it = bombs.iterator(); it.hasNext(); ) {
+            Bomb bomb = it.next();
+            double t = ++bomb.age / (double) BOMB;
+            Vec3 pos = bomb.from.lerp(bomb.to, t).add(0.0, Math.sin(Math.PI * t) * 13.0, 0.0);
+            bomb.flame.setPos(pos);
+            level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 12, 0.35, 0.35, 0.35, 0.01);
+            level.sendParticles(ParticleTypes.LAVA, pos.x, pos.y, pos.z, 1, 0.1, 0.1, 0.1, 0.0);
+            if (bomb.age % 6 == 1) {
+                circle(level, bomb.to.x, bomb.to.y, bomb.to.z, 3.0);
+            }
+            if (t >= 1.0) {
+                burst(level, fighters, bomb.to, 3.0, 0.7F);
+                bomb.flame.discard();
+                it.remove();
+            }
+        }
+    }
+
+    /** El dibujo de una bola: la carga de fuego, grande y siempre de frente, como la del ghast. No se guarda con el mundo. */
+    private static Entity flame(ServerLevel level, Vec3 at, float size) {
+        Display.ItemDisplay flame = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level) {
+            @Override
+            public boolean shouldBeSaved() {
+                return false;
+            }
+        };
+        try {
+            flame.load(TagParser.parseTag("{item:{id:\"minecraft:fire_charge\",Count:1b},billboard:\"center\",brightness:{sky:15,block:15},view_range:4f,"
+                    + "transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[" + size + "f," + size + "f," + size + "f]}}"));
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        flame.setPos(at);
+        level.addFreshEntity(flame);
+        return flame;
+    }
+
+    private void dropFlames() {
+        balls.forEach(ball -> ball.flame.discard());
+        bombs.forEach(bomb -> bomb.flame.discard());
+        balls.clear();
+        bombs.clear();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        dropFlames();
+        super.remove(reason);
+    }
+
+    private void burst(ServerLevel level, List<ServerPlayer> fighters, Vec3 at, double radius, float force) {
+        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 2, 0.4, 0.3, 0.4, 0.0);
+        level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.6, at.z, 45, radius * 0.4, 0.5, radius * 0.4, 0.06);
+        level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.4F, 1.1F);
+        for (ServerPlayer player : fighters) {
+            if (player.position().add(0.0, 0.9, 0.0).distanceTo(at) < radius + 0.6) {
+                strike(player, force, player.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize(), 0.5);
+                player.setSecondsOnFire(2); // mas tapa la pantalla
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ segunda parte: el solo, sobre la lava
 
     private void breakBoat() {
@@ -530,16 +672,44 @@ public class CaronteEntity extends Guardian {
         }
     }
 
-    private void drift(ServerLevel level, ServerPlayer target) {
+    /** Corto: se zambulle y sale en otra parte. DEEP: nada por debajo tirando bombas de fuego. */
+    private void submerge(int length) {
+        dive = diveLength = length;
+        heading = random.nextBoolean() ? 1 : -1;
+        triggerAnim("cuerpo", "hundirse");
+        sound(SoundEvents.LAVA_EXTINGUISH, 3.0F, 0.5F);
+    }
+
+    private void drift(ServerLevel level, List<ServerPlayer> fighters, ServerPlayer target) {
         double lift = 0.0;
         if (dive > 0) { // se hunde y sale en otra parte del lago
             dive--;
-            lift = -Math.sin(Math.PI * dive / DIVE) * 14.0;
-            if (dive == DIVE / 2) {
+            lift = -Math.sin(Math.PI / 2 * Math.min(1.0, Math.min(dive, diveLength - dive) / (DIVE / 2.0))) * 14.0;
+            if (diveLength == DEEP) {
+                step(0.5);
+                if (dive > 20 && dive < DEEP - 16 && dive % 8 == 0) {
+                    Vec3 mouth = new Vec3(getX(), SURFACE, getZ());
+                    level.sendParticles(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 20, 0.8, 0.3, 0.8, 0.0);
+                    level.playSound(null, BlockPos.containing(mouth), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 4.0F, 0.5F);
+                    for (ServerPlayer player : fighters) {
+                        Vec3 spot = ahead(player, BOMB * random.nextDouble()).add(random.nextGaussian() * 1.6, 0.0, random.nextGaussian() * 1.6);
+                        bombs.add(new Bomb(level, mouth, new Vec3(spot.x, isle(spot.x, spot.z) < 1.0 ? BEACHED : SURFACE, spot.z)));
+                    }
+                }
+                if (dive == DIVE / 2) {
+                    triggerAnim("cuerpo", "salir");
+                } else if (dive == 0) {
+                    cooldown = 30;
+                }
+            } else if (dive == DIVE / 2) {
                 double next = angle + (random.nextBoolean() ? 1 : -1) * (1.3 + random.nextDouble());
                 angle = Math.abs(next) > LIMIT ? Mth.clamp(2 * angle - next, -LIMIT, LIMIT) : next;
             }
             level.sendParticles(ParticleTypes.LAVA, getX(), SURFACE, getZ(), 5, 2.0, 0.2, 2.0, 0.0);
+        } else if (target != null && attack.isEmpty() && glideFrom == null && stateTick > IN_LAVA && ashore(target)) {
+            state(TIERRA);
+            leap(new Vec3(Math.sin(angle) * HellShape.ISLE_X * 0.8, BEACHED, HellShape.FERRY_Z - Math.cos(angle) * HellShape.ISLE_Z * 0.8));
+            return;
         } else if (target != null) {
             double off = angle - side(target), distance = position().distanceTo(target.position());
             if (distance < 16.0) { // se escapa del que lo persigue
@@ -547,9 +717,7 @@ public class CaronteEntity extends Guardian {
             }
             boolean cornered = Math.abs(angle) > LIMIT - 0.05 && distance < 12.0;
             if (attack.isEmpty() && (cornered || stateTick % 340 == 339)) {
-                dive = DIVE;
-                triggerAnim("cuerpo", "hundirse");
-                sound(SoundEvents.LAVA_EXTINGUISH, 3.0F, 0.5F);
+                submerge(DIVE);
             }
             if (glideFrom == null) {
                 step(!attack.isEmpty() ? 0.1 : distance < 16.0 ? 0.36 : 0.16);
@@ -570,5 +738,94 @@ public class CaronteEntity extends Guardian {
         if (tickCount % 4 == 0) {
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), SURFACE + 0.2, getZ(), 5, 1.4, 0.1, 1.4, 0.01);
         }
+    }
+
+    // ------------------------------------------------------------------ a pie, en la isla
+
+    private static boolean ashore(ServerPlayer player) {
+        return isle(player.getX(), player.getZ()) < 1.08 && !player.isPassenger();
+    }
+
+    private void leap(Vec3 to) {
+        leapFrom = position();
+        leapTo = to;
+        leapTick = 0;
+        leapLength = Mth.clamp((int) (leapFrom.distanceTo(to) * 0.9), 24, 42);
+        triggerAnim("cuerpo", "saltar");
+        sound(SoundEvents.TRIDENT_RIPTIDE_2, 3.0F, 0.5F);
+    }
+
+    private void leaping(ServerLevel level, List<ServerPlayer> fighters) {
+        double t = ++leapTick / (double) leapLength;
+        Vec3 at = leapFrom.lerp(leapTo, t);
+        setPos(at.x, at.y + Math.sin(Math.PI * t) * 9.0, at.z);
+        setYRot(Mth.rotLerp(0.2F, getYRot(), facing));
+        level.sendParticles(ParticleTypes.LAVA, getX(), getY(), getZ(), 4, 1.0, 0.5, 1.0, 0.0);
+        boolean land = state() == TIERRA;
+        if (land && leapTick % 5 == 1) {
+            circle(level, leapTo.x, leapTo.y, leapTo.z, 5.5);
+        }
+        if (t < 1.0) {
+            return;
+        }
+        leapTo = null;
+        cooldown = 24;
+        if (land) {
+            wave(position());
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), at.x, BEACHED + 0.3, at.z, 160, 3.0, 0.3, 3.0, 0.3);
+            for (ServerPlayer player : fighters) {
+                if (isPlayerNear(player, at, 5.5, 5.0)) {
+                    strike(player, 1.0F, player.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize(), 1.4);
+                }
+            }
+        } else {
+            submerge(DEEP);
+        }
+    }
+
+    /** Persigue al jugador. Cuando se le acaba el tiempo, o no queda nadie en la isla, vuelve a la lava. */
+    private void stalk(ServerPlayer target) {
+        boolean alone = target == null || !ashore(target);
+        if (attack.isEmpty() && (stateTick > ASHORE || alone && stateTick > 70)) {
+            angle = nearestAngle(getX(), getZ());
+            away = 8.5;
+            speed = 0.0;
+            state(DERIVA);
+            Vec3 to = ring(angle, away);
+            leap(new Vec3(to.x, SURFACE - 0.4, to.z));
+            return;
+        }
+        setYRot(Mth.rotLerp(0.2F, getYRot(), facing));
+        if (target == null || !attack.isEmpty()) {
+            return;
+        }
+        double distance = flat(target.position());
+        if (distance > 6.0) {
+            walk(target.position(), 0.27);
+        }
+        if (--cooldown <= 0 && !alone) {
+            begin(distance < 11.0 && random.nextInt(4) > 0 ? "remazo_tierra" : "golpe");
+        }
+    }
+
+    /** Un paso hacia ahi rodeando las costillas de la isla. */
+    private void walk(Vec3 to, double pace) {
+        double yaw = yaw(to.x - getX(), to.z - getZ());
+        boolean stuck = blocked(position());
+        for (int turn : new int[] {0, 45 * detour, 90 * detour, -45 * detour, -90 * detour}) {
+            Vec3 next = position().add(way(yaw + turn).scale(pace));
+            if (isle(next.x, next.z) < 0.95 && (stuck || !blocked(next))) {
+                detour = turn == 0 ? detour : Integer.signum(turn);
+                setPos(next.x, BEACHED, next.z);
+                if (stateTick % 11 == 0) {
+                    sound(SoundEvents.RAVAGER_STEP, 2.0F, 0.6F);
+                }
+                return;
+            }
+        }
+    }
+
+    private boolean blocked(Vec3 at) {
+        return level().getBlockCollisions(this, new AABB(at.x - 1.6, BEACHED + 0.2, at.z - 1.6, at.x + 1.6, BEACHED + 6.0, at.z + 1.6)).iterator().hasNext();
     }
 }
