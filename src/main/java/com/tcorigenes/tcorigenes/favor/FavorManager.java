@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
  * (ver AltarBlock) y las 3 acciones automaticas (ver FavorEvents).
  */
 public final class FavorManager {
-    private static final Set<Deity> CREATOR_PANTHEON = Set.of(Deity.PATER, Deity.MEIDRIS, Deity.FILIS);
+    public static final Set<Deity> CREATOR_PANTHEON = Set.of(Deity.PATER, Deity.MEIDRIS, Deity.FILIS);
 
     /** Dioses de los que cada raza gana favor un 80% mas rapido y con los que empieza con 10 de favor. */
     private static Set<Deity> affinity(Race race) {
@@ -50,7 +50,7 @@ public final class FavorManager {
     private static final float OTHER_CAMP_GAIN = 0.15F;
     private static final float OPPOSITE_GAIN = 0.1F;
     private static final float OPPOSITE_LOSS = 0.5F;
-    private static final Set<Deity> REBEL_CAMP = Set.of(Deity.DEIROS, Deity.LUNA);
+    public static final Set<Deity> REBEL_CAMP = Set.of(Deity.DEIROS, Deity.LUNA);
 
     /** El dios opuesto: si ganas favor de uno, baja el del otro. */
     public static Deity opposite(Deity deity) {
@@ -111,7 +111,7 @@ public final class FavorManager {
         addFavor(player, deity, amount);
     }
 
-    private static Race getFavorRace(ServerPlayer player) {
+    public static Race getFavorRace(ServerPlayer player) {
         return player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
     }
 
@@ -166,6 +166,11 @@ public final class FavorManager {
     public static int getFavor(ServerPlayer player, Deity deity) {
         return player.getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY)
                 .map(data -> data.getFavor(deity)).orElse(0);
+    }
+
+    /** true si tiene favor positivo con alguno de estos dioses. */
+    public static boolean isLiked(ServerPlayer player, Set<Deity> deities) {
+        return deities.stream().anyMatch(deity -> getFavor(player, deity) > 0);
     }
 
     /** Al elegir Devoto/Angel (panteon creador), Demonio (Deiros) o Siervo de la Luna (Luna):

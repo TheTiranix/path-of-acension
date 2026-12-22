@@ -1,0 +1,64 @@
+{
+  "values": [
+    {
+      "id": "valoria:troll",
+      "required": false
+    },
+    {
+      "id": "valoria:corrupted_troll",
+      "required": false
+    },
+    {
+      "id": "valoria:goblin",
+      "required": false
+    },
+    {
+      "id": "valoria:devil",
+      "required": false
+    },
+    {
+      "id": "iceandfire:troll",
+      "required": false
+    },
+    {
+      "id": "twilightforest:troll",
+      "required": false
+    },
+    {
+      "id": "twilightforest:redcap",
+      "required": false
+    },
+    {
+      "id": "twilightforest:redcap_sapper",
+      "required": false
+    },
+    {
+      "id": "twilightforest:lower_goblin_knight",
+      "required": false
+    },
+    {
+      "id": "twilightforest:upper_goblin_knight",
+      "required": false
+    },
+    {
+      "id": "twilightforest:blockchain_goblin",
+      "required": false
+    },
+    {
+      "id": "burnt:fire_devil",
+      "required": false
+    },
+    {
+      "id": "born_in_chaos_v1:bone_imp",
+      "required": false
+    },
+    {
+      "id": "panascraftrpgmod:demonic_king",
+      "required": false
+    },
+    {
+      "id": "panascraftrpgmod:demon_general",
+      "required": false
+    }
+  ]
+}

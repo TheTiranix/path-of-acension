@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "tcorigenes:kingdom_deiros_2_nether",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_hereje_nether",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_pater_2_aether",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 36,
+    "salt": 336713
+  }
+}

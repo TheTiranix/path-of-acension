@@ -9,6 +9,7 @@
   ],
   "mixins": [
     "CSArmorItemMixin",
+    "KingdomDecorationMixin",
     "BreezebreakerItemMixin",
     "FrostboundDanceAttackMixin",
     "CrescentiaBarrageAttackMixin",
