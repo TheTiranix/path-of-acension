@@ -275,6 +275,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 }
             }
             default -> { // Tempo: aparece al lado del blanco y lo ciega
+                if (com.tcorigenes.tcorigenes.hell.MazoItem.sentenced(this)) {
+                    return;
+                }
                 Vec3 spot = target.position().add((this.random.nextDouble() - 0.5) * 12, 3.0, (this.random.nextDouble() - 0.5) * 12);
                 this.teleportTo(spot.x, spot.y, spot.z);
                 for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(10.0), p -> p.isAlive() && !p.isCreative())) {

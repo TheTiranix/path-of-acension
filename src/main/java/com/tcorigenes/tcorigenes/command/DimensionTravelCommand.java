@@ -2,21 +2,27 @@
 package com.tcorigenes.tcorigenes.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.tcorigenes.tcorigenes.heaven.HeavenGate;
+import com.tcorigenes.tcorigenes.hell.HellEvents;
 import com.tcorigenes.tcorigenes.hell.HellGate;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.Level;
 
 /** /heaven y /hell: viajan a las dimensiones Heaven (la entrada del Cielo de Pater, ver HeavenGate) y Hell (la caida al Infierno, ver HellGate). */
 public final class DimensionTravelCommand {
     public static final ResourceKey<Level> HEAVEN = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "heaven"));
     public static final ResourceKey<Level> HELL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "hell"));
+
+    private static final List<String> HELL_STOPS = List.of("caronte", "cerbero", "minos", "alecto", "deiros");
 
     private DimensionTravelCommand() {
     }
@@ -29,7 +35,11 @@ public final class DimensionTravelCommand {
         dispatcher.register(Commands.literal("hell").requires(s -> s.hasPermission(2)).executes(c -> {
             ServerPlayer player = c.getSource().getPlayer();
             return player != null && HellGate.arrive(player) ? 1 : missing(c.getSource());
-        }));
+        }).then(Commands.argument("lugar", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(HELL_STOPS, b)).executes(c -> { // a la puerta de un guardian, con lo que sueltan los anteriores
+            ServerPlayer player = c.getSource().getPlayer();
+            int stop = HELL_STOPS.indexOf(StringArgumentType.getString(c, "lugar"));
+            return player != null && stop >= 0 && HellEvents.visit(player, stop) ? 1 : missing(c.getSource());
+        })));
     }
 
     private static int missing(CommandSourceStack source) {

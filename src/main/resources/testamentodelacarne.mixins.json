@@ -30,7 +30,8 @@
     "GravititeSetNoAbilitiesMixin",
     "GravititeSwordNoLaunchMixin",
     "BurntFireNoDamageMixin",
-    "LightningNoFireMixin"
+    "LightningNoFireMixin",
+    "ColmilloClimbMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

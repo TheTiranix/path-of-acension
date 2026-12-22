@@ -31,6 +31,9 @@ public class ModItems {
 
     /** Los legendarios del Infierno, uno por guardian. */
     public static final RegistryObject<Item> BARCA_DE_CARONTE = ITEMS.register("barca_de_caronte", com.tcorigenes.tcorigenes.hell.BarcaItem::new);
+    public static final RegistryObject<Item> COLMILLO_DE_CERBERO = ITEMS.register("colmillo_de_cerbero", com.tcorigenes.tcorigenes.hell.ColmilloItem::new);
+    public static final RegistryObject<Item> MAZO_DE_MINOS = ITEMS.register("mazo_de_minos", com.tcorigenes.tcorigenes.hell.MazoItem::new);
+    public static final RegistryObject<Item> PLUMA_DE_ALECTO = ITEMS.register("pluma_de_alecto", com.tcorigenes.tcorigenes.hell.PlumaItem::new);
 
     public static final RegistryObject<Item> BRAZALETE_CUERO = ITEMS.register(
             "brazalete_cuero", () -> new BrazaleteItem(new Item.Properties().stacksTo(1), 0.25));

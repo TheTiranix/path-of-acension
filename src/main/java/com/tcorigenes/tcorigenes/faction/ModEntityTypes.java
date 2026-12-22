@@ -74,6 +74,37 @@ public final class ModEntityTypes {
                     .fireImmune()
                     .build("caronte"));
 
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.CerberoEntity>> CERBERO = ENTITY_TYPES.register("cerbero",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.CerberoEntity>of(com.tcorigenes.tcorigenes.hell.CerberoEntity::new, MobCategory.MONSTER)
+                    .sized(7.5F, 9.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("cerbero"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.MinosEntity>> MINOS = ENTITY_TYPES.register("minos",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.MinosEntity>of(com.tcorigenes.tcorigenes.hell.MinosEntity::new, MobCategory.MONSTER)
+                    .sized(6.5F, 15.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("minos"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.AlectoEntity>> ALECTO = ENTITY_TYPES.register("alecto",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.AlectoEntity>of(com.tcorigenes.tcorigenes.hell.AlectoEntity::new, MobCategory.MONSTER)
+                    .sized(5.0F, 10.5F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("alecto"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.AgarreEntity>> AGARRE = ENTITY_TYPES.register("agarre",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.AgarreEntity>of(com.tcorigenes.tcorigenes.hell.AgarreEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .clientTrackingRange(12)
+                    .noSave()
+                    .fireImmune()
+                    .build("agarre"));
     public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.BarcaEntity>> BARCA_DE_CARONTE = ENTITY_TYPES.register("barca_de_caronte",
             () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.BarcaEntity>of(com.tcorigenes.tcorigenes.hell.BarcaEntity::new, MobCategory.MISC)
                     .sized(1.9F, 0.7F)

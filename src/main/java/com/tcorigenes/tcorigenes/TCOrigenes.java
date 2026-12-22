@@ -82,6 +82,9 @@ public class TCOrigenes {
         event.put(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity.createAttributes().build());
         event.put(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.core.DamageDummyEntity.createAttributes().build());
         event.put(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.hell.CaronteEntity.createAttributes().build());
+        event.put(ModEntityTypes.CERBERO.get(), com.tcorigenes.tcorigenes.hell.CerberoEntity.createAttributes().build());
+        event.put(ModEntityTypes.MINOS.get(), com.tcorigenes.tcorigenes.hell.MinosEntity.createAttributes().build());
+        event.put(ModEntityTypes.ALECTO.get(), com.tcorigenes.tcorigenes.hell.AlectoEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
             event.put(god.get(), com.tcorigenes.tcorigenes.boss.GodBossEntity.createAttributes().build());
         }
@@ -94,6 +97,10 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.client.DamageDummyRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.CaronteRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.BarcaRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "cerbero", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "minos", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer(context, "alecto", 1.6F));
+        event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
             if (com.tcorigenes.tcorigenes.boss.GodBossEntity.usesGeoModel(god)) { // modelo y animaciones de Blockbench (GeckoLib)
@@ -130,6 +137,9 @@ public class TCOrigenes {
             event.accept(ModItems.ESCAFANDRA);
             event.accept(ModItems.MEMORIA_DEL_CIELO);
             event.accept(ModItems.BARCA_DE_CARONTE);
+            event.accept(ModItems.COLMILLO_DE_CERBERO);
+            event.accept(ModItems.MAZO_DE_MINOS);
+            event.accept(ModItems.PLUMA_DE_ALECTO);
             event.accept(ModItems.BRAZALETE_CUERO);
             event.accept(ModItems.BRAZALETE_HIERRO);
             event.accept(ModItems.BRAZALETE_DARK_METAL);

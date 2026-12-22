@@ -318,12 +318,32 @@ def keys(*frames):                 # (tiempo, x, y, z)...
     return {str(float(t)): {'post': {'vector': [x, y, z]}, 'lerp_mode': 'catmullrom'} for t, x, y, z in frames}
 
 
-def wave(period, x=0, y=0, z=0, phase=0.0, base=(0, 0, 0)):
-    return keys(*[(round(period * i / 4, 3), *(b + v * math.sin(math.tau * (i / 4 + phase)) for b, v in zip(base, (x, y, z)))) for i in range(5)])
+def wave(period, x=0, y=0, z=0, phase=0.0, base=(0, 0, 0), cycles=1, snap=0.0):
+    """Vaiven que dura period (cycles: cuantas idas y vueltas adentro). snap: va rapido y vuelve lento, como una brazada.
+    Muchos cuadros y rectos a proposito: el juego frena las curvas en el primero y en el ultimo, y se notaba un tiron en cada repeticion."""
+    n = max(16 * cycles, round(period / 0.06)); swing = lambda a: math.sin(a + snap * math.sin(a))
+    return {str(round(period * i / n, 3)): [round(b + v * swing(math.tau * (cycles * i / n + phase)), 2) for b, v in zip(base, (x, y, z))] for i in range(n + 1)}
+
+
+def over(base, length, loop=False, **bones):
+    """Un golpe de cuerpo entero: lo que ya venia haciendo (base, que se repite) mas el golpe. Asi no salta ni al empezar ni al terminar."""
+    n = round(length / 0.1); out = {}
+    for name in {**base['bones'], **bones}:
+        for kind in ('rotation', 'position'):
+            a, b = (d.get(name, {}).get(kind) for d in (base['bones'], bones))
+            if a or b:
+                points = ((length * i / n, at(a, length * i / n % base['animation_length']) if a else (0, 0, 0), at(b, length * i / n) if b else (0, 0, 0)) for i in range(n + 1))
+                out.setdefault(name, {})[kind] = keys(*[(round(t, 3), *(round(p + q, 2) for p, q in zip(u, v))) for t, u, v in points])
+    return anim(length, loop, **out)
 
 
 def anim(length, loop, **bones):
     return {'loop': loop, 'animation_length': length, 'bones': bones}
+
+
+def alive(animations, base):
+    """Los golpes sueltos pasan a ser de cuerpo entero sobre la pose base: la cola, las viboras y las alas siguen vivas mientras pega."""
+    return {k: over(animations[base], a['animation_length'], False, **a['bones']) if a['loop'] is False else a for k, a in animations.items()}
 
 
 def turn(r):
@@ -333,11 +353,13 @@ def turn(r):
 
 
 def at(track, t):                  # valor de una pista de animacion en el momento t (curva suave, como la dibuja el juego)
-    F = sorted((float(k), v['post']['vector']) for k, v in track.items())
+    straight = isinstance(next(iter(track.values())), list); F = sorted((float(k), v if straight else v['post']['vector']) for k, v in track.items())
     if t <= F[0][0]: return F[0][1]
     for i in range(len(F) - 1):
         if t <= F[i + 1][0]:
-            u = (t - F[i][0]) / (F[i + 1][0] - F[i][0]); a, b, c, d = F[max(i - 1, 0)][1], F[i][1], F[i + 1][1], F[min(i + 2, len(F) - 1)][1]
+            u = (t - F[i][0]) / (F[i + 1][0] - F[i][0])
+            if straight: return [p + (q - p) * u for p, q in zip(F[i][1], F[i + 1][1])]
+            a, b, c, d = F[max(i - 1, 0)][1], F[i][1], F[i + 1][1], F[min(i + 2, len(F) - 1)][1]
             return [0.5 * (2 * q + (r - p) * u + (2 * p - 5 * q + 4 * r - s) * u * u + (3 * q - p - 3 * r + s) * u ** 3) for p, q, r, s in zip(a, b, c, d)]
     return F[-1][1]
 
@@ -375,6 +397,9 @@ def grounded(model, animations, *names, air=(), skip=('cadena',)):
 
 
 def save(name, model, tex, animations, w, h):
+    for a, d in animations.items():
+        for bone, tracks in d['bones'].items():
+            for t in tracks.values(): assert d['loop'] is not True or abs(max(map(float, t)) - d['animation_length']) < 1e-6, f'{a} {bone}: el ciclo no dura lo mismo que la animacion'
     for d in ('geo', 'animations', 'textures/entity/hell', 'textures/item'): os.makedirs(os.path.join(A, d), exist_ok=True)
     dump(f'geo/{name}.geo.json', model.geo(name, w, h)); dump(f'animations/{name}.animation.json', {'format_version': '1.8.0', 'animations': animations})
     tex.save(os.path.join(A, f'textures/entity/hell/{name}.png')); glowmask(tex).save(os.path.join(A, f'textures/entity/hell/{name}_glowmask.png'))

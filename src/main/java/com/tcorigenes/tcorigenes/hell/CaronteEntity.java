@@ -1,81 +1,48 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
-import com.tcorigenes.tcorigenes.item.ModItems;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Caronte, el primer guardian. Pelea en dos partes: primero sobre su barca, dando vueltas a la isla (lo que se golpea es la barca), y cuando se la
  * rompen flota en la lava y hay que perseguirlo navegando con la misma barca, que queda para el jugador.
  * Se mueve solo, sin la IA ni la fisica del juego: es un barco de 24 bloques en un lago de lava.
  */
-public class CaronteEntity extends Monster implements GeoEntity {
-    public static final int DORMIDO = 0, NAVEGA = 1, EMBISTE = 2, VARADO = 3, DERIVA = 4;
-    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(CaronteEntity.class, EntityDataSerializers.INT);
+public class CaronteEntity extends Guardian {
+    public static final int NAVEGA = 1, EMBISTE = 2, VARADO = 3, DERIVA = 4;
 
     private static final double BOAT_HEALTH = 60_000.0, OWN_HEALTH = 90_000.0;
-    /** Ningun golpe saca mas que esto de su vida: hay armas en el pack que lo matarian de una. */
-    private static final float MAX_HIT = 0.03F;
     /** Caronte va parado atras del centro de la barca. */
     private static final double STERN = 4.9;
-    private static final double SURFACE = HellShape.LAKE + 0.9, AFLOAT = HellShape.LAKE, BEACHED = HellShape.LAKE + 2;
+    private static final double SURFACE = HellShape.LAKE + 0.9, AFLOAT = HellShape.LAKE + 0.4, BEACHED = HellShape.LAKE + 2;
     /** Angulo alrededor de la isla (0 = norte). Al sur esta el muelle: no pasa. */
     private static final double LIMIT = 2.45;
-    private static final double SIGHT = 95.0;
     private static final int RAM_WARNING = 34, STRANDED = 130, GLIDE = 50, DIVE = 44, GEYSER = 28;
-
-    private static final RawAnimation NAVEGAR = RawAnimation.begin().thenLoop("animation.caronte.navegar");
-    private static final RawAnimation FLOTAR = RawAnimation.begin().thenLoop("animation.caronte.flotar");
-    private static final RawAnimation EMBESTIR = RawAnimation.begin().thenLoop("animation.caronte.embestir");
-    private static final RawAnimation ENCALLADO = RawAnimation.begin().thenLoop("animation.caronte.varado");
-    private static final RawAnimation MUERTE = RawAnimation.begin().thenPlayAndHold("animation.caronte.muerte");
-
-    private enum Attack { NONE, REMAZO, ALMAS, MAREA, GEISERES }
 
     private static final class Soul {
         private Vec3 pos, speed;
@@ -84,16 +51,6 @@ public class CaronteEntity extends Monster implements GeoEntity {
         private Soul(Vec3 pos, Vec3 speed) {
             this.pos = pos;
             this.speed = speed;
-        }
-    }
-
-    private static final class Wave {
-        private final Vec3 center;
-        private final Set<UUID> hit = new HashSet<>();
-        private double radius = 5.0;
-
-        private Wave(Vec3 center) {
-            this.center = center;
         }
     }
 
@@ -106,74 +63,68 @@ public class CaronteEntity extends Monster implements GeoEntity {
         }
     }
 
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-    private final ServerBossEvent bar = new ServerBossEvent(Component.translatable("tcorigenes.hell.bar.boat"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
     private final List<Soul> souls = new ArrayList<>();
-    private final List<Wave> waves = new ArrayList<>();
     private final List<Geyser> geysers = new ArrayList<>();
-    private final Map<UUID, Vec3> lastSeen = new HashMap<>();
-    private final Set<UUID> rammed = new HashSet<>();
+    private final Set<UUID> rammed = new HashSet<>(), given = new HashSet<>();
 
     private double angle, speed, away = 7.0;
     private int heading = 1;
-    private Attack attack = Attack.NONE;
-    private int attackTick, cooldown = 60, attacksDone, stateTick, alone, dive;
+    private int attacksDone, dive;
     private Vec3 ramFrom = Vec3.ZERO, ramTo = Vec3.ZERO, glideFrom;
     private double ramDone;
-    /** Hacia donde mira el. Aparte porque el control de mirada del juego endereza la cabeza en cada tick. */
-    private float facing;
+    /** Solo para dibujarlo: hacia donde se desliza, visto desde el, y cuanto hace que se separo de la barca (0 a 1). */
+    private Vec3 lean = Vec3.ZERO, leanOld = Vec3.ZERO;
+    private float apart, apartOld;
 
     public CaronteEntity(EntityType<? extends CaronteEntity> type, Level level) {
-        super(type, level);
-        this.noPhysics = true;
-        this.setNoGravity(true);
-        this.xpReward = 1500;
+        super(type, level, HellEvents.CARONTE, BossEvent.BossBarColor.YELLOW);
+        bar.setName(Component.translatable("tcorigenes.hell.bar.boat"));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, BOAT_HEALTH).add(Attributes.ATTACK_DAMAGE, 90.0).add(Attributes.FOLLOW_RANGE, SIGHT)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
-    }
-
-    @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(STATE, DORMIDO);
-    }
-
-    public int state() {
-        return this.entityData.get(STATE);
+        return attributes(BOAT_HEALTH, 90.0);
     }
 
     public boolean onBoat() {
         return state() != DERIVA;
     }
 
-    private void state(int state) {
-        this.entityData.set(STATE, state);
-        this.stateTick = 0;
-    }
-
-    // ------------------------------------------------------------------ animaciones
-
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "cuerpo", 8, state -> state.setAndContinue(isDeadOrDying() ? MUERTE : switch (state()) {
-            case EMBISTE -> EMBESTIR;
-            case VARADO -> ENCALLADO;
-            case DERIVA -> FLOTAR;
-            default -> NAVEGAR;
-        })));
-        AnimationController<CaronteEntity> attacks = new AnimationController<>(this, "ataque", 4, state -> PlayState.STOP);
-        for (String name : List.of("remazo", "almas", "marea")) {
-            attacks.triggerableAnim(name, RawAnimation.begin().thenPlay("animation.caronte." + name));
-        }
-        controllers.add(attacks);
+    protected double edge(double x, double z) {
+        return isle(x, z);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return this.geoCache;
+    protected double ground() {
+        return BEACHED;
+    }
+
+    @Override
+    protected boolean exposed() {
+        return state() == VARADO;
+    }
+
+    @Override
+    protected List<String> moves() {
+        return List.of("remazo", "almas", "marea", "remazo_lava", "almas_lava", "geiseres", "romper", "hundirse");
+    }
+
+    @Override
+    protected String pose() {
+        return switch (state()) {
+            case EMBISTE -> "embestir";
+            case VARADO -> "varado";
+            case DERIVA -> lean.horizontalDistance() > 0.22 ? "huir" : "flotar";
+            default -> "navegar";
+        };
+    }
+
+    public Vec3 lean(float partialTick) {
+        return leanOld.lerp(lean, partialTick);
+    }
+
+    public float apart(float partialTick) {
+        return Mth.lerp(partialTick, apartOld, apart);
     }
 
     // ------------------------------------------------------------------ cuerpo
@@ -184,78 +135,17 @@ public class CaronteEntity extends Monster implements GeoEntity {
         if (this.entityData == null || !onBoat()) { // el constructor de Entity la pide antes de que existan los datos
             return AABB.ofSize(position().add(0.0, 5.0, 0.0), 4.0, 10.5, 4.0);
         }
-        double yaw = Math.toRadians(getYRot()), sin = Math.abs(Math.sin(yaw)), cos = Math.abs(Math.cos(yaw));
-        return AABB.ofSize(position().add(0.0, 4.0, 0.0), sin * 17.0 + cos * 6.0, 8.0, cos * 17.0 + sin * 6.0);
-    }
-
-    @Override
-    public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(12.0);
-    }
-
-    @Override
-    protected BodyRotationControl createBodyControl() {
-        return new BodyRotationControl(this) {
-            @Override
-            public void clientTick() { // el cuerpo es la barca: apunta a donde navega
-            }
-        };
-    }
-
-    @Override
-    public void travel(Vec3 input) {
-    }
-
-    @Override
-    protected void pushEntities() {
-    }
-
-    @Override
-    public boolean isPushable() {
-        return false;
-    }
-
-    @Override
-    public boolean canChangeDimensions() {
-        return false;
-    }
-
-    @Override
-    public boolean canBeAffected(MobEffectInstance effect) {
-        return false;
-    }
-
-    @Override
-    public void checkDespawn() {
-        if (level().getDifficulty() == Difficulty.PEACEFUL) {
-            discard();
-        }
+        return oriented(17.0, 6.0, 8.0);
     }
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypes.IN_WALL) || dive > 0 || super.isInvulnerableTo(source);
+        return dive > 0 || super.isInvulnerableTo(source);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return onBoat() ? SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR : SoundEvents.WITHER_SKELETON_HURT;
-    }
-
-    @Override
-    protected SoundEvent getDeathSound() {
-        return SoundEvents.WITHER_DEATH;
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            if (state() == DORMIDO && source.getEntity() instanceof ServerPlayer) {
-                wake();
-            }
-            amount = Math.min(state() == VARADO ? amount * 1.5F : amount, getMaxHealth() * MAX_HIT);
-        }
-        return super.hurt(source, amount);
     }
 
     /** La primera vez no muere el: se rompe la barca. */
@@ -265,26 +155,15 @@ public class CaronteEntity extends Monster implements GeoEntity {
             breakBoat();
             return;
         }
-        if (level() instanceof ServerLevel level) {
-            for (ServerPlayer player : fighters()) {
-                HellEvents.beat(player, HellEvents.CARONTE);
-                player.sendSystemMessage(Component.translatable("tcorigenes.hell.caronte.death"));
-            }
-            sound(SoundEvents.TOTEM_USE, 2.0F, 0.5F);
-            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 5.0, getZ(), 160, 2.0, 4.0, 2.0, 0.12);
-        }
         super.die(source);
     }
 
     /** Se hunde despacio, con el farol en alto. */
     @Override
     protected void tickDeath() {
-        if (++this.deathTime < 80) {
-            if (level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.LAVA, getX(), SURFACE, getZ(), 6, 1.5, 0.2, 1.5, 0.0);
-            }
-        } else if (!level().isClientSide && !isRemoved()) {
-            remove(Entity.RemovalReason.KILLED);
+        super.tickDeath();
+        if (level() instanceof ServerLevel level && !isRemoved()) {
+            level.sendParticles(ParticleTypes.LAVA, getX(), SURFACE, getZ(), 6, 1.5, 0.2, 1.5, 0.0);
         }
     }
 
@@ -293,60 +172,19 @@ public class CaronteEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel level && !isRemoved()) {
-            setDeltaMovement(Vec3.ZERO);
-            if (isDeadOrDying()) {
-                bar.setProgress(0.0F);
-            } else {
-                think(level);
-            }
+        if (level().isClientSide) {
+            leanOld = lean;
+            Vec3 step = new Vec3(getX() - xo, 0.0, getZ() - zo);
+            lean = lean.lerp(step.lengthSqr() > 1.0 ? Vec3.ZERO : step.yRot((float) Math.toRadians(getYRot())), 0.15); // al zambullirse aparece lejos: eso no es deslizarse
+            apartOld = apart;
+            apart = onBoat() ? 0.0F : Math.min(1.0F, apart + 0.34F);
         }
-        this.yBodyRot = getYRot();
-        setBoundingBox(makeBoundingBox());
     }
 
-    private List<ServerPlayer> fighters() {
-        List<ServerPlayer> out = new ArrayList<>();
-        for (ServerPlayer player : ((ServerLevel) level()).players()) {
-            if (player.isAlive() && !player.isSpectator() && HellEvents.nearFerry(player, SIGHT)) {
-                out.add(player);
-            }
-        }
-        return out;
-    }
-
-    private ServerPlayer target(List<ServerPlayer> fighters) {
-        ServerPlayer best = null;
-        for (ServerPlayer player : fighters) {
-            if (!player.isCreative() && (best == null || player.distanceToSqr(this) < best.distanceToSqr(this))) {
-                best = player;
-            }
-        }
-        return best;
-    }
-
-    private void think(ServerLevel level) {
-        stateTick++;
-        List<ServerPlayer> fighters = fighters();
-        ServerPlayer target = target(fighters);
-        if (tickCount % 20 == 0) {
-            for (ServerPlayer player : List.copyOf(bar.getPlayers())) {
-                if (state() == DORMIDO || !fighters.contains(player)) {
-                    bar.removePlayer(player);
-                }
-            }
-            if (state() != DORMIDO) {
-                fighters.forEach(bar::addPlayer);
-            }
-            if (state() == DERIVA) {
-                fighters.forEach(this::giveBoat); // tambien para el que llego tarde
-            }
-        }
-        bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
-        alone = fighters.isEmpty() ? alone + 1 : 0;
-        if (alone > 200) { // todos muertos o se fueron: la proxima vez empieza de nuevo
-            discard();
-            return;
+    @Override
+    protected void fight(ServerLevel level, List<ServerPlayer> fighters, ServerPlayer target) {
+        if (tickCount % 20 == 0 && state() == DERIVA) {
+            fighters.forEach(this::giveBoat); // tambien para el que llego tarde
         }
         switch (state()) {
             case DORMIDO -> {
@@ -356,7 +194,7 @@ public class CaronteEntity extends Monster implements GeoEntity {
                 }
             }
             case NAVEGA -> {
-                sail(attack == Attack.NONE ? 0.36 : 0.14);
+                sail(attack.isEmpty() ? 0.36 : 0.14);
                 if (target != null) {
                     chooseAttack(target);
                 }
@@ -372,23 +210,17 @@ public class CaronteEntity extends Monster implements GeoEntity {
             }
             default -> drift(level, target);
         }
-        if (attack != Attack.NONE) {
-            attackTick++;
-            runAttack(level, target, fighters);
+        if (!attack.isEmpty()) {
+            runAttack(level, fighters);
         }
         tickSouls(level, fighters);
-        tickWaves(level, fighters);
         tickGeysers(level, fighters);
-        for (ServerPlayer player : fighters) {
-            lastSeen.put(player.getUUID(), player.position());
-        }
         if (target != null) { // el cuerpo mira al jugador aunque la barca vaya para otro lado
             Vec3 ferryman = ferryman();
             facing = Mth.approachDegrees(facing, yaw(target.getX() - ferryman.x, target.getZ() - ferryman.z), 9.0F);
         } else {
             facing = Mth.approachDegrees(facing, getYRot(), 4.0F);
         }
-        setYHeadRot(facing);
     }
 
     // ------------------------------------------------------------------ moverse
@@ -412,13 +244,8 @@ public class CaronteEntity extends Monster implements GeoEntity {
         return Math.abs(at) > LIMIT ? Math.copySign(LIMIT, angle) : at;
     }
 
-    private static float yaw(double dx, double dz) {
-        return (float) Math.toDegrees(Math.atan2(-dx, dz));
-    }
-
     private Vec3 forward() {
-        double yaw = Math.toRadians(getYRot());
-        return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
+        return way(getYRot());
     }
 
     /** Donde esta parado el, sobre la barca o sin ella. */
@@ -446,7 +273,7 @@ public class CaronteEntity extends Monster implements GeoEntity {
                 wanted *= 1.7; // esta lejos: se apura
             }
         }
-        away = Mth.lerp(0.05, away, attack == Attack.REMAZO ? 3.6 : 7.0);
+        away = Mth.lerp(0.05, away, attack.equals("remazo") ? 3.6 : 7.0);
         step(wanted);
         Vec3 to = ring(angle, away);
         if (glideFrom != null) { // vuelve de la isla al agua, marcha atras
@@ -465,13 +292,10 @@ public class CaronteEntity extends Monster implements GeoEntity {
         }
     }
 
-    private void wake() {
+    @Override
+    protected void wake() {
+        super.wake();
         state(NAVEGA);
-        cooldown = 70;
-        sound(SoundEvents.WITHER_SPAWN, 2.0F, 0.6F);
-        for (ServerPlayer player : fighters()) {
-            player.sendSystemMessage(Component.translatable("tcorigenes.hell.caronte.wake"));
-        }
     }
 
     // ------------------------------------------------------------------ primera parte: la embestida
@@ -487,7 +311,7 @@ public class CaronteEntity extends Monster implements GeoEntity {
         ramTo = new Vec3(x, BEACHED, z);
         ramDone = 0.0;
         rammed.clear();
-        attack = Attack.NONE;
+        attack = "";
         state(EMBISTE);
         sound(SoundEvents.RAVAGER_ROAR, 3.0F, 0.6F);
     }
@@ -534,7 +358,7 @@ public class CaronteEntity extends Monster implements GeoEntity {
     // ------------------------------------------------------------------ ataques
 
     private void chooseAttack(ServerPlayer target) {
-        if (attack != Attack.NONE || glideFrom != null || --cooldown > 0) {
+        if (!attack.isEmpty() || glideFrom != null || --cooldown > 0) {
             return;
         }
         attacksDone++;
@@ -544,31 +368,20 @@ public class CaronteEntity extends Monster implements GeoEntity {
         }
         double distance = ferryman().distanceTo(target.position());
         if (distance < (onBoat() ? 15.0 : 9.0) && random.nextInt(3) > 0) {
-            begin(Attack.REMAZO, "remazo");
+            begin(onBoat() ? "remazo" : "remazo_lava");
         } else if (random.nextBoolean()) {
-            begin(Attack.ALMAS, "almas");
+            begin(onBoat() ? "almas" : "almas_lava");
         } else if (onBoat()) {
-            begin(Attack.MAREA, "marea");
+            begin("marea");
         } else {
-            begin(Attack.GEISERES, "marea");
+            begin("geiseres");
         }
     }
 
-    private void begin(Attack next, String animation) {
-        attack = next;
-        attackTick = 0;
-        triggerAnim("ataque", animation);
-    }
-
-    private void end(int rest) {
-        attack = Attack.NONE;
-        cooldown = rest + random.nextInt(25);
-    }
-
-    private void runAttack(ServerLevel level, ServerPlayer target, List<ServerPlayer> fighters) {
+    private void runAttack(ServerLevel level, List<ServerPlayer> fighters) {
         Vec3 from = ferryman();
         switch (attack) {
-            case REMAZO -> {
+            case "remazo", "remazo_lava" -> {
                 if (attackTick == 9) {
                     sound(SoundEvents.TRIDENT_RIPTIDE_1, 2.5F, 0.5F);
                 } else if (attackTick == 14) {
@@ -588,7 +401,7 @@ public class CaronteEntity extends Monster implements GeoEntity {
                     end(28);
                 }
             }
-            case ALMAS -> {
+            case "almas", "almas_lava" -> {
                 if (attackTick >= 10 && attackTick <= 34 && attackTick % 4 == 0) {
                     Vec3 lamp = from.add(0.0, 9.5, 0.0);
                     souls.add(new Soul(lamp, new Vec3(random.nextGaussian() * 0.25, 0.35, random.nextGaussian() * 0.25)));
@@ -597,21 +410,19 @@ public class CaronteEntity extends Monster implements GeoEntity {
                     end(40);
                 }
             }
-            case MAREA -> {
+            case "marea" -> {
                 if (attackTick == 18) {
-                    waves.add(new Wave(new Vec3(from.x, BEACHED, from.z)));
-                    sound(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.5F);
+                    wave(from);
                 } else if (attackTick >= 34) {
                     end(36);
                 }
             }
-            case GEISERES -> {
+            case "geiseres" -> {
                 if (attackTick == 18) {
                     sound(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.5F);
                     for (ServerPlayer player : fighters) {
-                        Vec3 pace = player.position().subtract(lastSeen.getOrDefault(player.getUUID(), player.position()));
                         for (int i = 0; i < 4; i++) { // adonde va a estar, no adonde esta
-                            Vec3 spot = player.position().add(pace.scale(GEYSER * i / 3.0)).add(random.nextGaussian() * i, 0.0, random.nextGaussian() * i);
+                            Vec3 spot = ahead(player, GEYSER * i / 3.0).add(random.nextGaussian() * i, 0.0, random.nextGaussian() * i);
                             geysers.add(new Geyser(new Vec3(spot.x, SURFACE, spot.z)));
                         }
                     }
@@ -621,13 +432,6 @@ public class CaronteEntity extends Monster implements GeoEntity {
             }
             default -> {
             }
-        }
-    }
-
-    private void strike(ServerPlayer player, float force, Vec3 push, double strength) {
-        if (player.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * force) && !player.isPassenger()) {
-            player.setDeltaMovement(push.x * strength, 0.45, push.z * strength);
-            player.hurtMarked = true;
         }
     }
 
@@ -657,31 +461,6 @@ public class CaronteEntity extends Monster implements GeoEntity {
             }
             if (over) {
                 level.sendParticles(ParticleTypes.SCULK_SOUL, soul.pos.x, soul.pos.y, soul.pos.z, 8, 0.3, 0.3, 0.3, 0.05);
-                it.remove();
-            }
-        }
-    }
-
-    /** Un anillo de fuego que barre la isla al ras: se salta. */
-    private void tickWaves(ServerLevel level, List<ServerPlayer> fighters) {
-        for (Iterator<Wave> it = waves.iterator(); it.hasNext(); ) {
-            Wave wave = it.next();
-            wave.radius += 0.62;
-            int points = (int) (wave.radius * 4.2);
-            for (int i = 0; i < points; i++) {
-                double a = Math.PI * 2 * i / points, x = wave.center.x + Math.cos(a) * wave.radius, z = wave.center.z + Math.sin(a) * wave.radius;
-                if (isle(x, z) < 1.02 && (i + tickCount) % 2 == 0) {
-                    particle(level, ParticleTypes.FLAME, x, BEACHED + 0.25, z);
-                }
-            }
-            for (ServerPlayer player : fighters) {
-                double off = Math.hypot(player.getX() - wave.center.x, player.getZ() - wave.center.z) - wave.radius;
-                if (Math.abs(off) < 0.9 && player.getY() < BEACHED + 0.7 && player.getY() > BEACHED - 2.0 && wave.hit.add(player.getUUID())) {
-                    strike(player, 0.8F, player.position().subtract(wave.center).multiply(1.0, 0.0, 1.0).normalize(), 0.7);
-                    player.setSecondsOnFire(4);
-                }
-            }
-            if (wave.radius > 95.0) {
                 it.remove();
             }
         }
@@ -725,11 +504,12 @@ public class CaronteEntity extends Monster implements GeoEntity {
         sound(SoundEvents.GENERIC_EXPLODE, 3.0F, 0.7F);
         sound(SoundEvents.WITHER_AMBIENT, 3.0F, 0.5F);
         souls.clear();
-        waves.clear();
-        attack = Attack.NONE;
+        clearWaves();
+        attack = "";
         glideFrom = null;
         cooldown = 90;
         state(DERIVA);
+        triggerAnim("cuerpo", "romper");
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(OWN_HEALTH);
         setHealth(getMaxHealth());
         angle = nearestAngle(own.x, own.z);
@@ -740,16 +520,13 @@ public class CaronteEntity extends Monster implements GeoEntity {
         bar.setColor(BossEvent.BossBarColor.RED);
         for (ServerPlayer player : fighters()) {
             giveBoat(player);
-            player.sendSystemMessage(Component.translatable("tcorigenes.hell.caronte.boat"));
         }
+        say("boat");
     }
 
     private void giveBoat(ServerPlayer player) {
-        if (HellEvents.beaten(player, HellEvents.CARONTE) || player.getInventory().contains(ModItems.BARCA_DE_CARONTE.get().getDefaultInstance())) {
-            return;
-        }
-        if (!player.getInventory().add(ModItems.BARCA_DE_CARONTE.get().getDefaultInstance())) {
-            player.displayClientMessage(Component.translatable("tcorigenes.hell.no_room"), true); // se la vuelve a ofrecer cuando haga lugar
+        if (!HellEvents.beaten(player, HellEvents.CARONTE) && given.add(player.getUUID())) {
+            HellEvents.give(player, HellEvents.CARONTE);
         }
     }
 
@@ -769,16 +546,17 @@ public class CaronteEntity extends Monster implements GeoEntity {
                 heading = off >= 0 ? 1 : -1;
             }
             boolean cornered = Math.abs(angle) > LIMIT - 0.05 && distance < 12.0;
-            if (attack == Attack.NONE && (cornered || stateTick % 340 == 339)) {
+            if (attack.isEmpty() && (cornered || stateTick % 340 == 339)) {
                 dive = DIVE;
+                triggerAnim("cuerpo", "hundirse");
                 sound(SoundEvents.LAVA_EXTINGUISH, 3.0F, 0.5F);
             }
             if (glideFrom == null) {
-                step(attack != Attack.NONE ? 0.1 : distance < 16.0 ? 0.36 : 0.16);
+                step(!attack.isEmpty() ? 0.1 : distance < 16.0 ? 0.36 : 0.16);
             }
             chooseAttack(target);
         }
-        away = 11.0 + 4.0 * Math.sin(stateTick * 0.021);
+        away = 8.5 + 2.5 * Math.sin(stateTick * 0.021); // sin tocar la pared del vientre
         Vec3 to = ring(angle, away);
         if (glideFrom != null) {
             double t = Math.min(1.0, stateTick / (double) GLIDE);
@@ -788,41 +566,9 @@ public class CaronteEntity extends Monster implements GeoEntity {
             }
         }
         setPos(to.x, SURFACE - 0.4 + lift, to.z);
-        setYRot(facing);
+        setYRot(Mth.rotLerp(0.16F, getYRot(), facing)); // el cuerpo gira despues que la cabeza
         if (tickCount % 4 == 0) {
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), SURFACE + 0.2, getZ(), 5, 1.4, 0.1, 1.4, 0.01);
-        }
-    }
-
-    // ------------------------------------------------------------------ ayudas
-
-    private void sound(SoundEvent sound, float volume, float pitch) {
-        level().playSound(null, blockPosition().above(4), sound, SoundSource.HOSTILE, volume, pitch);
-    }
-
-    /** Una sola, quieta y visible desde lejos: sirve para marcar el suelo. */
-    private static void particle(ServerLevel level, ParticleOptions type, double x, double y, double z) {
-        for (ServerPlayer player : level.players()) {
-            level.sendParticles(player, type, true, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-        }
-    }
-
-    @Override
-    public void remove(RemovalReason reason) {
-        bar.removeAllPlayers();
-        super.remove(reason);
-    }
-
-    /** Lo crea HellEvents donde navega cuando nadie lo molesta. */
-    static void spawn(ServerLevel level, EntityType<CaronteEntity> type) {
-        Vec3 at = ring(0.0, 7.0);
-        if (!level.isPositionEntityTicking(BlockPos.containing(at))) { // todavia no cargo: se crearia otro cada segundo porque el juego no lo ve
-            return;
-        }
-        CaronteEntity caronte = type.create(level);
-        if (caronte != null) {
-            caronte.moveTo(at.x, at.y, at.z, 90.0F, 0.0F);
-            level.addFreshEntity(caronte);
         }
     }
 }

@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** La barca del jugador: comparte animaciones y textura con la de Caronte. */
 public class BarcaRenderer extends GeoEntityRenderer<BarcaEntity> {
@@ -34,13 +33,13 @@ public class BarcaRenderer extends GeoEntityRenderer<BarcaEntity> {
                 return ANIMATION;
             }
         });
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 
     /** GeckoLib solo gira a los seres vivos. Ademas la sube un poco: la caja flota casi a ras del liquido. */
     @Override
     protected void applyRotations(BarcaEntity boat, PoseStack pose, float age, float bodyYaw, float partialTick) {
-        pose.translate(0.0F, 0.2F, 0.0F);
+        pose.translate(0.0F, 0.3F, 0.0F);
         pose.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, boat.yRotO, boat.getYRot())));
     }
 }

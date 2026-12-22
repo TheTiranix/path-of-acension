@@ -1,6 +1,8 @@
 # Arma el modelo de Cerbero: el cuerpo flaco y las tres cabezas distintas de Blake, las viboras en el lomo y los cuellos de los vasos griegos,
 # las garras de leon y la cola de serpiente de Apolodoro, y los collares rotos con los que se lo llevo Heracles.
 # Uso: python tools/hell_models/cerbero.py
+import os
+from PIL import Image, ImageDraw
 from taller import *
 
 MATERIALS = ('fur', 'fur_d', 'fur_l', 'fur_rag', 'bone', 'iron', 'gold', 'black', 'ember', 'maw', 'flesh', 'wound', 'eye', 'scale_g', 'scale_r')
@@ -151,7 +153,20 @@ def animations():
     }
 
 
+def icon():
+    """El Colmillo: curvo, con la raiz ensangrentada, atado con cadena y con un ojo de Deiros en la base."""
+    im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im); edge = (46, 34, 30, 255)
+    outer = [(6, 7), (14, 3), (23, 8), (28, 17), (28, 29), (24, 24), (19, 19), (12, 17), (6, 13)]
+    d.polygon(outer, fill=(226, 214, 184, 255), outline=edge)
+    d.line([(14, 6), (21, 10), (25, 17), (26, 24)], fill=(250, 244, 226, 255), width=2); d.line([(11, 15), (18, 17), (23, 22)], fill=(168, 146, 112, 255), width=1)
+    d.polygon([(6, 7), (14, 3), (15, 8), (11, 16), (6, 13)], fill=(150, 26, 28, 255), outline=edge); d.line([(8, 8), (12, 6)], fill=(214, 60, 50, 255))
+    d.ellipse([6, 7, 13, 13], fill=(232, 222, 206, 255), outline=edge); d.ellipse([8, 8, 11, 12], fill=(240, 130, 20, 255)); d.line([(10, 8), (10, 12)], fill=(20, 10, 10, 255))
+    for x, y in ((16, 4), (17, 8), (16, 12), (14, 15)): d.rectangle([x, y, x + 2, y + 2], outline=(96, 96, 106, 255))
+    d.point([(27, 27), (28, 28)], fill=(196, 30, 30, 255)); return im
+
+
 if __name__ == '__main__':
     tex = use(*MATERIALS)
     model = boss()
-    save('cerbero', model, tex, grounded(model, animations(), 'dormir', 'quieto', 'caminar', 'correr', 'mordida', 'zarpazo', 'fuego', 'rugido', 'muerte', air=('salto',)), 48, 22)
+    save('cerbero', model, tex, grounded(model, alive(animations(), 'animation.cerbero.quieto'), 'dormir', 'quieto', 'caminar', 'correr', 'mordida', 'zarpazo', 'fuego', 'rugido', 'muerte', air=('salto',)), 48, 22)
+    icon().save(os.path.join(A, 'textures/item/colmillo_de_cerbero.png'))

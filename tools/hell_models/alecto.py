@@ -1,6 +1,8 @@
 # Arma el modelo de Alecto: la furia de Bouguereau (el pelo de viboras, el brazo que acusa, los panos al viento, la antorcha en alto) con las alas altas de los vasos griegos,
 # la sangre que llora segun los poetas y las plumas blancas que le arranco a Deiros cosidas sobre sus alas de murcielago.
 # Uso: python tools/hell_models/alecto.py
+import os
+from PIL import Image, ImageDraw
 from taller import *
 
 MATERIALS = ('pale', 'fury', 'night', 'rag', 'drape', 'drape_rag', 'black', 'iron', 'gold', 'bone', 'eye', 'ember', 'scale_g', 'scale_r', 'membrane', 'web', 'feather', 'feather_d', 'wound', 'dark', 'flesh')
@@ -169,6 +171,17 @@ def animations():
     }
 
 
+def icon():
+    """La Pluma: larga, negra con el borde de sangre, y la brasa de la antorcha en el canon."""
+    im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im); edge = (18, 12, 18, 255)
+    d.polygon([(29, 2), (30, 10), (25, 19), (16, 25), (9, 25), (8, 18), (14, 9), (22, 4)], fill=(52, 42, 54, 255), outline=edge)
+    d.polygon([(29, 2), (30, 10), (25, 19), (16, 25), (20, 16)], fill=(128, 22, 30, 255)); d.line([(29, 4), (28, 11), (23, 18), (16, 23)], fill=(190, 44, 44, 255))
+    for a, b in (((13, 12), (17, 14)), ((10, 17), (14, 18)), ((18, 7), (21, 10)), ((25, 17), (21, 15)), ((20, 22), (17, 19))): d.line([a, b], fill=edge)
+    d.line([(4, 28), (10, 22), (20, 12), (28, 4)], fill=(222, 212, 192, 255), width=1); d.line([(4, 29), (10, 23)], fill=(222, 212, 192, 255), width=2)
+    d.ellipse([1, 26, 6, 31], fill=(238, 118, 24, 255), outline=(120, 30, 16, 255)); d.point([(3, 28), (4, 28)], fill=(255, 232, 130, 255)); return im
+
+
 if __name__ == '__main__':
     tex = use(*MATERIALS)
-    save('alecto', boss(), tex, animations(), 56, 30)
+    save('alecto', boss(), tex, alive(animations(), 'animation.alecto.flotar'), 56, 30)
+    icon().save(os.path.join(A, 'textures/item/pluma_de_alecto.png'))

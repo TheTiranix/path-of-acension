@@ -1,6 +1,8 @@
 # Arma el modelo de Minos: el gigante encorvado y coronado de Dore con la cola enroscada al cuerpo (una vuelta por cada circulo de la condena),
 # las orejas de burro que le puso Miguel Angel, los cuernos del toro de Creta, la tabla de la ley y el mazo con el que dicta sentencia.
 # Uso: python tools/hell_models/minos.py
+import os
+from PIL import Image, ImageDraw
 from taller import *
 
 MATERIALS = ('marble', 'marble_d', 'purple', 'purple_rag', 'gold', 'iron', 'bone', 'black', 'holy', 'ember', 'eye', 'wound', 'law', 'curls', 'tail', 'belly', 'dark', 'coin', 'skull')
@@ -165,6 +167,19 @@ def animations():
     }
 
 
+def icon():
+    """El Mazo: cabeza de piedra negra con aros de oro y puas, mango con la cola de serpiente enroscada."""
+    im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im); edge = (24, 18, 22, 255); gold, light = (214, 158, 48, 255), (250, 212, 110, 255)
+    d.line([(4, 28), (17, 15)], fill=edge, width=5); d.line([(4, 28), (17, 15)], fill=(92, 62, 48, 255), width=3)
+    for i in range(3): d.line([(6 + i * 4, 23 - i * 4), (9 + i * 4, 26 - i * 4)], fill=(58, 96, 104, 255), width=2)
+    d.polygon([(2, 27), (5, 30), (3, 31), (1, 29)], fill=gold, outline=edge)
+    d.polygon([(11, 9), (18, 2), (30, 14), (23, 21)], fill=(70, 66, 74, 255), outline=edge); d.line([(13, 9), (18, 4)], fill=(126, 120, 130, 255), width=1)
+    for a in ((11, 9, 18, 2), (23, 21, 30, 14)): d.line(a, fill=gold, width=3); d.line((a[0], a[1] - 1, a[2] - 1, a[3]), fill=light, width=1)
+    for p in ([(9, 7), (12, 8), (11, 10)], [(16, 1), (20, 1), (18, 4)], [(22, 22), (25, 22), (24, 19)], [(30, 12), (31, 16), (28, 15)]): d.polygon(p, fill=light, outline=edge)
+    d.ellipse([17, 8, 24, 15], fill=(232, 222, 206, 255), outline=edge); d.ellipse([19, 9, 22, 14], fill=(240, 130, 20, 255)); d.line([(20, 10), (20, 13)], fill=(20, 10, 10, 255)); return im
+
+
 if __name__ == '__main__':
     tex = use(*MATERIALS); model = boss()
-    save('minos', model, tex, grounded(model, animations(), 'estatua', 'quieto', 'caminar', 'mazazo', 'barrido', 'sentencia', 'coletazo', 'pisoton', 'muerte', skip=HANDS), 48, 30)
+    save('minos', model, tex, grounded(model, alive(animations(), 'animation.minos.quieto'), 'estatua', 'quieto', 'caminar', 'mazazo', 'barrido', 'sentencia', 'coletazo', 'pisoton', 'muerte', skip=HANDS), 48, 30)
+    icon().save(os.path.join(A, 'textures/item/mazo_de_minos.png'))

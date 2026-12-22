@@ -31,6 +31,22 @@ public final class HellShape {
     public static final int ISLE_X = 45;
     public static final int ISLE_Z = 30;
 
+    /** Las otras arenas: el centro y la altura a la que se pisa. */
+    public static final int KENNEL_X = at(152), KENNEL_Z = at(14);
+    public static final int CITY_X = at(398), CITY_Z = at(-92), CITY_Y = 185;
+    public static final int NEST_CX = at(380), NEST_CZ = at(-352), NEST_Y = 116;
+    /** La cuenca, vista desde adentro del craneo. */
+    public static final int SOCKET_Z = at(-204), SKULL_Y = 106;
+
+    /** El sello de la garganta. */
+    public static final int SEAL_FROM = at(-104), SEAL_TO = at(-100);
+
+    /** Los ojos de la frente, uno por guardian: {x, z}. */
+    public static double[] browEye(int guardian) {
+        double a = Math.toRadians(-155 + 43 * guardian);
+        return new double[] {36 * Math.cos(a) * S, (-204 + 36 * Math.sin(a)) * S};
+    }
+
     private static int at(double design) {
         return (int) Math.round(design * S);
     }
@@ -1258,8 +1274,8 @@ public final class HellShape {
                 eyeOn(x, z, 3.2 + 3.4 * rand(seed, 4));
             }
         }
-        for (int a = -155; a <= -25; a += 43) { // uno por guardian: se cierran de a uno, y con los cuatro se abre la cuenca
-            eyeOn(36 * Math.cos(Math.toRadians(a)), -204 + 36 * Math.sin(Math.toRadians(a)), 5);
+        for (int i = 0; i < 4; i++) { // los cierra HellEvents
+            eyeOn(browEye(i)[0] / S, browEye(i)[1] / S, 5);
         }
     }
 
@@ -1281,7 +1297,7 @@ public final class HellShape {
     /** La garganta queda cerrada hasta que muere Deiros: es el atajo de vuelta al pecho y a la lanza. */
     private void seal() {
         for (int x = Math.max(c.x0, -26); x <= Math.min(c.x0 + 15, 26); x++) {
-            for (int z = Math.max(c.z0, at(-104)); z <= Math.min(c.z0 + 15, at(-100)); z++) {
+            for (int z = Math.max(c.z0, SEAL_FROM); z <= Math.min(c.z0 + 15, SEAL_TO); z++) {
                 for (int y = 114; y <= 166; y++) {
                     if (Math.hypot(x, y - 140) < 26) {
                         c.set(x, y, z, Math.abs(y - 140 - 5 * Math.cos(x / 9.0)) < 1.6 ? RED : WART);

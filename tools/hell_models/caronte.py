@@ -5,15 +5,16 @@ from PIL import Image, ImageDraw
 from taller import *
 
 
-def hull(m, L, W, H, step, bow, stern, big):
-    """Gondola de tablas: la proa mira al norte (-z). bow y stern: cuanto se levantan las puntas."""
+def hull(m, L, W, H, step, bow, stern, big, floor):
+    """Gondola de tablas: la proa mira al norte (-z). bow y stern: cuanto se levantan las puntas. floor: alto del piso; tiene que quedar arriba del
+    liquido, porque la lava es opaca y se veria adentro."""
     n = int(L / step)
     shape = lambda z: (W * (1 - abs(z / (L / 2)) ** 2.7) + 1.4, abs(z / (L / 2)) ** 3.2 * (bow if z < 0 else stern), H + 3 * abs(z / (L / 2)) ** 4)
     for i in range(n):
         z = -L / 2 + i * step; mid = z + step / 2; k = abs(mid / (L / 2))
         (h0, k0, _), (h1, k1, _), (half, keel, side) = shape(z), shape(z + step), shape(mid)
         pitch, yaw = math.degrees(math.atan2(k1 - k0, step)), math.degrees(math.atan2(h1 - h0, step)); long = math.hypot(step, max(abs(k1 - k0), abs(h1 - h0))) + 0.9
-        m.cube(-half, keel, mid - long / 2, 2 * half, 2.4, long, 'wood', faces={'up': 'plank'}, rot=(pitch, 0, 0))
+        m.cube(-half, keel, mid - long / 2, 2 * half, max(2.4, floor - keel), long, 'wood', faces={'up': 'plank'}, rot=(pitch, 0, 0))
         for s in (-1, 1):                       # tablas inclinadas siguiendo la curva: sin escalones
             m.cube(s * half - 1.2, keel + 1, mid - long / 2, 2.4, side, long, 'wood', rot=(pitch, s * yaw, 0), pivot=(s * half, keel + 1, mid))
             m.cube(s * half - 1.9, keel + 1 + side, mid - long / 2, 3.8, 1.7, long, 'gold' if i % 5 == 0 else 'rim', rot=(pitch, s * yaw, 0), pivot=(s * half, keel + 1, mid))
@@ -40,13 +41,13 @@ def eyes_on_bow(m, L, W, H, bow, s):
 def boss():
     m = Model(); m.bone('raiz')
     m.bone('barca', 'raiz', (0, 4, 0))
-    ends = list(hull(m, 128, 17, 13, 5.12, 20, 13, True))
+    ends = list(hull(m, 128, 17, 13, 5.12, 20, 13, True, 5.4))
     eyes_on_bow(m, 128, 17, 13, 20, 12)
     y, z = ends[0]; skull(m, 0, y - 2.5, z - 1, 1.25, True)
     y, z = ends[1]; lantern(m, 0, y + 1, z - 5, 1.1)
     for i, (sx, sz) in enumerate([(-7, -34), (6, -27), (-6, -17), (7, -8), (-7, 0)]): # las almas que lleva
         h = 12 + i % 3 * 2
-        m.cube(sx - 4, 3, sz - 3, 8, h, 6, 'soul', rot=(9, 0, 0)); m.cube(sx - 3, 2 + h, sz - 5.5, 6, 6, 6, 'soul', faces={'north': 'skull'}, rot=(16, 0, 0))
+        m.cube(sx - 4, 5, sz - 3, 8, h, 6, 'soul', rot=(9, 0, 0)); m.cube(sx - 3, 4 + h, sz - 5.5, 6, 6, 6, 'soul', faces={'north': 'skull'}, rot=(16, 0, 0))
     for k, z in enumerate((-22, -2, 44)):
         for s in (-1, 1):
             half = 17 * (1 - abs(z / 64) ** 2.7) + 1.4; keel = abs(z / 64) ** 3.2 * (20 if z < 0 else 13)
@@ -155,7 +156,7 @@ def ferryman(m, c):
 
 def boat():
     m = Model(); m.bone('barca', None, (0, 2, 0))
-    ends = list(hull(m, 42, 10.5, 6, 3, 7, 4.5, False))
+    ends = list(hull(m, 42, 10.5, 6, 3, 7, 4.5, False, 4.4))
     eyes_on_bow(m, 42, 10.5, 6, 7, 5)
     y, z = ends[0]; skull(m, 0, y - 1.2, z - 0.5, 0.55, True)
     m.bone('farol', 'barca', (0, ends[1][0], ends[1][1] - 2)); lantern(m, 0, ends[1][0] + 0.5, ends[1][1] - 2, 0.6)
@@ -165,35 +166,70 @@ def boat():
     return m
 
 
+SUNK = -16.0  # sin la barca, cuanto se hunde en la lava
+
+
 def animations():
     # los angulos se suman a la pose del modelo
-    # todo dura lo mismo que la animacion (o la mitad) para que al repetirse no salte
+    # todo dura lo mismo que la animacion para que al repetirse no salte
     sway = lambda L, k=1.0: dict(faldon={'rotation': wave(L, x=5 * k, z=2, phase=.3)}, capa={'rotation': wave(L, x=4 * k, base=(3 * k, 0, 0))}, capa_baja={'rotation': wave(L, x=8 * k, z=2, phase=-.15, base=(5 * k, 0, 0))},
                                  barba={'rotation': wave(L, x=3, z=3)}, barba_punta={'rotation': wave(L, x=6, z=5, phase=-.15)}, melena={'rotation': wave(L, x=3, z=2, phase=.1)},
                                  farol={'rotation': wave(L, x=10, z=8, phase=.4)}, mandibula={'rotation': wave(L, x=2.5, base=(2.5, 0, 0))}, cabeza={'rotation': wave(L, x=2, y=4, phase=.2)})
     still = lambda x, y, z, t: {'rotation': keys((0, x, y, z), (t, x, y, z))}
+    turns = lambda *k: {'rotation': keys(*k)}
+    # empuja el remo como en el grabado de Dore: se vuelca entero sobre el palo
+    row = anim(4, True, raiz={'rotation': wave(4, x=1.2, z=2, phase=.2), 'position': wave(4, y=1.2)}, torso={'rotation': wave(4, x=9, y=7, z=3, base=(5, 0, 0))},
+               brazo_der={'rotation': wave(4, x=20, z=5, phase=.08)}, antebrazo_der={'rotation': wave(4, x=14, phase=-.1, base=(-6, 0, 0))}, remo={'rotation': wave(4, x=-16, z=-4, phase=.05)},
+               pierna_der={'rotation': wave(4, x=3)}, pierna_izq={'rotation': wave(4, x=-3)}, **sway(4))
+
+    def swim(L, k, lean):
+        """Sin la barca: hundido hasta las rodillas, nada a brazadas con el remo. Cada parte llega un poco despues que la anterior (cadera, torso,
+        cabeza, barba y capa): eso es lo que lo hace blando. k: con cuantas ganas."""
+        w = lambda x=0, y=0, z=0, phase=0.0, base=(0, 0, 0), snap=.45: {'rotation': wave(L, x * k, y * k, z * k, phase, base, snap=snap)}
+        return anim(L, True, raiz={'position': wave(L, x=2 * k, y=4 * k, phase=.1, base=(0, SUNK, 0)), 'rotation': wave(L, x=3 * k, y=4 * k, z=4 * k, phase=.05, base=(lean * .4, 0, 0))},
+                    cintura=w(4, 6, 3, 0), torso=w(8, 13, 5, -.07, (lean * .6, 0, 0)), cabeza=w(-5, -9, 3, -.14, (-lean * .7, 0, 0)), mandibula=w(4, phase=-.1, base=(5, 0, 0)),
+                    brazo_der=w(27, 5, 9, -.05, (-14, 0, 8)), antebrazo_der=w(17, phase=-.17, base=(-8, 0, 0)), remo=w(-25, 0, -6, -.1),
+                    brazo_izq=w(-17, 0, -11, .02, (-10, 0, -12)), antebrazo_izq=w(-14, 0, 5, -.12, (-6, 0, 0)), farol=w(15, 0, 13, -.25, snap=0),
+                    pierna_der=w(19, 0, 4, .1, (-16, 0, 0)), canilla_der=w(15, phase=-.05, base=(24, 0, 0)), pierna_izq=w(-19, 0, 4, .1, (-10, 0, 0)), canilla_izq=w(-15, phase=-.05, base=(24, 0, 0)),
+                    faldon=w(9, 0, 4, -.15, (-5, 0, 0)), capa=w(8, 4, 3, -.2, (11, 0, 0)), capa_baja=w(13, 0, 6, -.33, (13, 0, 0)),
+                    barba=w(6, 0, 7, -.25, (-7, 0, 0)), barba_punta=w(9, 0, 10, -.37, (-6, 0, 0)), melena=w(5, 0, 4, -.25, (4, 0, 0)))
+    float_, flee = swim(3.6, 1.0, 5), swim(1.8, 1.35, 13)
+    # los golpes. El juego tarda 4 ticks en entrar a cada uno: el impacto va 0,2 segundos antes de lo que dice CaronteEntity
+    swing = dict(torso=turns((0, 0, 0, 0), (.3, -12, 56, -5), (.5, 20, -52, 5), (.64, 25, -68, 7), (.95, 14, -40, 3), (1.4, 0, 0, 0)), cintura=turns((0, 0, 0, 0), (.3, 0, 22, 0), (.5, 0, -20, 0), (.7, 0, -28, 0), (1.4, 0, 0, 0)),
+                 cabeza=turns((0, 0, 0, 0), (.3, 4, -36, 0), (.5, -8, 30, 0), (.7, -10, 40, 0), (1.4, 0, 0, 0)), brazo_der=turns((0, 0, 0, 0), (.3, -64, 0, 52), (.5, -58, 0, -20), (.66, -48, 0, -36), (1, -24, 0, -14), (1.4, 0, 0, 0)),
+                 antebrazo_der=turns((0, 0, 0, 0), (.3, -40, 0, 0), (.5, 14, 0, 0), (.66, 22, 0, 0), (1.4, 0, 0, 0)), remo=turns((0, 0, 0, 0), (.3, 70, 0, 0), (.5, -26, 0, 0), (.66, -40, 0, 0), (1.4, 0, 0, 0)),
+                 brazo_izq=turns((0, 0, 0, 0), (.3, 34, 0, 8), (.55, -34, 0, -34), (.8, -24, 0, -26), (1.4, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.3, 24, 0, 0), (.7, 26, 0, 0), (1.4, 0, 0, 0)))
+    summon = dict(torso=turns((0, 0, 0, 0), (.4, -20, -22, 0), (1.4, -15, -18, 0), (1.9, 0, 0, 0)), brazo_izq=turns((0, 0, 0, 0), (.36, -90, 0, -10), (.8, -80, 0, -18), (1.2, -92, 0, -4), (1.45, -86, 0, -10), (1.9, 0, 0, 0)),
+                  antebrazo_izq=turns((0, 0, 0, 0), (.36, 26, 0, 0), (1.45, 26, 0, 0), (1.9, 0, 0, 0)), farol=turns((0, 0, 0, 0), (.36, 64, 0, 0), (.6, 58, 0, 26), (.85, 66, 0, -26), (1.1, 58, 0, 24), (1.35, 64, 0, -14), (1.9, 0, 0, 0)),
+                  cabeza=turns((0, 0, 0, 0), (.4, -14, 16, 0), (1.4, -12, 14, 6), (1.9, 0, 0, 0)), brazo_der=turns((0, 0, 0, 0), (.4, 12, 0, 26), (1.4, 8, 0, 22), (1.9, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.4, 30, 0, 0), (1.4, 30, 0, 0), (1.9, 0, 0, 0)))
+    slam = dict(torso=turns((0, 0, 0, 0), (.48, -32, 0, 0), (.7, 34, 0, 0), (.85, 40, 0, 0), (1.15, 26, 0, 0), (1.7, 0, 0, 0)), cabeza=turns((0, 0, 0, 0), (.48, 16, 0, 0), (.7, -26, 0, 0), (1.15, -20, 0, 0), (1.7, 0, 0, 0)),
+                brazo_der=turns((0, 0, 0, 0), (.48, -150, 0, -10), (.7, -26, 0, -10), (.85, -14, 0, -10), (1.7, 0, 0, 0)), antebrazo_der=turns((0, 0, 0, 0), (.48, -20, 0, 0), (.7, 20, 0, 0), (1.7, 0, 0, 0)), remo=turns((0, 0, 0, 0), (.48, 10, 0, 0), (.7, -30, 0, 0), (1.7, 0, 0, 0)),
+                brazo_izq=turns((0, 0, 0, 0), (.48, -70, 0, -30), (.7, 24, 0, -26), (1.7, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.48, 32, 0, 0), (1.1, 32, 0, 0), (1.7, 0, 0, 0)))
+    moves = lambda *k: keys(*[(t, 0, y, 0) for t, y in k])
     return {
-        # empuja el remo como en el grabado de Dore: se vuelca entero sobre el palo
-        'animation.caronte.navegar': anim(4, True, raiz={'rotation': wave(4, x=1.2, z=2, phase=.2), 'position': wave(4, y=1.2)}, torso={'rotation': wave(4, x=9, y=7, z=3, base=(5, 0, 0))},
-                                          brazo_der={'rotation': wave(4, x=20, z=5, phase=.08)}, antebrazo_der={'rotation': wave(4, x=14, phase=-.1, base=(-6, 0, 0))}, remo={'rotation': wave(4, x=-16, z=-4, phase=.05)},
-                                          pierna_der={'rotation': wave(4, x=3)}, pierna_izq={'rotation': wave(4, x=-3)}, **sway(4)),
-        'animation.caronte.flotar': anim(3, True, raiz={'position': wave(3, y=2.5)}, torso={'rotation': wave(3, x=4, z=2, base=(4, 0, 0))}, brazo_der={'rotation': wave(3, x=6, z=4, base=(-10, 0, 8))}, brazo_izq={'rotation': wave(3, x=5, phase=.2, base=(-14, 0, -6))},
-                                         pierna_der={'rotation': wave(3, x=5, base=(-22, 0, 0))}, pierna_izq={'rotation': wave(3, x=5, phase=.2, base=(-6, 0, 0))}, canilla_der={'rotation': wave(3, x=5, base=(26, 0, 0))}, canilla_izq={'rotation': wave(3, x=5, phase=.2, base=(18, 0, 0))}, **sway(3, 1.6)),
+        'animation.caronte.navegar': row, 'animation.caronte.flotar': float_, 'animation.caronte.huir': flee,
         # remo en alto sobre el hombro, como el de Miguel Angel
         'animation.caronte.embestir': anim(1, True, **{**sway(1, 3), **dict(raiz={'rotation': wave(1, x=1, z=1.8, base=(-4, 0, 0))}, torso=still(16, -14, 0, 1), brazo_der=still(-112, 0, -14, 1), antebrazo_der=still(-34, 0, 0, 1), remo=still(36, 0, 16, 1),
                                            brazo_izq=still(-30, 0, -20, 1), mandibula=still(26, 0, 0, 1), cabeza=still(-14, 10, 0, 1))}),
         'animation.caronte.varado': anim(2, True, **{**sway(2), **dict(raiz={'rotation': wave(2, x=0.6, z=1, base=(3, 0, 9))}, torso={'rotation': wave(2, x=5, y=9, base=(26, 0, -8))}, brazo_der=still(34, 0, 16, 2), antebrazo_der=still(-30, 0, 0, 2), remo=still(30, 0, 30, 2),
                                          brazo_izq={'rotation': wave(2, x=6, base=(44, 0, 6))}, cabeza={'rotation': wave(2, y=16, base=(20, 0, 0))}, canilla_der=still(24, 0, 0, 2), pierna_der=still(-26, 0, 0, 2))}),
-        'animation.caronte.remazo': anim(1.3, False, torso={'rotation': keys((0, 0, 0, 0), (.45, -10, 58, 0), (.7, 22, -62, 0), (.85, 20, -66, 0), (1.3, 0, 0, 0))}, brazo_der={'rotation': keys((0, 0, 0, 0), (.45, -64, 0, 52), (.7, -58, 0, -24), (1.3, 0, 0, 0))},
-                                         antebrazo_der={'rotation': keys((0, 0, 0, 0), (.45, -40, 0, 0), (.7, 18, 0, 0), (1.3, 0, 0, 0))}, remo={'rotation': keys((0, 0, 0, 0), (.45, 70, 0, 0), (.7, -34, 0, 0), (1.3, 0, 0, 0))}, mandibula={'rotation': keys((0, 0, 0, 0), (.45, 24, 0, 0), (.9, 24, 0, 0), (1.3, 0, 0, 0))}),
-        'animation.caronte.almas': anim(1.5, False, torso={'rotation': keys((0, 0, 0, 0), (.6, -18, -20, 0), (1.1, -14, -20, 0), (1.5, 0, 0, 0))}, brazo_izq={'rotation': keys((0, 0, 0, 0), (.5, -88, 0, -10), (1.1, -88, 0, -10), (1.5, 0, 0, 0))},
-                                        antebrazo_izq={'rotation': keys((0, 0, 0, 0), (.5, 26, 0, 0), (1.1, 26, 0, 0), (1.5, 0, 0, 0))}, farol={'rotation': keys((0, 0, 0, 0), (.5, 64, 0, 0), (1.1, 64, 0, 0), (1.5, 0, 0, 0))}, mandibula={'rotation': keys((0, 0, 0, 0), (.5, 30, 0, 0), (1.1, 30, 0, 0), (1.5, 0, 0, 0))}),
-        'animation.caronte.marea': anim(1.6, False, torso={'rotation': keys((0, 0, 0, 0), (.7, -30, 0, 0), (.9, 34, 0, 0), (1.1, 34, 0, 0), (1.6, 0, 0, 0))}, brazo_der={'rotation': keys((0, 0, 0, 0), (.7, -150, 0, -10), (.9, -22, 0, -10), (1.6, 0, 0, 0))},
-                                        antebrazo_der={'rotation': keys((0, 0, 0, 0), (.7, -20, 0, 0), (.9, 20, 0, 0), (1.6, 0, 0, 0))}, remo={'rotation': keys((0, 0, 0, 0), (.7, 10, 0, 0), (.9, -30, 0, 0), (1.6, 0, 0, 0))}, mandibula={'rotation': keys((0, 0, 0, 0), (.7, 32, 0, 0), (1.1, 32, 0, 0), (1.6, 0, 0, 0))}),
-        'animation.caronte.muerte': anim(4, 'hold_on_last_frame', raiz={'position': keys((0, 0, 0, 0), (1, 0, 4, 0), (4, 0, -84, 0)), 'rotation': keys((0, 0, 0, 0), (1, -10, 0, 0), (4, 20, 0, 14))}, torso={'rotation': keys((0, 0, 0, 0), (1, -34, 0, 0), (4, -20, 0, 0))},
-                                         brazo_izq={'rotation': keys((0, 0, 0, 0), (1.5, -120, 0, 0), (4, -128, 0, 0))}, antebrazo_izq={'rotation': keys((0, 0, 0, 0), (1.5, 24, 0, 0), (4, 30, 0, 0))}, farol={'rotation': keys((0, 0, 0, 0), (1.5, 90, 0, 0), (4, 90, 0, 0))},
-                                         brazo_der={'rotation': keys((0, 0, 0, 0), (1.5, -60, 0, 40), (4, -90, 0, 50))}, mandibula={'rotation': keys((0, 0, 0, 0), (.8, 36, 0, 0), (4, 36, 0, 0))}),
-        'animation.barca.flotar': anim(4, True, barca={'rotation': wave(4, x=1.2, z=1.8), 'position': wave(4, y=.4)}, farol={'rotation': wave(2.5, x=9, z=7)}),
+        'animation.caronte.remazo': over(row, 1.4, **swing), 'animation.caronte.almas': over(row, 1.9, **summon), 'animation.caronte.marea': over(row, 1.7, **slam),
+        # los mismos sin barca: ademas se hunde para tomar impulso, sale de la lava y vuelve a caer
+        'animation.caronte.remazo_lava': over(float_, 1.4, **swing, raiz={'position': moves((0, 0), (.3, -7), (.52, 7), (.85, -5), (1.4, 0)), 'rotation': keys((0, 0, 0, 0), (.3, -6, 0, 9), (.55, 9, 0, -13), (.9, 3, 0, -5), (1.4, 0, 0, 0))}),
+        'animation.caronte.almas_lava': over(float_, 1.9, **summon, raiz={'position': moves((0, 0), (.2, -4), (.5, 12), (1.4, 9), (1.9, 0)), 'rotation': keys((0, 0, 0, 0), (.5, -6, 0, 0), (1.4, -5, 0, 0), (1.9, 0, 0, 0))}),
+        'animation.caronte.geiseres': over(float_, 1.7, **slam, raiz={'position': moves((0, 0), (.48, 15), (.72, -14), (1.05, 4), (1.35, -3), (1.7, 0)), 'rotation': keys((0, 0, 0, 0), (.48, -9, 0, 0), (.72, 15, 0, 0), (1.1, 4, 0, 0), (1.7, 0, 0, 0))}),
+        # se parte la barca: salta por el aire, se hunde y vuelve a salir
+        'animation.caronte.romper': over(float_, 2.4, raiz={'position': moves((0, -SUNK), (.35, 34), (.75, 8), (1.15, -44), (1.7, 9), (2.1, -4), (2.4, 0)), 'rotation': keys((0, 0, 0, 0), (.35, -17, 0, 11), (.75, -24, 0, -14), (1.15, -4, 0, 0), (1.7, 9, 0, 4), (2.4, 0, 0, 0))},
+                                         torso=turns((0, 0, 0, 0), (.35, -22, 18, 0), (.8, 20, -24, 0), (1.2, 10, 0, 0), (1.7, -14, 0, 0), (2.4, 0, 0, 0)), cabeza=turns((0, 0, 0, 0), (.35, 18, -14, 0), (.8, -26, 10, 0), (1.7, -18, 0, 0), (2.4, 0, 0, 0)),
+                                         brazo_der=turns((0, 0, 0, 0), (.35, -96, 0, 44), (.8, -60, 0, 62), (1.2, -138, 0, 16), (1.75, -30, 0, 0), (2.4, 0, 0, 0)), brazo_izq=turns((0, 0, 0, 0), (.35, -70, 0, -56), (.8, -104, 0, -40), (1.2, -132, 0, -8), (1.75, -20, 0, 0), (2.4, 0, 0, 0)),
+                                         pierna_der=turns((0, 0, 0, 0), (.35, -44, 0, 0), (.8, 30, 0, 0), (1.4, 0, 0, 0)), pierna_izq=turns((0, 0, 0, 0), (.35, 28, 0, 0), (.8, -46, 0, 0), (1.4, 0, 0, 0)), mandibula=turns((0, 0, 0, 0), (.3, 36, 0, 0), (1.1, 30, 0, 0), (1.9, 0, 0, 0))),
+        # lo que baja y sube lo hace CaronteEntity: aca se zambulle de cabeza y sale empujando
+        'animation.caronte.hundirse': over(float_, 2.2, raiz=turns((0, 0, 0, 0), (.25, -12, 0, 0), (.7, 40, 0, 6), (1.2, 26, 0, 0), (1.6, -16, 0, 0), (2.2, 0, 0, 0)), torso=turns((0, 0, 0, 0), (.25, -16, 0, 0), (.7, 22, 0, 0), (1.6, -18, 0, 0), (2.2, 0, 0, 0)),
+                                           brazo_der=turns((0, 0, 0, 0), (.25, 24, 0, 10), (.7, -120, 0, 0), (1.3, -140, 0, 6), (1.7, -40, 0, 24), (2.2, 0, 0, 0)), brazo_izq=turns((0, 0, 0, 0), (.25, 26, 0, -10), (.7, -110, 0, 0), (1.3, -130, 0, -8), (1.7, -30, 0, -26), (2.2, 0, 0, 0))),
+        'animation.caronte.muerte': over(float_, 4, 'hold_on_last_frame', raiz={'position': moves((0, 0), (.5, 9), (1.2, 2), (4, -76)), 'rotation': keys((0, 0, 0, 0), (.6, -14, 0, -6), (1.6, -6, 0, 8), (4, 18, 0, 14))}, torso=turns((0, 0, 0, 0), (.6, -34, 0, 0), (1.4, -14, 12, 0), (2.4, -26, -10, 0), (4, -20, 0, 0)),
+                                         brazo_izq=turns((0, 0, 0, 0), (.6, -60, 0, -40), (1.5, -116, 0, 0), (4, -124, 0, 0)), antebrazo_izq=turns((0, 0, 0, 0), (1.5, 24, 0, 0), (4, 30, 0, 0)), farol=turns((0, 0, 0, 0), (1.5, 90, 0, 0), (4, 90, 0, 0)),
+                                         brazo_der=turns((0, 0, 0, 0), (.6, -90, 0, 50), (1.5, -50, 0, 36), (4, -90, 0, 50)), cabeza=turns((0, 0, 0, 0), (.6, -24, 0, 0), (1.6, -8, 24, 0), (2.6, -14, -20, 0), (4, -30, 0, 0)), mandibula=turns((0, 0, 0, 0), (.6, 36, 0, 0), (4, 36, 0, 0))),
+        'animation.barca.flotar': anim(4, True, barca={'rotation': wave(4, x=1.2, z=1.8), 'position': wave(4, y=.4)}, farol={'rotation': wave(4, x=9, z=7, cycles=2)}),
         'animation.barca.remar': anim(1.2, True, barca={'rotation': wave(1.2, x=1.4, z=.8), 'position': wave(1.2, y=.3)}, farol={'rotation': wave(1.2, x=12, z=5)},
                                       remo_izq={'rotation': wave(1.2, y=30, z=12)}, remo_der={'rotation': wave(1.2, y=-30, z=-12)}),
     }
