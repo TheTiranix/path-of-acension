@@ -67,6 +67,7 @@ public final class ModModelLayers {
         event.registerLayerDefinition(DEMON_TAIL, ModModelLayers::createTailLayer);
         event.registerLayerDefinition(ANGEL_HALO, ModModelLayers::createHaloLayer);
         event.registerLayerDefinition(SIERVO_EYES, ModModelLayers::createEyesLayer);
+        com.tcorigenes.tcorigenes.faction.client.NpcModels.register(event);
     }
 
     /** Nucleo de energia en el pecho (pedido de alejandr0): brilla de verdad, ver RaceFeaturesLayer. */

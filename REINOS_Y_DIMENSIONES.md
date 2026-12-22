@@ -1,7 +1,25 @@
 # Reinos y dimensiones (diseño de alejandr0)
 
 Hay 9 reinos: 2 de Páter, 1 de Filis, 2 de Meidris, 2 de Deiros, 1 de Luna y 1 sin religión. El resto de asentamientos son pueblos.
-Este documento todavía NO está implementado: es el diseño acordado para cuando se arme el sistema de reinos.
+
+**Implementado:** los 9 reinos generan ciudades propias (reemplazan a los campamentos de facción) con sus habitantes, guardias, razas y enemistades.
+Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque esas razas y esa dimensión todavía no existen en el pack.
+
+| Reino | Id | Estilo | Biomas |
+|---|---|---|---|
+| Páter I | `pater_1` | ciudad gótica amurallada | llanuras y praderas |
+| Páter II | `pater_2` | archipiélago griego flotante con escalera hasta el suelo | montañas; Aether |
+| Filis | `filis` | ciudad japonesa en cuadrícula | cerezos, costa, bosque de flores, abedules |
+| Deiros I | `deiros_1` | ciudad maya desparramada, sin muralla | badlands, sabana |
+| Deiros II | `deiros_2` | fortaleza infernal en estrella | desierto; Nether |
+| Luna | `luna` | ciudad timúrida en medialuna sobre un lago | bosque oscuro, taiga, archwood |
+| Meidris I | `meidris_1` | aldea celta con empalizada en una colina | bosque, taiga de pinos gigantes |
+| Meidris II | `meidris_2` | ciudad élfica en los árboles | selva, pantano; Twilight Forest |
+| Hereje | `hereje` | puerto vikingo con fiordo | nieve; Nether (warped), Twilight Forest nevado |
+
+- Cada ciudad sale grande (50%), mediana (30%) o chica (20%); si el terreno no da, prueba con el tamaño menor.
+- `/factionnpc locate <id>` busca la ciudad más cercana y `/factionnpc spawn <id> [guardia]` invoca un habitante.
+- Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
 
 | # | Dios / bando | Dimensiones | Composición | Relaciones |
 |---|---|---|---|---|
@@ -23,8 +41,3 @@ Este documento todavía NO está implementado: es el diseño acordado para cuand
 - Después: dimensión Luna; faltan idear 5 dimensiones más; al final de todo, Heaven y Hell, donde residen los dioses.
 
 Estado de implementación: ya existen los lingotes de Phoenix/Valkyrie (mejora de netherite/gravitite en la mesa de herrería), el set wintry y la nueva receta del fiery ingot. Pendiente: mejora de dark metal con netherite/gravitite, mejora de netherite/gravitite con fiery/wintry, y el "conocimiento de dragones" tras el Ender Dragon (extracción de sangre y escamas, y domesticación).
-
-## Biomas propuestos por reino (pendiente de confirmar)
-Ver la propuesta en la conversación: Páter I llanuras, Páter II montañas, Filis costa/cerezos, Meidris I bosques, Meidris II selva/pantano,
-Deiros I badlands, Deiros II desierto/ceniza volcánica, Luna bosque oscuro/moonlight, sin religión nieve y hielo.
-

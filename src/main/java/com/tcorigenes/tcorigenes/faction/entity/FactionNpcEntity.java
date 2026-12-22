@@ -2,43 +2,61 @@
 package com.tcorigenes.tcorigenes.faction.entity;
 
 import com.tcorigenes.tcorigenes.faction.Faction;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.biome.Biome;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * NPC humanoide propio de las facciones (uno por dios, ver Faction). No es un Villager de
- * vanilla: entidad y modelo propios, distinguidos solo por textura/faccion. Todavia sin
- * comercio ni aldeas; comportamiento basico de deambular + defenderse si lo atacan.
+ * Habitante de un reino (ver Kingdom): civil o guardia, hombre o mujer y de alguna de las razas que viven ahi. No es un
+ * Villager de vanilla: entidad y modelos propios. Los civiles pasean y solo se defienden; los guardias atacan a la vista
+ * a quienes su reino no soporta.
  */
 public class FactionNpcEntity extends PathfinderMob {
-    private static final EntityDataAccessor<Integer> FACTION =
+    private static final EntityDataAccessor<Integer> KINGDOM =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
-    private static final String NBT_FACTION = "Faction";
+    private static final EntityDataAccessor<Integer> PEOPLE =
+            SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> GUARD =
+            SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> FEMALE =
+            SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
+    private static final UUID GIANT_BONUS = UUID.fromString("c7f8a1a4-3a52-4e0f-8a57-2d1f9be0c6b3");
+    /** Hasta donde se aleja de su puesto la gente de una ciudad. */
+    private static final int HOME_RANGE = 26;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). */
     private static final List<String> NAMES = List.of(
@@ -64,61 +82,137 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(FACTION, Faction.PATER.ordinal());
+        this.entityData.define(KINGDOM, Kingdom.PATER_1.ordinal());
+        this.entityData.define(PEOPLE, 0);
+        this.entityData.define(GUARD, false);
+        this.entityData.define(FEMALE, false);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0D, true));
-        this.goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.8D));
-        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true));
+        this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D));
+        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            protected void alertOther(Mob other, LivingEntity attacker) {
+                // si le pegan a alguien acuden los guardias de su reino, no todo el pueblo
+                if (((FactionNpcEntity) other).isGuard() && isAlliedTo(other)) {
+                    super.alertOther(other, attacker);
+                }
+            }
+        }.setAlertOthers());
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 20, true, false, this::isEnemy) {
+            @Override
+            public boolean canUse() {
+                return isGuard() && super.canUse();
+            }
+        });
     }
 
-    public Faction getFaction() {
-        return Faction.byOrdinalSafe(this.entityData.get(FACTION));
+    private boolean isEnemy(LivingEntity target) {
+        if (target instanceof FactionNpcEntity other) {
+            return getKingdom().hates(other.getKingdom(), other.getPeople());
+        }
+        return target instanceof ServerPlayer player ? getKingdom().hates(player) : getKingdom().hates(target.getType());
     }
 
-    public void setFaction(Faction faction) {
-        this.entityData.set(FACTION, faction.ordinal());
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return entity instanceof FactionNpcEntity other && other.getKingdom() == getKingdom() || super.isAlliedTo(entity);
     }
 
-    /** Nombre al azar (sin relacion con la faccion): llamar una sola vez, al spawnear (no en cada carga del save,
-     *  el nombre ya elegido viaja solo en el NBT estandar de CustomName). */
-    public void assignRandomName(RandomSource random) {
-        setCustomName(Component.literal(NAMES.get(random.nextInt(NAMES.size()))));
+    public Kingdom getKingdom() {
+        return Kingdom.byOrdinalSafe(this.entityData.get(KINGDOM));
+    }
+
+    public Kingdom.People getPeople() {
+        return Kingdom.People.values()[Math.floorMod(this.entityData.get(PEOPLE), Kingdom.People.values().length)];
+    }
+
+    public boolean isGuard() {
+        return this.entityData.get(GUARD);
+    }
+
+    public boolean isFemale() {
+        return this.entityData.get(FEMALE);
+    }
+
+    /** Le da identidad: raza al azar entre las del reino, nombre y, si es guardia, arma y mas aguante. Una sola vez, al nacer. */
+    public void settle(Kingdom kingdom, boolean guard, RandomSource random) {
+        this.entityData.set(KINGDOM, kingdom.ordinal());
+        this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
+        this.entityData.set(GUARD, guard);
+        // Nombre sin relacion con el reino; los de mujer son los que terminan en a.
+        String name = NAMES.get(random.nextInt(NAMES.size()));
+        this.entityData.set(FEMALE, name.split(" ")[0].endsWith("a"));
+        setCustomName(Component.literal(name));
         setCustomNameVisible(true);
+        if (guard) {
+            bonus(Attributes.MAX_HEALTH, GUARD_BONUS, 20.0D);
+            bonus(Attributes.ARMOR, GUARD_BONUS, 8.0D);
+            bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(kingdom.weapon.get()));
+            setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        }
+        if (getPeople() == Kingdom.People.GIANT) {
+            bonus(Attributes.MAX_HEALTH, GIANT_BONUS, 20.0D);
+            bonus(Attributes.ATTACK_DAMAGE, GIANT_BONUS, 2.0D);
+            bonus(Attributes.KNOCKBACK_RESISTANCE, GIANT_BONUS, 0.6D);
+            bonus(Attributes.MOVEMENT_SPEED, GIANT_BONUS, -0.03D);
+        }
+        setHealth(getMaxHealth());
+    }
+
+    private void bonus(Attribute attribute, UUID id, double amount) {
+        getAttribute(attribute).addPermanentModifier(new AttributeModifier(id, "kingdom", amount, AttributeModifier.Operation.ADDITION));
+    }
+
+    /** Lo deja viviendo en una ciudad: no desaparece y no se va lejos de su puesto. */
+    public void setHome(BlockPos home) {
+        setPersistenceRequired();
+        restrictTo(home, HOME_RANGE);
     }
 
     @Nullable
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                          @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag dataTag) {
-        BlockPos pos = this.blockPosition();
-        ResourceKey<Biome> biomeKey = level.getBiome(pos).unwrapKey().orElse(null);
-        if (biomeKey != null) {
-            Faction matched = Faction.fromBiome(biomeKey);
-            if (matched != null) {
-                setFaction(matched);
-            }
-        }
-        assignRandomName(this.random);
+        settle(Kingdom.fromBiome(level.getBiome(this.blockPosition())), false, this.random);
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt(NBT_FACTION, getFaction().ordinal());
+        tag.putString("Kingdom", getKingdom().id());
+        tag.putInt("People", getPeople().ordinal());
+        tag.putBoolean("Guard", isGuard());
+        tag.putBoolean("Female", isFemale());
+        if (hasRestriction()) {
+            tag.putLong("Home", getRestrictCenter().asLong());
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(NBT_FACTION)) {
-            setFaction(Faction.byOrdinalSafe(tag.getInt(NBT_FACTION)));
+        Kingdom kingdom = Kingdom.byId(tag.getString("Kingdom"));
+        if (kingdom == null) {
+            // guardado de antes de los reinos: solo tenia la faccion y el nombre
+            kingdom = Kingdom.of(Faction.byOrdinalSafe(tag.getInt("Faction")));
+            this.entityData.set(FEMALE, hasCustomName() && getCustomName().getString().split(" ")[0].endsWith("a"));
+        } else {
+            this.entityData.set(FEMALE, tag.getBoolean("Female"));
+        }
+        this.entityData.set(KINGDOM, kingdom.ordinal());
+        this.entityData.set(PEOPLE, tag.getInt("People"));
+        this.entityData.set(GUARD, tag.getBoolean("Guard"));
+        if (tag.contains("Home")) {
+            restrictTo(BlockPos.of(tag.getLong("Home")), HOME_RANGE);
         }
     }
 
@@ -129,7 +223,7 @@ public class FactionNpcEntity extends PathfinderMob {
 
     @Override
     public boolean fireImmune() {
-        // Deiros es el angel caido: vive en el Nether, el fuego no le hace nada.
-        return getFaction() == Faction.DEIROS || super.fireImmune();
+        // La gente de Deiros vive en el Nether y los demonios de cualquier reino tampoco sienten el fuego.
+        return getKingdom().faction == Faction.DEIROS || getPeople() == Kingdom.People.DEMON || super.fireImmune();
     }
 }

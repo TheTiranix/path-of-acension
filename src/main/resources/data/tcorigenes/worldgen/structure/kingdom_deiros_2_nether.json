@@ -1,0 +1,9 @@
+{
+  "type": "tcorigenes:kingdom",
+  "kingdom": "deiros_2",
+  "mode": "cave",
+  "biomes": "#tcorigenes:has_structure/kingdom_deiros_2_nether",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

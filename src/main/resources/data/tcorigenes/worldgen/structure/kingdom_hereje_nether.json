@@ -1,0 +1,9 @@
+{
+  "type": "tcorigenes:kingdom",
+  "kingdom": "hereje",
+  "mode": "cave",
+  "biomes": "#tcorigenes:has_structure/kingdom_hereje_nether",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

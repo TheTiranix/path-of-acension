@@ -1,26 +1,63 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.client;
 
-import com.tcorigenes.tcorigenes.TCOrigenes;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Reutiliza el modelo humanoide base de vanilla (mismo esqueleto que el jugador/zombie);
- * lo unico propio es la textura, que cambia segun la faccion del NPC (ver Faction).
- */
-public class FactionNpcRenderer extends HumanoidMobRenderer<FactionNpcEntity, HumanoidModel<FactionNpcEntity>> {
+/** Elige el modelo segun reino y figura (hombre, mujer o guardia) y la variante de piel y pelo segun el UUID. */
+public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpcModel> {
+    private record Outfit(FactionNpcModel model, Map<Character, List<ResourceLocation>> looks) {
+    }
+
+    /** [reino][0 hombre, 1 mujer, 2 guardia] */
+    private final Outfit[][] outfits;
+
     public FactionNpcRenderer(EntityRendererProvider.Context context) {
-        super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        super(context, null, 0.5F);
+        Map<String, Outfit> baked = new HashMap<>();
+        NpcModels.all().forEach((name, entry) -> baked.put(name, new Outfit(new FactionNpcModel(context.bakeLayer(entry.layer())), entry.looks())));
+        outfits = new Outfit[Kingdom.values().length][];
+        for (Kingdom kingdom : Kingdom.values()) {
+            outfits[kingdom.ordinal()] = new Outfit[]{baked.get(kingdom.id() + "_m"), baked.get(kingdom.id() + "_f"), baked.get(kingdom.id() + "_g")};
+        }
+        this.model = outfits[0][0].model;
+        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+    }
+
+    private Outfit outfit(FactionNpcEntity npc) {
+        return outfits[npc.getKingdom().ordinal()][npc.isGuard() ? 2 : npc.isFemale() ? 1 : 0];
     }
 
     @Override
-    public ResourceLocation getTextureLocation(FactionNpcEntity entity) {
-        String faction = entity.getFaction().name().toLowerCase(java.util.Locale.ROOT);
-        return ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/faction/" + faction + ".png");
+    public void render(FactionNpcEntity npc, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        this.model = outfit(npc).model;
+        super.render(npc, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(FactionNpcEntity npc) {
+        Map<Character, List<ResourceLocation>> looks = outfit(npc).looks;
+        List<ResourceLocation> options = looks.getOrDefault(npc.getPeople().letter, looks.get('h'));
+        return options.get(Math.floorMod(npc.getUUID().hashCode(), options.size()));
+    }
+
+    @Override
+    protected void scale(FactionNpcEntity npc, PoseStack pose, float partialTick) {
+        float size = switch (npc.getPeople()) {
+            case GIANT -> 1.28F;
+            case ANGEL, ELF -> 0.98F;
+            default -> 0.94F;
+        };
+        size *= (npc.isFemale() && !npc.isGuard() ? 0.95F : 1.0F) + ((npc.getUUID().hashCode() >>> 8 & 7) - 3.5F) * 0.008F;
+        pose.scale(size, size, size);
     }
 }

@@ -2,7 +2,7 @@
 package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.TCOrigenes;
-import com.tcorigenes.tcorigenes.faction.structure.FactionCampStructure;
+import com.tcorigenes.tcorigenes.faction.kingdom.KingdomStructure;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -15,7 +15,7 @@ import net.minecraftforge.registries.RegisterEvent;
  * registros vanilla durante RegisterEvent (en el mod bus), que es lo que hay que usar aca.
  */
 public final class ModStructureTypes {
-    public static final StructureType<FactionCampStructure> FACTION_CAMP = () -> FactionCampStructure.CODEC;
+    public static final StructureType<KingdomStructure> KINGDOM = () -> KingdomStructure.CODEC;
 
     private ModStructureTypes() {
     }
@@ -23,6 +23,6 @@ public final class ModStructureTypes {
     public static void register(IEventBus modEventBus) {
         modEventBus.addListener((RegisterEvent event) ->
                 event.register(Registries.STRUCTURE_TYPE, helper ->
-                        helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "faction_camp"), FACTION_CAMP)));
+                        helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "kingdom"), KINGDOM)));
     }
 }

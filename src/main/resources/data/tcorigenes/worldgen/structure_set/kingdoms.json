@@ -1,0 +1,50 @@
+{
+  "structures": [
+    {
+      "structure": "tcorigenes:kingdom_pater_1",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_pater_2",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_filis",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_deiros_1",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_deiros_2",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_luna",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_meidris_1",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_meidris_2",
+      "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_hereje",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 22,
+    "salt": 336712,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "tcorigenes:kingdom",
+  "kingdom": "pater_1",
+  "biomes": "#tcorigenes:has_structure/kingdom_pater_1",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

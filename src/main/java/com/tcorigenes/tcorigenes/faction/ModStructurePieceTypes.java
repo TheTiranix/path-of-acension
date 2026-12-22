@@ -2,7 +2,7 @@
 package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.TCOrigenes;
-import com.tcorigenes.tcorigenes.faction.structure.FactionCampPiece;
+import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -11,7 +11,7 @@ import net.minecraftforge.registries.RegisterEvent;
 
 /** Ver ModStructureTypes: hace falta RegisterEvent, un Registry.register directo tira "frozen". */
 public final class ModStructurePieceTypes {
-    public static final StructurePieceType.ContextlessType FACTION_CAMP = FactionCampPiece::new;
+    public static final StructurePieceType.ContextlessType KINGDOM = KingdomPiece::new;
 
     private ModStructurePieceTypes() {
     }
@@ -19,6 +19,6 @@ public final class ModStructurePieceTypes {
     public static void register(IEventBus modEventBus) {
         modEventBus.addListener((RegisterEvent event) ->
                 event.register(Registries.STRUCTURE_PIECE, helper ->
-                        helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "faction_camp_piece"), FACTION_CAMP)));
+                        helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "kingdom_piece"), KINGDOM)));
     }
 }

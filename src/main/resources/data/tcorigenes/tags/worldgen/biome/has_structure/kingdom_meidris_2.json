@@ -1,0 +1,41 @@
+{
+  "values": [
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    {
+      "id": "twilightforest:enchanted_forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:dense_forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:firefly_forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:mushroom_forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:dense_mushroom_forest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:clearing",
+      "required": false
+    },
+    {
+      "id": "twilightforest:oak_savannah",
+      "required": false
+    }
+  ]
+}
