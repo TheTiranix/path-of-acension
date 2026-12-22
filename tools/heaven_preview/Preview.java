@@ -3,6 +3,7 @@
 package com.tcorigenes.tcorigenes.heaven;
 
 import com.google.gson.*;
+import com.tcorigenes.tcorigenes.hell.HellShape;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.*;
@@ -130,15 +131,18 @@ public final class Preview {
     }
 
     static int X0, Z0, NX, NZ;
-    static final int Y0 = HeavenCanvas.MIN_Y, NY = HeavenCanvas.MAX_Y - Y0 + 1;
-    static short[][] world; // por columna de chunk
+    static final boolean HELL = Boolean.getBoolean("infierno");
+    static final int Y0 = HELL ? HellShape.MIN_Y : HeavenCanvas.MIN_Y, NY = (HELL ? HellShape.MAX_Y : HeavenCanvas.MAX_Y) - Y0 + 1;
+    static byte[][][] world; // por columna de chunk y seccion de 16 (null si es todo aire); entran 255 bloques distintos
     static List<Part>[] shapes;
     static int[] flat;
+    static final BitSet glow = new BitSet();
 
     static int idAt(int x, int y, int z) {
         int dx = x - X0, dz = z - Z0;
         if (dx < 0 || dz < 0 || dx >= NX || dz >= NZ || y < Y0 || y >= Y0 + NY) return 0;
-        return world[(dz >> 4) * (NX >> 4) + (dx >> 4)][((y - Y0) << 8) | ((dz & 15) << 4) | (dx & 15)];
+        byte[] section = world[(dz >> 4) * (NX >> 4) + (dx >> 4)][y - Y0 >> 4];
+        return section == null ? 0 : section[((y - Y0 & 15) << 8) | ((dz & 15) << 4) | (dx & 15)] & 255;
     }
 
     static double[] trace(double ox, double oy, double oz, double dx, double dy, double dz, double max) {
@@ -172,7 +176,7 @@ public final class Preview {
     static final double[] SHADE = {0.5, 1.0, 0.75, 0.82, 0.62, 0.68};
 
     static double[] hit(int id, double ox, double oy, double oz, double dx, double dy, double dz, double tin, int face) {
-        if (flat[id] != 0) return new double[] {flat[id], tin, SHADE[face], face};
+        if (flat[id] != 0) return new double[] {flat[id], tin, glow.get(id) ? 1.15 : SHADE[face], glow.get(id) ? 9 : face};
         double best = 1e9; int color = 0, bf = 0;
         for (Part p : shapes[id]) {
             // se lleva el rayo al espacio del modelo sin girar
@@ -200,7 +204,7 @@ public final class Preview {
                 best = t0; color = c; bf = f;
             }
         }
-        return best > 1e8 ? null : new double[] {color & 0xFFFFFF, best, SHADE[bf], bf};
+        return best > 1e8 ? null : new double[] {color & 0xFFFFFF, best, glow.get(id) ? 1.25 : SHADE[bf], glow.get(id) ? 9 : bf};
     }
 
     static double[] unrotate(double x, double y, double z, Part p) {
@@ -215,8 +219,10 @@ public final class Preview {
 
     static boolean solid(int x, int y, int z) {
         int id = idAt(x, y, z);
-        return id > 0 && !HeavenCanvas.name((short) id).matches("water|red_carpet|yellow_carpet|grass|dead_bush|.*tulip|.*daisy|lily.*|azure.*|candle.*");
+        return id > 0 && !HeavenCanvas.name((short) id).matches("water|lava|red_carpet|yellow_carpet|grass|dead_bush|.*tulip|.*daisy|lily.*|azure.*|candle.*");
     }
+
+    static boolean lava(int x, int y, int z) { int id = idAt(x, y, z); return id > 0 && HeavenCanvas.name((short) id).equals("lava"); }
 
     static boolean stands(int x, int y, int z) { return solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z); }
 
@@ -265,6 +271,38 @@ public final class Preview {
         }
     }
 
+    /** Recorre el Infierno desde donde se cae hasta Deiros: a pie, o (strict) con lo que sueltan los jefes y sin salirse del camino. */
+    static void walk(boolean strict) {
+        BitSet seen = new BitSet();
+        List<int[]> now = new ArrayList<>(), next = new ArrayList<>();
+        int[] start = HellShape.STOPS[0].clone();
+        while (!stands(start[0], start[1], start[2])) if (++start[1] > 140) { System.out.println("MAL: no hay donde aparecer"); return; }
+        now.add(start);
+        int[] steps = new int[HellShape.STOPS.length];
+        Arrays.fill(steps, -1);
+        for (int level = 0; !now.isEmpty(); level++) {
+            for (int[] p : now) {
+                for (int i = 0; i < steps.length; i++) {
+                    int[] s = HellShape.STOPS[i];
+                    if (steps[i] < 0 && Math.abs(p[0] - s[0]) <= 3 && Math.abs(p[1] - s[1]) <= 3 && Math.abs(p[2] - s[2]) <= 3) { steps[i] = level; if (strict && i == steps.length - 2) next.add(HellShape.STOPS[i + 1].clone()); } // de ahi se planea
+                }
+                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    int x = p[0] + d[0], z = p[2] + d[1];
+                    if (x < X0 || z < Z0 || x >= X0 + NX || z >= Z0 + NZ || strict && !HellShape.onRoute(x, z)) continue;
+                    int up = strict && HellShape.scar(x, z) ? 90 : 1, down = strict && HellShape.drop(x, z) ? 90 : 3;
+                    for (int y = p[1] + up; y >= p[1] - down; y--) {
+                        if (!(stands(x, y, z) || strict && lava(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z)) || y == p[1] + 1 && solid(p[0], p[1] + 2, p[2])) continue;
+                        int key = ((z - Z0) * NX + x - X0) * NY + y - Y0;
+                        if (!seen.get(key)) { seen.set(key); next.add(new int[] {x, y, z}); }
+                        break;
+                    }
+                }
+            }
+            List<int[]> t = now; now = next; next = t; next.clear();
+        }
+        for (int i = 0; i < steps.length; i++) System.out.println("  " + (steps[i] < 0 ? "NO SE LLEGA: " : "se llega: ") + HellShape.STOP_NAMES[i] + (steps[i] < 0 ? "" : ", " + steps[i] + " pasos desde la llegada"));
+    }
+
     @SuppressWarnings("unchecked")
     public static void main(String[] args) throws Exception {
         // jar jarDelAether salida xMin zMin xMax zMax [giro inclinacion distancia objetivoX objetivoY objetivoZ]...
@@ -274,19 +312,25 @@ public final class Preview {
         X0 = Math.floorDiv(Integer.parseInt(a[2]), 16) * 16; Z0 = Math.floorDiv(Integer.parseInt(a[3]), 16) * 16;
         NX = Math.floorDiv(Integer.parseInt(a[4]) - X0 + 15, 16) * 16; NZ = Math.floorDiv(Integer.parseInt(a[5]) - Z0 + 15, 16) * 16;
         int cx = NX >> 4, cz = NZ >> 4;
-        world = new short[cx * cz][];
-        java.util.concurrent.ForkJoinPool pool = new java.util.concurrent.ForkJoinPool(4);
+        world = new byte[cx * cz][][];
+        java.util.concurrent.ForkJoinPool pool = new java.util.concurrent.ForkJoinPool(3);
         long t0 = System.nanoTime();
         pool.submit(() -> IntStream.range(0, cx * cz).parallel().forEach(i -> {
-            HeavenCanvas c = HeavenShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx);
-            short[] cells = new short[256 * NY];
-            for (int y = 0; y < NY; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) cells[y << 8 | z << 4 | x] = c.get(c.x0 + x, Y0 + y, c.z0 + z);
+            HeavenCanvas c = HELL ? HellShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx) : HeavenShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx);
+            byte[][] cells = new byte[NY + 15 >> 4][];
+            for (int y = 0; y < NY; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                short id = c.get(c.x0 + x, Y0 + y, c.z0 + z);
+                if (id == 0) continue;
+                if (id > 255) throw new IllegalStateException("mas de 255 bloques");
+                if (cells[y >> 4] == null) cells[y >> 4] = new byte[4096];
+                cells[y >> 4][(y & 15) << 8 | z << 4 | x] = (byte) id;
+            }
             world[i] = cells;
         })).get();
         long ms = (System.nanoTime() - t0) / 1000000;
         long[] count = new long[4096];
         int top = 0;
-        for (short[] w : world) for (int i = 0; i < w.length; i++) if (w[i] != 0) { count[w[i]]++; top = Math.max(top, Y0 + (i >> 8)); }
+        for (byte[][] w : world) for (int q = 0; q < w.length; q++) if (w[q] != null) for (int i = 0; i < 4096; i++) if (w[q][i] != 0) { count[w[q][i] & 255]++; top = Math.max(top, Y0 + q * 16 + (i >> 8)); }
         int n = 1;
         for (int i = 1; i < 4096; i++) if (count[i] > 0) n = i + 1;
         shapes = new List[n]; flat = new int[n];
@@ -295,14 +339,16 @@ public final class Preview {
             String name = HeavenCanvas.name(i), base = base(name);
             if (base.contains("aercloud")) { flat[i] = 0xF4F8FF; continue; }
             shapes[i] = parts(name);
-            if (base.equals("water")) flat[i] = 0x3F9BE4;
+            if (base.matches("lava|magma_block|shroomlight|sea_lantern")) glow.set(i);
+            if (base.equals("lava")) flat[i] = 0xFF7A1C;
+            else if (base.equals("water")) flat[i] = 0x3F9BE4;
             else if (shapes[i].stream().allMatch(p -> p.elements.isEmpty())) flat[i] = base.contains("chest") ? 0x9A6A2A : 0xFF00FF;
         }
         System.out.printf("%d chunks en %d ms (%.2f ms por chunk), alto maximo y=%d%n", cx * cz, ms, ms * 4.0 / (cx * cz), top);
         for (short i = 1; i < n; i++) if (base(HeavenCanvas.name(i)).matches("chest|bell|beacon")) System.out.println("  " + HeavenCanvas.name(i) + " x" + count[i]);
         for (String b : new TreeSet<>(bad)) System.out.println("  MAL " + b);
-        if (a.length == 7 && a[6].equals("prueba")) { check(); pool.shutdown(); return; }
-        for (int i = Math.floorDiv(X0, HeavenShape.CELL); i * HeavenShape.CELL < X0 + NX; i++) for (int j = Math.floorDiv(Z0, HeavenShape.CELL); j * HeavenShape.CELL < Z0 + NZ; j++) {
+        if (a.length == 7 && a[6].equals("prueba")) { if (HELL) { walk(false); System.out.println("con barca, colmillo, mazo y pluma, sin salirse del camino:"); walk(true); for (double[] p : HellShape.route()) System.out.printf(Locale.ROOT, "RUTA %.1f %.1f %.1f%n", p[0], p[1], p[2]); } else check(); pool.shutdown(); return; }
+        if (!HELL) for (int i = Math.floorDiv(X0, HeavenShape.CELL); i * HeavenShape.CELL < X0 + NX; i++) for (int j = Math.floorDiv(Z0, HeavenShape.CELL); j * HeavenShape.CELL < Z0 + NZ; j++) {
             HeavenShape.Ruin r = HeavenShape.ruinAt(i, j);
             if (r != null && a.length < 7) System.out.printf("  ruina tipo %d en %.0f %d %.0f, radio %.0f%n", r.kind(), r.x(), r.y(), r.z(), r.radius());
         }
@@ -325,15 +371,16 @@ public final class Preview {
                         double[] h = trace(eye[0], eye[1], eye[2], dx, dy, dz, 2500);
                         double k = Math.min(1, Math.max(0, dy * 1.2 + 0.35));
                         double sr = 236 - 116 * k, sg = 238 - 70 * k, sb = 246 - 6 * k;
+                        if (HELL) { sr = 96 - 78 * k; sg = 30 - 24 * k; sb = 22 - 14 * k; }
                         if (h != null) {
                             double t = h[1] - 1e-4, sh = h[2];
                             double hx = eye[0] + dx * t, hy = eye[1] + dy * t, hz = eye[2] + dz * t;
-                            if (h[3] == 0 || h[3] == 2 || h[3] == 4 || trace(hx, hy, hz, sun[0], sun[1], sun[2], 160) != null) sh *= 0.62;
-                            double fog = Math.min(0.85, t / 1800);
+                            if (h[3] == 9) { } else if (h[3] == 0 || h[3] == 2 || h[3] == 4 || trace(hx, hy, hz, sun[0], sun[1], sun[2], 160) != null) sh *= 0.62;
+                            double fog = HELL ? Math.min(0.8, Math.max(0, t - 200) / 2600) : Math.min(0.85, t / 1800);
                             int c = (int) h[0];
                             sr = (c >> 16 & 255) * sh * (1 - fog) + sr * fog; sg = (c >> 8 & 255) * sh * (1 - fog) + sg * fog; sb = Math.min(255, (c & 255) * sh * 1.02) * (1 - fog) + sb * fog;
                         }
-                        r += sr; g += sg; b += sb;
+                        r += Math.min(255, sr); g += Math.min(255, sg); b += Math.min(255, sb);
                     }
                     int q = S * S;
                     img.setRGB(px, py, (int) (r / q) << 16 | (int) (g / q) << 8 | (int) (b / q));

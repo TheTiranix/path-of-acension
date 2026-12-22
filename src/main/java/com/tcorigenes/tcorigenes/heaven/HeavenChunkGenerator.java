@@ -43,7 +43,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.RegisterEvent;
 
 /** Pasa a bloques reales lo que dibuja HeavenShape. Sin estructuras ni decoracion de otros mods: nadie toca la obra de Pater. */
-public final class HeavenChunkGenerator extends ChunkGenerator {
+public class HeavenChunkGenerator extends ChunkGenerator {
     public static final Codec<HeavenChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RegistryOps.retrieveElement(biome("heaven_throne")),
             RegistryOps.retrieveElement(biome("heaven_gardens")),
@@ -54,7 +54,28 @@ public final class HeavenChunkGenerator extends ChunkGenerator {
     private static final Map<Short, BlockState> STATES = new ConcurrentHashMap<>();
 
     private HeavenChunkGenerator(Holder<Biome> throne, Holder<Biome> gardens, Holder<Biome> ruins, Holder<Biome> threshold) {
-        super(new Zones(List.of(throne, gardens, ruins, threshold)));
+        this(new Zones(List.of(throne, gardens, ruins, threshold)));
+    }
+
+    /** Para otra dimension dibujada igual (ver HellChunkGenerator). */
+    protected HeavenChunkGenerator(BiomeSource biomes) {
+        super(biomes);
+    }
+
+    protected HeavenCanvas paint(int chunkX, int chunkZ) {
+        return HeavenShape.draw(chunkX, chunkZ);
+    }
+
+    protected int lowest() {
+        return HeavenCanvas.MIN_Y;
+    }
+
+    protected int highest() {
+        return HeavenCanvas.MAX_Y;
+    }
+
+    protected String loot(int x, int z) {
+        return HeavenShape.isPerfect(x, z) ? "tcorigenes:chests/heaven_gardens" : "tcorigenes:chests/heaven_ruins";
     }
 
     /** Un bioma por zona, en el orden de HeavenShape.Zone. */
@@ -118,9 +139,9 @@ public final class HeavenChunkGenerator extends ChunkGenerator {
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState randomState, StructureManager structures, ChunkAccess chunk) {
-        HeavenCanvas canvas = HeavenShape.draw(chunk.getPos().x, chunk.getPos().z);
+        HeavenCanvas canvas = paint(chunk.getPos().x, chunk.getPos().z);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = HeavenCanvas.MIN_Y; y <= HeavenCanvas.MAX_Y; y++) {
+        for (int y = lowest(); y <= highest(); y++) {
             for (int z = canvas.z0; z < canvas.z0 + 16; z++) {
                 for (int x = canvas.x0; x < canvas.x0 + 16; x++) {
                     short id = canvas.get(x, y, z);
@@ -138,14 +159,14 @@ public final class HeavenChunkGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
 
-    private static CompoundTag blockEntity(BlockState state, int x, int y, int z) {
+    private CompoundTag blockEntity(BlockState state, int x, int y, int z) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("x", x);
         tag.putInt("y", y);
         tag.putInt("z", z);
         if (state.is(Blocks.CHEST)) {
             tag.putString("id", "minecraft:chest");
-            tag.putString("LootTable", HeavenShape.isPerfect(x, z) ? "tcorigenes:chests/heaven_gardens" : "tcorigenes:chests/heaven_ruins");
+            tag.putString("LootTable", loot(x, z));
         } else {
             tag.putString("id", "DUMMY"); // lo mismo que hace WorldGenRegion: el juego crea la entidad vacia al cargar el chunk
         }
@@ -180,8 +201,8 @@ public final class HeavenChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState randomState) {
-        HeavenCanvas canvas = HeavenShape.draw(x >> 4, z >> 4);
-        for (int y = HeavenCanvas.MAX_Y; y >= HeavenCanvas.MIN_Y; y--) {
+        HeavenCanvas canvas = paint(x >> 4, z >> 4);
+        for (int y = highest(); y >= lowest(); y--) {
             if (type.isOpaque().test(state(canvas.get(x, y, z)))) {
                 return y + 1;
             }
@@ -191,7 +212,7 @@ public final class HeavenChunkGenerator extends ChunkGenerator {
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState randomState) {
-        HeavenCanvas canvas = HeavenShape.draw(x >> 4, z >> 4);
+        HeavenCanvas canvas = paint(x >> 4, z >> 4);
         BlockState[] column = new BlockState[level.getHeight()];
         for (int i = 0; i < column.length; i++) {
             column[i] = state(canvas.get(x, level.getMinBuildHeight() + i, z));

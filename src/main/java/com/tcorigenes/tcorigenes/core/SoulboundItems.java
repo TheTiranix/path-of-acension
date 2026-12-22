@@ -43,6 +43,11 @@ public final class SoulboundItems {
         return hasMarker(stack) || stack.getItem() instanceof com.tudominio.testamentodelacarne.AnimaSwordItem;
     }
 
+    /** Lo que vuelve al inventario al reaparecer. Los legendarios se pueden tirar o regalar, pero no se pierden al morir. */
+    private static boolean staysOnDeath(ItemStack stack) {
+        return isSoulbound(stack) || stack.getItem() instanceof com.tcorigenes.tcorigenes.hell.LegendarioItem;
+    }
+
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -52,7 +57,7 @@ public final class SoulboundItems {
         Iterator<ItemEntity> it = event.getDrops().iterator();
         while (it.hasNext()) {
             ItemStack stack = it.next().getItem();
-            if (isSoulbound(stack) && !com.tudominio.testamentodelacarne.DualScythe.isCopy(stack)) {
+            if (staysOnDeath(stack) && !com.tudominio.testamentodelacarne.DualScythe.isCopy(stack)) {
                 if (stash == null) {
                     stash = new ListTag();
                 }

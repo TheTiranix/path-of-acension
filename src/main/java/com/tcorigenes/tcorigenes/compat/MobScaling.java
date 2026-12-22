@@ -33,7 +33,7 @@ public final class MobScaling {
     private static final int LEVEL_SPREAD = 4;
     private static final int NETHER_LEVELS = 8;
     private static final int END_LEVELS = 15;
-    private static final int HEAVEN_LEVELS = 25;
+    private static final int HEAVEN_LEVELS = 25; // tambien el Infierno: los dos estan al final de todo
     private static final UUID MP_HEALTH_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a03");
     private static final UUID MP_DAMAGE_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a04");
     private static final double EXTRA_PLAYER_BONUS = 0.35;
@@ -104,7 +104,8 @@ public final class MobScaling {
         int zone = (int) Math.min(MAX_LEVEL, Math.sqrt(dx * dx + dz * dz) / BLOCKS_PER_LEVEL);
         int dimensionLevels = event.getLevel().dimension() == Level.NETHER ? NETHER_LEVELS
                 : event.getLevel().dimension() == Level.END ? END_LEVELS
-                : event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HEAVEN ? HEAVEN_LEVELS : 0;
+                : event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HEAVEN
+                || event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HELL ? HEAVEN_LEVELS : 0;
         int minLevel = 1 + zone + dimensionLevels;
         int level = minLevel + mob.getRandom().nextInt(LEVEL_SPREAD + 1);
         double bonus = (level - 1) * BONUS_PER_LEVEL;

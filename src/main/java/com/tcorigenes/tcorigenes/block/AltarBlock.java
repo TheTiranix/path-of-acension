@@ -5,6 +5,7 @@ import com.tcorigenes.tcorigenes.favor.AltarOfferings;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.favor.FavorManager;
 import com.tcorigenes.tcorigenes.heaven.HeavenGate;
+import com.tcorigenes.tcorigenes.hell.HellGate;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,7 +50,8 @@ public class AltarBlock extends Block {
         }
 
         if (deity == Deity.PATER && stack.is(ModItems.MEMORIA_DEL_CIELO.get())) {
-            return HeavenGate.offer(serverPlayer, (ServerLevel) level, pos);
+            InteractionResult exile = HellGate.offer(serverPlayer, (ServerLevel) level, pos);
+            return exile != null ? exile : HeavenGate.offer(serverPlayer, (ServerLevel) level, pos);
         }
 
         Integer favorAmount = AltarOfferings.getFavorValue(deity, stack.getItem());

@@ -29,6 +29,9 @@ public class ModItems {
     public static final RegistryObject<Item> MEMORIA_DEL_CIELO = ITEMS.register(
             "memoria_del_cielo", () -> new MemoriaDelCieloItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
+    /** Los legendarios del Infierno, uno por guardian. */
+    public static final RegistryObject<Item> BARCA_DE_CARONTE = ITEMS.register("barca_de_caronte", com.tcorigenes.tcorigenes.hell.BarcaItem::new);
+
     public static final RegistryObject<Item> BRAZALETE_CUERO = ITEMS.register(
             "brazalete_cuero", () -> new BrazaleteItem(new Item.Properties().stacksTo(1), 0.25));
 

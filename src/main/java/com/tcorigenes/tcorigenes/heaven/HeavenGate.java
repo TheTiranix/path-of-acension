@@ -123,7 +123,7 @@ public final class HeavenGate {
         level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 0.45, 0.45, 0.45, 0.0);
     }
 
-    static void strike(ServerLevel level, BlockPos pos, boolean onlyShow) {
+    public static void strike(ServerLevel level, BlockPos pos, boolean onlyShow) {
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt != null) {
             bolt.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
@@ -132,7 +132,7 @@ public final class HeavenGate {
         }
     }
 
-    private static List<ServerPlayer> inside(ServerLevel level, BlockPos altar) {
+    public static List<ServerPlayer> inside(ServerLevel level, BlockPos altar) {
         return level.getEntitiesOfClass(ServerPlayer.class, new AABB(altar).inflate(3.0, 0.0, 3.0).expandTowards(0.0, 40.0, 0.0), p -> p.isAlive() && !p.isSpectator());
     }
 
@@ -163,9 +163,7 @@ public final class HeavenGate {
         if (heaven == null) {
             return false;
         }
-        if (player.level().dimension() == Level.OVERWORLD) {
-            persisted(player).putLong(RETURN_KEY, player.blockPosition().asLong());
-        }
+        remember(player);
         player.teleportTo(heaven, 0.5, HeavenShape.ARRIVAL_Y, HeavenShape.ARRIVAL_Z - 9.5, 180.0F, 0.0F);
         player.setDeltaMovement(0.0, 0.0, 0.0);
         player.fallDistance = 0.0F;
@@ -174,7 +172,7 @@ public final class HeavenGate {
     }
 
     /** Lo que sobrevive a la muerte del jugador. */
-    private static CompoundTag persisted(Player player) {
+    public static CompoundTag persisted(Player player) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(Player.PERSISTED_NBT_TAG)) {
             data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
@@ -193,6 +191,7 @@ public final class HeavenGate {
             fall(player);
         } else if (player.getPersistentData().getBoolean(FALLING_KEY)) {
             ServerLevel level = player.serverLevel();
+            player.resetFallDistance(); // si el terreno de abajo no termino de cargar, el juego recien cobra la caida despues de aterrizar
             if (player.onGround()) {
                 level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY(), player.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
                 level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 1.5F, 0.6F);
@@ -206,11 +205,28 @@ public final class HeavenGate {
         }
     }
 
+    /** Desde donde se fue: ahi se vuelve. */
+    public static void remember(ServerPlayer player) {
+        if (player.level().dimension() == Level.OVERWORLD) {
+            persisted(player).putLong(RETURN_KEY, player.blockPosition().asLong());
+        }
+    }
+
+    public static BlockPos wayBack(ServerPlayer player) {
+        CompoundTag saved = persisted(player);
+        return saved.contains(RETURN_KEY) ? BlockPos.of(saved.getLong(RETURN_KEY))
+                : player.getRespawnPosition() != null && player.getRespawnDimension() == Level.OVERWORLD ? player.getRespawnPosition() : player.server.overworld().getSharedSpawnPos();
+    }
+
+    /** Cae envuelto en fuego y no se lastima al llegar. */
+    public static void plunge(ServerPlayer player, ServerLevel level, double x, double z) {
+        player.getPersistentData().putBoolean(FALLING_KEY, true);
+        player.teleportTo(level, x, level.getMaxBuildHeight(), z, player.getYRot(), player.getXRot());
+    }
+
     private static void fall(ServerPlayer player) {
         ServerLevel world = player.server.overworld();
-        CompoundTag saved = persisted(player);
-        BlockPos to = saved.contains(RETURN_KEY) ? BlockPos.of(saved.getLong(RETURN_KEY))
-                : player.getRespawnPosition() != null && player.getRespawnDimension() == Level.OVERWORLD ? player.getRespawnPosition() : world.getSharedSpawnPos();
+        BlockPos to = wayBack(player);
         Entity mount = player.getRootVehicle();
         if (mount != player) { // la montura espera abajo: el daño de caida de los caballos no pasa por LivingFallEvent y se moriria
             player.stopRiding();
@@ -224,8 +240,7 @@ public final class HeavenGate {
             mount.fallDistance = 0.0F;
             mount.teleportTo(world, to.getX() + 2.5, ground, to.getZ() + 0.5, Set.of(), mount.getYRot(), mount.getXRot());
         }
-        player.getPersistentData().putBoolean(FALLING_KEY, true);
-        player.teleportTo(world, to.getX() + 0.5, world.getMaxBuildHeight(), to.getZ() + 0.5, player.getYRot(), player.getXRot());
+        plunge(player, world, to.getX() + 0.5, to.getZ() + 0.5);
         player.displayClientMessage(Component.translatable("tcorigenes.heaven.fall"), true);
     }
 

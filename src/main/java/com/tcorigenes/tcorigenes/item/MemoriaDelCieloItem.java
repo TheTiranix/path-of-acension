@@ -24,7 +24,7 @@ public class MemoriaDelCieloItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tcorigenes.heaven.item.lore").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= 4; i++) {
             tooltip.add(Component.translatable("tcorigenes.heaven.item." + i).withStyle(ChatFormatting.GRAY));
         }
     }

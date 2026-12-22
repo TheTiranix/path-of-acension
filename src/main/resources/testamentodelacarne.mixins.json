@@ -35,6 +35,7 @@
   "client": [
     "CelestisynthParticleEngineMixin",
     "PanoramaRendererMixin",
-    "PlayerRacialPoseMixin"
+    "PlayerRacialPoseMixin",
+    "BarcaHandsMixin"
   ]
 }

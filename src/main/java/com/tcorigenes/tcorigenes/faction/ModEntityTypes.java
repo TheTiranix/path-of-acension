@@ -64,6 +64,23 @@ public final class ModEntityTypes {
     public static final java.util.List<RegistryObject<EntityType<com.tcorigenes.tcorigenes.boss.GodBossEntity>>> GODS =
             java.util.List.of(GOD_PATER, GOD_LUNA, GOD_DEIROS, GOD_MEIDRIS, GOD_FILIS, GOD_TEMPO);
 
+    // ---- el Infierno
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.CaronteEntity>> CARONTE = ENTITY_TYPES.register("caronte",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.CaronteEntity>of(com.tcorigenes.tcorigenes.hell.CaronteEntity::new, MobCategory.MONSTER)
+                    .sized(6.0F, 8.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("caronte"));
+
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.hell.BarcaEntity>> BARCA_DE_CARONTE = ENTITY_TYPES.register("barca_de_caronte",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.hell.BarcaEntity>of(com.tcorigenes.tcorigenes.hell.BarcaEntity::new, MobCategory.MISC)
+                    .sized(1.9F, 0.7F)
+                    .clientTrackingRange(10)
+                    .fireImmune()
+                    .build("barca_de_caronte"));
+
     private ModEntityTypes() {
     }
 

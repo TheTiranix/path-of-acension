@@ -38,6 +38,6 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Nivel 2: Nether (infierno superficial) y Aether (cielo superficial).** Netherite o gravitite para mejorar (upgradear) los ítems de dark metal.
 - **Nivel 3: Twilight Forest (dimensión de humanoides y magia de Meidris) y Alex's Caves (dimensión primitiva y de carne de Meidris).** Fiery o wintry para mejorar los ítems de netherite o gravitite.
 - **Nivel 4: End, exploración más avanzada del Overworld y dragones.** Al matar al Ender Dragon se adquiere el conocimiento sobre los dragones: se descubre cómo extraer sangre y escamas para crafteos (dragon scale y dragonmetal) y se puede domesticarlos.
-- Después: dimensión Luna; faltan idear 5 dimensiones más; al final de todo, Heaven y Hell, donde residen los dioses. Heaven ya está hecho: ver `CIELO_DE_PATER.md`.
+- Después: dimensión Luna; faltan idear 5 dimensiones más; al final de todo, Heaven y Hell, donde residen los dioses. Heaven ya está hecho: ver `CIELO_DE_PATER.md`. Hell tiene el lugar y el primer guardián: ver `INFIERNO_DE_DEIROS.md`.
 
 Estado de implementación: ya existen los lingotes de Phoenix/Valkyrie (mejora de netherite/gravitite en la mesa de herrería), el set wintry y la nueva receta del fiery ingot. Pendiente: mejora de dark metal con netherite/gravitite, mejora de netherite/gravitite con fiery/wintry, y el "conocimiento de dragones" tras el Ender Dragon (extracción de sangre y escamas, y domesticación).

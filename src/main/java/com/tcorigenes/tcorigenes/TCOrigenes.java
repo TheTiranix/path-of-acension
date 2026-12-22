@@ -48,6 +48,7 @@ public class TCOrigenes {
         ModStructurePieceTypes.register(modEventBus);
         ModStructureTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
+        com.tcorigenes.tcorigenes.hell.HellChunkGenerator.register(modEventBus);
         AbilityRegistry.registerDefaults();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
@@ -80,6 +81,7 @@ public class TCOrigenes {
         event.put(ModEntityTypes.FACTION_NPC.get(), FactionNpcEntity.createAttributes().build());
         event.put(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity.createAttributes().build());
         event.put(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.core.DamageDummyEntity.createAttributes().build());
+        event.put(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.hell.CaronteEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
             event.put(god.get(), com.tcorigenes.tcorigenes.boss.GodBossEntity.createAttributes().build());
         }
@@ -90,6 +92,8 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.WEAK_POINT.get(), com.tcorigenes.tcorigenes.client.WeakPointRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.client.AnimaSpiritRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.client.DamageDummyRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.CaronteRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.BarcaRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
             if (com.tcorigenes.tcorigenes.boss.GodBossEntity.usesGeoModel(god)) { // modelo y animaciones de Blockbench (GeckoLib)
@@ -125,6 +129,7 @@ public class TCOrigenes {
             event.accept(ModItems.VINCULO_DE_CARNE);
             event.accept(ModItems.ESCAFANDRA);
             event.accept(ModItems.MEMORIA_DEL_CIELO);
+            event.accept(ModItems.BARCA_DE_CARONTE);
             event.accept(ModItems.BRAZALETE_CUERO);
             event.accept(ModItems.BRAZALETE_HIERRO);
             event.accept(ModItems.BRAZALETE_DARK_METAL);

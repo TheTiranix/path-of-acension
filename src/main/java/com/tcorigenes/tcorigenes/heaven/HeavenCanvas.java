@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HeavenCanvas {
     public static final int MIN_Y = 112;
     public static final int MAX_Y = 319;
-    private static final int HEIGHT = MAX_Y - MIN_Y + 1;
     public static final short AIR = 0;
 
     private static final List<String> NAMES = new ArrayList<>(List.of("air"));
@@ -25,14 +24,24 @@ public final class HeavenCanvas {
     public final int x0;
     public final int z0;
     boolean mirror;
-    private final short[] cells = new short[16 * 16 * HEIGHT];
+    private final int minY;
+    private final int maxY;
+    private final short[] cells;
 
     public HeavenCanvas(int chunkX, int chunkZ) {
-        this.x0 = chunkX << 4;
-        this.z0 = chunkZ << 4;
+        this(chunkX, chunkZ, MIN_Y, MAX_Y);
     }
 
-    static short id(String state) {
+    /** Con otras alturas: lo usa el Infierno. */
+    public HeavenCanvas(int chunkX, int chunkZ, int minY, int maxY) {
+        this.x0 = chunkX << 4;
+        this.z0 = chunkZ << 4;
+        this.minY = minY;
+        this.maxY = maxY;
+        this.cells = new short[16 * 16 * (maxY - minY + 1)];
+    }
+
+    public static short id(String state) {
         Short known = IDS.get(state);
         if (known != null) {
             return known;
@@ -52,14 +61,14 @@ public final class HeavenCanvas {
     }
 
     public short get(int x, int y, int z) {
-        return y < MIN_Y || y > MAX_Y ? AIR : cells[index(x - x0, y, z - z0)];
+        return y < minY || y > maxY ? AIR : cells[index(x - x0, y, z - z0)];
     }
 
-    private static int index(int dx, int y, int dz) {
-        return ((y - MIN_Y) << 8) | (dz << 4) | dx;
+    private int index(int dx, int y, int dz) {
+        return ((y - minY) << 8) | (dz << 4) | dx;
     }
 
-    void set(int x, int y, int z, short id) {
+    public void set(int x, int y, int z, short id) {
         if (!mirror) {
             put(x, y, z, id);
         } else if (x >= z && z >= 0) {
@@ -78,7 +87,7 @@ public final class HeavenCanvas {
     private void put(int x, int y, int z, short id) {
         int dx = x - x0;
         int dz = z - z0;
-        if ((dx & ~15) == 0 && (dz & ~15) == 0 && y >= MIN_Y && y <= MAX_Y) {
+        if ((dx & ~15) == 0 && (dz & ~15) == 0 && y >= minY && y <= maxY) {
             cells[index(dx, y, dz)] = id;
         }
     }
