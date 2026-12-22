@@ -87,12 +87,17 @@ public final class HellShape {
     private static final short BRICK_SLAB = id("polished_blackstone_brick_slab[type=bottom]");
     private static final short RED_SLAB = id("red_nether_brick_slab[type=bottom]");
     private static final short BASALT_SLAB = id("cobbled_deepslate_slab[type=bottom]");
+    private static final short HYPHAE = id("crimson_hyphae[axis=y]");
+    private static final short TREE = id("polished_basalt[axis=y]");
+    private static final short BLUE_ICE = id("blue_ice");
+    private static final short PACKED_ICE = id("packed_ice");
+    private static final short BEDROCK = id("bedrock");
     private static final int NEST_X = 380; // en medidas del diseño
     private static final int NEST_Z = -352;
     private static final short WOOD = id("crimson_planks");
 
     /** Tramo redondeado de radio variable (brazo, dedo, tendon). */
-    private record Limb(double ax, double ay, double az, double ra, double bx, double by, double bz, double rb) {
+    record Limb(double ax, double ay, double az, double ra, double bx, double by, double bz, double rb) {
         double dist(double x, double y, double z) {
             double dx = bx - ax, dy = by - ay, dz = bz - az;
             double t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
@@ -304,7 +309,11 @@ public final class HellShape {
 
     // Cada guardian suelta lo que hace falta para llegar al que sigue: la barca (lava), el colmillo (trepar), el mazo (caer) y la pluma (planear).
     private static final double CITY = 185 / S, SHORE = (LAKE + 2) / S, PIER = (LAKE + 3) / S, NEST = 116 / S;
-    private static final Road VALLEY = trail(new double[][] {{0, 65, 494}, {-10, 66, 410}, {6, 66, 330}, {-2, 66, 262}, {0, 66, 214}}, 6, 0, 3, false, 10);
+    private static final Road VALLEY = trail(new double[][] {{0, 65, 494}, {-6, 66, 430}, {0, 66, 388}, {-16, 66, 358}, {-42, 66, 341}, {-62, 66, 332}}, 6, 0, 3, false, 10);
+    /** Por adentro de la pierna derecha: del tajo de la rodilla a la cadera, y de ahi al lago del vientre. */
+    private static final Road LEG = trail(new double[][] {{-62, 66, 332}, {-73, 66, 318}, {-71, 66, 304}, {-62, 66, 264}, {-51, 66, 216}, {-42, 66, 184}, {-28, 65, 169}, {-10, PIER, 162}, {0, PIER, 157}}, 4, 3, 3, false, 11);
+    /** El femur, partido a la altura del tajo: {arriba del pasillo}. */
+    private static final double[][] FEMUR = {{-40, 91, 176}, {-55, 92, 238}, {-69, 92, 300}};
     private static final Road ARM = trail(new double[][] {{166, 115.5, -47}, {190, 113, -40.6}, {228, 109.5, -30}, {262, 110, -44}, {300, 110, -60}, {346, 110, -78}, {364, CITY, -88}, {380, CITY, -92}},
             5, 0, 8, true, 9);
     /** El Flegetonte: sale del vientre, cruza el pecho, bordea a Cerbero, pasa por debajo de la mano y muere en el nido. */
@@ -324,7 +333,7 @@ public final class HellShape {
 
     static {
         ROADS.add(VALLEY);
-        ROADS.add(trail(new double[][] {{0, 66, 214}, {0, 64.6, 190}, {0, PIER, 160}}, 4, 3, 3, false, 11)); // la herida de la cadera
+        ROADS.add(LEG);
         ROADS.add(ARM);
         ROADS.add(trail(new double[][] {{399, CITY, -110}, {404, CITY, -122}, {406, CITY, -141}}, 3.2, 1, 2, false, 9)); // el tablon de los condenados
         ROADS.add(trail(new double[][] {{414, SHORE, -150}, {427, SHORE, -152}}, 3.2, 1, 3, false, 9));
@@ -363,8 +372,8 @@ public final class HellShape {
     }
 
     /** Lugares por los que pasa el viaje, en orden, para que la prueba lo recorra entero. */
-    public static final String[] STOP_NAMES = {"llegada", "Caronte", "costillas", "Cerbero", "brazo", "Minos", "caida al bosque", "Alecto", "ala", "trampolin", "Deiros"};
-    public static final int[][] STOPS = {{0, 107, FALL_Z}, {0, LAKE + 2, FERRY_Z}, {at(96), LAKE + 1, at(12)}, {at(148), LAKE + 2, at(14)}, {at(300), at(110), at(-60)}, {at(392), 185, at(-92)},
+    public static final String[] STOP_NAMES = {"llegada", "la pierna", "Caronte", "costillas", "Cerbero", "brazo", "Minos", "caida al bosque", "Alecto", "ala", "trampolin", "Deiros"};
+    public static final int[][] STOPS = {{0, 107, FALL_Z}, {at(-62), at(66), at(264)}, {0, LAKE + 2, FERRY_Z}, {at(96), LAKE + 1, at(12)}, {at(148), LAKE + 2, at(14)}, {at(300), at(110), at(-60)}, {at(392), 185, at(-92)},
             {GALLOWS_X, LAKE + 2, GALLOWS_Z}, {at(NEST_X), 116, at(NEST_Z)}, {(int) ROADS.get(7).p[8][0], (int) ROADS.get(7).p[8][1], (int) ROADS.get(7).p[8][2]},
             {(int) SPRINGBOARD.p[5][0], (int) SPRINGBOARD.p[5][1], (int) SPRINGBOARD.p[5][2]}, {8, 106, at(-184)}};
 
@@ -419,11 +428,10 @@ public final class HellShape {
 
     // ---------------------------------------------------------------- dibujo
 
-    private final HeavenCanvas c;
+    final HeavenCanvas c;
     private final List<Limb> limbs = new ArrayList<>();
     private final List<Ball> balls = new ArrayList<>();
     private final boolean torso;
-    private final int[] floor = new int[256];
     private final List<Road> near = new ArrayList<>(); // valle y rios que pasan por este chunk
 
     private HellShape(HeavenCanvas canvas) {
@@ -456,13 +464,16 @@ public final class HellShape {
     }
 
     /** En el orden de los biomas de HellChunkGenerator. */
-    public enum Zone { ASH, FEATHERS, FLESH }
+    public enum Zone { ASH, FEATHERS, FLESH, FROST, FIRE }
 
     public static Zone zone(int blockX, int blockY, int blockZ) {
         double x = blockX / S, y = blockY / S, z = blockZ / S;
         boolean throat = Math.abs(x) < 14 && Math.abs(y - 80) < 14 && z < -90 && z > -160;
-        if (y > 44 && y < 150 && (z < 160 && z > -100 && torso(x, y, z) < -6 || skullVoid(x, y, z) || throat)) {
+        if (y > 44 && y < 150 && (z < 160 && z > -100 && torso(x, y, z) < -6 || marrow(x, y, z, 0) || skullVoid(x, y, z) || throat)) {
             return Zone.FLESH;
+        }
+        if (HellWastes.wild(blockX, blockZ) > 0.5) {
+            return HellWastes.zone(blockX, blockZ);
         }
         return Math.hypot(x - 420, z + 262) < 130 && z < -165 || Math.hypot(x - NEST_X, z - NEST_Z) < 60 ? Zone.FEATHERS : Zone.ASH;
     }
@@ -473,9 +484,7 @@ public final class HellShape {
 
     public static HeavenCanvas draw(int chunkX, int chunkZ) {
         HeavenCanvas canvas = new HeavenCanvas(chunkX, chunkZ, MIN_Y, MAX_Y);
-        if (Math.hypot(canvas.x0 + 8, canvas.z0 + 8 - 40 * S) < (EDGE + 100) * S) {
-            new HellShape(canvas).draw();
-        }
+        new HellShape(canvas).draw();
         return canvas;
     }
 
@@ -493,10 +502,14 @@ public final class HellShape {
     private void draw() {
         for (int x = c.x0; x < c.x0 + 16; x++) {
             for (int z = c.z0; z < c.z0 + 16; z++) {
-                floor[(z - c.z0) << 4 | x - c.x0] = ground(x, z);
+                ground(x, z);
             }
         }
         double mx = c.x0 + 8, mz = c.z0 + 8, dx = mx / S, dz = mz / S;
+        HellWastes.decorate(this);
+        if (Math.hypot(dx, dz - 40) > EDGE + 100) {
+            return; // hasta aca no llega nada del cuerpo
+        }
         looseFeathers();
         for (Feather feather : FEATHERS) {
             if (feather.near(mx, mz)) {
@@ -518,6 +531,7 @@ public final class HellShape {
             }
         }
         heart();
+        leg();
         teeth();
         nerves();
         if (Math.hypot(dx - 398, dz + 92) < 50) {
@@ -558,13 +572,9 @@ public final class HellShape {
 
     // ---- el suelo: ceniza y basalto, partido por el golpe
 
-    private int ground(int blockX, int blockZ) {
+    private void ground(int blockX, int blockZ) {
         double x = blockX / S, z = blockZ / S;
-        double r = Math.hypot(x, z - 40);
-        double edge = EDGE + 70 * noise(x / 90.0, z / 90.0, 3) + 14 * noise(x / 17.0, z / 17.0, 4) - r;
-        if (edge < 0) {
-            return -1;
-        }
+        double wild = HellWastes.wild(blockX, blockZ);
         double s = skeleton(x, z);
         double hills = 9 * noise(x / 60.0, z / 60.0, 1) + 3 * noise(x / 19.0, z / 19.0, 2);
         double pile = 15 * Math.exp(-sq((s - 26) / 17)) * (0.75 + 0.5 * noise(x / 24.0, z / 24.0, 5)); // tierra levantada por el golpe
@@ -587,16 +597,24 @@ public final class HellShape {
                 top = flat + (top - flat) * smooth(clamp((at[0] - road.half - 2.5) / 23, 0, 1));
             }
         }
+        if (wild > 0) {
+            top += (HellWastes.top(blockX, blockZ) - top) * wild;
+        }
         double crack = Math.abs(noise(x / 85.0, z / 85.0, 6) + 0.35 * noise(x / 30.0, z / 30.0, 7));
-        boolean vein = crack < 0.028 && s > 12 && edge > 30 && way > 14 && fall > 20;
         int ground = (int) Math.round(top);
-        int thick = (int) (16 + 74 * clamp(edge / 170, 0, 1) + 14 * noise(x / 9.0, z / 9.0, 8));
+        boolean cracked = s > 12 && (wild < 0.5 || ground > LAKE + 2 && ground < 150 && HellWastes.cracks(blockX, blockZ));
+        boolean vein = crack < 0.028 && cracked && way > 14 && fall > 20;
+        short rock = noise(x / 6.0, z / 6.0, 11) > 0.1 ? BASALT : BLACKSTONE;
         double patch = noise(x / 28.0, z / 28.0, 9) + 0.4 * noise(x / 5.0, z / 5.0, 10) + 0.3 * (rand(hash(blockX, 12, blockZ), 13) - 0.5);
-        for (int y = Math.max(MIN_Y, ground - thick); y <= ground; y++) {
+        for (int y = MIN_Y; y <= ground; y++) {
             int deep = ground - y;
-            short b = deep > 12 ? (noise(x / 6.0, z / 6.0, 11) > 0.1 ? BASALT : BLACKSTONE) : deep > 2 ? (patch > 0 ? BLACKSTONE : DARK)
+            short b = y == MIN_Y ? BEDROCK : deep > 12 ? rock : deep > 2 ? (patch > 0 ? BLACKSTONE : DARK)
                     : patch > 0.45 ? SOUL : patch > 0.05 ? BLACKSTONE : patch > -0.4 ? TUFF : SMOOTH_BASALT;
-            c.set(blockX, y, blockZ, b);
+            short other = wild > 0.5 ? HellWastes.skin(blockX, blockZ, y, deep, patch) : -1;
+            c.set(blockX, y, blockZ, other >= 0 ? other : b);
+        }
+        if (wild > 0) { // los mares y rios del paramo
+            box(blockX, ground + 1, blockZ, blockX, LAKE, blockZ, LAVA);
         }
         if (vein) {
             int level = Math.floorDiv(ground - 2, 3) * 3;
@@ -605,10 +623,9 @@ public final class HellShape {
             }
             c.set(blockX, level, blockZ, LAVA);
             c.set(blockX, level - 1, blockZ, MAGMA);
-        } else if (crack < 0.045 && s > 12 && edge > 30) {
+        } else if (crack < 0.045 && cracked) {
             c.set(blockX, ground, blockZ, (hash(blockX, 1, blockZ) & 3) == 0 ? MAGMA : BLACKSTONE);
         }
-        return ground;
     }
 
     /** Distancia en planta al esqueleto del cuerpo, para amontonar la tierra alrededor. */
@@ -685,6 +702,9 @@ public final class HellShape {
         }
         if (d > -4 && rot < 0.62) {
             boolean charred = rot < -0.68;
+            if (z > 300 && z < 372 && gash(x, y, z) < 1.4) {
+                return fine > 0.35 ? RED : WART;
+            }
             if (tears(x, y, z)) {
                 return fine > 0.35 ? RED : WART;
             }
@@ -694,6 +714,22 @@ public final class HellShape {
             return charred ? (fine > 0.4 ? BASALT : BLACKSTONE) : SKIN[(int) clamp((n + 1) * 2 + fine * 0.8, 0, 4)];
         }
         return d < -6 && Math.abs(noise(x / 15.0 + y / 21.0, z / 15.0 - y / 17.0, 34)) < 0.035 ? LIGHT : FLESH[(int) clamp((n + 1) * 2 + fine, 0, 4)];
+    }
+
+    /** El pasillo por adentro de la pierna: donde estaba la medula. */
+    private static boolean marrow(double x, double y, double z, double wave) {
+        if (z < 150 || z > 336 || x > 14 || x < -100 || y < 64 || y > 100) {
+            return false;
+        }
+        double[] at = LEG.at(x * S, z * S);
+        double wide = z > 196 ? 15 + 2.5 * Math.sin(z / 7.0) : 10; // anillos, como si todavia tragara
+        return sq((at[0] / S + wave * 0.5) / wide) + sq((y - 75) / (z > 196 ? 15 : 11)) < 1;
+    }
+
+    /** El tajo de la rodilla: menos de 1 adentro. */
+    private static double gash(double x, double y, double z) {
+        double along = (z - 336) - (x + 58) * 0.35, rag = 0.22 * noise(y / 4.0, z / 6.0, 80);
+        return Math.sqrt(sq(along / 17) + sq((y - 80) / 22) + sq((x + 52) / 24)) + rag;
     }
 
     /** Sangre seca que bajo de la cuenca por los dos lados de la cara. */
@@ -714,7 +750,7 @@ public final class HellShape {
         if (z >= 60 && z <= 80 && Math.hypot(x + wave, y - 72) < 11) {
             return blockY <= LAKE ? LAVA : HeavenCanvas.AIR;
         }
-        if (z >= 150 && Math.hypot(x + wave, y - 73) < 9.5) { // la herida por donde se entra
+        if (marrow(x, y, z, wave) || gash(x, y, z) < 1) { // la pierna, por donde se entra
             return HeavenCanvas.AIR;
         }
         if (z < -70 && z > -160 && Math.hypot(x, y - 80 + wave * 0.4) < 12.5) { // garganta
@@ -745,11 +781,28 @@ public final class HellShape {
     /** La tunica quemada que queda sobre la cadera. */
     private void cloth(double x, double y, double z, double raw, int blockX, int blockY, int blockZ) {
         double hem = 236 + 26 * noise(x / 9.0, y / 40.0, 29);
-        if (z > 170 && Math.hypot(x, y - 72) < 12) {
-            return;
-        }
         if (z > 128 && z < hem && raw > 0.6 && raw < 3.4 && Math.abs(x) < 120 && noise(x / 8.0, z / 8.0 + y / 8.0, 30) < 0.62) {
             c.set(blockX, blockY, blockZ, noise(x / 3.5, y / 30.0 + z / 50.0, 31) > 0 ? CLOTH : CLOTH_LIGHT);
+        }
+    }
+
+    /** La pierna por adentro: el femur corre por el techo hasta donde se quebro, con sus tendones, y las astillas asoman por el tajo. */
+    private void leg() {
+        if (c.x0 / S > 0 || c.x0 / S < -120 || c.z0 / S > 380 || c.z0 / S < 150) {
+            return;
+        }
+        for (int i = 0; i + 1 < FEMUR.length; i++) {
+            big(new Limb(FEMUR[i][0], FEMUR[i][1], FEMUR[i][2], 4.4 - 0.5 * i, FEMUR[i + 1][0], FEMUR[i + 1][1], FEMUR[i + 1][2], 3.9 - 0.5 * i), 0);
+        }
+        double[][] shards = {{-69, 92, 300, -58, 97, 330, 3.4}, {-60, 98, 326, -36, 104, 338, 2.4}, {-64, 62, 356, -40, 84, 356, 2.6}, {-60, 60, 316, -39, 78, 320, 2.4}, {-62, 100, 344, -34, 94, 352, 2}};
+        for (double[] b : shards) {
+            big(new Limb(b[0], b[1], b[2], b[6], b[3], b[4], b[5], 0.7), 0);
+        }
+        for (int i = 0; i < 13; i++) { // tendones del hueso a las paredes, y arterias que todavia brillan
+            double z = 190 + 9 * i + 4 * rand(i, 81), u = clamp((z - 176) / 124, 0, 1), x = -40 - 29 * u;
+            for (int side = -1; side <= 1; side += 2) {
+                big(new Limb(x, 91, z, 1.5, x + side * 17, 72 + 12 * rand(i * 2 + side, 82), z + 10 * (rand(i, 83) - 0.5), 1), (i + side) % 4 == 0 ? 8 : 2);
+            }
         }
     }
 
@@ -855,10 +908,6 @@ public final class HellShape {
         int lo = (int) Math.max(MIN_Y, Math.min(f.y, ey) - pad), hi = (int) Math.min(MAX_Y, Math.max(f.y, ey) + pad);
         for (int x = x0; x < x0 + 16; x++) {
             for (int z = z0; z < z0 + 16; z++) {
-                int base = floor[(z - z0) << 4 | x - x0];
-                if (base < 0 && f.y > 40 && Math.hypot(x / S, z / S - 40) > EDGE + 60) {
-                    continue;
-                }
                 for (int y = lo; y <= hi; y++) {
                     double px = x - f.x, py = y - f.y, pz = z - f.z;
                     double s = (px * f.ax + py * f.ay + pz * f.az) / f.length;
@@ -917,7 +966,7 @@ public final class HellShape {
     }
 
     /** Columna del palacio de Pater, partida: el pie sigue parado y el resto quedo en pedazos al lado. */
-    private void column(int x, int base, int z, int seed) {
+    void column(int x, int base, int z, int seed) {
         box(x - 4, base - 4, z - 4, x + 4, base + 1, z + 4, QUARTZ);
         box(x - 3, base + 2, z - 3, x + 3, base + 2, z + 3, SKIN[2]);
         for (int dx = -3; dx <= 3; dx++) {
@@ -1318,7 +1367,7 @@ public final class HellShape {
         return d;
     }
 
-    private void eye(double cx, double cy, double cz, double r, double nx, double ny, double nz) {
+    void eye(double cx, double cy, double cz, double r, double nx, double ny, double nz) {
         for (int x = Math.max(c.x0, (int) (cx - r - 3)); x <= Math.min(c.x0 + 15, cx + r + 3); x++) {
             for (int z = Math.max(c.z0, (int) (cz - r - 3)); z <= Math.min(c.z0 + 15, cz + r + 3); z++) {
                 for (int y = (int) (cy - r - 3); y <= cy + r + 3; y++) {
@@ -1336,8 +1385,8 @@ public final class HellShape {
 
     // ================================================================== herramientas
 
-    /** style: 0 hueso, 1 hueso quemado, 2 arteria, 3 pelo, 4 marmol, 5 oro, 6 piel, 7 cadena, 8 luz, 9 alma, 10 aureola */
-    private void limb(Limb l, int style) {
+    /** style: 0 hueso, 1 hueso quemado, 2 arteria, 3 pelo, 4 marmol, 5 oro, 6 piel, 7 cadena, 8 luz, 9 alma, 10 aureola, 11 arbol, 12 hielo, 13 piel helada */
+    void limb(Limb l, int style) {
         double r = Math.max(l.ra, l.rb) + 1;
         int x0 = (int) Math.max(c.x0, Math.floor(Math.min(l.ax, l.bx) - r)), x1 = (int) Math.min(c.x0 + 15, Math.ceil(Math.max(l.ax, l.bx) + r));
         int z0 = (int) Math.max(c.z0, Math.floor(Math.min(l.az, l.bz) - r)), z1 = (int) Math.min(c.z0 + 15, Math.ceil(Math.max(l.az, l.bz) + r));
@@ -1358,6 +1407,9 @@ public final class HellShape {
                         case 6 -> SKIN[(int) clamp((n + 1) * 2, 0, 4)];
                         case 7 -> CHAIN;
                         case 9 -> n > 0.2 ? TUFF : SOUL;
+                        case 11 -> n > 0.45 ? HYPHAE : TREE;
+                        case 12 -> n > 0.2 ? BLUE_ICE : PACKED_ICE;
+                        case 13 -> n > 0.35 ? PACKED_ICE : n < -0.4 ? BLUE_ICE : SKIN[(int) clamp((n + 1) * 2, 0, 4)];
                         case 10 -> n > 0.55 ? BLACKSTONE : n > 0.3 ? GILDED : n < -0.35 ? RAW_GOLD : GOLD;
                         default -> LIGHT;
                     });
@@ -1371,7 +1423,25 @@ public final class HellShape {
         limb(new Limb(l.ax * S, l.ay * S, l.az * S, l.ra * S, l.bx * S, l.by * S, l.bz * S, l.rb * S), style);
     }
 
-    private void box(int x0, int y0, int z0, int x1, int y1, int z1, short block) {
+    void disk(int cx, int cz, double r, int y0, int y1, short block) {
+        for (int x = Math.max(c.x0, (int) (cx - r)); x <= Math.min(c.x0 + 15, cx + r); x++) {
+            for (int z = Math.max(c.z0, (int) (cz - r)); z <= Math.min(c.z0 + 15, cz + r); z++) {
+                if (Math.hypot(x - cx, z - cz) <= r) {
+                    box(x, y0, z, x, y1, z, block);
+                }
+            }
+        }
+    }
+
+    /** Una pluma quemada: de donde sale, hacia donde cuelga y a lo largo de que hueso. */
+    void quill(double x, double y, double z, double fx, double fy, double fz, double tx, double tz, double width, int seed) {
+        Feather f = feather(x / S, y / S, z / S, fx / S, fy / S, fz / S, tx, 0, tz, width / S, 2 / S, seed & 1023, 0);
+        if (f.near(c.x0 + 8, c.z0 + 8)) {
+            draw(f);
+        }
+    }
+
+    void box(int x0, int y0, int z0, int x1, int y1, int z1, short block) {
         for (int x = Math.max(x0, c.x0); x <= Math.min(x1, c.x0 + 15); x++) {
             for (int z = Math.max(z0, c.z0); z <= Math.min(z1, c.z0 + 15); z++) {
                 for (int y = y0; y <= y1; y++) {
@@ -1381,15 +1451,15 @@ public final class HellShape {
         }
     }
 
-    private static double sq(double v) {
+    static double sq(double v) {
         return v * v;
     }
 
-    private static double clamp(double v, double lo, double hi) {
+    static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }
 
-    private static double smooth(double t) {
+    static double smooth(double t) {
         return t * t * (3 - 2 * t);
     }
 
@@ -1400,12 +1470,12 @@ public final class HellShape {
         return h ^ h >>> 15;
     }
 
-    private static double rand(int seed, int salt) {
+    static double rand(int seed, int salt) {
         return (hash(seed, salt, 1234) >>> 1) / (double) Integer.MAX_VALUE;
     }
 
     /** Ruido suave entre -1 y 1. */
-    private static double noise(double x, double z, int seed) {
+    static double noise(double x, double z, int seed) {
         int x0 = (int) Math.floor(x), z0 = (int) Math.floor(z);
         double u = smooth(x - x0), v = smooth(z - z0);
         double a = corner(x0, z0, seed), b = corner(x0 + 1, z0, seed), e = corner(x0, z0 + 1, seed), f = corner(x0 + 1, z0 + 1, seed);

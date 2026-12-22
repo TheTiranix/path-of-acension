@@ -80,7 +80,7 @@ public final class HeavenShape {
     private static final short TUFT = id("grass");
     private static final short[] FLOWERS = {id("white_tulip"), id("oxeye_daisy"), id("lily_of_the_valley"), id("azure_bluet")};
 
-    private final HeavenCanvas c;
+    final HeavenCanvas c;
 
     private HeavenShape(HeavenCanvas canvas) {
         this.c = canvas;
@@ -105,6 +105,9 @@ public final class HeavenShape {
 
     private void draw() {
         double center = Math.hypot(c.x0 + 8, c.z0 + 8);
+        if (center > HeavenIsles.FROM - 90) {
+            new HeavenIsles(this).draw();
+        }
         if (center > END_R + 40) {
             return;
         }
@@ -682,7 +685,7 @@ public final class HeavenShape {
     }
 
     static final int CELL = 92;
-    private static final int KINDS = 8;
+    static final int KINDS = 8;
     private static final Ruin ARRIVAL = new Ruin(0, ARRIVAL_Z, 37, GROUND - 1, -1, 7);
 
     private List<Ruin> ruinsNear() {
@@ -830,7 +833,7 @@ public final class HeavenShape {
         }
     }
 
-    private void ruin(Ruin ruin) {
+    void ruin(Ruin ruin) {
         Random rnd = new Random(ruin.seed);
         int x = (int) Math.round(ruin.x);
         int z = (int) Math.round(ruin.z);
@@ -1068,7 +1071,7 @@ public final class HeavenShape {
     }
 
     /** Una espada de la guerra clavada en la isla: blanca (de los angeles) o negra (de Deiros). */
-    private void sword(int cx, int y, int cz, Random rnd) {
+    void sword(int cx, int y, int cz, Random rnd) {
         boolean dark = rnd.nextBoolean();
         boolean alongX = rnd.nextBoolean();
         double leanP = (rnd.nextDouble() - 0.5) * 0.3;
@@ -1179,7 +1182,7 @@ public final class HeavenShape {
         c.set(cx + (rot == 0 ? p : rot == 1 ? -q : rot == 2 ? -p : q), y, cz + (rot == 0 ? q : rot == 1 ? p : rot == 2 ? -q : -p), block);
     }
 
-    private void box(int x0, int y0, int z0, int x1, int y1, int z1, short block) {
+    void box(int x0, int y0, int z0, int x1, int y1, int z1, short block) {
         for (int x = x0; x <= x1; x++) {
             for (int y = y0; y <= y1; y++) {
                 for (int z = z0; z <= z1; z++) {
@@ -1189,7 +1192,7 @@ public final class HeavenShape {
         }
     }
 
-    private void disk(double cx, double cz, double r, int y0, int y1, short block) {
+    void disk(double cx, double cz, double r, int y0, int y1, short block) {
         for (int x = (int) Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
             for (int z = (int) Math.floor(cz - r); z <= Math.ceil(cz + r); z++) {
                 if (sq(x - cx) + sq(z - cz) <= r * r) {
@@ -1199,7 +1202,7 @@ public final class HeavenShape {
         }
     }
 
-    private void ball(double cx, double cy, double cz, double rx, double ry, double rz, short block) {
+    void ball(double cx, double cy, double cz, double rx, double ry, double rz, short block) {
         for (int x = (int) Math.floor(cx - rx); x <= cx + rx; x++) {
             for (int y = (int) Math.floor(cy - ry); y <= cy + ry; y++) {
                 for (int z = (int) Math.floor(cz - rz); z <= cz + rz; z++) {
@@ -1211,7 +1214,7 @@ public final class HeavenShape {
         }
     }
 
-    private void limb(double x0, double y0, double z0, double x1, double y1, double z1, double r, short block) {
+    void limb(double x0, double y0, double z0, double x1, double y1, double z1, double r, short block) {
         for (double t = 0; t <= 1; t += 0.05) {
             ball(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, r, r, r, block);
         }
@@ -1221,7 +1224,7 @@ public final class HeavenShape {
         return v * v;
     }
 
-    private static double clamp(double v, double lo, double hi) {
+    static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }
 

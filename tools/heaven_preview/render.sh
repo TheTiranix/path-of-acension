@@ -8,5 +8,5 @@ G="$HOME/.gradle/caches"; GSON="$G/modules-2/files-2.1/com.google.code.gson/gson
 JAR="$G/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar"; OUT="$ROOT/build/heaven_preview"
 K="$ROOT/src/main/java/com/tcorigenes/tcorigenes/heaven"
 mkdir -p "$OUT"
-"$JDK/bin/javac" -nowarn -encoding UTF-8 -d "$OUT" -cp "$(cygpath -w "$GSON")" "$K/HeavenCanvas.java" "$K/HeavenShape.java" "$K/../hell/HellShape.java" "$HERE/Preview.java" || exit 1
+"$JDK/bin/javac" -nowarn -encoding UTF-8 -d "$OUT" -cp "$(cygpath -w "$GSON")" "$K/HeavenCanvas.java" "$K/HeavenShape.java" "$K/HeavenIsles.java" "$K/../hell/HellShape.java" "$K/../hell/HellWastes.java" "$HERE/Preview.java" || exit 1
 [ -n "$1" ] && "$JDK/bin/java" -Xmx3g $INFIERNO -cp "$(cygpath -w "$GSON");$(cygpath -w "$OUT")" com.tcorigenes.tcorigenes.heaven.Preview "$(cygpath -w "$JAR")" "$ROOT"/libs/aether-*.jar "$@"
