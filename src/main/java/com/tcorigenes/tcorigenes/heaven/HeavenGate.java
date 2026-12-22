@@ -24,6 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
@@ -211,10 +212,17 @@ public final class HeavenGate {
         BlockPos to = saved.contains(RETURN_KEY) ? BlockPos.of(saved.getLong(RETURN_KEY))
                 : player.getRespawnPosition() != null && player.getRespawnDimension() == Level.OVERWORLD ? player.getRespawnPosition() : world.getSharedSpawnPos();
         Entity mount = player.getRootVehicle();
-        if (mount != player) { // la montura cae al lado, no se pierde en el vacio
+        if (mount != player) { // la montura espera abajo: el daño de caida de los caballos no pasa por LivingFallEvent y se moriria
             player.stopRiding();
-            mount.getPersistentData().putBoolean(FALLING_KEY, true);
-            mount.teleportTo(world, to.getX() + 2.5, world.getMaxBuildHeight(), to.getZ() + 0.5, Set.of(), mount.getYRot(), mount.getXRot());
+            int ground = world.getMinBuildHeight();
+            for (int x = 1; x <= 3; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    world.getChunk(to.offset(x, 0, z)); // getHeight no carga el chunk
+                    ground = Math.max(ground, world.getHeight(Heightmap.Types.MOTION_BLOCKING, to.getX() + x, to.getZ() + z));
+                }
+            }
+            mount.fallDistance = 0.0F;
+            mount.teleportTo(world, to.getX() + 2.5, ground, to.getZ() + 0.5, Set.of(), mount.getYRot(), mount.getXRot());
         }
         player.getPersistentData().putBoolean(FALLING_KEY, true);
         player.teleportTo(world, to.getX() + 0.5, world.getMaxBuildHeight(), to.getZ() + 0.5, player.getYRot(), player.getXRot());
@@ -223,12 +231,8 @@ public final class HeavenGate {
 
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
-        CompoundTag data = event.getEntity().getPersistentData();
-        if (data.getBoolean(FALLING_KEY)) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getPersistentData().getBoolean(FALLING_KEY)) {
             event.setCanceled(true);
-            if (!(event.getEntity() instanceof Player)) { // al jugador se la saca onPlayerTick, despues del estallido
-                data.remove(FALLING_KEY);
-            }
         }
     }
 }
