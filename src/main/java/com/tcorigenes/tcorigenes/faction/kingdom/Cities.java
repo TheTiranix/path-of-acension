@@ -33,8 +33,23 @@ public final class Cities {
             case "deiros_2" -> "crimson";
             case "meidris_1", "hereje" -> "spruce";
             default -> "dark_oak";
-        }, id.equals("luna") || id.equals("deiros_2") ? "soul_lantern" : "lantern");
+        }, id.equals("luna") || id.equals("deiros_2") ? "soul_lantern" : "lantern", style(id), new Random(seed * 31 + 7), size);
         bp.connect();
         return bp;
+    }
+
+    /** Con que se arman las salas de adentro: madera de los muebles, tabiques y color del reino. */
+    private static Interiors.Style style(String id) {
+        return switch (id) {
+            case "pater_1" -> new Interiors.Style("dark_oak", "stone_bricks*5|cracked_stone_bricks", "blue");
+            case "pater_2" -> new Interiors.Style("birch", "smooth_quartz*4|quartz_bricks", "light_blue");
+            case "filis" -> new Interiors.Style("spruce", "white_concrete*4|calcite", "pink");
+            case "deiros_1" -> new Interiors.Style("acacia", "smooth_sandstone*3|cut_sandstone", "orange");
+            case "deiros_2" -> new Interiors.Style("crimson", "polished_blackstone_bricks*5|cracked_polished_blackstone_bricks", "red");
+            case "luna" -> new Interiors.Style("dark_oak", "cut_sandstone*3|smooth_sandstone", "purple");
+            case "meidris_1" -> new Interiors.Style("oak", "spruce_planks", "green");
+            case "meidris_2" -> new Interiors.Style("birch", "end_stone_bricks*4|birch_planks", "lime");
+            default -> new Interiors.Style("spruce", "spruce_planks*3|dark_oak_planks", "red");
+        };
     }
 }

@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.GeneralDamageRules;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import java.util.EnumSet;
@@ -20,7 +22,10 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -71,6 +76,24 @@ public final class KingdomEvents {
         if (event.getProjectile().getOwner() instanceof FactionNpcEntity archer && event.getRayTraceResult() instanceof EntityHitResult hit
                 && archer.isAlliedTo(hit.getEntity())) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+        }
+    }
+
+    /** El gigante rocoso recibe 5% menos de todo y el demonio ignora parte de la armadura, igual que los jugadores de esas razas. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onHurt(LivingHurtEvent event) {
+        if (event.getEntity() instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.STONE_GIANT) {
+            event.setAmount(event.getAmount() * 0.95F);
+        }
+        if (event.getSource().getEntity() instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.DEMONIO) {
+            GeneralDamageRules.pierceArmor(event);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.ANGEL) {
+            event.setCanceled(true);
         }
     }
 

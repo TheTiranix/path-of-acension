@@ -2,10 +2,15 @@
 package com.tcorigenes.tcorigenes.faction.entity;
 
 import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
+import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.faction.Faction;
 import com.tcorigenes.tcorigenes.faction.GuardGear;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
+import com.tcorigenes.tcorigenes.faction.NpcRaces;
+import com.tcorigenes.tcorigenes.faction.social.Bonds;
+import com.tcorigenes.tcorigenes.faction.social.Mind;
+import com.tudominio.elementaldamage.ModAttributes;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -17,7 +22,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,16 +37,20 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -58,7 +70,6 @@ public class FactionNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> FEMALE =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
-    private static final UUID GIANT_BONUS = UUID.fromString("c7f8a1a4-3a52-4e0f-8a57-2d1f9be0c6b3");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
     /** El arquero se queda en su tronera. */
@@ -73,6 +84,8 @@ public class FactionNpcEntity extends PathfinderMob {
             "Prudencio Godoy", "Remigia Ontiveros", "Segismundo Chaparro", "Tiburcia Manrique", "Ubaldo Escalante",
             "Venancia Bracamonte", "Wenceslao Zarate", "Ximena Maldonado", "Anacleto Figueroa", "Baltazar Rivadeneira");
 
+    private final Mind mind = new Mind(this);
+
     public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, net.minecraft.world.level.Level level) {
         super(type, level);
     }
@@ -82,7 +95,10 @@ public class FactionNpcEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
-                .add(Attributes.FOLLOW_RANGE, 24.0D);
+                .add(Attributes.FOLLOW_RANGE, 24.0D)
+                .add(ModAttributes.DODGE_CHANCE.get())
+                .add(ModAttributes.RESIST_LIGHT.get())
+                .add(ModAttributes.RESIST_FIRE.get());
     }
 
     @Override
@@ -101,9 +117,44 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
             @Override
             public boolean canUse() {
-                return !isArcher() && super.canUse();
+                // hay monturas de otros mods que nunca devuelven un camino
+                return !isArcher() && (super.canUse() || isPassenger() && getTarget() != null && canContinueToUse());
+            }
+
+            @Override
+            protected double getAttackReachSqr(LivingEntity target) {
+                return super.getAttackReachSqr(target) + (isPassenger() || target.isPassenger() ? 7.0 : 0.0);
+            }
+
+            /** Como el de vanilla: Better Mob Combat lo cortaria apenas llega al blanco, y tarda un segundo en volver a arrancar. */
+            @Override
+            public boolean canContinueToUse() {
+                LivingEntity target = getTarget();
+                return target != null && target.isAlive() && isWithinRestriction(target.blockPosition())
+                        && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(target);
+            }
+
+            @Override
+            public void tick() {
+                if (getTarget() != null && distanceToSqr(getTarget()) < 16.0) {
+                    lookAt(getTarget(), 40.0F, 40.0F); // el golpe de ese mod sale hacia donde apunta el cuerpo, no la cabeza
+                } else if (getTarget() != null && isPassenger() && getNavigation().isDone()) {
+                    getMoveControl().setWantedPosition(getTarget().getX(), getTarget().getY(), getTarget().getZ(), 1.1);
+                }
+                // un tick de mas o de menos cada diez: 10% mas rapido o mas lento segun la raza
+                double haste = tickCount % 10 == 0 ? NpcRaces.haste(FactionNpcEntity.this) : 1.0;
+                if (haste >= 1.0) {
+                    super.tick();
+                }
+                if (haste > 1.0) {
+                    super.tick();
+                }
             }
         });
+        this.goalSelector.addGoal(1, new CallForHelpGoal(this));
+        this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.1D, 1.35D, player -> mind().dreads((Player) player)));
+        this.goalSelector.addGoal(2, new FollowFriendGoal(this));
         this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
         this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
             @Override
@@ -113,7 +164,15 @@ public class FactionNpcEntity extends PathfinderMob {
         });
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(0, new HuntCriminalGoal(this));
+        this.targetSelector.addGoal(1, new DefendFriendGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                // de lo que hace un jugador se ocupa Crimes: el miedoso corre en vez de devolver el golpe
+                return !(getLastHurtByMob() instanceof Player) && super.canUse();
+            }
+
             @Override
             protected void alertOther(Mob other, LivingEntity attacker) {
                 // si le pegan a alguien acuden los guardias de su reino, no todo el pueblo
@@ -188,12 +247,7 @@ public class FactionNpcEntity extends PathfinderMob {
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
             GuardGear.equip(this);
         }
-        if (getPeople() == Kingdom.People.GIANT) {
-            bonus(Attributes.MAX_HEALTH, GIANT_BONUS, 20.0D);
-            bonus(Attributes.ATTACK_DAMAGE, GIANT_BONUS, 2.0D);
-            bonus(Attributes.KNOCKBACK_RESISTANCE, GIANT_BONUS, 0.6D);
-            bonus(Attributes.MOVEMENT_SPEED, GIANT_BONUS, -0.03D);
-        }
+        NpcRaces.apply(this);
         setHealth(getMaxHealth());
     }
 
@@ -228,6 +282,7 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putInt("People", getPeople().ordinal());
         tag.putBoolean("Guard", isGuard());
         tag.putBoolean("Female", isFemale());
+        tag.put("Mind", mind.save());
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
         }
@@ -247,6 +302,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, tag.getInt("People"));
         this.entityData.set(GUARD, tag.getBoolean("Guard"));
+        NpcRaces.apply(this);
         if (isGuard() && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             // guardia de antes del equipo real: tenia la proteccion como un numero suelto
             getAttribute(Attributes.ARMOR).removeModifier(GUARD_BONUS);
@@ -254,6 +310,67 @@ public class FactionNpcEntity extends PathfinderMob {
         }
         if (tag.contains("Home")) {
             restrictTo(BlockPos.of(tag.getLong("Home")), isArcher() ? POST_RANGE : HOME_RANGE);
+        }
+        mind.load(tag.getCompound("Mind"));
+    }
+
+    // ------------------------------------------------------------------ trato con los jugadores (ver faction.social)
+
+    public Mind mind() {
+        return mind;
+    }
+
+    /** Click derecho: hablar. Con una rienda o una etiqueta en la mano hace lo de siempre. */
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || player.getItemInHand(hand).is(Items.LEAD) || player.getItemInHand(hand).is(Items.NAME_TAG)) {
+            return super.mobInteract(player, hand);
+        }
+        if (player instanceof ServerPlayer talker) {
+            Bonds.act(talker, this, Bonds.Action.OPEN);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide());
+    }
+
+    public void useDoors(boolean use) {
+        if (getNavigation() instanceof GroundPathNavigation ground) {
+            ground.setCanOpenDoors(use);
+        }
+    }
+
+    /** Persiguiendo a un criminal se aleja de su puesto. */
+    @Override
+    public boolean isWithinRestriction(BlockPos pos) {
+        return super.isWithinRestriction(pos) || getTarget() instanceof Player player && mind.isAfter(player)
+                && getRestrictCenter().distSqr(pos) < HuntCriminalGoal.FARTHEST * HuntCriminalGoal.FARTHEST;
+    }
+
+    // ------------------------------------------------------------------ montado (ver Mounts)
+
+    /** Maneja cualquier animal en el que este subido, aunque ese animal solo obedezca a jugadores. */
+    @Nullable
+    @Override
+    public Entity getControlledVehicle() {
+        return getVehicle() instanceof Mob mount ? mount : super.getControlledVehicle();
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide()) {
+            return;
+        }
+        mind.tick();
+        if (getVehicle() instanceof Mob mount) {
+            if (mount.getControllingPassenger() != this) {
+                // las monturas de otros mods solo obedecen a un jugador: sin objetivos propios (menos flotar) no se escapan ni pasean por su cuenta.
+                // shortcut: si el jinete muere quedan quietas hasta que se recargue el chunk
+                mount.goalSelector.removeAllGoals(goal -> !(goal instanceof FloatGoal));
+                mount.targetSelector.removeAllGoals(goal -> true);
+            }
+        }
+        if (NpcRaces.of(this) == Race.ANGEL && !onGround() && getDeltaMovement().y < -0.08) {
+            setDeltaMovement(getDeltaMovement().multiply(1.0, 0.7, 1.0)); // planea, como los jugadores angel
         }
     }
 

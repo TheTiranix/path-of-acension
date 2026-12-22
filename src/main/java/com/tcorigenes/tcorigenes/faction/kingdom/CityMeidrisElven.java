@@ -248,6 +248,11 @@ final class CityMeidrisElven {
                 s.box(Math.min(side * 5, side * 16), 10, 23, Math.max(side * 5, side * 16), 10, 24, "waxed_oxidized_cut_copper_slab[type=bottom]");
             }
         }
+        // salas en las terrazas, con dos entradas al costado de la escalinata del frente
+        for (int side : new int[] {-1, 1}) {
+            Kit in = k.at(side * 12, 0, 0, 0);
+            in.suite(-7, 7, -18, 18, 1, 4, 0, 26, 8, "end_stone_bricks*3|moss_block", "birch");
+        }
         // santuario central
         k.box(-11, 10, -11, 11, 21, 11, IVORY);
         k.air(-9, 10, -9, 9, 20, 9);

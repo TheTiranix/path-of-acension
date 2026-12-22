@@ -4,9 +4,12 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.TCOrigenes;
+import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
+import com.tcorigenes.tcorigenes.faction.GuardGear;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.faction.ModStructurePieceTypes;
+import com.tcorigenes.tcorigenes.faction.Mounts;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -22,6 +25,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
@@ -41,6 +47,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -56,8 +63,10 @@ public class KingdomPiece extends StructurePiece {
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
     /** Gente por tamaño de ciudad; el plano marca mas lugares de los que se usan. */
-    private static final int[] PEOPLE = {14, 28, 46};
-    private static final int[] ARCHERS = {6, 14, 26};
+    /** Cuanta gente nace en la calle, adentro de los edificios y en las torres, segun el tamaño. */
+    private static final int[] PEOPLE = {14, 28, 44};
+    private static final int[] INDOORS = {5, 12, 22};
+    private static final int[] ARCHERS = {6, 14, 24};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -497,19 +506,55 @@ public class KingdomPiece extends StructurePiece {
 
     private void loot(WorldGenLevel level, BlockPos at, BlockState state, RandomSource random) {
         if (state.getBlock() instanceof ChestBlock) {
+            boolean own = level.getBlockEntity(at) instanceof PrivateChestBlockEntity;
+            if (level.getBlockEntity(at) instanceof PrivateChestBlockEntity chest) {
+                chest.setKingdom(kingdom);
+            }
             RandomizableContainerBlockEntity.setLootTable(level, random, at,
-                    ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "chests/kingdom/" + kingdom));
+                    ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, own ? "chests/kingdom_private" : "chests/kingdom/" + kingdom));
         }
     }
 
     // ------------------------------------------------------------------ gente
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
-        people(level, plan.bp.people.stream().filter(s -> !s.archer()).toList(), PEOPLE[size], box, random);
-        people(level, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> !s.archer() && plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> !s.archer() && plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+        for (Blueprint.Stand spot : plan.bp.stands) {
+            BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
+            ArmorStand stand = box.isInside(at) ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
+            if (stand != null) {
+                // de adorno: no se rompe ni se le saca nada
+                CompoundTag tag = new CompoundTag();
+                tag.putBoolean("ShowArms", true);
+                tag.putInt("DisabledSlots", 0x3F3F3F);
+                stand.readAdditionalSaveData(tag);
+                stand.setInvulnerable(true);
+                GuardGear.dress(stand, Kingdom.byId(kingdom), random);
+                stand.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, spot.dir() * 90.0F, 0.0F);
+                level.addFreshEntity(stand);
+            }
+        }
     }
 
-    private void people(WorldGenLevel level, List<Blueprint.Spot> spots, int most, BoundingBox box, RandomSource random) {
+    /** Uno de cada cinco de los que estan en la calle anda montado. */
+    @Nullable
+    private Mob mount(WorldGenLevel level, Blueprint bp, Blueprint.Spot spot, RandomSource random) {
+        if (spot.archer() || random.nextInt(5) != 0) {
+            return null;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (!bp.inside(spot.x() + dx, spot.z() + dz) || bp.top(spot.x() + dx, spot.z() + dz) >= spot.y()) {
+                    return null;
+                }
+            }
+        }
+        return Mounts.create(level.getLevel(), Kingdom.byId(kingdom), spot.guard(), random);
+    }
+
+    private void people(WorldGenLevel level, Plan plan, List<Blueprint.Spot> spots, int most, BoundingBox box, RandomSource random) {
         double step = Math.max(1.0, (double) spots.size() / most);
         for (double i = 0; i < spots.size(); i += step) {
             Blueprint.Spot spot = spots.get((int) i);
@@ -525,7 +570,14 @@ public class KingdomPiece extends StructurePiece {
                 }
                 npc.setHome(at);
                 npc.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
-                level.addFreshEntity(npc);
+                Mob mount = mount(level, plan.bp, spot, random);
+                if (mount == null) {
+                    level.addFreshEntity(npc);
+                } else {
+                    mount.moveTo(npc.getX(), npc.getY(), npc.getZ(), npc.getYRot(), 0.0F);
+                    npc.startRiding(mount, true);
+                    level.addFreshEntityWithPassengers(mount);
+                }
             }
         }
     }

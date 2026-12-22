@@ -96,6 +96,7 @@ public class TCOrigenes {
 
     private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.FACTION_NPC.get(), com.tcorigenes.tcorigenes.faction.client.FactionNpcRenderer::new);
+        event.registerBlockEntityRenderer(com.tcorigenes.tcorigenes.block.ModBlocks.PRIVATE_CHEST_ENTITY.get(), com.tcorigenes.tcorigenes.client.PrivateChestRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.WEAK_POINT.get(), com.tcorigenes.tcorigenes.client.WeakPointRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.client.AnimaSpiritRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.client.DamageDummyRenderer::new);
@@ -157,6 +158,7 @@ public class TCOrigenes {
             event.accept(ModBlocks.ALTAR_DEIROS_ITEM);
             event.accept(ModBlocks.ALTAR_TEMPO_ITEM);
             event.accept(ModBlocks.PLAYER_RESPAWN_BLOCK_ITEM);
+            event.accept(ModBlocks.PRIVATE_CHEST_ITEM);
         }
     }
 }

@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import com.tcorigenes.tcorigenes.hell.Guardian;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -54,7 +56,7 @@ public final class MobLevelDisplay {
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
         Entity entity = event.getEntity();
-        if (entity.getId() != targetedId || !(entity instanceof Mob monster)) {
+        if (entity.getId() != targetedId || !(entity instanceof Mob monster) || entity instanceof Guardian || entity instanceof GodBossEntity) {
             return;
         }
         int level = 1;

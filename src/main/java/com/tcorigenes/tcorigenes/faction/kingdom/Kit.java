@@ -296,6 +296,30 @@ final class Kit {
         b(x + 1, y + 1, z, wood + "_door[facing=north,half=upper,hinge=right]");
     }
 
+    /**
+     * Salas excavadas en un macizo: un pasillo de tres de ancho en x=mid que entra desde el frente (z=front) y cuartos a los dos lados, cada uno con
+     * su puerta. Los amuebla Interiors. cell: largo aproximado de cada cuarto.
+     */
+    void suite(int x0, int x1, int z0, int z1, int y, int h, int mid, int front, int cell, String floor, String wood) {
+        box(mid - 1, y - 1, z0, mid + 1, y - 1, front, floor);
+        air(mid - 1, y, z0, mid + 1, y + Math.min(h, 4) - 1, front);
+        int n = Math.max(1, Math.round((z1 - z0 + 2) / (cell + 1.0F)));
+        for (int side : new int[] {-1, 1}) {
+            int a = side < 0 ? x0 : mid + 3;
+            int b = side < 0 ? mid - 3 : x1;
+            if (b - a < 3) {
+                continue;
+            }
+            for (int i = 0; i < n; i++) {
+                int from = z0 + i * (z1 - z0 + 2) / n;
+                int to = z0 + (i + 1) * (z1 - z0 + 2) / n - 2;
+                box(a, y - 1, from, b, y - 1, to, floor);
+                air(a, y, from, b, y + h - 1, to);
+                at(mid + side * 2, y, (from + to) / 2, 1).door(0, 0, 0, wood);
+            }
+        }
+    }
+
     /** Hueco de arco apuntado en una pared (z0..z1), centrado en cx, con half de medio ancho. */
     void arch(int cx, int half, int y0, int h, int z0, int z1, String spec) {
         for (int dx = -half; dx <= half; dx++) {

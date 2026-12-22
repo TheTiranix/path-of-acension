@@ -93,17 +93,22 @@ public final class GeneralDamageRules {
             event.setAmount(event.getAmount() * multiplier);
         }
 
-        if (race == Race.DEMONIO && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
-            LivingEntity target = event.getEntity();
-            float armor = (float) target.getArmorValue();
-            if (armor > 0.0F) {
-                float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-                float damage = event.getAmount();
-                float normal = CombatRules.getDamageAfterAbsorb(damage, armor, toughness);
-                float ignoring = CombatRules.getDamageAfterAbsorb(damage, armor * (1.0F - DEMONIO_ARMOR_IGNORE), toughness);
-                if (normal > 0.0F) {
-                    event.setAmount(damage * (ignoring / normal));
-                }
+        if (race == Race.DEMONIO) {
+            pierceArmor(event);
+        }
+    }
+
+    /** Demonio: sube el golpe lo justo para que un 7% de la armadura de la victima no cuente. */
+    public static void pierceArmor(LivingHurtEvent event) {
+        LivingEntity target = event.getEntity();
+        float armor = (float) target.getArmorValue();
+        if (armor > 0.0F && !event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) {
+            float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+            float damage = event.getAmount();
+            float normal = CombatRules.getDamageAfterAbsorb(damage, armor, toughness);
+            float ignoring = CombatRules.getDamageAfterAbsorb(damage, armor * (1.0F - DEMONIO_ARMOR_IGNORE), toughness);
+            if (normal > 0.0F) {
+                event.setAmount(damage * (ignoring / normal));
             }
         }
     }

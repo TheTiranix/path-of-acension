@@ -6,6 +6,8 @@ import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -69,8 +71,12 @@ public final class GuardGear {
 
     /** Viste a un guardia. Siempre lo mismo para el mismo guardia, y nada de esto cae al morir. */
     public static void equip(FactionNpcEntity guard) {
-        RandomSource random = RandomSource.create(guard.getUUID().getLeastSignificantBits());
-        List<Suit> suits = suits(guard.getKingdom());
+        dress(guard, guard.getKingdom(), RandomSource.create(guard.getUUID().getLeastSignificantBits()));
+    }
+
+    /** Un traje completo del reino con su arma, para un guardia o para un soporte de armadura. */
+    public static void dress(LivingEntity guard, Kingdom kingdom, RandomSource random) {
+        List<Suit> suits = suits(kingdom);
         Suit suit = VETERAN;
         if (random.nextInt(12) != 0) {
             int roll = random.nextInt(suits.stream().mapToInt(Suit::weight).sum());
@@ -91,10 +97,12 @@ public final class GuardGear {
         put(guard, EquipmentSlot.MAINHAND, "minecraft:bow", "minecraft:bow");
     }
 
-    private static void put(FactionNpcEntity guard, EquipmentSlot slot, String id, String fallback) {
+    private static void put(LivingEntity guard, EquipmentSlot slot, String id, String fallback) {
         ResourceLocation key = new ResourceLocation(id);
         ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(ForgeRegistries.ITEMS.containsKey(key) ? key : new ResourceLocation(fallback)));
         guard.setItemSlot(slot, stack.isEmpty() ? new ItemStack(Items.IRON_SWORD) : stack);
-        guard.setDropChance(slot, 0.0F);
+        if (guard instanceof Mob mob) {
+            mob.setDropChance(slot, 0.0F);
+        }
     }
 }

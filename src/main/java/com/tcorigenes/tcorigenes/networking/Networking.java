@@ -13,6 +13,8 @@ import com.tcorigenes.tcorigenes.networking.packet.CoinflipResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCoinflipPacket;
 import com.tcorigenes.tcorigenes.networking.packet.PacifistSyncPacket;
+import com.tcorigenes.tcorigenes.networking.packet.TalkActionPacket;
+import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.networking.packet.WeakPointAimPacket;
@@ -179,6 +181,18 @@ public class Networking {
                 .decoder(DropsResultPacket::new)
                 .encoder(DropsResultPacket::toBytes)
                 .consumerMainThread(DropsResultPacket::handle)
+                .add();
+
+        net.messageBuilder(TalkPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(TalkPacket::new)
+                .encoder(TalkPacket::toBytes)
+                .consumerMainThread(TalkPacket::handle)
+                .add();
+
+        net.messageBuilder(TalkActionPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(TalkActionPacket::new)
+                .encoder(TalkActionPacket::toBytes)
+                .consumerMainThread(TalkActionPacket::handle)
                 .add();
 
         net.messageBuilder(OpenCheckpointScreenPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)

@@ -46,16 +46,22 @@ final class Finish {
         support();
         // dos veces: la salida de un cuarto puede quedar tapada por lo que se agrego para otro
         for (int pass = 0; pass < 2; pass++) {
-            walk = new Walk(bp);
-            parent = new int[walk.zones + 1];
-            Arrays.setAll(parent, i -> i);
+            look();
             rooms();
         }
+        look();
+    }
+
+    private void look() {
+        walk = new Walk(bp);
+        parent = new int[walk.zones + 1];
+        Arrays.setAll(parent, i -> i);
     }
 
     /** wood: madera de las puertas y los postes que haya que agregar; lantern: el farol de la ciudad. */
-    static void apply(Blueprint bp, String wood, String lantern) {
+    static void apply(Blueprint bp, String wood, String lantern, Interiors.Style style, java.util.Random rnd, int size) {
         Finish f = new Finish(bp, wood);
+        Interiors.furnish(bp, f.walk, rnd, style, size);
         f.trim();
         f.lightRooms(lantern);
     }
@@ -624,7 +630,7 @@ final class Finish {
     }
 
     private boolean furniture(int x, int y, int z) {
-        return base(x, y, z).matches("chest|barrel|crafting_table|loom|furnace|smoker|.*_bed|.*bookshelf|lectern|.*anvil|cauldron|smithing_table|brewing_stand|enchanting_table"
+        return base(x, y, z).matches("chest|tcorigenes:private_chest|barrel|crafting_table|loom|furnace|smoker|.*_bed|.*bookshelf|lectern|.*anvil|cauldron|smithing_table|brewing_stand|enchanting_table"
                 + "|composter|cartography_table|fletching_table|stonecutter|grindstone|decorated_pot|.*wall_torch|.*lantern|.*candle.*|.*campfire");
     }
 

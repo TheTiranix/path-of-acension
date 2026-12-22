@@ -349,6 +349,11 @@ final class CityPaterSky {
             k.box(s * 12, 10, 8, s * 12, 13, 8, COLUMN);
             k.b(s * 12, 14, 8, "sea_lantern");
         }
+        // salas adentro de la terraza, con una entrada a cada lado de la escalinata
+        for (int s : new int[] {-1, 1}) {
+            Kit in = k.at(s * 22, 0, 0, 0);
+            in.suite(-9, 9, -44, -4, 1, 5, 0, 1, 9, "polished_diorite*2|smooth_quartz", "birch");
+        }
         // propileos
         for (int x : new int[] {-10, -6, -2, 2, 6, 10}) {
             column(k, x, -2, 9, 16, false);

@@ -20,6 +20,10 @@ public final class Blueprint {
     /** Suelo natural del bioma donde cayo el asentamiento. */
     public static final short NATURAL = 2;
 
+    /** Soporte con una armadura del reino; dir es hacia donde mira. */
+    public record Stand(int x, int y, int z, int dir) {
+    }
+
     public record Spot(int x, int y, int z, boolean guard, boolean archer) {
     }
 
@@ -41,6 +45,7 @@ public final class Blueprint {
     private final List<double[][]> outlines = new ArrayList<>();
     private final double[] far;
     public final List<Spot> people = new ArrayList<>();
+    public final List<Stand> stands = new ArrayList<>();
     /** Centro de la escalera de la ciudad flotante, que en el mundo sigue hasta el suelo (se repite cada 16 bloques). */
     public int[] stair;
 

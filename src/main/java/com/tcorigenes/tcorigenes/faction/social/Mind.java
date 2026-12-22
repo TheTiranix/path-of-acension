@@ -1,0 +1,360 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.faction.social;
+
+import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Lo que un habitante sabe y siente de cada jugador: el vinculo, el peor crimen que le conoce y si ya lo conto. Lo que solo sabe el se pierde si
+ * muere antes de avisar.
+ */
+public final class Mind {
+    /** Dos hechos iguales con menos de estos ticks en el medio son el mismo. */
+    static final int SAME_CRIME = 1200;
+    /** Ticks que sigue una pista sin ver al culpable. */
+    private static final int TRAIL = 400;
+    private static final int SURPRISE = 16;
+    private static final int RETURN = 5;
+    private static final double SHOUT = 24.0;
+
+    static final class Memory {
+        int bond;
+        @Nullable
+        Crime crime;
+        long when;
+        boolean told = true;
+        long trail = -TRAIL;
+        long talked = -99999;
+        long joked = -99999;
+        String gift = "";
+        int repeats;
+        long giftDay;
+        int giftToday;
+    }
+
+    private final FactionNpcEntity npc;
+    private final Map<UUID, Memory> memories = new HashMap<>();
+    @Nullable
+    private UUID leader;
+    private boolean waiting;
+    @Nullable
+    private BlockPos home;
+    private long surprised = -99999;
+    @Nullable
+    private UUID culprit;
+    @Nullable
+    private UUID talker;
+    private long talkUntil;
+
+    public Mind(FactionNpcEntity npc) {
+        this.npc = npc;
+    }
+
+    private long now() {
+        return npc.level().getGameTime();
+    }
+
+    Memory of(UUID player) {
+        return memories.computeIfAbsent(player, id -> new Memory());
+    }
+
+    public int bond(Player player) {
+        Memory memory = memories.get(player.getUUID());
+        return memory == null ? 0 : memory.bond;
+    }
+
+    void addBond(Player player, int amount) {
+        Memory memory = of(player.getUUID());
+        memory.bond = Mth.clamp(memory.bond + amount, -100, 100);
+        if (memory.bond >= 0 && memory.told && memory.crime != Crime.MURDER) {
+            memory.crime = null; // perdonado
+        }
+    }
+
+    /** Como lo trata: lo que vivio con el, mas lo que se dice en el reino. */
+    int attitude(Player player) {
+        return Mth.clamp(bond(player) + Reputation.get(player, npc.getKingdom()) / 2, -100, 100);
+    }
+
+    public Personality personality() {
+        return Personality.of(npc.getUUID());
+    }
+
+    /** Le hace frente a un criminal; los demas corren. */
+    public boolean fights() {
+        if (npc.isGuard()) {
+            return true;
+        }
+        Kingdom.People people = npc.getPeople();
+        double courage = personality().courage + (people == Kingdom.People.GIANT || people == Kingdom.People.DEMON ? 0.3 : people == Kingdom.People.ELF ? -0.15 : 0.0);
+        return (npc.getUUID().getMostSignificantBits() >>> 20 & 1023) / 1024.0 < courage;
+    }
+
+    // ------------------------------------------------------------------ crimenes
+
+    /** Lo vio con sus propios ojos. Devuelve false si ya lo sabia o si es tan amigo que se hace el distraido. */
+    boolean witness(ServerPlayer player, Crime crime) {
+        Memory memory = of(player.getUUID());
+        if (crime == Crime.THEFT && memory.crime == null && memory.bond >= Bonds.INTIMATE) {
+            return false;
+        }
+        memory.trail = now();
+        if (memory.crime != null && memory.crime.compareTo(crime) >= 0 && now() - memory.when < SAME_CRIME) {
+            return false;
+        }
+        memory.crime = memory.crime == null || crime.compareTo(memory.crime) > 0 ? crime : memory.crime;
+        memory.when = now();
+        memory.told = false;
+        memory.bond = Mth.clamp(memory.bond + crime.bond, -100, 100);
+        surprised = now();
+        culprit = player.getUUID();
+        abandon(player.getUUID());
+        return true;
+    }
+
+    private void hear(UUID player, Crime crime, long when) {
+        Memory memory = of(player);
+        memory.trail = now();
+        if (memory.crime == null || when > memory.when) {
+            memory.crime = memory.crime == null || crime.compareTo(memory.crime) > 0 ? crime : memory.crime;
+            memory.when = when;
+            memory.told = true;
+            memory.bond = Mth.clamp(memory.bond + crime.bond / 2, -100, 100);
+        }
+        abandon(player);
+    }
+
+    public boolean hasNews() {
+        return memories.values().stream().anyMatch(m -> m.crime != null && !m.told);
+    }
+
+    /** Se da por vencido: no encontro a quien contarle. */
+    public void dropNews() {
+        memories.values().forEach(m -> m.told = true);
+    }
+
+    /** Le cuenta todo lo que vio a ese, y se enteran los guardias que esten cerca de el. */
+    public void tell(FactionNpcEntity listener) {
+        memories.forEach((id, memory) -> {
+            if (memory.crime == null || memory.told) {
+                return;
+            }
+            memory.told = true;
+            listener.mind().hear(id, memory.crime, memory.when);
+            boolean guards = listener.isGuard();
+            for (FactionNpcEntity other : npc.level().getEntitiesOfClass(FactionNpcEntity.class, listener.getBoundingBox().inflate(SHOUT),
+                    o -> o != npc && o.isGuard() && o.isAlive() && o.isAlliedTo(npc))) {
+                other.mind().hear(id, memory.crime, memory.when);
+                guards = true;
+            }
+            if (guards && npc.level().getPlayerByUUID(id) instanceof ServerPlayer player) {
+                player.displayClientMessage(Component.translatable("pa.crimen.aviso", npc.getName()), true);
+                Reputation.report(player, npc.getKingdom(), memory.crime, memory.when);
+            }
+        });
+    }
+
+    private boolean atLarge(Player player, Memory memory) {
+        return memory.crime != null && memory.when > Reputation.lastDeath(player);
+    }
+
+    /** A quien hay que ir a buscar: alguien que le debe una, o para un guardia, un enemigo del reino. */
+    @Nullable
+    public Player wanted() {
+        for (Player player : npc.level().players()) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
+                continue;
+            }
+            Memory memory = memories.get(player.getUUID());
+            if (memory != null && atLarge(player, memory) || npc.isGuard() && Reputation.get(player, npc.getKingdom()) <= Reputation.OUTLAW) {
+                return player;
+            }
+        }
+        return null;
+    }
+
+    public boolean isAfter(Player player) {
+        return fights() && player == wanted();
+    }
+
+    /** Los miedosos no se le acercan a alguien al que vieron hacer algo malo. */
+    public boolean dreads(Player player) {
+        Memory memory = memories.get(player.getUUID());
+        return memory != null && memory.crime != null && !fights() && (memory.crime == Crime.MURDER || atLarge(player, memory));
+    }
+
+    public void keepTrail(Player player) {
+        of(player.getUUID()).trail = now();
+    }
+
+    public boolean onTrail(Player player) {
+        Memory memory = memories.get(player.getUUID());
+        return memory != null && now() - memory.trail < TRAIL;
+    }
+
+    public boolean isSurprised() {
+        return now() - surprised < SURPRISE;
+    }
+
+    @Nullable
+    Crime crimeOf(Player player) {
+        Memory memory = memories.get(player.getUUID());
+        return memory == null ? null : memory.crime;
+    }
+
+    // ------------------------------------------------------------------ seguir a alguien
+
+    @Nullable
+    public Player leader() {
+        return leader == null || waiting ? null : npc.level().getPlayerByUUID(leader);
+    }
+
+    boolean follows(Player player) {
+        return player.getUUID().equals(leader);
+    }
+
+    boolean isWaiting() {
+        return waiting;
+    }
+
+    void follow(Player player) {
+        if (home == null && npc.hasRestriction()) {
+            home = npc.getRestrictCenter();
+        }
+        leader = player.getUUID();
+        waiting = false;
+        npc.clearRestriction();
+    }
+
+    void stay() {
+        waiting = true;
+        npc.restrictTo(npc.blockPosition(), 2);
+    }
+
+    void goHome() {
+        leader = null;
+        waiting = false;
+        if (home != null) {
+            npc.restrictTo(home, RETURN); // hasta que llegue; despues vuelve a tener toda su zona (ver tick)
+            if (home.distSqr(npc.blockPosition()) > 64 * 64) {
+                npc.stopRiding();
+                npc.level().getChunkAt(home);
+                npc.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+            }
+            home = null;
+        }
+    }
+
+    private void abandon(UUID player) {
+        if (player.equals(leader)) {
+            goHome();
+        }
+    }
+
+    /** Se queda quieto mirando al que le habla. */
+    void listen(@Nullable Player player) {
+        talker = player == null ? null : player.getUUID();
+        talkUntil = now() + 600;
+    }
+
+    // ------------------------------------------------------------------ cada tick, solo en el servidor
+
+    public void tick() {
+        Player shown = isSurprised() ? culprit == null ? null : npc.level().getPlayerByUUID(culprit)
+                : talker == null || now() > talkUntil ? null : npc.level().getPlayerByUUID(talker);
+        if (shown != null && shown.distanceToSqr(npc) < (isSurprised() ? 4096 : 64)) {
+            npc.getNavigation().stop();
+            npc.getLookControl().setLookAt(shown, 60.0F, 60.0F);
+        } else {
+            talker = null;
+        }
+        if (now() == surprised + 1 && npc.onGround()) {
+            npc.getJumpControl().jump(); // el salto del susto
+        }
+        if (npc.tickCount % 20 == 0 && fights() && hasNews()) {
+            npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(12.0),
+                    o -> o != npc && o.isGuard() && o.isAlive() && o.isAlliedTo(npc) && npc.hasLineOfSight(o)).stream().findAny().ifPresent(this::tell);
+        }
+        if (leader == null && npc.tickCount % 20 == 0 && npc.getRestrictRadius() == RETURN) {
+            BlockPos at = npc.getRestrictCenter();
+            if (npc.isWithinRestriction()) {
+                npc.setHome(at);
+                npc.useDoors(false);
+            } else if (talker == null && npc.getTarget() == null && npc.getNavigation().isDone()) {
+                npc.useDoors(true);
+                npc.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.9);
+            }
+        }
+        if (leader != null && npc.tickCount % 100 == 0 && of(leader).bond < Bonds.FRIEND - 10) {
+            abandon(leader);
+        }
+    }
+
+    // ------------------------------------------------------------------ guardado
+
+    public CompoundTag save() {
+        ListTag list = new ListTag();
+        memories.forEach((id, m) -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putUUID("Id", id);
+            tag.putInt("Bond", m.bond);
+            if (m.crime != null) {
+                tag.putString("Crime", m.crime.name());
+                tag.putLong("When", m.when);
+                tag.putBoolean("Told", m.told);
+            }
+            tag.putLong("Talked", m.talked);
+            tag.putLong("Joked", m.joked);
+            tag.putString("Gift", m.gift);
+            tag.putInt("Repeats", m.repeats);
+            tag.putLong("GiftDay", m.giftDay);
+            tag.putInt("GiftToday", m.giftToday);
+            list.add(tag);
+        });
+        CompoundTag out = new CompoundTag();
+        out.put("Memories", list);
+        if (leader != null) {
+            out.putUUID("Leader", leader);
+            out.putBoolean("Waiting", waiting);
+        }
+        if (home != null) {
+            out.putLong("Home", home.asLong());
+        }
+        return out;
+    }
+
+    public void load(CompoundTag in) {
+        memories.clear();
+        for (Tag each : in.getList("Memories", Tag.TAG_COMPOUND)) {
+            CompoundTag tag = (CompoundTag) each;
+            Memory m = of(tag.getUUID("Id"));
+            m.bond = tag.getInt("Bond");
+            if (tag.contains("Crime")) {
+                m.crime = Crime.valueOf(tag.getString("Crime"));
+                m.when = tag.getLong("When");
+                m.told = tag.getBoolean("Told");
+            }
+            m.talked = tag.getLong("Talked");
+            m.joked = tag.getLong("Joked");
+            m.gift = tag.getString("Gift");
+            m.repeats = tag.getInt("Repeats");
+            m.giftDay = tag.getLong("GiftDay");
+            m.giftToday = tag.getInt("GiftToday");
+        }
+        leader = in.hasUUID("Leader") ? in.getUUID("Leader") : null;
+        waiting = in.getBoolean("Waiting");
+        home = in.contains("Home") ? BlockPos.of(in.getLong("Home")) : null;
+    }
+}

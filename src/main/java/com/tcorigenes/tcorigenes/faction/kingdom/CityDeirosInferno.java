@@ -208,6 +208,12 @@ final class CityDeirosInferno {
             k.at(0, 0, 0, d).steps(-5, 5, 36, 1, 4, "polished_blackstone_brick", "polished_blackstone_bricks");
             k.at(0, 0, 0, d).box(-5, 4, 28, 5, 4, 32, STREET);
         }
+        // salas en el zocalo, a los costados de cada escalinata del frente y del fondo
+        for (int d = 0; d < 4; d += 2) {
+            Kit s = k.at(0, 0, 0, d);
+            s.suite(-20, -7, 3, 22, 1, 3, -12, 33, 9, "polished_blackstone_bricks*3|red_nether_bricks", "crimson");
+            s.suite(7, 20, 3, 22, 1, 3, 12, 33, 9, "polished_blackstone_bricks*3|red_nether_bricks", "crimson");
+        }
         // cuerpo central en cruz y aguja mayor
         for (int d = 0; d < 4; d++) {
             Kit s = k.at(0, 4, 0, d);

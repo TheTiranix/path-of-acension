@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import java.util.EnumSet;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -58,7 +59,7 @@ class ShootFromPostGoal extends Goal {
             if (--rest <= 0 && sees) {
                 archer.startUsingItem(InteractionHand.MAIN_HAND);
             }
-        } else if (sees && archer.getTicksUsingItem() >= DRAW) {
+        } else if (sees && archer.getTicksUsingItem() >= DRAW / NpcRaces.haste(archer)) {
             archer.stopUsingItem();
             shoot(target);
             rest = 15 + archer.getRandom().nextInt(20);

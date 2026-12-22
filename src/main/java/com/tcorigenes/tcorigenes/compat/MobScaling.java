@@ -2,6 +2,9 @@
 package com.tcorigenes.tcorigenes.compat;
 
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.hell.AlmaEntity;
+import com.tcorigenes.tcorigenes.hell.DiablilloEntity;
+import com.tcorigenes.tcorigenes.hell.MalebrancheEntity;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +37,7 @@ public final class MobScaling {
     private static final int LEVEL_SPREAD = 4;
     private static final int NETHER_LEVELS = 8;
     private static final int END_LEVELS = 15;
-    private static final int HEAVEN_LEVELS = 25; // tambien el Infierno: los dos estan al final de todo
+    private static final int LAST_LEVELS = 149; // el Cielo y el Infierno estan al final de todo: ahi se arranca en 150
     private static final UUID MP_HEALTH_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a03");
     private static final UUID MP_DAMAGE_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a04");
     private static final double EXTRA_PLAYER_BONUS = 0.35;
@@ -89,12 +92,19 @@ public final class MobScaling {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        // Todos los mobs (vanilla y de mods), salvo mascotas domesticadas y las criaturas propias del mod (la gente de los reinos si).
-        if ((mob instanceof TamableAnimal tamable && tamable.isTame()) || !(mob instanceof FactionNpcEntity) && "tcorigenes".equals(mob.getType().builtInRegistryHolder().key().location().getNamespace())) {
+        // Todos los mobs (vanilla y de mods), salvo mascotas domesticadas y los jefes propios, que tienen sus numeros a mano.
+        if ((mob instanceof TamableAnimal tamable && tamable.isTame()) || !hasLevels(mob) && "tcorigenes".equals(mob.getType().builtInRegistryHolder().key().location().getNamespace())) {
             return;
         }
+        boolean last = event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HEAVEN
+                || event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HELL;
         if (mob.getPersistentData().getBoolean(SCALED_KEY)) {
-            return;
+            if (!last || levelOf(mob) > LAST_LEVELS) {
+                return;
+            }
+            // nacio antes de que estas dimensiones arrancaran en 150, o entro desde otra
+            remove(mob.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID);
+            remove(mob.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID);
         }
         mob.getPersistentData().putBoolean(SCALED_KEY, true);
 
@@ -104,9 +114,7 @@ public final class MobScaling {
         // Zona segun la distancia al spawn: zona 0 = niveles 1-5, zona 1 = 2-6, ... (tope zona MAX_LEVEL).
         int zone = (int) Math.min(MAX_LEVEL, Math.sqrt(dx * dx + dz * dz) / BLOCKS_PER_LEVEL);
         int dimensionLevels = event.getLevel().dimension() == Level.NETHER ? NETHER_LEVELS
-                : event.getLevel().dimension() == Level.END ? END_LEVELS
-                : event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HEAVEN
-                || event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HELL ? HEAVEN_LEVELS : 0;
+                : event.getLevel().dimension() == Level.END ? END_LEVELS : last ? LAST_LEVELS : 0;
         int minLevel = 1 + zone + dimensionLevels;
         int level = minLevel + mob.getRandom().nextInt(LEVEL_SPREAD + 1);
         double bonus = (level - 1) * BONUS_PER_LEVEL;
@@ -125,6 +133,16 @@ public final class MobScaling {
         apply(mob.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, "TC health scaling", bonus);
         apply(mob.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, "TC damage scaling", bonus);
         mob.setHealth(mob.getMaxHealth());
+    }
+
+    private static boolean hasLevels(Mob mob) {
+        return mob instanceof FactionNpcEntity || mob instanceof AlmaEntity || mob instanceof MalebrancheEntity || mob instanceof DiablilloEntity;
+    }
+
+    private static void remove(AttributeInstance attribute, UUID id) {
+        if (attribute != null) {
+            attribute.removeModifier(id);
+        }
     }
 
     private static void apply(AttributeInstance attribute, UUID id, String name, double bonus) {

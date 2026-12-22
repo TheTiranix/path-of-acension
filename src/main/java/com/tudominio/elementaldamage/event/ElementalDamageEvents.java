@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage.event;
 
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tudominio.elementaldamage.ElementalDamageIndicator;
@@ -63,11 +64,11 @@ public class ElementalDamageEvents {
         LivingEntity target = event.getEntity();
         LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity le ? le : null;
 
-        // --- Esquive: chance base del jugador (ya no depende de ningun stack elemental) ---
-        if (target instanceof Player player) {
+        // --- Esquive: chance base del jugador (ya no depende de ningun stack elemental); la gente de los reinos tambien lo tiene ---
+        if (target instanceof Player || target instanceof FactionNpcEntity) {
             Attribute dodgeAttribute = isArrow ? ModAttributes.ARROW_DODGE_CHANCE.get() : ModAttributes.DODGE_CHANCE.get();
-            var dodgeInstance = player.getAttribute(dodgeAttribute);
-            if (dodgeInstance != null && player.getRandom().nextDouble() < Math.max(0.0, dodgeInstance.getValue())) {
+            var dodgeInstance = target.getAttribute(dodgeAttribute);
+            if (dodgeInstance != null && target.getRandom().nextDouble() < Math.max(0.0, dodgeInstance.getValue())) {
                 event.setCanceled(true);
                 return;
             }
@@ -141,7 +142,7 @@ public class ElementalDamageEvents {
         }
 
         // --- Resistencia elemental de la victima (solo los 5 elementos con atributo de raza) ---
-        if (elementKey != null && target instanceof Player) {
+        if (elementKey != null && (target instanceof Player || target instanceof FactionNpcEntity)) {
             var attributeSupplier = RESISTANCE_BY_TYPE.get(elementKey);
             if (attributeSupplier != null) {
                 var resistInstance = target.getAttribute(attributeSupplier.get().get());
@@ -163,6 +164,9 @@ public class ElementalDamageEvents {
             if (attacker instanceof Player racialAttacker) {
                 com.tcorigenes.tcorigenes.core.RacialElemental.apply(event, racialAttacker);
                 com.tcorigenes.tcorigenes.core.WeaponElemental.apply(event, racialAttacker);
+            }
+            if (attacker instanceof FactionNpcEntity npc) {
+                com.tcorigenes.tcorigenes.core.RacialElemental.apply(event, npc);
             }
             MobElementalAttackHandler.applyExtraElementalDamage(target, event.getSource(), baseDamage);
         }

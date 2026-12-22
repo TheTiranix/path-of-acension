@@ -278,6 +278,8 @@ final class CityFilis {
         }
         // escalinata exterior y entrada
         k.steps(-2, 2, 18, 1, bh, "stone_brick", "stone_bricks");
+        // almacenes y cuartos en el zocalo de piedra
+        k.suite(-10, 10, -8, 7, 1, 5, 6, 14, 7, "polished_andesite", "spruce");
         k.air(-2, bh + 1, 8, 2, bh + 4, 12);
         int y = bh + 1;
         int hx = 12;

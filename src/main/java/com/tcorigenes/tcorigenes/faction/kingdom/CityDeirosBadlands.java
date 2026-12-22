@@ -189,10 +189,16 @@ final class CityDeirosBadlands {
             k.person(-2, h + 2, 2, false);
             k.person(2, h + 2, 3, true);
         }
+        if (half >= 12 && terraces < 6) {
+            // camaras bajo la piramide: se entra por un costado de la escalinata
+            k.suite(-half + 4, half - 4, -half + 4, half - 4, 1, 4, w + 4, half + 3, 8, "smooth_sandstone", "acacia");
+        }
         if (terraces < 6) {
             k.chest(e - 2, h + (e >= 4 ? 2 : 1), 0);
             return;
         }
+        k.suite(9, half - 4, -half + 5, half - 5, 1, 5, 17, half + 3, 8, "smooth_sandstone", "acacia");
+        k.at(0, 0, 0, 2).suite(9, half - 4, -half + 5, half - 5, 1, 5, 17, half + 3, 8, "smooth_sandstone", "acacia");
         // tunel norte hasta la camara funeraria
         k.box(-1, 1, -half - 3, 1, 3, -6, "air");
         k.box(-1, 0, -half - 3, 1, 0, -6, "smooth_sandstone");
@@ -239,6 +245,8 @@ final class CityDeirosBadlands {
         for (int t = 0; t < bodies; t++) {
             terrace(k.at(0, 0, cz, 0), 8 + (bodies - t), 8 + (bodies - t), 1 + t * 4, 4);
         }
+        // salas en el basamento: se entra por atras
+        k.at(0, 0, cz, 2).suite(-10, 10, -10, 10, 1, 4, 0, 8 + bodies + 3, 9, "smooth_sandstone", "acacia");
         stairway(k, 3, -1, h);
         k.box(-3, h, cz + 8, 3, h, -1 - h, "smooth_sandstone");
         Kit t = k.at(0, h, cz, 0);
@@ -271,6 +279,8 @@ final class CityDeirosBadlands {
         terrace(k.at(0, 0, -21, 0), 22, 19, 1, 4);
         stairway(k, 6, 1, 4);
         k.box(-6, 4, -2, 6, 4, -1, "smooth_sandstone");
+        k.suite(-19, -4, -37, -5, 1, 3, -11, 0, 9, "smooth_sandstone", "acacia");
+        k.suite(4, 19, -37, -5, 1, 3, 11, 0, 9, "smooth_sandstone", "acacia");
         gallery(k.at(0, 4, -4, 0), 20, 7);
         gallery(k.at(0, 4, -39, 2).at(0, 0, 0, 0), 20, 7);
         gallery(k.at(-21, 4, -21, 1).at(0, 0, 0, 0), 8, 7);

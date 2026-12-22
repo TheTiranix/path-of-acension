@@ -6,6 +6,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -16,6 +17,8 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, "tcorigenes");
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "tcorigenes");
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "tcorigenes");
 
     public static final RegistryObject<Block> ALTAR_PATER = BLOCKS.register(
             "altar_pater", () -> new AltarBlock(Deity.PATER, altarProperties()));
@@ -48,6 +51,19 @@ public class ModBlocks {
     public static final RegistryObject<Item> PLAYER_RESPAWN_BLOCK_ITEM = ITEMS.register(
             "player_respawn_block", () -> new BlockItem(PLAYER_RESPAWN_BLOCK.get(), new Item.Properties()));
 
+    /** Cofre de los reinos: abrirlo es robar (ver faction.social.Crimes). */
+    public static final RegistryObject<Block> PRIVATE_CHEST = BLOCKS.register(
+            "private_chest", () -> new PrivateChestBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5F).sound(SoundType.WOOD)));
+    public static final RegistryObject<Item> PRIVATE_CHEST_ITEM = ITEMS.register(
+            "private_chest", () -> new BlockItem(PRIVATE_CHEST.get(), new Item.Properties()) {
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+                    consumer.accept(com.tcorigenes.tcorigenes.client.PrivateChestRenderer.ITEM);
+                }
+            });
+    public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
+            "private_chest", () -> BlockEntityType.Builder.of(PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
+
     private static BlockBehaviour.Properties altarProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.0F, 12.0F).sound(SoundType.STONE);
     }
@@ -55,5 +71,6 @@ public class ModBlocks {
     public static void register(IEventBus eventBus) {
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
+        BLOCK_ENTITIES.register(eventBus);
     }
 }

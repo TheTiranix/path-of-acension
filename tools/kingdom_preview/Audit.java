@@ -37,8 +37,10 @@ public final class Audit {
                     List<String> loose = new ArrayList<>(); int floating = floating(bp, loose);
                     byte[] light = Finish.light(w); int road = 0, dim = 0, in = 0, dark = 0;
                     for (int c = 0; c < light.length; c++) if (w.zone[c] == w.street) { int x = w.x(c), y = w.y(c), z = w.z(c); if (y == 1 && bp.isRoad(x, z)) { road++; if (light[c] < 7) dim++; } else if (y > 0 && roofed(w, x, y, z)) { in++; if (light[c] < 5) dark++; } }
+                    int coffers = 0, hidden = 0;
+                    for (int c = 0; c < w.zone.length; c++) if (bp.name(bp.get(w.x(c), w.y(c), w.z(c))).startsWith("tcorigenes:private_chest")) { coffers++; boolean ok = false; for (int d = 0; d < 4; d++) ok |= w.zone[w.cell(w.x(c) + Blueprint.dx(d), w.y(c), w.z(c) + Blueprint.dz(d))] == w.street; if (!ok) hidden++; }
                     long archers = bp.people.stream().filter(Blueprint.Spot::archer).count(), lost = bp.people.stream().filter(q -> q.archer() && w.zone[w.cell(q.x(), q.y(), q.z())] != w.street).count();
-                    System.out.printf("%-10s %d semilla %d: arqueros=" + archers + " (sin acceso " + lost + ") cerrados=%d (%d celdas) flotando=%d calle=%d calles oscuras=%d%% cuartos oscuros=%d%% encimados=%d | %d ms + %d ms%n", city, size, seed, closed, cells, floating, w.sizes[w.street], dim * 100 / Math.max(1, road), dark * 100 / Math.max(1, in), bp.overlaps, built / 1000000, walked / 1000000);
+                    System.out.printf("%-10s %d semilla %d: arqueros=" + archers + " (sin acceso " + lost + ") cofres=" + coffers + " (sin acceso " + hidden + ") soportes=" + bp.stands.size() + " gente=" + bp.people.size() + " cerrados=%d (%d celdas) flotando=%d calle=%d calles oscuras=%d%% cuartos oscuros=%d%% encimados=%d | %d ms + %d ms%n", city, size, seed, closed, cells, floating, w.sizes[w.street], dim * 100 / Math.max(1, road), dark * 100 / Math.max(1, in), bp.overlaps, built / 1000000, walked / 1000000);
                     if (detail) { list.stream().limit(60).forEach(System.out::println); loose.stream().limit(60).forEach(System.out::println); }
                 }
             }

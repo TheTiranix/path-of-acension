@@ -119,6 +119,13 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         shinR.xRot = Math.max(0.0F, lift) * 0.9F;
         shinL.xRot = Math.max(0.0F, -lift) * 0.9F;
 
+        if (riding) {
+            legR.xRot = legL.xRot = robeR.xRot = robeL.xRot = -1.35F;
+            legR.yRot = robeR.yRot = 0.32F;
+            legL.yRot = robeL.yRot = -0.32F;
+            shinR.xRot = shinL.xRot = 0.9F;
+        }
+
         armR.xRot = -step * 0.8F + breath;
         armL.xRot = step * 0.8F - breath;
         armR.zRot = 0.09F + breath;

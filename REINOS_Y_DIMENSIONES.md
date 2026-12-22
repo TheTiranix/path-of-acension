@@ -26,8 +26,24 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
   ventanas y cumbreras, y faroles donde falta luz. `tools/kingdom_preview/audit.sh <reino|todas> <tamaño|todos> <semillas>` cuenta lo que queda.
 - Las torres de los castillos y de las murallas tienen puestos de tiro: troneras, mesa de flechas, blanco de práctica y arqueros que defienden sin bajar
   de su lugar (`Kit.archers`, `ShootFromPostGoal.java`).
+- `Interiors.java` divide y amuebla los interiores vacíos: dormitorios, salas de reuniones, oratorios, armerías y cuartos de guardia. `Kit.suite` excava
+  salas con pasillo dentro de una base maciza (pirámides, acrópolis, tenshu, ciudadela).
+- **Cofres privados** (`PrivateChestBlock`): en esas salas; botín en `loot_tables/chests/kingdom_private.json`. Abrirlos o romperlos es robar.
+- Cada habitante tiene los números de su raza (`NpcRaces.java`; los elfos usan los del humano). Uno de cada cinco de los que están en la calle va montado
+  (`Mounts.java`): caballo, moa, camello, caballo esqueleto, oso, hipogrifo o tusklin según el reino.
 - Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
+
+### Trato con los habitantes (`faction/social`)
+
+- **Crímenes** (`Crimes.java`): robar, golpear y matar. Solo se entera quien lo ve (de frente, sin paredes). El valiente encara al culpable; el miedoso corre a
+  avisar a los guardias (`CallForHelpGoal`). Recién cuando los guardias lo saben baja la reputación: −15 robo, −8 golpe, −35 muerte. Si el testigo muere
+  antes de avisar y nadie ve esa muerte, no pasó nada.
+- **Memoria** (`Mind.java`): cada habitante guarda el vínculo con cada jugador (−100 a 100), lo peor que le vio hacer y si ya lo contó. No se borra con el
+  tiempo. Si el jugador muere dejan de cazarlo, pero lo recuerdan; se perdona con regalos hasta volver a 0, salvo una muerte.
+- **Reputación** (`Reputation.java`): por jugador y reino, compartida por todas sus ciudades. Con −60 o menos los guardias atacan al verlo.
+- **Charla** (`Bonds.java`, `TalkScreen.java`): clic derecho. Charlar, bromear, regalar lo que se tiene en la mano y pedirle que acompañe (vínculo 40; un
+  guardia, 60; hasta 3 a la vez). El que acompaña defiende al jugador. Las frases están en `tools/gen_npc_lines.py`.
 
 | # | Dios / bando | Dimensiones | Composición | Relaciones |
 |---|---|---|---|---|

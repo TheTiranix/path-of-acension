@@ -128,7 +128,9 @@ public final class Preview {
     static int natural;
     static boolean sky;
 
-    static int idAt(int x, int y, int z) {
+    /** Con KP_CORTE=y no dibuja nada por encima de esa altura: se ven los interiores. */
+    static final int CUT = Integer.parseInt(System.getenv().getOrDefault("KP_CORTE", "999"));
+    static int idAt(int x, int y, int z) { if (y > CUT) return 0;
         if (!sky && y <= 0 && !bp.isLand(x, z)) return Blueprint.NATURAL;
         int id = bp.get(x, y, z);
         return id == Blueprint.EMPTY && y <= 0 && !sky ? Blueprint.NATURAL : id;
@@ -226,7 +228,7 @@ public final class Preview {
         }
         for (short i = 3; i < shapes.length; i++) {
             if (count[i] == 0) continue;
-            String name = Regional.apply(bp.name(i), changes, n -> jar.getEntry("assets/minecraft/blockstates/" + n + ".json") != null);
+            String name = Regional.apply(bp.name(i).replace("tcorigenes:private_", ""), changes, n -> jar.getEntry("assets/minecraft/blockstates/" + n + ".json") != null);
             String base = Blueprint.base(name);
             shapes[i] = parts(name);
             if (base.equals("water")) flat[i] = 0x3F76E4;

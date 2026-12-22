@@ -3,6 +3,8 @@ package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.core.capability.event.ModEvents;
+import com.tcorigenes.tcorigenes.faction.NpcRaces;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import net.minecraft.resources.ResourceKey;
@@ -25,36 +27,37 @@ public final class RacialElemental {
     private RacialElemental() {
     }
 
-    public static void apply(LivingHurtEvent event, Player attacker) {
+    public static void apply(LivingHurtEvent event, LivingEntity attacker) {
         float total = event.getAmount();
         if (total <= 0.0F || attacker.level().isClientSide()) {
             return;
         }
-        Race race = attacker.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
+        Race race = attacker instanceof FactionNpcEntity npc ? NpcRaces.of(npc)
+                : attacker.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
         LivingEntity target = event.getEntity();
         switch (race) {
             case DEMONIO -> extra(target, attacker, ModDamageTypes.FIRE_ELEMENTAL, total * 0.10F);
             case ANGEL -> extra(target, attacker, ModDamageTypes.LIGHT, total * 0.10F);
             case SIERVO_DE_LA_LUNA -> {
-                if (ModEvents.isMoonExposed(attacker)) {
+                if (attacker instanceof Player player && ModEvents.isMoonExposed(player)) {
                     extra(target, attacker, ModDamageTypes.LUNAR, total * 0.10F);
                 }
             }
             case ENDER_WARRIOR -> convert(event, target, attacker, ModDamageTypes.ENDER_ELEMENTAL, 0.05F);
             case STONE_GIANT -> convert(event, target, attacker, ModDamageTypes.EARTH, 0.10F);
             case AUTOMATA -> convert(event, target, attacker, ModDamageTypes.AIR,
-                    0.10F * com.tcorigenes.tcorigenes.ability.AutomataOverload.airMultiplier(attacker));
+                    0.10F * com.tcorigenes.tcorigenes.ability.AutomataOverload.airMultiplier((Player) attacker));
             default -> {
             }
         }
     }
 
-    private static void extra(LivingEntity target, Player attacker, ResourceKey<DamageType> element, float amount) {
+    private static void extra(LivingEntity target, LivingEntity attacker, ResourceKey<DamageType> element, float amount) {
         PendingElementalHits.queue(target, attacker, element, amount,
                 target.level().getGameTime() + PendingElementalHits.SAFE_DELAY_TICKS);
     }
 
-    private static void convert(LivingHurtEvent event, LivingEntity target, Player attacker, ResourceKey<DamageType> element, float fraction) {
+    private static void convert(LivingHurtEvent event, LivingEntity target, LivingEntity attacker, ResourceKey<DamageType> element, float fraction) {
         float total = event.getAmount();
         event.setAmount(total * (1.0F - fraction));
         extra(target, attacker, element, total * fraction);
