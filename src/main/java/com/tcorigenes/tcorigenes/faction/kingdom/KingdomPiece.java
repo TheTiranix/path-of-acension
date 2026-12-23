@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -62,14 +64,13 @@ public class KingdomPiece extends StructurePiece {
     /** Hasta donde se buscan ramas sueltas alrededor del chunk. */
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
-    /** Gente por tamaño de ciudad; el plano marca mas lugares de los que se usan. */
     /** Cuanta gente nace en la calle, adentro de los edificios y en las torres, segun el tamaño. */
-    private static final int[] PEOPLE = {14, 28, 44};
-    private static final int[] INDOORS = {5, 12, 22};
-    private static final int[] ARCHERS = {6, 14, 24};
+    private static final int[] PEOPLE = {38, 78, 120};
+    private static final int[] INDOORS = {9, 20, 36};
+    private static final int[] ARCHERS = {8, 18, 30};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
-    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final String kingdom;
     private final int size;
@@ -101,8 +102,8 @@ public class KingdomPiece extends StructurePiece {
                 center.getX() + r, heights.getMaxBuildHeight() - 1, center.getZ() + r);
     }
 
-    /** Si ese lugar es parte de una ciudad: su contorno y un poco mas, desde los sotanos hasta los techos. */
-    public static boolean isInCity(ServerLevel level, BlockPos pos) {
+    /** Si ese lugar es parte de una ciudad: su contorno y margin bloques mas (hasta EDGE), desde los sotanos hasta los techos. */
+    public static boolean isInCity(ServerLevel level, BlockPos pos, int margin) {
         for (var entry : level.structureManager().getAllStructuresAt(pos).entrySet()) {
             if (!(entry.getKey() instanceof KingdomStructure)) {
                 continue;
@@ -110,7 +111,7 @@ public class KingdomPiece extends StructurePiece {
             boolean[] in = {false};
             level.structureManager().fillStartsForStructure(entry.getKey(), entry.getValue(), start -> {
                 for (StructurePiece piece : start.getPieces()) {
-                    in[0] |= piece instanceof KingdomPiece city && city.covers(pos);
+                    in[0] |= piece instanceof KingdomPiece city && city.covers(pos, margin);
                 }
             });
             if (in[0]) {
@@ -120,9 +121,29 @@ public class KingdomPiece extends StructurePiece {
         return false;
     }
 
-    private boolean covers(BlockPos pos) {
+    boolean covers(BlockPos pos, int margin) {
         int dy = pos.getY() - center.getY();
-        return dy >= -16 && dy <= 90 && Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= Cities.RADIUS[size] + 8;
+        return dy >= -24 && dy <= 110 && Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= Cities.RADIUS[size] + margin;
+    }
+
+    /** Durante la generacion: si hay una ciudad ahi o pegada. Mira donde empiezan las estructuras, que es lo unico que ya se sabe de los chunks lejanos. */
+    public static boolean isNearCity(WorldGenLevel level, BlockPos pos) {
+        ChunkPos at = new ChunkPos(pos);
+        for (int x = at.x - 8; x <= at.x + 8; x++) {
+            for (int z = at.z - 8; z <= at.z + 8; z++) {
+                ChunkAccess chunk = level.hasChunk(x, z) ? level.getChunk(x, z, ChunkStatus.EMPTY, false) : null;
+                if (chunk == null) {
+                    continue;
+                }
+                for (var start : chunk.getAllStarts().entrySet()) {
+                    if (start.getKey() instanceof KingdomStructure && start.getValue().getPieces().stream().anyMatch(piece -> piece instanceof KingdomPiece city
+                            && Math.hypot(pos.getX() - city.center.getX(), pos.getZ() - city.center.getZ()) <= Cities.RADIUS[city.size] + 48)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     @Override
@@ -137,7 +158,7 @@ public class KingdomPiece extends StructurePiece {
     // ------------------------------------------------------------------ plano ya traducido a bloques del juego
 
     /** edge: distancia de cada columna de afuera a la ciudad, en bloques (0 adentro, 127 lejos). */
-    private record Plan(Blueprint bp, BlockState[] states, byte[] edge) {
+    record Plan(Blueprint bp, BlockState[] states, byte[] edge) {
         int edge(int x, int z) {
             int r = bp.radius + EDGE;
             return Math.abs(x) > r || Math.abs(z) > r ? 127 : edge[(z + r) * (r * 2 + 1) + x + r];
@@ -167,6 +188,47 @@ public class KingdomPiece extends StructurePiece {
             PLANS.put(key, new SoftReference<>(plan));
         }
         return plan;
+    }
+
+    /** El bioma del centro, igual para todos los chunks de la ciudad. */
+    String biome(WorldGenLevel level) {
+        return level.getBiome(center).unwrapKey().map(key -> key.location().getPath()).orElse("");
+    }
+
+    Plan plan(String biome) {
+        return plan(kingdom, size, seed, biome);
+    }
+
+    /** Suelo de la ciudad sin nada construido: el de arriba y los tres bloques de abajo. */
+    boolean isEarth(Plan plan, BlockPos pos) {
+        int dy = pos.getY() - center.getY();
+        short id = plan.bp.get(pos.getX() - center.getX(), dy, pos.getZ() - center.getZ());
+        return id == Blueprint.NATURAL || id == Blueprint.EMPTY && dy <= 0 && dy >= -3 && mode != KingdomStructure.Mode.SKY;
+    }
+
+    /** Lo que tiene que haber en ese lugar segun el plano, o null si no es del reino. */
+    @Nullable
+    BlockState wanted(ServerLevel level, Plan plan, BlockPos pos) {
+        int dx = pos.getX() - center.getX();
+        int dy = pos.getY() - center.getY();
+        int dz = pos.getZ() - center.getZ();
+        if (!plan.bp.inside(dx, dz) || plan.edge(dx, dz) != 0) {
+            return null;
+        }
+        short id = plan.bp.get(dx, dy, dz);
+        if (!isEarth(plan, pos)) {
+            return id > Blueprint.NATURAL ? plan.states[id] : null;
+        }
+        if (id != Blueprint.NATURAL && dy < 0) {
+            return soil();
+        }
+        for (Direction side : Direction.Plane.HORIZONTAL) { // como el suelo de al lado
+            BlockState next = level.getBlockState(pos.relative(side));
+            if (natural(next).is(next.getBlock())) {
+                return next;
+            }
+        }
+        return natural(Blocks.AIR.defaultBlockState());
     }
 
     private static BlockState parse(String name) {
@@ -241,9 +303,7 @@ public class KingdomPiece extends StructurePiece {
     }
 
     private void build(WorldGenLevel level, BoundingBox box, RandomSource random) {
-        // el bioma del centro, igual para todos los chunks de la ciudad
-        String biome = level.getBiome(center).unwrapKey().map(key -> key.location().getPath()).orElse("");
-        Plan plan = plan(kingdom, size, seed, biome);
+        Plan plan = plan(biome(level));
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int margin = 16;
         for (int x = box.minX() - margin; x <= box.maxX() + margin; x++) {

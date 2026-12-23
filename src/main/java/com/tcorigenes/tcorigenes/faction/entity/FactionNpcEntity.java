@@ -50,6 +50,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -85,6 +86,8 @@ public class FactionNpcEntity extends PathfinderMob {
             "Venancia Bracamonte", "Wenceslao Zarate", "Ximena Maldonado", "Anacleto Figueroa", "Baltazar Rivadeneira");
 
     private final Mind mind = new Mind(this);
+    /** Sin jugadores cerca. */
+    private boolean far;
 
     public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, net.minecraft.world.level.Level level) {
         super(type, level);
@@ -155,13 +158,16 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.1D, 1.35D, player -> mind().dreads((Player) player)));
         this.goalSelector.addGoal(2, new FollowFriendGoal(this));
+        this.goalSelector.addGoal(2, new RebuildGoal(this));
         this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
+        WaterAvoidingRandomStrollGoal stroll = new WaterAvoidingRandomStrollGoal(this, 0.7D) {
             @Override
             public boolean canUse() {
                 return !isArcher() && super.canUse();
             }
-        });
+        };
+        stroll.setInterval(260); // son muchos: buscar caminos es lo que mas pesa
+        this.goalSelector.addGoal(3, stroll);
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(0, new HuntCriminalGoal(this));
@@ -352,6 +358,31 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public Entity getControlledVehicle() {
         return getVehicle() instanceof Mob mount ? mount : super.getControlledVehicle();
+    }
+
+    /** Lejos de todos y sin nada que hacer alcanza con uno de cada cuatro ticks: una ciudad grande tiene casi doscientos. */
+    @Override
+    public void tick() {
+        if (!level().isClientSide()) {
+            if ((tickCount + getId()) % 20 == 0) {
+                far = level().getNearestPlayer(this, 48.0) == null;
+            }
+            if (far && (tickCount + getId()) % 4 != 0 && isIdle()) {
+                return;
+            }
+        }
+        super.tick();
+    }
+
+    private boolean isIdle() {
+        return isAlive() && onGround() && !isPassenger() && !isVehicle() && hurtTime == 0 && !isOnFire() && getTarget() == null && mind.leader() == null
+                && getNavigation().isDone() && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4;
+    }
+
+    /** Directo de las listas: Better Mob Combat busca los datos del arma en cada consulta de Mob, y se consulta decenas de veces por tick. */
+    @Override
+    public ItemStack getItemBySlot(EquipmentSlot slot) {
+        return ((List<ItemStack>) (slot.isArmor() ? getArmorSlots() : getHandSlots())).get(slot.getIndex());
     }
 
     @Override

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +23,7 @@ public abstract class WorldGenDragonRoostsMixin {
         var data = context.level().getLevelData();
         double dx = context.origin().getX() - data.getXSpawn();
         double dz = context.origin().getZ() - data.getZSpawn();
-        if (dx * dx + dz * dz < MIN_DISTANCE_FROM_SPAWN * MIN_DISTANCE_FROM_SPAWN) {
+        if (dx * dx + dz * dz < MIN_DISTANCE_FROM_SPAWN * MIN_DISTANCE_FROM_SPAWN || KingdomPiece.isNearCity(context.level(), context.origin())) {
             cir.setReturnValue(false);
         }
     }

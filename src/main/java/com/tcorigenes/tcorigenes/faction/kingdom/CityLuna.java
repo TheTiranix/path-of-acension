@@ -101,8 +101,7 @@ final class CityLuna {
             c.b(0, 4, 0, "purpur_block");
             c.b(0, 5, 0, "soul_lantern[hanging=false]");
         });
-        k.crowd(radius - 14, 8 + size * 9, false);
-        k.crowd(radius - 14, 2 + size * 4, true);
+        k.crowd(radius - 14, size);
     }
 
     private static void crescent(Kit k, double out, double bite, double cut) {

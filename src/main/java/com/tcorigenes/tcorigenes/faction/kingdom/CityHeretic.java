@@ -103,8 +103,7 @@ final class CityHeretic {
             c.b(0, 4, 0, "stripped_spruce_log[axis=y]");
             c.b(0, 5, 0, "campfire[lit=true]");
         });
-        k.crowd(radius - 14, 7 + size * 9, false);
-        k.crowd(radius - 14, 3 + size * 6, true);
+        k.crowd(radius - 14, size);
     }
 
     // ------------------------------------------------------------------ defensa

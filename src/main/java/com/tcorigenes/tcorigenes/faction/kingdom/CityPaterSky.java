@@ -110,8 +110,7 @@ final class CityPaterSky {
             c.b(0, 4, 0, "sea_lantern");
             c.b(0, 5, 0, "quartz_slab[type=bottom]");
         });
-        k.crowd(radius - 4, 8 + size * 9, false);
-        k.crowd(radius - 4, 3 + size * 4, true);
+        k.crowd(radius - 4, size);
     }
 
     // ------------------------------------------------------------------ isla

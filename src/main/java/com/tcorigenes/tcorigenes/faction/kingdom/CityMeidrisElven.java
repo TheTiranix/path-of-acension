@@ -97,8 +97,7 @@ final class CityMeidrisElven {
             c.b(0, 5, 0, GLOW);
             c.b(0, 6, 0, "waxed_oxidized_cut_copper_slab[type=bottom]");
         });
-        k.crowd(radius - 8, 8 + size * 9, false);
-        k.crowd(radius - 8, 2 + size * 4, true);
+        k.crowd(radius - 8, size);
     }
 
     // ------------------------------------------------------------------ torres

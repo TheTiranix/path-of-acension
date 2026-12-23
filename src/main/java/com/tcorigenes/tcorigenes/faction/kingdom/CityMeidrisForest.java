@@ -104,8 +104,7 @@ final class CityMeidrisForest {
             c.b(0, 4, 0, "stripped_oak_log[axis=y]");
             c.b(0, 5, 0, "lantern[hanging=false]");
         });
-        k.crowd(radius - 14, 7 + size * 9, false);
-        k.crowd(radius - 14, 2 + size * 4, true);
+        k.crowd(radius - 14, size);
     }
 
     // ------------------------------------------------------------------ defensa

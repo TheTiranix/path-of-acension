@@ -94,8 +94,7 @@ final class CityFilis {
         k.scatter(radius - 5, 4, 6 + size * 8, CityFilis::cherry);
         k.scatter(radius - 5, 2, 4 + size * 6, CityFilis::bamboo);
         k.streetLights(radius - 3, 10, CityFilis::toro);
-        k.crowd(radius - 8, 7 + size * 9, false);
-        k.crowd(radius - 8, 2 + size * 4, true);
+        k.crowd(radius - 8, size);
     }
 
     private static void streets(Kit k, int length, String main) {

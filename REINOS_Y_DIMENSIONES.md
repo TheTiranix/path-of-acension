@@ -20,7 +20,9 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - Cada ciudad sale grande (50%), mediana (30%) o chica (20%); si el terreno no da, prueba con el tamaño menor.
 - `/factionnpc locate <id>` busca la ciudad más cercana y `/factionnpc spawn <id> [guardia]` invoca un habitante.
 - Los habitantes tienen más nivel cuanto más lejos del centro del mundo están. Los guardias llevan armas y armaduras del pack (`GuardGear.java`),
-  y todos pelean contra los monstruos. Adentro de una ciudad no aparecen monstruos.
+  y todos pelean contra los monstruos. Adentro de una ciudad no aparecen monstruos, ni
+  dragones, ni mobs de Mowzie (`tags/entity_types/kingdom_intruders.json`): los que nacen con el terreno se sacan al cargarse (`KingdomEvents.java`) y los nidos
+  y cuevas de dragón no se generan pegados a una ciudad. Quedan los domados, los que tienen nombre y los que invoca un jugador.
 - Los materiales cambian según el bioma (`Regional.java`): la misma ciudad en un prado o en una llanura usa otra madera, otra piedra y otros colores.
 - `Finish.java` repasa cada plano al final: cuelga de cadenas lo que quedó flotando, abre puertas y escaleras a los cuartos cerrados, pone losas en
   ventanas y cumbreras, y faroles donde falta luz. `tools/kingdom_preview/audit.sh <reino|todas> <tamaño|todos> <semillas>` cuenta lo que queda.
@@ -31,6 +33,10 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Cofres privados** (`PrivateChestBlock`): en esas salas; botín en `loot_tables/chests/kingdom_private.json`. Abrirlos o romperlos es robar.
 - Cada habitante tiene los números de su raza (`NpcRaces.java`; los elfos usan los del humano). Uno de cada cinco de los que están en la calle va montado
   (`Mounts.java`): caballo, moa, camello, caballo esqueleto, oso, hipogrifo o tusklin según el reino.
+- **Reconstrucción** (`Repairs.java`, `RebuildGoal.java`): cada bloque que desaparece se compara con el plano de la ciudad; si era del reino, los vecinos y
+  guardias libres corren a reponerlo. El suelo cuenta hasta 3 bloques de profundidad; más abajo, y lo que construyó un jugador, no. Lo repuesto no suelta nada si
+  se vuelve a romper, y los cofres vuelven vacíos.
+- Población: `PEOPLE`, `INDOORS` y `ARCHERS` en `KingdomPiece.java`, y `Kit.crowd` (tres guardias cada dos vecinos en la calle).
 - Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
 

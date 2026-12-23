@@ -1,8 +1,9 @@
-"""Pinta el cielo de Heaven: un cielo roto, violeta y carmesi, con una herida de luz y hebras negras que cuelgan. Dibujo propio; la referencia de clima es
-la azotea del final de Look Outside.
+"""Pinta los cielos de las dos dimensiones, rotos y con una herida de luz: el de Heaven violeta y carmesi, el de Hell cian palido, cada uno con sus
+tentaculos en grises y blancos. Dibujo propio; la referencia de clima es la azotea del final de Look Outside.
 
 Uso:  python tools/gen_heaven_sky.py
-Salida: textures/environment/heaven_sky.png (las seis caras del cubo, 3 x 2) y heaven_strands.png (las hebras, con transparencia, en el mismo orden)
+Salida: textures/environment/{heaven,hell}_sky.png (las seis caras del cubo, 3 x 2) y {heaven,hell}_strands.png (los tentaculos, con transparencia,
+en el mismo orden)
 """
 import os
 
@@ -11,7 +12,7 @@ from PIL import Image
 
 N = 256                             # lado de cada cara: pixeles grandes, como el resto del juego
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "tcorigenes", "textures", "environment")
-# cara: (hacia donde mira, derecha, arriba). El mismo orden que HeavenSky.FACES
+# cara: (hacia donde mira, derecha, arriba). El mismo orden que RiftSky.FACES
 FACES = [((0, 0, -1), (1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 0, 1), (-1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 0, -1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), ((0, -1, 0), (1, 0, 0), (0, 0, -1))]
 rng = np.random.default_rng(1310)
 GRID = rng.uniform(-1, 1, (64, 64, 64))
@@ -48,11 +49,12 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
-RIFT = unit((0.35, 0.34, -1))        # por donde se rompio el cielo
+HELL = np.array([(43, 68, 75), (54, 83, 90), (67, 99, 106), (82, 117, 123), (99, 136, 141), (117, 154, 158), (137, 172, 175), (158, 189, 191), (179, 205, 205),
+                 (200, 220, 219), (221, 235, 233), (241, 248, 246)], float)
 
 
-def paint(d):
-    """d: direcciones (h, w, 3). Devuelve que tan claro es cada punto, de 0 a 1."""
+def paint(d, RIFT):
+    """d: direcciones (h, w, 3). RIFT: por donde se rompio el cielo. Devuelve que tan claro es cada punto, de 0 a 1."""
     warp = np.stack([fbm(d * 2.1 + s, 4) for s in (3.1, 9.7, 21.4)], axis=-1)
     q = d + 0.34 * warp
     up = d[..., 1]
@@ -74,22 +76,25 @@ def paint(d):
     return np.clip(v, 0, 1)
 
 
-def quantize(v):
+def quantize(v, palette):
     h, w = v.shape
-    x = v * (len(PALETTE) - 1) + BAYER[np.arange(h)[:, None] % 4, np.arange(w)[None] % 4] * 0.85
-    return PALETTE[np.clip(np.rint(x), 0, len(PALETTE) - 1).astype(int)]
+    x = v * (len(palette) - 1) + BAYER[np.arange(h)[:, None] % 4, np.arange(w)[None] % 4] * 0.85
+    return palette[np.clip(np.rint(x), 0, len(palette) - 1).astype(int)]
 
 
-def strands(dirs):
-    """Hebras negras: ramas torcidas que bajan de lo alto y se afinan hacia el horizonte."""
+def strands(dirs, seed):
+    """Tentaculos: ramas torcidas que bajan de lo alto y se afinan hacia el horizonte. Cada uno va de gris a blanco, con el borde en sombra."""
     alpha = [np.zeros((N, N)) for _ in dirs]
     shade = [np.zeros((N, N)) for _ in dirs]
-    r = np.random.default_rng(77)
+    r = np.random.default_rng(seed)
 
-    def limb(a, e, width, length, depth):
+    def limb(a, e, width, length, depth, tone):
         p = np.array([np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)])
         lean = r.uniform(-0.5, 0.5)
         steps = int(length / 0.012)
+        axis = [np.full((N, N), 9.0) for _ in dirs]
+        color = [np.zeros((N, N)) for _ in dirs]
+        young = []
         for k in range(steps):
             t = k / steps
             lean += r.normal(0, 0.13) - lean * 0.05
@@ -103,15 +108,21 @@ def strands(dirs):
                 if (np.array(FACES[i][0]) * p).sum() < 0.30:
                     continue
                 far = np.sqrt(((d - p) ** 2).sum(-1))
-                hit = far < thick
-                alpha[i][hit] = 1
-                edge = hit & (far > thick * 0.62)
-                shade[i][edge] = np.maximum(shade[i][edge], 0.5)
+                near = far / thick
+                hit = near < np.minimum(axis[i], 1)
+                axis[i][hit] = near[hit]
+                color[i][hit] = tone + 0.12 * np.sin(k * 0.17 + a * 9)
             if depth and r.random() < 0.045:
-                limb(a, e, thick * 0.62, length * (1 - t) * r.uniform(0.35, 0.8), depth - 1)
+                young.append((a, e, thick * 0.62, length * (1 - t) * r.uniform(0.35, 0.8), depth - 1, np.clip(tone + r.uniform(-0.2, 0.2), 0.4, 1)))
+        for i in range(len(dirs)):
+            hit = axis[i] < 1
+            alpha[i][hit] = 1
+            shade[i][hit] = (np.clip(color[i], 0.36, 1) * np.where(axis[i] > 0.66, 0.6, np.where(axis[i] > 0.36, 0.84, 1)))[hit]
+        for y in young:
+            limb(*y)
     for k in range(17):
         a = 2 * np.pi * (k + r.uniform(-0.35, 0.35)) / 17
-        limb(a, r.uniform(0.95, 1.35), r.uniform(0.016, 0.042), r.uniform(0.7, 1.5), 2)
+        limb(a, r.uniform(0.95, 1.35), r.uniform(0.016, 0.042), r.uniform(0.7, 1.5), 2, r.uniform(0.42, 1))
     return alpha, shade
 
 
@@ -122,18 +133,18 @@ def main():
     for f, r, u in FACES:
         d = np.array(f, float) + s[None, :, None] * np.array(r, float) - s[:, None, None] * np.array(u, float)
         dirs.append(d / np.linalg.norm(d, axis=-1, keepdims=True))
-    sky, web = np.zeros((2 * N, 3 * N, 3)), np.zeros((2 * N, 3 * N, 4))
-    alpha, shade = strands(dirs)
-    for i, d in enumerate(dirs):
-        y, x = i // 3 * N, i % 3 * N
-        v = paint(d)
-        sky[y:y + N, x:x + N] = quantize(v)
-        web[y:y + N, x:x + N, :3] = np.where(shade[i][..., None] > 0, (30, 11, 30), (7, 3, 10))
-        web[y:y + N, x:x + N, 3] = alpha[i] * 255
-    Image.fromarray(sky.astype(np.uint8)).save(os.path.join(OUT, "heaven_sky.png"))
-    Image.fromarray(web.astype(np.uint8), "RGBA").save(os.path.join(OUT, "heaven_strands.png"))
-    low = np.concatenate([sky[N // 2 - 6:N // 2 + 6].reshape(-1, 3), sky[N + N // 2 - 6:N + N // 2 + 6, :N].reshape(-1, 3)]).mean(0)
-    print("color del horizonte (para la niebla): 0x%02X%02X%02X" % tuple(int(c) for c in low))
+    for name, palette, rift, seed, tint in (("heaven", PALETTE, (0.35, 0.34, -1), 77, (238, 236, 241)), ("hell", HELL, (-0.8, 0.42, 0.6), 41, (236, 247, 247))):
+        sky, web = np.zeros((2 * N, 3 * N, 3)), np.zeros((2 * N, 3 * N, 4))
+        alpha, shade = strands(dirs, seed)
+        for i, d in enumerate(dirs):
+            y, x = i // 3 * N, i % 3 * N
+            sky[y:y + N, x:x + N] = quantize(paint(d, unit(rift)), palette)
+            web[y:y + N, x:x + N, :3] = np.round(shade[i] * 12)[..., None] / 12 * np.array(tint)
+            web[y:y + N, x:x + N, 3] = alpha[i] * 255
+        Image.fromarray(sky.astype(np.uint8)).save(os.path.join(OUT, name + "_sky.png"))
+        Image.fromarray(web.astype(np.uint8), "RGBA").save(os.path.join(OUT, name + "_strands.png"))
+        low = np.concatenate([sky[N // 2 - 6:N // 2 + 6].reshape(-1, 3), sky[N + N // 2 - 6:N + N // 2 + 6, :N].reshape(-1, 3)]).mean(0)
+        print(name, "color del horizonte (para la niebla): 0x%02X%02X%02X" % tuple(int(c) for c in low))
 
 
 if __name__ == "__main__":

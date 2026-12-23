@@ -71,8 +71,7 @@ final class CityPaterPlains {
         k.scatter(radius - 3, 1, size * 10 + 6, c -> c.b(0, 1, 0, c.rnd.nextBoolean() ? "hay_block" : "barrel[facing=up]"));
         k.kerb("stone_bricks*4|mossy_stone_bricks|cracked_stone_bricks");
         k.streetLights(radius - 2, 8, CityPaterPlains::lamp);
-        k.crowd(radius - 6, 6 + size * 9, false);
-        k.crowd(radius - 6, 2 + size * 4, true);
+        k.crowd(radius - 6, size);
     }
 
     private static void streets(Kit k, int length, int plaza) {

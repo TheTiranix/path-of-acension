@@ -84,8 +84,7 @@ final class CityDeirosInferno {
             c.b(0, 3, 0, "nether_brick_fence");
             c.b(0, 4, 0, "soul_lantern[hanging=false]");
         });
-        k.crowd(radius - 14, 7 + size * 9, false);
-        k.crowd(radius - 14, 3 + size * 6, true);
+        k.crowd(radius - 14, size);
     }
 
     // ------------------------------------------------------------------ piezas

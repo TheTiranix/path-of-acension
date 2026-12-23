@@ -1,0 +1,352 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.faction.kingdom;
+
+import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Lo que le rompieron a las ciudades de un mundo. Cada bloque que desaparece (ver KingdomBlocksMixin) se compara con el plano de su ciudad: si era del
+ * reino queda anotado y la gente va a reponerlo (RebuildGoal). El terreno de abajo y lo que puso un jugador no son del reino.
+ */
+@EventBusSubscriber(modid = "tcorigenes")
+public final class Repairs extends SavedData {
+    private static final String NAME = "tcorigenes_reparaciones";
+    /** Con un jugador a esta distancia del borde, el plano de la ciudad se tiene a mano. */
+    private static final int NEAR = 80;
+    /** Cuantos reparan a la vez: con mas, tantos caminos juntos traban el juego. */
+    private static final int WORKERS = 14;
+    private static final Map<Level, Repairs> LEVELS = new IdentityHashMap<>();
+
+    private static final class City {
+        private final KingdomPiece piece;
+        /** Lo que se rompio mientras se armaba el plano, que tarda unos segundos. */
+        private final Map<BlockPos, BlockState> unsure = new HashMap<>();
+        private CompletableFuture<KingdomPiece.Plan> building;
+        private KingdomPiece.Plan plan;
+
+        private City(KingdomPiece piece) {
+            this.piece = piece;
+        }
+
+        private void open(ServerLevel level) {
+            if (plan == null && building == null) {
+                String biome = piece.biome(level);
+                building = CompletableFuture.supplyAsync(() -> piece.plan(biome), Util.backgroundExecutor());
+            }
+        }
+    }
+
+    private final ServerLevel level;
+    private final LongOpenHashSet broken = new LongOpenHashSet();
+    /** Repuestos alguna vez: si los vuelven a romper no sueltan nada, para que la ciudad no sea una mina de oro sin fin. */
+    private final LongOpenHashSet rebuilt = new LongOpenHashSet();
+    /** Los que ya tienen quien los reponga, y hasta cuando se le guarda el lugar: puede morirse en el camino. */
+    private final Long2LongOpenHashMap claimed = new Long2LongOpenHashMap();
+    /** Como era el suelo que se rompio: el plano solo dice "suelo del lugar". */
+    private final Long2ObjectOpenHashMap<BlockState> earth = new Long2ObjectOpenHashMap<>();
+    private final List<City> cities = new ArrayList<>();
+    private final Set<Map.Entry<KingdomStructure, Long>> found = new HashSet<>();
+    private final List<Map.Entry<KingdomStructure, Long>> pending = new ArrayList<>();
+
+    private Repairs(ServerLevel level) {
+        this.level = level;
+    }
+
+    private static Repairs of(ServerLevel level) {
+        return LEVELS.computeIfAbsent(level, l -> level.getDataStorage().computeIfAbsent(tag -> {
+            Repairs out = new Repairs(level);
+            for (long pos : tag.getLongArray("Broken")) {
+                out.broken.add(pos);
+            }
+            for (long pos : tag.getLongArray("Rebuilt")) {
+                out.rebuilt.add(pos);
+            }
+            return out;
+        }, () -> new Repairs(level), NAME));
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        tag.putLongArray("Broken", broken.toLongArray());
+        tag.putLongArray("Rebuilt", rebuilt.toLongArray());
+        return tag;
+    }
+
+    // ------------------------------------------------------------------ que ciudades hay cargadas
+
+    @SubscribeEvent
+    public static void onChunk(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            event.getChunk().getAllReferences().forEach((structure, starts) -> {
+                if (structure instanceof KingdomStructure city) {
+                    Repairs repairs = of(level);
+                    for (long start : starts) {
+                        Map.Entry<KingdomStructure, Long> key = Map.entry(city, start);
+                        if (repairs.found.add(key)) {
+                            repairs.pending.add(key); // buscar el comienzo carga otro chunk: despues, en el tick
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        LEVELS.remove(event.getLevel());
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.LevelTickEvent event) {
+        Repairs repairs = event.phase == TickEvent.Phase.END ? LEVELS.get(event.level) : null;
+        if (repairs != null) {
+            repairs.tick();
+        }
+    }
+
+    private void tick() {
+        for (Map.Entry<KingdomStructure, Long> key : pending) {
+            StructureStart start = level.getChunk(ChunkPos.getX(key.getValue()), ChunkPos.getZ(key.getValue()), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(key.getKey());
+            for (StructurePiece piece : start == null ? List.<StructurePiece>of() : start.getPieces()) {
+                if (piece instanceof KingdomPiece city) {
+                    cities.add(new City(city));
+                }
+            }
+        }
+        pending.clear();
+        if (level.getGameTime() % 100 == 0) {
+            claimed.values().removeIf(until -> until < level.getGameTime());
+            if (broken.removeIf((long pos) -> isWhole(BlockPos.of(pos)))) {
+                setDirty();
+            }
+        }
+        for (City city : cities) {
+            if (city.building != null && city.building.isDone()) {
+                city.plan = city.building.isCompletedExceptionally() ? null : city.building.join();
+                city.building = null;
+                city.unsure.forEach((pos, old) -> damage(city, pos, old));
+                city.unsure.clear();
+            }
+            if (level.getGameTime() % 40 == 0) {
+                if (level.players().stream().anyMatch(p -> city.piece.covers(p.blockPosition(), NEAR))) {
+                    city.open(level);
+                } else {
+                    city.plan = null;
+                }
+            }
+        }
+    }
+
+    /** Alguien ya lo dejo como iba, o el plano de hoy no pide nada ahi. */
+    private boolean isWhole(BlockPos pos) {
+        City city = level.isLoaded(pos) ? at(pos) : null;
+        if (city == null || city.plan == null) {
+            return false;
+        }
+        BlockState wanted = city.piece.wanted(level, city.plan, pos);
+        return wanted == null || wanted.isAir() || wanted.getBlock() == level.getBlockState(pos).getBlock();
+    }
+
+    /** A menos de margin bloques del borde de una ciudad ya cargada. */
+    public static boolean isNear(ServerLevel level, BlockPos pos, int margin) {
+        Repairs repairs = LEVELS.get(level);
+        return repairs != null && repairs.cities.stream().anyMatch(city -> city.piece.covers(pos, margin));
+    }
+
+    @Nullable
+    private City at(BlockPos pos) {
+        for (City city : cities) {
+            if (city.piece.covers(pos, 0)) {
+                return city;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ lo que se rompe
+
+    /** Cambio un bloque del mundo (ver KingdomBlocksMixin). Se llama por cada cambio: tiene que salir rapido. */
+    public static void changed(Level world, BlockPos pos, BlockState old, BlockState now) {
+        if (old.isAir() || !isGone(now) || !(world instanceof ServerLevel server) || !server.getServer().isSameThread()) {
+            return;
+        }
+        Repairs repairs = LEVELS.get(world);
+        City city = repairs == null ? null : repairs.at(pos);
+        if (city == null) {
+            return;
+        }
+        if (city.plan == null) {
+            city.open(repairs.level);
+            city.unsure.putIfAbsent(pos.immutable(), old);
+        } else {
+            repairs.damage(city, pos, old);
+        }
+    }
+
+    /** Vacio, tapado por agua o fuego, o quemado por un dragon. */
+    private static boolean isGone(BlockState now) {
+        return now.isAir() || now.getBlock() instanceof LiquidBlock || now.getBlock() instanceof BaseFireBlock
+                || BuiltInRegistries.BLOCK.getKey(now.getBlock()).getNamespace().equals("iceandfire");
+    }
+
+    private void damage(City city, BlockPos pos, BlockState old) {
+        BlockState wanted = city.piece.wanted(level, city.plan, pos);
+        if (wanted == null || wanted.isAir()) {
+            return;
+        }
+        if (city.piece.isEarth(city.plan, pos)) {
+            if (!old.is(BlockTags.DIRT) && !old.is(BlockTags.SAND) && !old.is(BlockTags.TERRACOTTA) && !old.is(BlockTags.NYLIUM)
+                    && !old.is(BlockTags.BASE_STONE_OVERWORLD) && !old.is(BlockTags.BASE_STONE_NETHER) && old.getBlock() != wanted.getBlock()) {
+                return;
+            }
+            earth.put(pos.asLong(), old);
+        } else if (old.getBlock() != wanted.getBlock() || old.is(BlockTags.ICE) || old.is(Blocks.SNOW) || old.getBlock() instanceof CropBlock || old.getBlock() instanceof BaseFireBlock) {
+            return; // el hielo y la nieve se derriten solos, y un cultivo repuesto maduro seria comida gratis
+        }
+        broken.add(pos.asLong());
+        setDirty();
+    }
+
+    /** Ya se repuso antes y sigue siendo el del reino. */
+    private boolean isWorthless(BlockPos pos, BlockState state) {
+        City city = rebuilt.contains(pos.asLong()) ? at(pos) : null;
+        BlockState wanted = city == null || city.plan == null ? null : city.piece.wanted(level, city.plan, pos);
+        return wanted != null && wanted.getBlock() == state.getBlock();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        Repairs repairs = event.getPlayer().isCreative() ? null : LEVELS.get(event.getLevel());
+        if (repairs != null && repairs.isWorthless(event.getPos(), event.getState())) {
+            event.setCanceled(true);
+            repairs.level.destroyBlock(event.getPos(), false, event.getPlayer());
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        Repairs repairs = LEVELS.get(event.getLevel());
+        if (repairs != null && !repairs.rebuilt.isEmpty()) {
+            event.getAffectedBlocks().removeIf(pos -> repairs.isWorthless(pos, repairs.level.getBlockState(pos))
+                    && repairs.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        }
+    }
+
+    // ------------------------------------------------------------------ los que reparan
+
+    /** Hay algo roto sin nadie que lo reponga, y lugar para uno mas trabajando. */
+    public static boolean hasWork(FactionNpcEntity npc) {
+        Repairs repairs = LEVELS.get(npc.level());
+        return repairs != null && repairs.broken.size() > repairs.claimed.size() && repairs.claimed.size() < WORKERS;
+    }
+
+    /** El bloque roto que le conviene reponer a ese, de abajo hacia arriba, o null. Queda reservado hasta que lo ponga o lo suelte. */
+    @Nullable
+    public static BlockPos claim(FactionNpcEntity npc, double reach) {
+        Repairs repairs = LEVELS.get(npc.level());
+        if (repairs == null || !hasWork(npc)) {
+            return null;
+        }
+        long best = 0;
+        double least = Double.MAX_VALUE;
+        for (LongIterator it = repairs.broken.iterator(); it.hasNext(); ) {
+            long pos = it.nextLong();
+            double dx = BlockPos.getX(pos) + 0.5 - npc.getX();
+            double dz = BlockPos.getZ(pos) + 0.5 - npc.getZ();
+            double cost = Math.sqrt(dx * dx + dz * dz) + BlockPos.getY(pos) * 3.0;
+            if (cost < least && dx * dx + dz * dz < reach * reach && !repairs.claimed.containsKey(pos) && repairs.canFix(BlockPos.of(pos))) {
+                best = pos;
+                least = cost;
+            }
+        }
+        if (least == Double.MAX_VALUE) {
+            return null;
+        }
+        repairs.claimed.put(best, npc.level().getGameTime() + 400);
+        return BlockPos.of(best);
+    }
+
+    public static void release(FactionNpcEntity npc, BlockPos pos) {
+        Repairs repairs = LEVELS.get(npc.level());
+        if (repairs != null) {
+            repairs.claimed.remove(pos.asLong());
+        }
+    }
+
+    /** Hay lugar: nadie parado ahi ni un bloque que haya puesto un jugador. */
+    private boolean canFix(BlockPos pos) {
+        City city = level.isLoaded(pos) ? at(pos) : null;
+        if (city == null || city.plan == null) {
+            return false;
+        }
+        BlockState now = level.getBlockState(pos);
+        BlockState wanted = city.piece.wanted(level, city.plan, pos);
+        return wanted != null && (isGone(now) || now.canBeReplaced()) && level.isUnobstructed(wanted, pos, CollisionContext.empty());
+    }
+
+    public static void fix(FactionNpcEntity npc, BlockPos pos) {
+        Repairs repairs = LEVELS.get(npc.level());
+        if (repairs == null) {
+            return;
+        }
+        repairs.claimed.remove(pos.asLong());
+        if (!repairs.canFix(pos)) {
+            return;
+        }
+        City city = repairs.at(pos);
+        BlockState state = repairs.earth.remove(pos.asLong());
+        state = state == null ? city.piece.wanted(repairs.level, city.plan, pos) : state;
+        // sin avisar a los vecinos, como al generarse: una antorcha repuesta antes que su pared no se cae
+        repairs.level.setBlock(pos, state, KingdomPiece.FLAGS);
+        if (repairs.level.getBlockEntity(pos) instanceof PrivateChestBlockEntity chest) {
+            chest.setKingdom(npc.getKingdom().id()); // vuelve vacio
+        }
+        repairs.level.playSound(null, pos, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.9F, 0.8F);
+        repairs.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.4, 0.4, 0.4, 0.0);
+        repairs.broken.remove(pos.asLong());
+        repairs.rebuilt.add(pos.asLong());
+        repairs.setDirty();
+    }
+}

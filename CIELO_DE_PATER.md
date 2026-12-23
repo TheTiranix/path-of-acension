@@ -16,7 +16,7 @@ Hasta el Umbral es igual en todos los mundos. Desde el centro hacia afuera:
 
 Los jardines son simétricos bloque a bloque en ocho partes. Lo único sin reflejo es el trono.
 
-El cielo es propio: oscuro, pintado, con hebras que se mueven (`client/heaven/HeavenSky.java`; las pinta `tools/gen_heaven_sky.py`).
+El cielo es propio: oscuro, pintado, con tentáculos grises y blancos que se mueven; Hell tiene el mismo en cian pálido (`client/RiftSky.java`; los pinta `tools/gen_heaven_sky.py`).
 
 ## Cómo se sube
 1. Altar de Páter en el Overworld, a cielo abierto.

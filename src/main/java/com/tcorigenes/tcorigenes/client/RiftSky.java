@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
-package com.tcorigenes.tcorigenes.client.heaven;
+package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -23,13 +23,11 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Matrix4f;
 
 /**
- * El cielo del Cielo: roto, violeta y carmesi, con una herida de luz y hebras negras que cuelgan (texturas de tools/gen_heaven_sky.py).
- * Es un cubo alrededor de la camara; las hebras van en otro mas cerca que se mece apenas, y la luz de la herida late.
+ * Los cielos rotos de Heaven (violeta y carmesi) y de Hell (cian palido): una herida de luz y tentaculos que cuelgan (texturas de
+ * tools/gen_heaven_sky.py). Es un cubo alrededor de la camara; los tentaculos van en otro mas cerca que se mece apenas, y la luz de la herida late.
  */
 @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public final class HeavenSky extends DimensionSpecialEffects {
-    private static final ResourceLocation SKY = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/heaven_sky.png");
-    private static final ResourceLocation STRANDS = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/heaven_strands.png");
+public final class RiftSky extends DimensionSpecialEffects {
     /** Hacia donde mira cada cara, su derecha y su arriba; el mismo orden que FACES en el script que pinta las texturas. */
     private static final int[][] FACES = {
             {0, 0, -1, 1, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 1, 0, 1, 0}, {0, 0, 1, -1, 0, 0, 0, 1, 0},
@@ -37,13 +35,20 @@ public final class HeavenSky extends DimensionSpecialEffects {
     /** Medio pixel hacia adentro de cada cara, para que no se vea la costura con la de al lado. */
     private static final float INSET = 0.5F / 256.0F;
 
-    private HeavenSky() {
-        super(Float.NaN, true, SkyType.NORMAL, false, false);
+    private final ResourceLocation sky;
+    private final ResourceLocation strands;
+
+    /** flat: la luz no cambia segun para donde mire cada cara del bloque, como en el Nether. */
+    private RiftSky(String name, SkyType type, boolean flat) {
+        super(Float.NaN, true, type, false, flat);
+        sky = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_sky.png");
+        strands = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_strands.png");
     }
 
     @SubscribeEvent
     public static void onRegister(RegisterDimensionSpecialEffectsEvent event) {
-        event.register(ResourceLocation.fromNamespaceAndPath("tcorigenes", "heaven"), new HeavenSky());
+        event.register(ResourceLocation.fromNamespaceAndPath("tcorigenes", "heaven"), new RiftSky("heaven", SkyType.NORMAL, false));
+        event.register(ResourceLocation.fromNamespaceAndPath("tcorigenes", "hell"), new RiftSky("hell", SkyType.NONE, true));
     }
 
     @Override
@@ -64,14 +69,14 @@ public final class HeavenSky extends DimensionSpecialEffects {
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(pulse, pulse, pulse, 1.0F);
-        cube(pose.last().pose(), SKY, 100.0F);
+        cube(pose.last().pose(), sky, 100.0F);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.011F) * 0.9F));
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.008F + 2.0F) * 0.9F));
-        cube(pose.last().pose(), STRANDS, 90.0F);
+        cube(pose.last().pose(), strands, 90.0F);
         pose.popPose();
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);

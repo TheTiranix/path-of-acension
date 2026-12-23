@@ -105,8 +105,7 @@ final class CityDeirosBadlands {
             c.b(0, 3, 0, "chiseled_red_sandstone");
             c.b(0, 4, 0, "campfire[lit=true]");
         });
-        k.crowd(radius - 8, 8 + size * 9, false);
-        k.crowd(radius - 8, 2 + size * 4, true);
+        k.crowd(radius - 8, size);
     }
 
     // ------------------------------------------------------------------ piramides

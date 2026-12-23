@@ -825,8 +825,13 @@ final class Kit {
         return bp.isLand(x, z) && !bp.isTaken(x, z) && !bp.isRoad(x, z) && bp.get(x, 1, z) <= Blueprint.AIR;
     }
 
-    /** Gente parada en la calle. */
-    void crowd(double maxRadius, int count, boolean guards) {
+    /** Gente en la calle: tres guardias cada dos vecinos. */
+    void crowd(double maxRadius, int size) {
+        crowd(maxRadius, 14 + 15 * size, false);
+        crowd(maxRadius, 21 + 23 * size, true);
+    }
+
+    private void crowd(double maxRadius, int count, boolean guards) {
         for (int i = 0; i < 4000 && count > 0; i++) {
             int x = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
             int z = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
