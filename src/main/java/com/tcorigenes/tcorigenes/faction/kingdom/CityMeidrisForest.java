@@ -171,7 +171,7 @@ final class CityMeidrisForest {
                 g.box(s * 6, 1, -3, s * 6, 3, 1, "dirt");
                 g.b(s * 3, 4, 2, "wall_torch[facing=south]");
                 g.b(s * 4, 4, 1, "spruce_log[axis=y]");
-                g.person(s * 2, 1, 3, true);
+                g.watch(s * 2, 1, 3);
             }
             g.box(-5, 7, -5, 5, 7, 1, "spruce_planks");
             g.posts(-5, -5, 5, 1, 1, 12, "spruce_log[axis=y]");

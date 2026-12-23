@@ -33,12 +33,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -445,12 +447,30 @@ public class KingdomPiece extends StructurePiece {
         return natural(Blocks.AIR.defaultBlockState());
     }
 
-    /** Deja ese lugar como va en el plano de hoy, salvo que haya un cofre o algo asi. */
+    /** Los puestos de guardia de las puertas de la muralla. */
+    static List<BlockPos> gates(Plan plan, BlockPos center) {
+        return plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.WATCH).map(s -> center.offset(s.x(), s.y(), s.z())).toList();
+    }
+
+    /** Un guardia nuevo para esa puerta. */
+    void relieve(ServerLevel level, BlockPos post) {
+        FactionNpcEntity npc = ModEntityTypes.FACTION_NPC.get().create(level);
+        if (npc != null) {
+            npc.moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+            npc.settle(Kingdom.byId(kingdom), Blueprint.Job.WATCH, level.random);
+            npc.setHome(post);
+            level.addFreshEntity(npc);
+        }
+    }
+
+    /** Deja ese lugar como va en el plano de hoy, salvo que haya un cofre o algo asi. Un estandarte colgado, solo donde hay lugar y pared. */
     void redo(ServerLevel level, Plan plan, BlockPos pos) {
         int dy = pos.getY() - center.getY();
         short id = plan.bp.get(pos.getX() - center.getX(), dy, pos.getZ() - center.getZ());
         BlockState wanted = id == Blueprint.EMPTY && dy > 0 ? Blocks.AIR.defaultBlockState() : id == Blueprint.EMPTY || id == Blueprint.NATURAL ? null : plan.states[id];
-        if (wanted != null && wanted != level.getBlockState(pos) && level.getBlockEntity(pos) == null) {
+        BlockState now = level.getBlockState(pos);
+        if (wanted != null && wanted != now && (level.getBlockEntity(pos) == null || now.getBlock() instanceof AbstractBannerBlock)
+                && !(wanted.getBlock() instanceof WallBannerBlock && !(now.isAir() && wanted.canSurvive(level, pos)))) {
             level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             loot(level, plan, pos, wanted, level.random);
         }
@@ -805,14 +825,14 @@ public class KingdomPiece extends StructurePiece {
             Blueprint.Wing wing = plan.bp.wing(s.x(), s.y(), s.z());
             return wing == Blueprint.Wing.SACRED ? 0 : wing == Blueprint.Wing.ROYAL ? 1 : 2;
         })).limit(MAGES[rank] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[rank], box, random);
-        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY).toList(), Integer.MAX_VALUE, box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY || s.job() == Blueprint.Job.WATCH).toList(), Integer.MAX_VALUE, box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[rank], box, random);
         for (Blueprint.Stand spot : plan.bp.stands) {
             BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
             ArmorStand stand = box.isInside(at) ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
             if (stand != null) {
-                // de adorno: no se rompe ni se le saca nada
+                // no se rompe ni se le saca nada sin tirar la moneda (faction.social.Stands)
                 CompoundTag tag = new CompoundTag();
                 tag.putBoolean("ShowArms", true);
                 tag.putInt("DisabledSlots", 0x3F3F3F);

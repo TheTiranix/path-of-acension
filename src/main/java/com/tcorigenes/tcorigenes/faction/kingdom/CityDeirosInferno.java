@@ -178,7 +178,7 @@ final class CityDeirosInferno {
                 g.box(s * 3, 7, 2, s * 3, 8, 2, BONE);
                 g.b(s * 3, 6, 2, "bone_block[axis=y]");
                 g.b(s * 6, 5, 4, "soul_wall_torch[facing=south]");
-                g.person(s * 5, 1, 4, true);
+                g.watch(s * 5, 1, 4);
             }
             g.battlement(-9, -5, 9, 2, 17, "polished_blackstone_brick_wall");
         }, 0, 1, 2, 3);
@@ -537,7 +537,9 @@ final class CityDeirosInferno {
             }
         }
         k.arch(0, 1, 1, 4, 0, 0, "air");
-        k.box(-2, 6, 1, 2, 6, 1, "red_wall_banner[facing=south]");
+        k.b(-2, 6, 1, "red_wall_banner[facing=south]");
+        k.b(2, 6, 1, "red_wall_banner[facing=south]");
+        k.redone(-1, 6, 1, 1, 6, 1);
         for (int z = -4; z >= -20; z -= 4) {
             k.bed(-5, 1, z, "red");
             k.bed(5, 1, z, "black");

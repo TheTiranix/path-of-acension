@@ -322,10 +322,20 @@ final class CityPaterSky {
         int back = -(side - 1) * step - 3;
         for (int i = 0; i < 3; i++) {
             k.box(-half - 4 + i, 1 + i, back - 4 + i, half + 4 - i, 1 + i, 1 - i, "quartz_block");
-            for (int x = -half - 4 + i; x <= half + 4 - i; x++) {
+            int w = half + 4 - i;
+            for (int x = -w; x <= w; x++) {
                 k.b(x, 1 + i, 1 - i, "quartz_stairs[facing=north,half=bottom]");
+                k.b(x, 1 + i, back - 4 + i, "quartz_stairs[facing=south,half=bottom]");
+            }
+            for (int z = back - 3 + i; z <= -i; z++) {
+                k.b(-w, 1 + i, z, "quartz_stairs[facing=east,half=bottom]");
+                k.b(w, 1 + i, z, "quartz_stairs[facing=west,half=bottom]");
             }
         }
+        k.redone(-half - 4, 1, back - 4, half + 4, 3, back - 2);
+        k.redone(-half - 4, 1, back - 1, -half - 2, 3, -2);
+        k.redone(half + 2, 1, back - 1, half + 4, 3, -2);
+        k.redone(-half - 4, 1, -1, half + 4, 3, 1);
         int y0 = 4;
         int y1 = y0 + h - 1;
         for (int i = 0; i < front; i++) {

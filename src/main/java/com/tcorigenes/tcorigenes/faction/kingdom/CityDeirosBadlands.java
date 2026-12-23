@@ -387,11 +387,34 @@ final class CityDeirosBadlands {
                 k.box(Math.min(s * (9 + i), s * 11), 8 + i, -18, Math.max(s * (9 + i), s * 11), 8 + i, 18, "smooth_sandstone");
             }
             k.box(Math.min(s * 11, s * 12), 1, -18, Math.max(s * 11, s * 12), 10, 18, RED);
+            // por afuera: columnas cada seis, guarda de colores entre una y otra, zocalo y cornisa
+            String in = s > 0 ? "west" : "east";
+            for (int z = -18; z <= 18; z++) {
+                int step = Math.floorMod(z, 6);
+                k.b(s * 12, 3, z, "smooth_sandstone");
+                k.b(s * 12, 8, z, "smooth_sandstone");
+                k.box(s * 12, 5, z, s * 12, 6, z, step == 3 ? JADE : step == 2 || step == 4 ? PAINT : CREAM);
+                k.b(s * 13, 10, z, "smooth_sandstone_stairs[facing=" + in + ",half=top]");
+                if (step == 0) {
+                    k.box(s * 13, 1, z, s * 13, 9, z, CREAM);
+                    k.b(s * 13, 1, z, "chiseled_red_sandstone");
+                    k.b(s * 13, 9, z, "chiseled_red_sandstone");
+                }
+            }
+            k.redone(s * 12, 1, -18, s * 13, 10, 18);
             // muros de los extremos y templete
             k.box(-12, 1, s * 27, 12, 3, s * 27, RED);
             k.box(s * 12, 1, Math.min(s * 19, s * 27), s * 12, 3, Math.max(s * 19, s * 27), RED);
             k.box(-s * 12, 1, Math.min(s * 19, s * 27), -s * 12, 3, Math.max(s * 19, s * 27), RED);
             k.box(-1, 1, s * 27, 1, 3, s * 27, "air");
+            for (int x = -12; x <= 12; x += 4) {
+                if (x != 0) {
+                    k.box(x, 1, s * 28, x, 3, s * 28, CREAM);
+                    k.b(x, 4, s * 27, "chiseled_red_sandstone");
+                    k.b(x, 4, s * 28, "smooth_sandstone_slab[type=bottom]");
+                }
+            }
+            k.redone(-12, 1, s * 27, 12, 4, s * 28);
             for (int x : new int[] {-10, 10}) {
                 k.b(x, 1, s * 25, "chiseled_red_sandstone");
                 k.b(x, 2, s * 25, "campfire[lit=true]");
@@ -500,7 +523,7 @@ final class CityDeirosBadlands {
         t.box(-3, 13, -3, 3, 13, 3, RED);
         t.b(0, 14, 0, "campfire[lit=true]");
         serpent(t.at(0, 0, 5, 0));
-        t.person(-s * 5, 1, 2, true);
+        t.watch(-s * 5, 1, 2);
         t.take(-5, -5, 5, 10);
     }
 

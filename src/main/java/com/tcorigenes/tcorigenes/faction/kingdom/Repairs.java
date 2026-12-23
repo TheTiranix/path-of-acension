@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
+import com.tcorigenes.tcorigenes.faction.social.Stands;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -27,13 +28,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -42,6 +47,7 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -62,6 +68,10 @@ public final class Repairs extends SavedData {
     private static final String NAME = "tcorigenes_reparaciones";
     /** Con un jugador a esta distancia del borde, el plano de la ciudad se tiene a mano. */
     private static final int NEAR = 80;
+    /** Hasta donde se busca al guardia de una puerta, y cuanto tarda en llegar otro si no esta; la primera vez, casi nada. */
+    private static final double SEARCH = 48.0;
+    private static final long RELIEF = 2400;
+    private static final long FIRST = 200;
     /** Cuantos reparan a la vez: con mas, tantos caminos juntos traban el juego. */
     private static final int WORKERS = 14;
     private static final Map<Level, Repairs> LEVELS = new IdentityHashMap<>();
@@ -109,6 +119,9 @@ public final class Repairs extends SavedData {
     private final LongOpenHashSet rebuilt = new LongOpenHashSet();
     /** Que partes corregidas del plano (Blueprint.redone) ya se pusieron al dia, por chunk. */
     private final LongOpenHashSet renewed = new LongOpenHashSet();
+    /** Desde cuando falta el guardia de cada puerta, y las que alguna vez lo tuvieron. */
+    private final Long2LongOpenHashMap missing = new Long2LongOpenHashMap();
+    private final LongOpenHashSet posted = new LongOpenHashSet();
     /** Los que ya tienen quien los reponga, y hasta cuando se le guarda el lugar: puede morirse en el camino. */
     private final Long2LongOpenHashMap claimed = new Long2LongOpenHashMap();
     /** Como era el suelo que se rompio: el plano solo dice "suelo del lugar". */
@@ -134,6 +147,9 @@ public final class Repairs extends SavedData {
             for (long part : tag.getLongArray("Renewed")) {
                 out.renewed.add(part);
             }
+            for (long post : tag.getLongArray("Posted")) {
+                out.posted.add(post);
+            }
             return out;
         }, () -> new Repairs(level), NAME));
     }
@@ -143,6 +159,7 @@ public final class Repairs extends SavedData {
         tag.putLongArray("Broken", broken.toLongArray());
         tag.putLongArray("Rebuilt", rebuilt.toLongArray());
         tag.putLongArray("Renewed", renewed.toLongArray());
+        tag.putLongArray("Posted", posted.toLongArray());
         return tag;
     }
 
@@ -227,10 +244,36 @@ public final class Repairs extends SavedData {
                 if (level.players().stream().anyMatch(p -> city.piece.isWithin(p.blockPosition(), NEAR))) {
                     city.open(level);
                     renew(city);
+                    relieve(city);
                 } else {
                     city.plan = null;
                     city.routes = null;
                 }
+            }
+        }
+    }
+
+    /** En las puertas de la muralla siempre hay guardias: al que falta un rato lo reemplazan, cuando no hay nadie mirando de cerca. */
+    private void relieve(City city) {
+        if (city.plan == null) {
+            return;
+        }
+        long now = level.getGameTime();
+        for (BlockPos post : KingdomPiece.gates(city.plan, city.piece.center())) {
+            long key = post.asLong();
+            if (!level.isPositionEntityTicking(post) || !city.owns(post)) {
+                missing.remove(key);
+            } else if (!level.getEntitiesOfClass(FactionNpcEntity.class, new AABB(post).inflate(SEARCH), n -> n.isAlive() && n.job() == Blueprint.Job.WATCH && post.equals(n.getRestrictCenter())).isEmpty()) {
+                missing.remove(key);
+                if (posted.add(key)) {
+                    setDirty();
+                }
+            } else if (!missing.containsKey(key)) {
+                missing.put(key, now);
+            } else if (now - missing.get(key) > (posted.contains(key) ? RELIEF : FIRST)
+                    && !level.hasNearbyAlivePlayer(post.getX(), post.getY(), post.getZ(), posted.contains(key) ? 24.0 : 6.0)) {
+                city.piece.relieve(level, post);
+                missing.remove(key);
             }
         }
     }
@@ -249,6 +292,22 @@ public final class Repairs extends SavedData {
                 setDirty();
             });
         }
+        // de antes: estandartes de pie, uno cada pocos pasos en todas las salas (los que tienen dibujo los puso un jugador), y soportes de armadura en casi todas
+        Set<BlockPos> stands = new HashSet<>();
+        city.plan.bp().stands.forEach(s -> stands.add(city.piece.center().offset(s.x(), s.y(), s.z())));
+        int reach = Cities.RADIUS[city.piece.size()];
+        ChunkPos.rangeClosed(new ChunkPos(city.piece.center().offset(-reach, 0, -reach)), new ChunkPos(city.piece.center().offset(reach, 0, reach)))
+                .filter(chunk -> level.hasChunk(chunk.x, chunk.z) && level.areEntitiesLoaded(chunk.toLong()) && renewed.add(city.piece.center().asLong() * 31 + chunk.toLong())).forEach(chunk -> {
+                    for (BlockEntity one : List.copyOf(level.getChunk(chunk.x, chunk.z).getBlockEntities().values())) {
+                        if (one instanceof BannerBlockEntity && one.getBlockState().getBlock() instanceof BannerBlock && !one.saveWithoutMetadata().contains("Patterns")
+                                && city.owns(one.getBlockPos())) {
+                            city.piece.redo(level, city.plan, one.getBlockPos());
+                        }
+                    }
+                    AABB column = new AABB(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX() + 1, level.getMaxBuildHeight(), chunk.getMaxBlockZ() + 1);
+                    level.getEntitiesOfClass(ArmorStand.class, column, s -> Stands.isLocked(s) && city.owns(s.blockPosition()) && !stands.contains(s.blockPosition())).forEach(Entity::discard);
+                    setDirty();
+                });
         for (BlockPos pos : HeavyCrossbowBlockEntity.near(level, city.piece.center(), city.piece.radius())) {
             // las de black steel de antes de que el material dependiera de la distancia
             BlockState wanted = city.owns(pos) ? city.piece.wanted(level, city.plan, pos) : null;

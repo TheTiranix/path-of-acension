@@ -791,7 +791,7 @@ final class CityLuna {
             g.box(-3, 0, -9, 3, 0, 1, STREET);
             for (int s : new int[] {-1, 1}) {
                 minaret(g, s * 10, -3, 2, 22);
-                g.person(s * 4, 1, 2, true);
+                g.watch(s * 4, 1, 2);
             }
         }, 1, 2, 3);
     }

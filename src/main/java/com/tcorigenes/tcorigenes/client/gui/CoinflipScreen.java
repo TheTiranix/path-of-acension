@@ -36,8 +36,12 @@ public class CoinflipScreen extends Screen {
     private Button headsButton;
     private Button tailsButton;
 
-    public CoinflipScreen() {
+    /** Por un soporte de armadura y no por un cofre. */
+    private final boolean stand;
+
+    public CoinflipScreen(boolean stand) {
         super(Component.translatable("pa.msg.e0217b7fc1"));
+        this.stand = stand;
     }
 
     /** Llamado desde CoinflipResultPacket con el resultado que decidio el servidor. */
@@ -126,7 +130,7 @@ public class CoinflipScreen extends Screen {
         int cy = this.height / 2 - 20;
 
         g.drawCenteredString(this.font, Component.translatable("pa.msg.1e7b99bf6e"), cx, cy - 92, 0xD4AF37);
-        g.drawCenteredString(this.font, Component.translatable("pa.msg.d2ac22da04"), cx, cy - 78, 0x998888);
+        g.drawCenteredString(this.font, Component.translatable(this.stand ? "pa.soporte.apuesta" : "pa.msg.d2ac22da04"), cx, cy - 78, 0x998888);
 
         // moneda
         float scaleX = 1.0F;
@@ -168,7 +172,7 @@ public class CoinflipScreen extends Screen {
                 if (this.won) {
                     g.drawCenteredString(this.font, Component.translatable("pa.msg.1f866d1de6"), cx, cy + COIN / 2 + 36, 0x55FF55);
                 } else {
-                    g.drawCenteredString(this.font, Component.translatable("pa.msg.9eb777e07e"), cx, cy + COIN / 2 + 36, 0xFF4444);
+                    g.drawCenteredString(this.font, Component.translatable(this.stand ? "pa.soporte.nada" : "pa.msg.9eb777e07e"), cx, cy + COIN / 2 + 36, 0xFF4444);
                 }
             }
         }

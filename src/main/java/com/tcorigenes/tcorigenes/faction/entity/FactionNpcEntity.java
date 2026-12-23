@@ -292,9 +292,12 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
-        String name = random.nextInt(50) == 0 ? CAMEOS.get(random.nextInt(CAMEOS.size()))
-                : NAMES.get(random.nextInt(NAMES.size())) + " " + SURNAMES.get(random.nextInt(SURNAMES.size()));
-        this.entityData.set(FEMALE, name.split(" ")[0].endsWith("a"));
+        boolean man = random.nextFloat() < 0.8F;
+        String name;
+        do {
+            name = random.nextInt(50) == 0 ? CAMEOS.get(random.nextInt(CAMEOS.size())) : NAMES.get(random.nextInt(NAMES.size())) + " " + SURNAMES.get(random.nextInt(SURNAMES.size()));
+        } while (guard && isFeminine(name) == man); // entre los guardias, cuatro de cada cinco son hombres
+        this.entityData.set(FEMALE, isFeminine(name));
         setCustomName(Component.literal(name));
         setCustomNameVisible(true);
         if (guard) {
@@ -308,6 +311,10 @@ public class FactionNpcEntity extends PathfinderMob {
         NpcRaces.apply(this);
         NpcRaces.applyTalent(this);
         setHealth(getMaxHealth());
+    }
+
+    private static boolean isFeminine(String name) {
+        return name.split(" ")[0].endsWith("a");
     }
 
     /** Forge lo pregunta en cada tick aunque no este en el agua, y buscar el encantamiento en seis piezas cuesta mas que todo lo demas de respirar. */
@@ -342,7 +349,7 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     private int range() {
-        return isArcher() ? POST_RANGE : job() == Job.SENTRY ? ROUND_RANGE : HOME_RANGE;
+        return isArcher() ? POST_RANGE : job() == Job.SENTRY || job() == Job.WATCH ? ROUND_RANGE : HOME_RANGE;
     }
 
     public void enlist() {

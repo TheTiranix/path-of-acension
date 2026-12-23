@@ -12,6 +12,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -71,6 +72,9 @@ public final class CoinflipManager {
         long openAt;
         boolean opening;
         long openedAt;
+        double odds = 0.5;
+        /** Lo que se hace con el resultado cuando no es un cofre. */
+        Consumer<Boolean> after;
     }
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
@@ -122,7 +126,21 @@ public final class CoinflipManager {
         PENDING.put(player.getUUID(), pending);
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        Networking.sendToPlayer(player, new OpenCoinflipPacket());
+        Networking.sendToPlayer(player, new OpenCoinflipPacket(false));
+    }
+
+    /** La moneda por algo que no es un cofre. odds: la chance de ganar. after recibe el resultado cuando termina la animacion. */
+    public static void toss(ServerPlayer player, double odds, Consumer<Boolean> after) {
+        if (PENDING.containsKey(player.getUUID())) {
+            return;
+        }
+        Pending pending = new Pending();
+        pending.dimension = player.level().dimension();
+        pending.createdAt = player.level().getGameTime();
+        pending.odds = odds;
+        pending.after = after;
+        PENDING.put(player.getUUID(), pending);
+        Networking.sendToPlayer(player, new OpenCoinflipPacket(true));
     }
 
     private record LootInfo(ResourceLocation table) {
@@ -197,8 +215,8 @@ public final class CoinflipManager {
         if (pending == null || pending.win != null) {
             return;
         }
-        boolean flipHeads = player.getRandom().nextBoolean();
-        pending.win = flipHeads == choseHeads;
+        pending.win = player.getRandom().nextDouble() < pending.odds;
+        boolean flipHeads = pending.win == choseHeads;
         pending.openAt = player.level().getGameTime() + FLIP_TICKS;
         Networking.sendToPlayer(player, new CoinflipResultPacket(flipHeads, pending.win));
     }
@@ -227,7 +245,11 @@ public final class CoinflipManager {
                     Networking.sendToPlayer(player, new CloseCoinflipPacket());
                 }
             } else if (!pending.opening) {
-                if (now >= pending.openAt) {
+                if (now >= pending.openAt && pending.after != null) {
+                    it.remove();
+                    Networking.sendToPlayer(player, new CloseCoinflipPacket());
+                    pending.after.accept(pending.win);
+                } else if (now >= pending.openAt) {
                     pending.opening = true;
                     pending.openedAt = now;
                     BlockState state = level.getBlockState(pending.pos);

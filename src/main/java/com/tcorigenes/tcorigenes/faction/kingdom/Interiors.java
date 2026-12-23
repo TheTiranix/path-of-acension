@@ -44,7 +44,8 @@ final class Interiors {
     private static final int[] FREE = {1, 2, 3, 1, 1, 1};
     private static final int[] GUNS = {2, 5, 10, 0, 1, 3};
     private static final String[] MATERIALS = {"wood", "iron", "black_steel", "wood", "iron", "black_steel"};
-    private static final int MOST_STANDS = 26;
+    /** Solo hay soportes con armadura en unas pocas armerias. */
+    private static final int MOST_STANDS = 9;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
     private static final int TALLEST = 7;
     /** Mas alto que esto ya no es un interior. */
@@ -55,6 +56,8 @@ final class Interiors {
     private final Random rnd;
     private final Style style;
     private final Set<Integer> reserved = new HashSet<>();
+    /** Contra que pared puede colgar un estandarte, por celda del piso; abajo no va ningun mueble. */
+    private final Map<Integer, Integer> banners = new HashMap<>();
     private final List<int[]> undo = new ArrayList<>();
     private final int[] turn = new int[Blueprint.Wing.values().length + 1];
 
@@ -162,6 +165,8 @@ final class Interiors {
     /** Hace la obra y la deja solo si por ella nadie pierde el paso. */
     private boolean attempt(int[] cells, Runnable job) {
         Map<Integer, Integer> before = groups(cells);
+        Set<Integer> hooks = new HashSet<>(banners.keySet());
+        int fixes = bp.redone.size();
         undo.clear();
         job.run();
         Map<Integer, Integer> now = groups(cells);
@@ -174,6 +179,8 @@ final class Interiors {
                     bp.set(u[0], u[1], u[2], (short) u[3]);
                     walk.kinds[walk.cell(u[0], u[1], u[2])] = Walk.kind(bp, (short) u[3]);
                 }
+                banners.keySet().retainAll(hooks);
+                bp.redone.subList(fixes, bp.redone.size()).clear();
                 return false;
             }
         }
@@ -671,8 +678,8 @@ final class Interiors {
             }
         }
         set(m, 1, y + 1, half, "lectern[facing=west]");
-        set(m, 0, y + 1, 0, style.color() + "_banner[rotation=12]");
-        set(m, 0, y + 1, m[3] - 1, style.color() + "_banner[rotation=12]");
+        set(m, 0, y + 1, 0, style.color() + "_candle[candles=4,lit=true]");
+        set(m, 0, y + 1, m[3] - 1, style.color() + "_candle[candles=4,lit=true]");
         int x = m[0] + (m[4] == 0 ? 0 : m[3] - 1 - half);
         int z = m[1] + (m[4] == 0 ? half : 0);
         bp.people.add(new Blueprint.Spot(x, y + 1, z, Blueprint.Job.CITIZEN));
@@ -822,13 +829,13 @@ final class Interiors {
         int x = walk.x(c);
         int y = walk.y(c);
         int z = walk.z(c);
-        return bp.get(x, y, z) <= Blueprint.AIR && bp.get(x, y + 1, z) <= Blueprint.AIR && !busy(c) && spareable(x, y, z);
+        return bp.get(x, y, z) <= Blueprint.AIR && bp.get(x, y + 1, z) <= Blueprint.AIR && !banners.containsKey(c) && !busy(c) && spareable(x, y, z);
     }
 
     /** Lo que va contra las paredes, de la esquina hacia el medio; "" deja un hueco. */
     private static String[] along(Kind kind) {
         return switch (kind) {
-            case SUITE -> new String[] {"plant", "wardrobe", "", "shelf", "candles", "", "stand"};
+            case SUITE -> new String[] {"plant", "wardrobe", "", "shelf", "candles", "", "pot"};
             case SALON -> new String[] {"plant", "shelf", "shelf", "", "banner", "", "note_block"};
             case LIBRARY -> new String[] {"shelf", "shelf", "chiseled", "shelf", "lectern[facing=@]", "shelf"};
             case BANQUET -> new String[] {"plant", "", "banner", "", "candles", ""};
@@ -837,13 +844,13 @@ final class Interiors {
             case ARMORY -> new String[] {"stack", "stand", "target", "stand", "chiseled", "fletching_table"};
             case MEETING -> new String[] {"plant", "shelf", "banner", "cartography_table", "shelf", ""};
             case ORATORY -> new String[] {"candles", "", "banner", "", "pot"};
-            case GUARD -> new String[] {"stack", "bed", "barrel[facing=up]", "bed", "stand", "fletching_table"};
+            case GUARD -> new String[] {"stack", "stand", "bed", "barrel[facing=up]", "bed", "pot", "fletching_table"};
             case STORE -> new String[] {"stack", "stack", "hay_block[axis=y]", "", "pot", "stack"};
             case KITCHEN -> new String[] {"stack", "smoker[facing=@]", "crafting_table", "furnace[facing=@]", "water_cauldron[level=3]", "barrel[facing=up]"};
             case INFIRMARY -> new String[] {"herbs", "cot", "candles", "cot", "water_cauldron[level=3]", "cot", "shelf"};
             case HOME -> new String[] {"stack", "smoker[facing=@]", "crafting_table", "", "shelf", "plant", "loom[facing=@]"};
-            case HALL -> new String[] {"stand", "", "banner", "candles", "", "plant", "", "banner", "candles", ""};
-            case GALLERY -> new String[] {"", "", "banner", "", "", "candles", "", "", "pot"};
+            case HALL -> new String[] {"pot", "", "banner", "candles", "", "plant", "", "banner", "candles", ""};
+            case GALLERY -> new String[] {"", "", "banner", "", "plant", "", "candles", "", "pot"};
         };
     }
 
@@ -881,7 +888,7 @@ final class Interiors {
         }
         String[] things = along(kind);
         int beds = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 18)) : kind == Kind.GUARD || kind == Kind.INFIRMARY ? Math.max(2, Math.min(7, cells.length / 14)) : 0;
-        int[] left = {beds, kind == Kind.ARMORY ? 6 : kind == Kind.HALL ? 4 : 2};
+        int[] left = {beds, kind == Kind.ARMORY && bp.stands.size() < MOST_STANDS ? 3 : kind == Kind.GUARD && bp.stands.size() < 2 ? 1 : 0};
         for (int r = 0; r < runs.size(); r++) {
             List<Integer> run = runs.get(r);
             int shift = 0;
@@ -898,6 +905,50 @@ final class Interiors {
                 }
             }
         }
+        runs.sort((a, b) -> b.size() - a.size());
+        int pairs = cells.length < 12 ? 0 : kind == Kind.HALL ? 2 : 1;
+        for (int r = 0; r < runs.size() && pairs > 0; r++) {
+            pairs -= banners(runs.get(r), y) ? 1 : 0;
+        }
+    }
+
+    /** Un par de estandartes en esa pared, colgados arriba y uno a cada lado del medio; si es angosta, uno solo en el medio. */
+    private boolean banners(List<Integer> run, int y) {
+        int n = run.size();
+        int best = -1;
+        for (int i = 0; i * 2 < n; i++) {
+            if ((n >= 5 ? i * 2 != n - 2 : n == 3 && i == 1) && hook(run.get(i), y) >= 0 && hook(run.get(n - 1 - i), y) >= 0 && (best < 0 || Math.abs(i * 4 - n) < Math.abs(best * 4 - n))) {
+                best = i;
+            }
+        }
+        if (best < 0) {
+            return false;
+        }
+        for (int c : best * 2 == n - 1 ? List.of(run.get(best)) : List.of(run.get(best), run.get(n - 1 - best))) {
+            int d = banners.get(c);
+            int at = hook(c, y);
+            put(walk.x(c), at, walk.z(c), style.color() + "_wall_banner[facing=" + Blueprint.DIRS[d + 2 & 3] + "]");
+            bp.redone.add(new int[] {walk.x(c), at, walk.z(c), walk.x(c), at, walk.z(c)});
+        }
+        return true;
+    }
+
+    /** A que altura cuelga: pegado al techo, o a dos tercios si es muy alto. -1 si ahi no va o no entra por encima de la cabeza. */
+    private int hook(int c, int y) {
+        if (!banners.containsKey(c)) {
+            return -1;
+        }
+        int x = walk.x(c);
+        int z = walk.z(c);
+        int d = banners.get(c);
+        int h = height(x, y, z);
+        for (int at = y + (h <= 6 ? h - 1 : Math.max(5, h * 2 / 3)); at >= y + 2; at--) {
+            // la tela tapa tambien el bloque de abajo
+            if (bp.get(x, at, z) <= Blueprint.AIR && bp.get(x, at - 1, z) <= Blueprint.AIR && solid(x + Blueprint.dx(d), at - 1, z + Blueprint.dz(d))) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     private int step(int c, int d) {
@@ -998,7 +1049,7 @@ final class Interiors {
                 }
             }
             case "stand" -> {
-                if (left[1]-- > 0 && bp.stands.size() < MOST_STANDS) {
+                if (left[1]-- > 0) {
                     bp.stands.add(new Blueprint.Stand(x, y, z, d + 2 & 3));
                     reserved.add(c);
                     walk.kinds[c] = Walk.THING;
@@ -1024,7 +1075,7 @@ final class Interiors {
                 put(x, y, z, thing.equals("herbs") ? "smooth_stone" : style.wood() + "_slab[type=top]");
                 put(x, y + 1, z, thing.equals("herbs") ? "potted_red_mushroom|potted_azure_bluet|potted_fern" : "potted_fern|potted_red_tulip|potted_cornflower|potted_allium");
             }
-            case "banner" -> put(x, y, z, style.color() + "_banner[rotation=" + (d + 2 & 3) * 4 + "]");
+            case "banner" -> banners.put(c, d);
             case "candles" -> {
                 put(x, y, z, style.wood() + "_slab[type=top]");
                 put(x, y + 1, z, style.accent() + "_candle[candles=4,lit=true]");

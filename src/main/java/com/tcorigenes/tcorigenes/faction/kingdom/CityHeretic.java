@@ -148,7 +148,7 @@ final class CityHeretic {
                     g.b(s * 4, 5, 2, "red_wall_banner[facing=south]");
                     g.b(s * 2, 5, 2, "wall_torch[facing=south]");
                     g.b(s * 2, 5, 1, TIMBER);
-                    g.person(s * 2, 1, 4, true);
+                    g.watch(s * 2, 1, 4);
                 }
         }, 0, 2, 3);
         k.towers(r - 2, 44, 20, open, (t, i) -> {
@@ -217,7 +217,10 @@ final class CityHeretic {
                 k.box(s * h, 2, z, s * h, 7, z, DARK);
                 k.limb(s * (h + 2), 1, z, s * (h + 1), 6, z, 0.3, 0.3, "stripped_dark_oak_log[axis=y]");
                 if (z < 0 && z - 3 > back) {
-                    k.b(s * (h + 1), 4, z - 2, (z / 5 & 1) == 0 ? "red_wall_banner[facing=" + (s < 0 ? "west" : "east") + "]" : "white_wall_banner[facing=" + (s < 0 ? "west" : "east") + "]");
+                    if (z / 5 % 3 == 0) {
+                        k.b(s * (h + 1), 6, z - 2, "red_wall_banner[facing=" + (s < 0 ? "west" : "east") + "]");
+                    }
+                    k.redone(s * (h + 1), 4, z - 2, s * (h + 1), 6, z - 2);
                     k.b(s * h, 5, z - 3, "yellow_stained_glass");
                 }
             }

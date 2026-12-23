@@ -180,8 +180,8 @@ final class CityPaterPlains {
             k.b(x, 3, 1, "wall_torch[facing=south]");
         }
         k.b(0, 8, 1, "yellow_wall_banner[facing=south]");
-        k.person(-3, 1, 2, true);
-        k.person(3, 1, 2, true);
+        k.watch(-3, 1, 2);
+        k.watch(3, 1, 2);
     }
 
     private static void castle(Kit k) {

@@ -240,8 +240,8 @@ final class CityFilis {
                 k.box(-2, y, z, 2, y, z, "dark_oak_stairs[facing=north,half=bottom]");
             }
         }
-        g.person(-3, 1, -7, true);
-        g.person(3, 1, -7, true);
+        g.watch(-3, 1, -7);
+        g.watch(3, 1, -7);
         tenshu(k.at(0, 2, -10, 0));
         for (int s : new int[] {-1, 1}) {
             turret(k.at(s * 21, 2, -18, 0), 4, 3);

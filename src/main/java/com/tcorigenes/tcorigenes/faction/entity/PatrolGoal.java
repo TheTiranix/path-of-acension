@@ -7,7 +7,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
 
-/** El centinela ronda el cofre secreto: camina, se para a mirar y sigue. No se aleja de ahi (ver FactionNpcEntity.setHome). */
+/** El centinela ronda el cofre secreto y el guardia de la puerta, la entrada de la ciudad: camina, se para a mirar y sigue. No se aleja de ahi (ver FactionNpcEntity.setHome). */
 class PatrolGoal extends Goal {
     private final FactionNpcEntity npc;
     private int rest;
@@ -19,7 +19,7 @@ class PatrolGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (npc.job() != Job.SENTRY || --rest > 0) {
+        if (npc.job() != Job.SENTRY && npc.job() != Job.WATCH || --rest > 0) {
             return false;
         }
         rest = 20 + npc.getRandom().nextInt(40);

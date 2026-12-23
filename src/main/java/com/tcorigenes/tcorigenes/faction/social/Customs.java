@@ -136,8 +136,8 @@ public final class Customs {
             release(visit, visit.why);
             UUID tired = visit.failed;
             guard = level.getEntitiesOfClass(FactionNpcEntity.class, player.getBoundingBox().inflate(CALL, 16.0, CALL),
-                            n -> !n.getUUID().equals(tired) && n.job() == Job.GUARD && n.getKingdom() == city.kingdom() && !n.isPassenger() && n.mind().isFree() && duty(n) == null)
-                    .stream().min(Comparator.comparingDouble(n -> n.distanceTo(player) + (n.hasLineOfSight(player) ? 0.0 : CALL))).orElse(null);
+                            n -> !n.getUUID().equals(tired) && (n.job() == Job.GUARD || n.job() == Job.WATCH) && n.getKingdom() == city.kingdom() && !n.isPassenger() && n.mind().isFree() && duty(n) == null)
+                    .stream().min(Comparator.comparingDouble(n -> n.distanceTo(player) + (n.hasLineOfSight(player) ? 0.0 : CALL) + (n.job() == Job.WATCH ? 0.0 : CALL / 2))).orElse(null);
             if (guard == null) {
                 return; // no hay nadie cerca: lo van a parar mas adelante
             }

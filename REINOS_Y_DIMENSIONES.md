@@ -54,7 +54,14 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - `Ward` + `WardMixin`: adentro de una ciudad no se teletransporta un jugador. Se mira en `ServerPlayer` porque casi ningun mod dispara el evento; pasa lo que
   viene de comandos, puntos de guardado, FTB, diligencias y altares (por el nombre de la clase que llama).
 
-### FPS en las ciudades
+### Entradas, soportes y estandartes (v0.4.143)
+
+- **Puertas de la muralla:** oficio `WATCH` (`Kit.watch`): dos por puerta, siempre; `Repairs.relieve` repone al que falta. Son los primeros a los que `Customs` llama para revisar.
+- **Soportes de armadura:** solo en unas pocas armerias (`Interiors.MOST_STANDS`). Tocarlos o pegarles tira la moneda (`faction/social/Stands`): 15 % de ganar, y 30 % de que suene la alarma salga lo que salga. Perder lo traba para ese jugador.
+- **Estandartes:** `Interiors.banners`: un par por sala (dos en los salones altos), colgados contra el techo y nunca de pie. En las ciudades viejas `Repairs.renew` saca los de pie que no tienen dibujo.
+- **Barriles:** `Pantry`: 12 % con comida y 7 % con bebida como minimo.
+
+## FPS en las ciudades
 - `client/Sight` (con `EntitySightMixin` y `BannerSightMixin`): seres vivos de hasta 1,5 × 2,8 bloques y estandartes tapados por paredes no se dibujan. Doce rayos cada 4
   ticks. Jugadores, jefes y los que brillan se dibujan siempre.
 - `CampfireSmokeMixin`: el humo de una fogata sale solo a menos de 48 bloques (12 si está bajo techo).

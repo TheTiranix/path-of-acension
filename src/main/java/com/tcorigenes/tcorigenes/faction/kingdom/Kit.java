@@ -386,6 +386,11 @@ final class Kit {
         bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard ? Blueprint.Job.GUARD : Blueprint.Job.CITIZEN));
     }
 
+    /** Guardia de una puerta de la muralla: esta siempre, y si muere lo reemplazan (Repairs). */
+    void watch(int x, int y, int z) {
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), Blueprint.Job.WATCH));
+    }
+
     void archer(int x, int y, int z) {
         bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), Blueprint.Job.ARCHER));
     }

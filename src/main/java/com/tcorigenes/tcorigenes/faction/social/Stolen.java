@@ -72,7 +72,7 @@ public final class Stolen {
 
     // ------------------------------------------------------------------ marcar
 
-    private static void mark(ItemStack stack, Kingdom kingdom) {
+    static void mark(ItemStack stack, Kingdom kingdom) {
         if (!stack.isEmpty()) {
             stack.getOrCreateTag().putString(MARK, kingdom.id());
         }
