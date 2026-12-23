@@ -123,6 +123,7 @@ final class Sewers {
             }
         }
         mouths.forEach(m -> manhole(m[0], m[1], m[2]));
+        mouths.forEach(m -> bp.place("alcantarilla", m[0], 1, m[1]));
     }
 
     private int at(int x, int z) {

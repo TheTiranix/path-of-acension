@@ -380,6 +380,22 @@ final class Interiors {
             }
         }
         people(cells, y, kind);
+        String name = switch (kind) {
+            case INFIRMARY -> "curaciones";
+            case SUITE, BANQUET -> "palacio";
+            case ORATORY -> "templo";
+            case GUARD, ARMORY -> "cuartel";
+            case LIBRARY -> "biblioteca";
+            case KITCHEN -> "cocina";
+            case STORE -> "deposito";
+            default -> null;
+        };
+        if (name != null) {
+            int[] b = bounds(cells);
+            Arrays.stream(cells).filter(c -> pass(walk.x(c), y, walk.z(c))).boxed()
+                    .min(java.util.Comparator.comparingInt(c -> Math.abs(walk.x(c) * 2 - b[0] - b[1]) + Math.abs(walk.z(c) * 2 - b[2] - b[3])))
+                    .ifPresent(c -> bp.place(name, walk.x(c), y, walk.z(c)));
+        }
         return centre || kind != Kind.GALLERY ? kind : Kind.GALLERY;
     }
 

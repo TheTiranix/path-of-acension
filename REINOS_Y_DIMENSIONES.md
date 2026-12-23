@@ -51,8 +51,19 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Memoria** (`Mind.java`): cada habitante guarda el vínculo con cada jugador (−100 a 100), lo peor que le vio hacer y si ya lo contó. No se borra con el
   tiempo. Si el jugador muere dejan de cazarlo, pero lo recuerdan; se perdona con regalos hasta volver a 0, salvo una muerte.
 - **Reputación** (`Reputation.java`): por jugador y reino, compartida por todas sus ciudades. Con −60 o menos los guardias atacan al verlo.
-- **Charla** (`Bonds.java`, `TalkScreen.java`): clic derecho. Charlar, bromear, regalar lo que se tiene en la mano y pedirle que acompañe (vínculo 40; un
-  guardia, 60; hasta 3 a la vez). El que acompaña defiende al jugador. Las frases están en `tools/gen_npc_lines.py`.
+- **Charla** (`Dialogue.java`, `TalkScreen.java`): clic derecho. La lleva el servidor: cada paso es una frase y una lista de respuestas (clic o su número).
+  - *Charlar*: un tema con tres respuestas; cuál cae bien depende de con quién se habla (carácter, reino, oficio, raza, y si es de noche, llueve o le rompieron
+    algo a la ciudad). No repite temas hasta agotarlos; cuatro por día.
+  - *Preguntar*: quién es, su familia, dónde queda un lugar (con chispas que marcan el camino, `Guide.java`), rumores ciertos del modpack, qué piensa del jugador y
+    la historia del reino. Las alcantarillas se las cuenta solo a un amigo.
+  - *Favores*: pide algo de su oficio; al traerlo, +12 de vínculo, +5 de reputación y esmeraldas. Uno por día y habitante.
+  - El médico cura (gratis con vínculo 15, si no por 2 esmeraldas); se le puede regalar, contar un chiste, pedir perdón o que acompañe (vínculo 40; un guardia, 60;
+    hasta 3 a la vez). A un amigo le guarda algo cada tres días.
+- **Vida propia** (`Mind.java`, `Kin.java`, `Mood.java`): ánimo del día, pareja, hermanos (mismo apellido), amigos y rivales, que son otros habitantes de verdad de
+  la ciudad; si uno muere, el otro queda tres días de luto. Cada vecino tiene un oficio (`Dialogue.trade`).
+- **En voz alta** (`Speech.java`, `Chatter.java`, `ChatterGoal`, `faction/client/Bubbles.java`): charlan entre ellos y le hablan al que pasa, con globos.
+- Los textos: `tools/gen_npc_lines.py` (frases cortas) y `tools/npc_topics.py` (temas, favores, rumores, chistes). El primero escribe los 8 idiomas y
+  `data/tcorigenes/charlas.json`.
 
 | # | Dios / bando | Dimensiones | Composición | Relaciones |
 |---|---|---|---|---|

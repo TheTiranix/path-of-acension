@@ -3,10 +3,7 @@ package com.tcorigenes.tcorigenes.faction.social;
 
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
-import com.tcorigenes.tcorigenes.networking.Networking;
-import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -19,105 +16,35 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/** Lo que se puede hacer con un habitante al hablarle: charlar, bromear, regalarle algo y pedirle que te acompañe. */
+/** Lo que mueve el vinculo de un habitante con un jugador: regalos, y desde cuando lo acompaña. La charla es Dialogue. */
 public final class Bonds {
-    public enum Action { OPEN, TALK, JOKE, GIFT, FOLLOW, STAY, HOME, CLOSE }
-
     /** Desde aca acompaña; un guardia deja su puesto recien con GUARD_FRIEND. */
     public static final int FRIEND = 40;
     public static final int GUARD_FRIEND = 60;
     /** Desde aca se hace el distraido si roba. */
     public static final int INTIMATE = 70;
     /** Con menos que esto no quiere ni hablar. */
-    private static final int COLD = -25;
-    private static final int TALK_REST = 1200;
-    private static final int JOKE_REST = 2400;
+    static final int COLD = -25;
     private static final int GIFTS_PER_DAY = 30;
     private static final int COMPANIONS = 3;
-    /** Todos los grupos de frases tienen esta cantidad (ver tools/gen_npc_lines.py). */
-    private static final int LINES = 3;
 
     private Bonds() {
     }
 
-    public static void act(ServerPlayer player, FactionNpcEntity npc, Action action) {
+    /** Le pide que lo acompañe. Devuelve el grupo de frases de lo que contesta. */
+    public static String follow(ServerPlayer player, FactionNpcEntity npc) {
         Mind mind = npc.mind();
-        if (action == Action.CLOSE || !npc.isAlive() || player.isSpectator() || npc.distanceToSqr(player) > 64.0) {
-            mind.listen(null);
-            return;
+        if (mind.bond(player) < (npc.isGuard() ? GUARD_FRIEND : FRIEND) || mind.attitude(player) < 0 || npc.isArcher()) {
+            return "sigue_no";
         }
-        if (npc.getTarget() == player || mind.isAfter(player) || mind.hasNews()) {
-            player.displayClientMessage(line(npc, player, "hostil"), true);
-            return;
+        if (companions(player) >= COMPANIONS && !mind.follows(player)) {
+            return "sigue_muchos";
         }
-        mind.listen(player);
-        Mind.Memory memory = mind.of(player.getUUID());
-        long now = npc.level().getGameTime();
-        boolean cold = mind.attitude(player) < COLD;
-        String reply = switch (action) {
-            case OPEN -> greeting(mind.attitude(player));
-            case TALK -> {
-                if (cold) {
-                    yield "rechazo";
-                }
-                if (now - memory.talked < TALK_REST) {
-                    yield "cansado";
-                }
-                memory.talked = now;
-                react(npc, player, mind.personality().talk + (mind.attitude(player) > 30 ? 1 : 0));
-                yield npc.getRandom().nextInt(3) == 0 ? "charla." + npc.getKingdom().id() : "charla." + mind.personality().id();
-            }
-            case JOKE -> {
-                if (cold) {
-                    yield "rechazo";
-                }
-                if (now - memory.joked < JOKE_REST) {
-                    yield "cansado";
-                }
-                memory.joked = now;
-                boolean funny = npc.getRandom().nextInt(100) < mind.personality().humor + mind.bond(player) / 4;
-                react(npc, player, funny ? 5 : -4);
-                yield funny ? "broma_bien" : "broma_mal";
-            }
-            case GIFT -> gift(npc, player, memory);
-            case FOLLOW -> {
-                if (mind.bond(player) < (npc.isGuard() ? GUARD_FRIEND : FRIEND) || mind.attitude(player) < 0 || npc.isArcher()) {
-                    yield "sigue_no";
-                }
-                if (companions(player) >= COMPANIONS && !mind.follows(player)) {
-                    yield "sigue_muchos";
-                }
-                mind.follow(player);
-                yield "sigue_si";
-            }
-            case STAY -> {
-                if (mind.follows(player)) {
-                    mind.stay();
-                }
-                yield "espera";
-            }
-            case HOME -> {
-                if (mind.follows(player)) {
-                    mind.goHome();
-                }
-                yield "casa";
-            }
-            default -> "saludo_nuevo";
-        };
-        Crime crime = mind.crimeOf(player);
-        Networking.sendToPlayer(player, new TalkPacket(npc.getId(), mind.bond(player), Reputation.get(player, npc.getKingdom()), mind.personality().ordinal(),
-                crime == null ? -1 : crime.ordinal(), mind.follows(player), mind.isWaiting(), npc.isGuard() ? GUARD_FRIEND : FRIEND, line(npc, player, reply)));
+        mind.follow(player);
+        return "sigue_si";
     }
 
-    private static Component line(FactionNpcEntity npc, ServerPlayer player, String pool) {
-        return Component.translatable("pa.habla." + pool + "." + npc.getRandom().nextInt(LINES), player.getName());
-    }
-
-    private static String greeting(int attitude) {
-        return attitude < COLD ? "saludo_mal" : attitude < 15 ? "saludo_nuevo" : attitude < FRIEND ? "saludo_conocido" : attitude < INTIMATE ? "saludo_amigo" : "saludo_intimo";
-    }
-
-    private static void react(FactionNpcEntity npc, ServerPlayer player, int amount) {
+    static void react(FactionNpcEntity npc, ServerPlayer player, int amount) {
         npc.mind().addBond(player, amount);
         ((ServerLevel) npc.level()).sendParticles(amount > 0 ? ParticleTypes.HEART : ParticleTypes.ANGRY_VILLAGER,
                 npc.getX(), npc.getEyeY() + 0.5, npc.getZ(), Mth.clamp(Math.abs(amount) / 2, 1, 6), 0.3, 0.2, 0.3, 0.0);
@@ -134,7 +61,8 @@ public final class Bonds {
 
     // ------------------------------------------------------------------ regalos
 
-    private static String gift(FactionNpcEntity npc, ServerPlayer player, Mind.Memory memory) {
+    /** Le da lo que tiene en la mano. Devuelve el grupo de frases de lo que contesta. */
+    static String gift(FactionNpcEntity npc, ServerPlayer player, Mind.Memory memory) {
         ItemStack held = player.getMainHandItem();
         if (held.isEmpty()) {
             return "regalo_vacio";

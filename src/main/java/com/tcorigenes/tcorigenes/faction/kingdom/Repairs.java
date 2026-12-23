@@ -195,6 +195,32 @@ public final class Repairs extends SavedData {
         return repairs != null && repairs.cities.stream().anyMatch(city -> city.piece.covers(pos, margin));
     }
 
+    /** Le rompieron algo a la ciudad cerca de ahi y todavia no se repuso. */
+    public static boolean isDamaged(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        int near = 0;
+        for (LongIterator it = repairs == null ? null : repairs.broken.iterator(); it != null && it.hasNext() && near < 8; ) {
+            long at = it.nextLong();
+            near += Math.abs(BlockPos.getX(at) - pos.getX()) < 40 && Math.abs(BlockPos.getZ(at) - pos.getZ()) < 40 ? 1 : 0;
+        }
+        return near >= 8;
+    }
+
+    /** De cada lugar con nombre de la ciudad que hay ahi, el mas cercano. Vacio fuera de una ciudad o si su plano todavia no esta listo. */
+    public static Map<String, BlockPos> places(ServerLevel level, BlockPos pos) {
+        Map<String, BlockPos> out = new java.util.LinkedHashMap<>();
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(pos);
+        if (city == null || city.plan == null) {
+            return out;
+        }
+        BlockPos center = city.piece.center();
+        out.put("plaza", center.above());
+        city.plan.bp().places.forEach((name, all) -> all.stream().map(p -> center.offset(p[0], p[1], p[2]))
+                .min(java.util.Comparator.comparingDouble(p -> p.distSqr(pos))).ifPresent(p -> out.put(name, p)));
+        return out;
+    }
+
     @Nullable
     private City at(BlockPos pos) {
         for (City city : cities) {

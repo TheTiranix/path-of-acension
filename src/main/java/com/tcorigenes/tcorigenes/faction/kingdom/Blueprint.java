@@ -47,6 +47,13 @@ public final class Blueprint {
     /** Celdas de las salas excavadas adentro de un macizo (ver Hollow). */
     final java.util.BitSet carved = new java.util.BitSet();
 
+    /** Lugares por los que pregunta un forastero, con donde pararse; el nombre es el de sus textos (pa.habla.lugar). */
+    final java.util.Map<String, List<int[]>> places = new java.util.TreeMap<>();
+
+    void place(String name, int x, int y, int z) {
+        places.computeIfAbsent(name, n -> new ArrayList<>()).add(new int[] {x, y, z});
+    }
+
     void wing(Wing wing, int x0, int y0, int z0, int x1, int y1, int z1) {
         wings.add(new Block(wing, new int[] {Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1)}));
     }

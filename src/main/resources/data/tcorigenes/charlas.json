@@ -1,0 +1,564 @@
+{
+ "temas": [
+  {
+   "id": "pan",
+   "quien": "amable",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "gatos",
+   "quien": "amable",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "goteras",
+   "quien": "grunon",
+   "efecto": [
+    4,
+    -2,
+    2
+   ]
+  },
+  {
+   "id": "juventud",
+   "quien": "grunon",
+   "efecto": [
+    3,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "ruidos",
+   "quien": "timido",
+   "efecto": [
+    4,
+    2,
+    -4
+   ]
+  },
+  {
+   "id": "versos",
+   "quien": "timido",
+   "efecto": [
+    5,
+    3,
+    -4
+   ]
+  },
+  {
+   "id": "precio",
+   "quien": "codicioso",
+   "efecto": [
+    4,
+    1,
+    -2
+   ]
+  },
+  {
+   "id": "negocio",
+   "quien": "codicioso",
+   "efecto": [
+    4,
+    2,
+    -2
+   ]
+  },
+  {
+   "id": "apuesta",
+   "quien": "bromista",
+   "efecto": [
+    5,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "estatua",
+   "quien": "bromista",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "afuera",
+   "quien": "curioso",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "libro",
+   "quien": "curioso",
+   "efecto": [
+    4,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "campanas",
+   "quien": "pater_1",
+   "efecto": [
+    4,
+    2,
+    -4
+   ]
+  },
+  {
+   "id": "corona",
+   "quien": "pater_1",
+   "efecto": [
+    3,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "altura",
+   "quien": "pater_2",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "simetria",
+   "quien": "pater_2",
+   "efecto": [
+    4,
+    1,
+    -3
+   ]
+  },
+  {
+   "id": "petalos",
+   "quien": "filis",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "te",
+   "quien": "filis",
+   "efecto": [
+    4,
+    2,
+    -2
+   ]
+  },
+  {
+   "id": "sombra",
+   "quien": "deiros_1",
+   "efecto": [
+    4,
+    2,
+    -2
+   ]
+  },
+  {
+   "id": "piramides",
+   "quien": "deiros_1",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "angel_caido",
+   "quien": "deiros_2",
+   "efecto": [
+    4,
+    2,
+    -4
+   ]
+  },
+  {
+   "id": "calor",
+   "quien": "deiros_2",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "eclipse",
+   "quien": "luna",
+   "efecto": [
+    4,
+    1,
+    -3
+   ]
+  },
+  {
+   "id": "estrellas",
+   "quien": "luna",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "roble",
+   "quien": "meidris_1",
+   "efecto": [
+    4,
+    3,
+    -4
+   ]
+  },
+  {
+   "id": "oso",
+   "quien": "meidris_1",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "apuro",
+   "quien": "meidris_2",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "semilla",
+   "quien": "meidris_2",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "sin_dioses",
+   "quien": "hereje",
+   "efecto": [
+    5,
+    1,
+    -4
+   ]
+  },
+  {
+   "id": "fuego",
+   "quien": "hereje",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
+   "id": "ronda",
+   "quien": "guardia",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "primera_vez",
+   "quien": "guardia",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "torre",
+   "quien": "arquero",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "viento",
+   "quien": "arquero",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "vendas",
+   "quien": "medico",
+   "efecto": [
+    4,
+    2,
+    -2
+   ]
+  },
+  {
+   "id": "raices",
+   "quien": "medico",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "muro",
+   "quien": "constructor",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "dragon",
+   "quien": "constructor",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "sueno",
+   "quien": "vecino",
+   "efecto": [
+    3,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "mercado",
+   "quien": "vecino",
+   "efecto": [
+    4,
+    2,
+    -1
+   ]
+  },
+  {
+   "id": "alas",
+   "quien": "angel",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "cuernos",
+   "quien": "demon",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "orejas",
+   "quien": "elf",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "puertas",
+   "quien": "giant",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "insomnio",
+   "quien": "noche",
+   "efecto": [
+    4,
+    2,
+    -2
+   ]
+  },
+  {
+   "id": "lluvia",
+   "quien": "lluvia",
+   "efecto": [
+    4,
+    3,
+    -1
+   ]
+  },
+  {
+   "id": "destrozo",
+   "quien": "roto",
+   "efecto": [
+    4,
+    3,
+    -4
+   ]
+  }
+ ],
+ "favores": [
+  {
+   "quien": "vecino",
+   "item": "minecraft:coal",
+   "cantidad": 12
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:white_wool",
+   "cantidad": 6
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:bread",
+   "cantidad": 5
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:book",
+   "cantidad": 2
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:candle",
+   "cantidad": 3
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:apple",
+   "cantidad": 6
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:string",
+   "cantidad": 8
+  },
+  {
+   "quien": "vecino",
+   "item": "minecraft:leather",
+   "cantidad": 5
+  },
+  {
+   "quien": "guardia",
+   "item": "minecraft:arrow",
+   "cantidad": 24
+  },
+  {
+   "quien": "guardia",
+   "item": "minecraft:iron_ingot",
+   "cantidad": 6
+  },
+  {
+   "quien": "guardia",
+   "item": "minecraft:cooked_beef",
+   "cantidad": 4
+  },
+  {
+   "quien": "guardia",
+   "item": "minecraft:bone",
+   "cantidad": 10
+  },
+  {
+   "quien": "guardia",
+   "item": "minecraft:rotten_flesh",
+   "cantidad": 12
+  },
+  {
+   "quien": "arquero",
+   "item": "minecraft:feather",
+   "cantidad": 12
+  },
+  {
+   "quien": "arquero",
+   "item": "minecraft:flint",
+   "cantidad": 10
+  },
+  {
+   "quien": "medico",
+   "item": "minecraft:red_mushroom",
+   "cantidad": 5
+  },
+  {
+   "quien": "medico",
+   "item": "minecraft:glass_bottle",
+   "cantidad": 8
+  },
+  {
+   "quien": "medico",
+   "item": "minecraft:sugar",
+   "cantidad": 10
+  },
+  {
+   "quien": "medico",
+   "item": "minecraft:honey_bottle",
+   "cantidad": 2
+  },
+  {
+   "quien": "constructor",
+   "item": "minecraft:oak_log",
+   "cantidad": 16
+  },
+  {
+   "quien": "constructor",
+   "item": "minecraft:stone_bricks",
+   "cantidad": 32
+  },
+  {
+   "quien": "constructor",
+   "item": "minecraft:torch",
+   "cantidad": 24
+  },
+  {
+   "quien": "constructor",
+   "item": "minecraft:clay_ball",
+   "cantidad": 16
+  }
+ ],
+ "entre": [
+  "todos",
+  "todos",
+  "todos",
+  "todos",
+  "todos",
+  "todos",
+  "todos",
+  "todos",
+  "guardia",
+  "guardia",
+  "constructor",
+  "constructor",
+  "medico",
+  "noche",
+  "lluvia",
+  "roto"
+ ],
+ "rumores": 15,
+ "chistes": 9
+}

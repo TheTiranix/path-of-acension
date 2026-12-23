@@ -13,6 +13,7 @@ import com.tcorigenes.tcorigenes.networking.packet.CoinflipResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCoinflipPacket;
 import com.tcorigenes.tcorigenes.networking.packet.PacifistSyncPacket;
+import com.tcorigenes.tcorigenes.networking.packet.SayPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkActionPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
@@ -187,6 +188,12 @@ public class Networking {
                 .decoder(TalkPacket::new)
                 .encoder(TalkPacket::toBytes)
                 .consumerMainThread(TalkPacket::handle)
+                .add();
+
+        net.messageBuilder(SayPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SayPacket::new)
+                .encoder(SayPacket::toBytes)
+                .consumerMainThread(SayPacket::handle)
                 .add();
 
         net.messageBuilder(TalkActionPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)

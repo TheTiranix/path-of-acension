@@ -9,7 +9,7 @@ import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
-import com.tcorigenes.tcorigenes.faction.social.Bonds;
+import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.List;
@@ -81,14 +81,15 @@ public class FactionNpcEntity extends PathfinderMob {
     /** El arquero se queda en su tronera. */
     private static final int POST_RANGE = 2;
 
-    /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). */
-    private static final List<String> NAMES = List.of(
-            "Roberto Carlos", "Marley", "Felipe Pettinato", "Ramona Quispe", "Herminio Basualdo",
-            "Casimira Ledesma", "Facundo Achaval", "Aurelia Montenegro", "Bartolo Yupanqui", "Delfina Roldan",
-            "Eustaquio Villagra", "Fermina Sarmiento", "Godofredo Cardozo", "Higinia Paz", "Ireneo Quiroga",
-            "Josefa Benitez", "Leocadio Funes", "Macaria Sosa", "Nemesio Aranda", "Olegaria Vera",
-            "Prudencio Godoy", "Remigia Ontiveros", "Segismundo Chaparro", "Tiburcia Manrique", "Ubaldo Escalante",
-            "Venancia Bracamonte", "Wenceslao Zarate", "Ximena Maldonado", "Anacleto Figueroa", "Baltazar Rivadeneira");
+    /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). Los de mujer terminan en a. */
+    private static final List<String> CAMEOS = List.of("Roberto Carlos", "Marley", "Felipe Pettinato");
+    private static final List<String> NAMES = List.of("Ramona", "Herminio", "Casimira", "Facundo", "Aurelia", "Bartolo", "Delfina", "Eustaquio", "Fermina", "Godofredo", "Higinia",
+            "Ireneo", "Josefa", "Leocadio", "Macaria", "Nemesio", "Olegaria", "Prudencio", "Remigia", "Segismundo", "Tiburcia", "Ubaldo", "Venancia", "Wenceslao", "Ximena",
+            "Anacleto", "Baltazar", "Eulalia", "Fortunato", "Gregoria", "Hilario", "Jacinta", "Laureano", "Melchora", "Norberto", "Petrona", "Rufino", "Saturnina", "Teodoro", "Zulema");
+    /** Dos con el mismo apellido en una ciudad son parientes (ver Mind.kin). */
+    private static final List<String> SURNAMES = List.of("Quispe", "Basualdo", "Ledesma", "Achaval", "Montenegro", "Yupanqui", "Roldan", "Villagra", "Sarmiento", "Cardozo", "Paz",
+            "Quiroga", "Benitez", "Funes", "Sosa", "Aranda", "Vera", "Godoy", "Ontiveros", "Chaparro", "Manrique", "Escalante", "Bracamonte", "Zarate", "Maldonado", "Figueroa",
+            "Rivadeneira", "Ibarra", "Luna", "Peralta");
 
     private final Mind mind = new Mind(this);
     /** Sin jugadores cerca. */
@@ -174,6 +175,7 @@ public class FactionNpcEntity extends PathfinderMob {
             }
         };
         stroll.setInterval(260); // son muchos: buscar caminos es lo que mas pesa
+        this.goalSelector.addGoal(3, new ChatterGoal(this));
         this.goalSelector.addGoal(3, stroll);
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
@@ -259,8 +261,8 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
-        // Nombre sin relacion con el reino; los de mujer son los que terminan en a.
-        String name = NAMES.get(random.nextInt(NAMES.size()));
+        String name = random.nextInt(50) == 0 ? CAMEOS.get(random.nextInt(CAMEOS.size()))
+                : NAMES.get(random.nextInt(NAMES.size())) + " " + SURNAMES.get(random.nextInt(SURNAMES.size()));
         this.entityData.set(FEMALE, name.split(" ")[0].endsWith("a"));
         setCustomName(Component.literal(name));
         setCustomNameVisible(true);
@@ -373,7 +375,7 @@ public class FactionNpcEntity extends PathfinderMob {
             return super.mobInteract(player, hand);
         }
         if (player instanceof ServerPlayer talker) {
-            Bonds.act(talker, this, Bonds.Action.OPEN);
+            Dialogue.open(talker, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide());
     }

@@ -3,14 +3,23 @@ package com.tcorigenes.tcorigenes.faction.social;
 
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -36,8 +45,25 @@ public final class Mind {
         long when;
         boolean told = true;
         long trail = -TRAIL;
-        long talked = -99999;
         long joked = -99999;
+        /** La ultima vez que hablaron. */
+        long seen;
+        long talkDay = -1;
+        int talks;
+        /** Los temas y chistes que ya pasaron entre ellos. */
+        final Set<String> shared = new HashSet<>();
+        int rumors;
+        int families;
+        /** El favor que le pidio (Talks.BOOK) o -1, desde que dia, el dia del ultimo cumplido y cuantos van. */
+        int favor = -1;
+        long favorDay;
+        long favorDone = -1;
+        int favors;
+        long treatDay;
+        long sorryDay = -1;
+        long cured = -99999;
+        /** La ultima vez que le dijo algo al pasar; no se guarda. */
+        long greeted = -99999;
         String gift = "";
         int repeats;
         long giftDay;
@@ -57,6 +83,15 @@ public final class Mind {
     @Nullable
     private UUID talker;
     private long talkUntil;
+    /** La charla abierta con un jugador. */
+    @Nullable
+    Dialogue dialogue;
+    /** El vecino con el que esta charlando, y hasta cuando (ver ChatterGoal). */
+    @Nullable
+    private FactionNpcEntity partner;
+    private long partnerUntil;
+    @Nullable
+    private List<Kin> kin;
 
     public Mind(FactionNpcEntity npc) {
         this.npc = npc;
@@ -100,6 +135,120 @@ public final class Mind {
         Kingdom.People people = npc.getPeople();
         double courage = personality().courage + (people == Kingdom.People.GIANT || people == Kingdom.People.DEMON ? 0.3 : people == Kingdom.People.ELF ? -0.15 : 0.0);
         return (npc.getUUID().getMostSignificantBits() >>> 20 & 1023) / 1024.0 < courage;
+    }
+
+    /** El animo sale del dia y de quien es, salvo que haya un motivo. */
+    public Mood mood() {
+        if (mourned() != null) {
+            return Mood.TRISTE;
+        }
+        if (npc.getHealth() < npc.getMaxHealth() * 0.5F || npc.level() instanceof ServerLevel level && Repairs.isDamaged(level, npc.blockPosition())) {
+            return Mood.PREOCUPADO;
+        }
+        int roll = new Random(npc.getUUID().getMostSignificantBits() ^ now() / 24000 * 31).nextInt(10) + (personality() == Personality.GRUNON ? 3 : 0);
+        return roll < 4 ? Mood.CONTENTO : roll < 8 ? Mood.TRANQUILO : roll < 9 ? Mood.CANSADO : Mood.ENOJADO;
+    }
+
+    // ------------------------------------------------------------------ los suyos
+
+    /** Su gente: alguien con el mismo apellido es su sangre, y ademas una pareja, amistad o rivalidad. Se decide una vez, para los dos. */
+    List<Kin> kin() {
+        if (kin == null) {
+            kin = new ArrayList<>();
+            List<FactionNpcEntity> near = npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(48.0),
+                    o -> o != npc && o.isAlive() && o.isAlliedTo(npc) && !o.getName().getString().equals(npc.getName().getString()));
+            near.sort(Comparator.comparing(FactionNpcEntity::getUUID));
+            String surname = surname(npc);
+            near.stream().filter(o -> surname(o).equals(surname) && o.mind().accepts(npc, Kin.Bond.HERMANO)).findFirst().ifPresent(o -> tie(o, Kin.Bond.HERMANO));
+            int roll = Math.floorMod(npc.getUUID().hashCode() >>> 13, 10);
+            Kin.Bond bond = roll < 4 ? Kin.Bond.PAREJA : roll < 7 ? Kin.Bond.AMIGO : roll < 9 ? Kin.Bond.RIVAL : null;
+            if (bond != null) {
+                near.stream().filter(o -> !surname(o).equals(surname) && o.mind().accepts(npc, bond)).findFirst().ifPresent(o -> tie(o, bond));
+            }
+        }
+        return kin;
+    }
+
+    private static String surname(FactionNpcEntity npc) {
+        String name = npc.getName().getString();
+        return name.substring(name.lastIndexOf(' ') + 1);
+    }
+
+    private boolean accepts(FactionNpcEntity other, Kin.Bond bond) {
+        return kin == null || kin.stream().noneMatch(k -> k.bond == bond || k.id.equals(other.getUUID()));
+    }
+
+    private void tie(FactionNpcEntity other, Kin.Bond bond) {
+        kin.add(new Kin(other.getUUID(), other.getName().getString(), bond));
+        Mind mind = other.mind();
+        if (mind.kin == null) {
+            mind.kin = new ArrayList<>();
+        }
+        mind.kin.add(new Kin(npc.getUUID(), npc.getName().getString(), bond));
+    }
+
+    /** Murio alguien de la ciudad: si era de los suyos, lo llora. */
+    void hearDeath(FactionNpcEntity dead) {
+        for (Kin one : kin == null ? List.<Kin>of() : kin) {
+            if (one.id.equals(dead.getUUID())) {
+                one.lost = now();
+            }
+        }
+    }
+
+    /** Por quien esta de luto: son tres dias, y por un rival no. */
+    @Nullable
+    Kin mourned() {
+        for (Kin one : kin == null ? List.<Kin>of() : kin) {
+            if (one.lost >= 0 && one.bond != Kin.Bond.RIVAL && now() - one.lost < 72000) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ hablar con otros vecinos
+
+    /** Sin nada mejor que hacer que charlar. */
+    public boolean isFree() {
+        return npc.isAlive() && !npc.isArcher() && !npc.isPassenger() && npc.getTarget() == null && leader == null && talker == null && partner == null && !hasNews() && !isSurprised();
+    }
+
+    public void chatWith(FactionNpcEntity other, int ticks) {
+        partner = other;
+        partnerUntil = now() + ticks;
+    }
+
+    public void endChat() {
+        partner = null;
+    }
+
+    /** Alguien con fama en el reino, buena o mala, que anda cerca: da de que hablar. */
+    @Nullable
+    public Player gossip() {
+        Player near = npc.level().getNearestPlayer(npc, 14.0);
+        return near != null && !near.isSpectator() && Math.abs(Reputation.get(near, npc.getKingdom())) >= 20 ? near : null;
+    }
+
+    /** Al que pasa cerca le dice algo, cada tanto. */
+    private void greet() {
+        Player near = npc.level().getNearestPlayer(npc, 5.0);
+        if (!(near instanceof ServerPlayer player) || player.isSpectator() || !isFree() || now() - player.getPersistentData().getLong("pa_saludo") < 160 || npc.getRandom().nextInt(4) > 0
+                || !Crimes.sees(npc, player)) {
+            return;
+        }
+        Memory memory = of(player.getUUID());
+        if (now() - memory.greeted < 4800) {
+            return;
+        }
+        memory.greeted = now();
+        player.getPersistentData().putLong("pa_saludo", now());
+        int attitude = attitude(player);
+        String own = npc.getRandom().nextInt(3) == 0 ? npc.getKingdom().id() : personality().id();
+        String pool = attitude < Bonds.COLD ? "paso_mal" : player.getHealth() < player.getMaxHealth() * 0.4F ? "paso_herido" : attitude >= Bonds.FRIEND ? "paso_amigo"
+                : npc.getRandom().nextBoolean() ? "charla." + own : Talks.suits("noche", npc) ? "paso_noche" : "paso_nuevo";
+        npc.getLookControl().setLookAt(player);
+        Speech.say(npc, Speech.line(npc, pool, player.getName()));
     }
 
     // ------------------------------------------------------------------ crimenes
@@ -272,6 +421,16 @@ public final class Mind {
     // ------------------------------------------------------------------ cada tick, solo en el servidor
 
     public void tick() {
+        if (partner != null && (now() > partnerUntil || !partner.isAlive() || npc.getTarget() != null)) {
+            partner = null;
+        }
+        if (partner != null) {
+            npc.getNavigation().stop();
+            npc.getLookControl().setLookAt(partner, 30.0F, 30.0F);
+        }
+        if ((npc.tickCount + npc.getId()) % 30 == 0) {
+            greet();
+        }
         Player shown = isSurprised() ? culprit == null ? null : npc.level().getPlayerByUUID(culprit)
                 : talker == null || now() > talkUntil ? null : npc.level().getPlayerByUUID(talker);
         if (shown != null && shown.distanceToSqr(npc) < (isSurprised() ? 4096 : 64)) {
@@ -315,7 +474,20 @@ public final class Mind {
                 tag.putLong("When", m.when);
                 tag.putBoolean("Told", m.told);
             }
-            tag.putLong("Talked", m.talked);
+            tag.putLong("Seen", m.seen);
+            tag.putLong("TalkDay", m.talkDay);
+            tag.putInt("Talks", m.talks);
+            ListTag told = new ListTag();
+            m.shared.forEach(t -> told.add(StringTag.valueOf(t)));
+            tag.put("Said", told);
+            tag.putInt("Rumors", m.rumors);
+            tag.putInt("Favor", m.favor);
+            tag.putLong("FavorDay", m.favorDay);
+            tag.putLong("FavorDone", m.favorDone);
+            tag.putInt("Favors", m.favors);
+            tag.putLong("TreatDay", m.treatDay);
+            tag.putLong("SorryDay", m.sorryDay);
+            tag.putLong("Cured", m.cured);
             tag.putLong("Joked", m.joked);
             tag.putString("Gift", m.gift);
             tag.putInt("Repeats", m.repeats);
@@ -332,6 +504,11 @@ public final class Mind {
         if (home != null) {
             out.putLong("Home", home.asLong());
         }
+        if (kin != null) {
+            ListTag own = new ListTag();
+            kin.forEach(k -> own.add(k.save()));
+            out.put("Kin", own);
+        }
         return out;
     }
 
@@ -346,7 +523,20 @@ public final class Mind {
                 m.when = tag.getLong("When");
                 m.told = tag.getBoolean("Told");
             }
-            m.talked = tag.getLong("Talked");
+            if (tag.contains("Seen")) { // antes de la v0.4.135 no estaba nada de esto
+                m.seen = tag.getLong("Seen");
+                m.talkDay = tag.getLong("TalkDay");
+                m.talks = tag.getInt("Talks");
+                tag.getList("Said", Tag.TAG_STRING).forEach(t -> m.shared.add(t.getAsString()));
+                m.rumors = tag.getInt("Rumors");
+                m.favor = tag.getInt("Favor");
+                m.favorDay = tag.getLong("FavorDay");
+                m.favorDone = tag.getLong("FavorDone");
+                m.favors = tag.getInt("Favors");
+                m.treatDay = tag.getLong("TreatDay");
+                m.sorryDay = tag.getLong("SorryDay");
+                m.cured = tag.getLong("Cured");
+            }
             m.joked = tag.getLong("Joked");
             m.gift = tag.getString("Gift");
             m.repeats = tag.getInt("Repeats");
@@ -356,5 +546,9 @@ public final class Mind {
         leader = in.hasUUID("Leader") ? in.getUUID("Leader") : null;
         waiting = in.getBoolean("Waiting");
         home = in.contains("Home") ? BlockPos.of(in.getLong("Home")) : null;
+        if (in.contains("Kin")) {
+            kin = new ArrayList<>();
+            in.getList("Kin", Tag.TAG_COMPOUND).forEach(tag -> kin.add(Kin.load((CompoundTag) tag)));
+        }
     }
 }

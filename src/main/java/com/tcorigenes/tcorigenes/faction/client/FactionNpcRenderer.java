@@ -40,6 +40,11 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 
+    @Override
+    protected boolean shouldShowName(FactionNpcEntity npc) {
+        return super.shouldShowName(npc) && !com.tcorigenes.tcorigenes.client.gui.TalkScreen.isWith(npc);
+    }
+
     private Outfit outfit(FactionNpcEntity npc) {
         return outfits[npc.getKingdom().ordinal()][npc.isGuard() ? 2 : npc.isFemale() ? 1 : 0];
     }
@@ -48,6 +53,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
     public void render(FactionNpcEntity npc, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         this.model = outfit(npc).model;
         super.render(npc, yaw, partialTick, pose, buffers, light);
+        Bubbles.draw(npc, partialTick, pose, buffers);
     }
 
     @Override

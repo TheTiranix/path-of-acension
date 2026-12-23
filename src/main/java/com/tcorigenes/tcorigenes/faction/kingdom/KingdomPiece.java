@@ -123,6 +123,10 @@ public class KingdomPiece extends StructurePiece {
         return false;
     }
 
+    BlockPos center() {
+        return center;
+    }
+
     boolean covers(BlockPos pos, int margin) {
         int dy = pos.getY() - center.getY();
         return dy >= -24 && dy <= 110 && Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= Cities.RADIUS[size] + margin;

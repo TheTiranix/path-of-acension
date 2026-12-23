@@ -101,6 +101,9 @@ public final class Crimes {
         if (event.getEntity() instanceof ServerPlayer player) {
             Reputation.settle(player);
         }
+        if (event.getEntity() instanceof FactionNpcEntity dead && !dead.level().isClientSide()) {
+            dead.level().getEntitiesOfClass(FactionNpcEntity.class, dead.getBoundingBox().inflate(96.0), n -> n != dead).forEach(n -> n.mind().hearDeath(dead));
+        }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
