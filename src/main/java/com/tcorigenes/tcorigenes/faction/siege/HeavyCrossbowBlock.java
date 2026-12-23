@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.faction.siege;
 
 import com.tcorigenes.tcorigenes.block.ModBlocks;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,9 +28,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** Ballesta pesada fija, la de las torres. La usa cualquiera: clic para agarrarla, clic para tirar, agacharse para soltarla. */
 public class HeavyCrossbowBlock extends BaseEntityBlock {
-    /** De que es, y con eso cuanto pega: madera en las aldeas, hierro en las villas y las capitales, y acero negro en las capitales lejanas. */
+    /** De que es, y con eso cuanto pega. */
     public enum Tier {
-        WOOD(12.0F), IRON(18.0F), BLACK_STEEL(26.0F);
+        WOOD(12.0F), STONE(14.0F), BRONZE(17.0F), IRON(18.0F), STEEL(21.0F), DARK_METAL(23.0F), ARCANE(26.0F), BLACK_STEEL(26.0F);
 
         public final float damage;
 
@@ -39,6 +40,22 @@ public class HeavyCrossbowBlock extends BaseEntityBlock {
 
         public String id() {
             return name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        /** El de las torres de ese reino en cada escalon de Riches, parejo con el equipo de sus guardias (GuardGear). size: una aldea o una villa no llega a lo mejor. */
+        public static Tier of(Kingdom kingdom, int riches, int size) {
+            Tier[] all = switch (kingdom) {
+                case PATER_1 -> new Tier[] {WOOD, IRON, STEEL, ARCANE};
+                case PATER_2, TEMPO -> new Tier[] {STONE, BRONZE, STEEL, ARCANE};
+                case FILIS -> new Tier[] {WOOD, IRON, STEEL, BLACK_STEEL};
+                case DEIROS_1 -> new Tier[] {STONE, BRONZE, STEEL, BLACK_STEEL};
+                case DEIROS_2 -> new Tier[] {STONE, IRON, DARK_METAL, BLACK_STEEL};
+                case LUNA -> new Tier[] {STONE, IRON, STEEL, ARCANE};
+                case MEIDRIS_1 -> new Tier[] {WOOD, BRONZE, DARK_METAL, BLACK_STEEL};
+                case MEIDRIS_2 -> new Tier[] {WOOD, BRONZE, STEEL, ARCANE};
+                case HEREJE -> new Tier[] {WOOD, IRON, DARK_METAL, BLACK_STEEL};
+            };
+            return all[Math.min(riches, size + 1)];
         }
     }
 

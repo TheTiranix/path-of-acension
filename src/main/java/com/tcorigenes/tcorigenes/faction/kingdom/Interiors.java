@@ -43,7 +43,6 @@ final class Interiors {
     private static final int[] SECRETS = {1, 2, 4, 0, 0, 0};
     private static final int[] FREE = {1, 2, 3, 1, 1, 1};
     private static final int[] GUNS = {2, 5, 10, 0, 1, 3};
-    private static final String[] MATERIALS = {"wood", "iron", "black_steel", "wood", "iron", "black_steel"};
     /** Solo hay soportes con armadura en unas pocas armerias. */
     private static final int MOST_STANDS = 9;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
@@ -385,6 +384,7 @@ final class Interiors {
             attempt(cells, () -> finery(cells, room, y, royal));
         }
         Kind use = kind;
+        beds(cells, y, use);
         // el centro primero y despues las paredes: si algo corta el paso se intenta sin eso
         boolean centre = !full && attempt(cells, () -> centre(cells, room, y, use));
         if (!full || royal) {
@@ -888,7 +888,7 @@ final class Interiors {
         }
         String[] things = along(kind);
         int beds = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 18)) : kind == Kind.GUARD || kind == Kind.INFIRMARY ? Math.max(2, Math.min(7, cells.length / 14)) : 0;
-        int[] left = {beds, kind == Kind.ARMORY && bp.stands.size() < MOST_STANDS ? 3 : kind == Kind.GUARD && bp.stands.size() < 2 ? 1 : 0};
+        int[] left = {Math.max(0, beds - heads(cells, y)), kind == Kind.ARMORY && bp.stands.size() < MOST_STANDS ? 3 : kind == Kind.GUARD && bp.stands.size() < 2 ? 1 : 0};
         for (int r = 0; r < runs.size(); r++) {
             List<Integer> run = runs.get(r);
             int shift = 0;
@@ -910,6 +910,48 @@ final class Interiors {
         for (int r = 0; r < runs.size() && pairs > 0; r++) {
             pairs -= banners(runs.get(r), y) ? 1 : 0;
         }
+    }
+
+    private int heads(int[] cells, int y) {
+        int n = 0;
+        for (int c : cells) {
+            n += bp.name(bp.get(walk.x(c), y, walk.z(c))).contains("part=head") ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Donde se duerme o se cura, las camas van antes que los demas muebles: contra la pared, separadas, y solo si por ella nadie pierde el paso. */
+    private void beds(int[] cells, int y, Kind kind) {
+        int want = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 16)) : kind == Kind.INFIRMARY ? Math.max(2, Math.min(6, cells.length / 14)) : kind == Kind.HOME ? 1 : 0;
+        want -= want > 0 ? heads(cells, y) : 0;
+        String cloth = (kind == Kind.INFIRMARY ? "white" : style.color()) + "_bed[facing=";
+        List<int[]> made = new ArrayList<>();
+        for (int c : cells) {
+            int x = walk.x(c);
+            int z = walk.z(c);
+            for (int d = 0; d < 4 && made.size() < want && made.stream().allMatch(m -> Math.abs(m[0] - x) + Math.abs(m[1] - z) > 2); d++) {
+                int foot = step(c, d + 2 & 3);
+                if (foot < 0 || !solid(x + Blueprint.dx(d), y, z + Blueprint.dz(d)) || !isBare(c) || !isBare(foot)) {
+                    continue;
+                }
+                String bed = cloth + Blueprint.DIRS[d] + ",part=";
+                if (attempt(cells, () -> {
+                    put(x, y, z, bed + "head]");
+                    put(walk.x(foot), y, walk.z(foot), bed + "foot]");
+                })) {
+                    made.add(new int[] {x, z});
+                    bp.redone.add(new int[] {x, y, z, x, y, z});
+                    bp.redone.add(new int[] {walk.x(foot), y, walk.z(foot), walk.x(foot), y, walk.z(foot)});
+                }
+            }
+        }
+    }
+
+    private boolean isBare(int c) {
+        int x = walk.x(c);
+        int y = walk.y(c);
+        int z = walk.z(c);
+        return bp.get(x, y, z) <= Blueprint.AIR && bp.get(x, y + 1, z) <= Blueprint.AIR && pass(x, y, z) && !busy(c);
     }
 
     /** Un par de estandartes en esa pared, colgados arriba y uno a cada lado del medio; si es angosta, uno solo en el medio. */
@@ -1134,6 +1176,8 @@ final class Interiors {
             }
         }
         List<int[]> open = new ArrayList<>();
+        Set<Integer> wards = new HashSet<>();
+        rooms.stream().filter(r -> r.kind() == Kind.INFIRMARY).forEach(r -> wards.addAll(set(r.cells())));
         for (int y = bp.minY; y <= bp.maxY; y++) {
             for (int x = -bp.radius; x <= bp.radius; x++) {
                 for (int z = -bp.radius; z <= bp.radius; z++) {
@@ -1142,6 +1186,8 @@ final class Interiors {
                         open.add(new int[] {x, y, z});
                     } else if (name.startsWith("barrel")) {
                         bp.barrels++;
+                    } else if (name.contains("_bed[") && name.contains("part=head")) {
+                        (wards.contains(walk.cell(x, y, z)) ? bp.cots : bp.beds).add(new int[] {x, y, z});
                     }
                 }
             }
@@ -1156,7 +1202,7 @@ final class Interiors {
 
     /**
      * Las ballestas pesadas con su ballestero atras: en troneras de las torres y en lugares altos y al descubierto que miren para afuera, separadas entre si.
-     * El material depende de la ciudad.
+     * El material lo pone KingdomPiece.
      */
     private void batteries(int size) {
         List<int[]> spots = new ArrayList<>();
@@ -1190,7 +1236,7 @@ final class Interiors {
         for (int apart = 14; apart >= 8; apart -= 6) { // primero bien repartidas; si no alcanza, mas juntas
             for (int[] s : spots) {
                 double least = apart;
-                if (made.size() < GUNS[size] && made.stream().noneMatch(m -> Math.hypot(m[0] - s[0], m[2] - s[2]) < least) && battery(s, size)) {
+                if (made.size() < GUNS[size] && made.stream().noneMatch(m -> Math.hypot(m[0] - s[0], m[2] - s[2]) < least) && battery(s)) {
                     made.add(s);
                 }
             }
@@ -1215,7 +1261,7 @@ final class Interiors {
         return true;
     }
 
-    private boolean battery(int[] s, int size) {
+    private boolean battery(int[] s) {
         int dx = Blueprint.dx(s[3]);
         int dz = Blueprint.dz(s[3]);
         List<Integer> around = new ArrayList<>();
@@ -1227,7 +1273,7 @@ final class Interiors {
             }
         }
         if (!attempt(around.stream().mapToInt(i -> i).toArray(), () -> {
-            put(s[0], s[1], s[2], "tcorigenes:heavy_crossbow_" + MATERIALS[size] + "[facing=" + Blueprint.DIRS[s[3]] + "]");
+            put(s[0], s[1], s[2], "tcorigenes:heavy_crossbow_wood[facing=" + Blueprint.DIRS[s[3]] + "]");
             put(s[0] + dx, s[1], s[2] + dz, Blueprint.AIR); // sin el antepecho apunta mas abajo, y por ahi no se cae nadie: la ballesta tapa el hueco
         })) {
             return false;

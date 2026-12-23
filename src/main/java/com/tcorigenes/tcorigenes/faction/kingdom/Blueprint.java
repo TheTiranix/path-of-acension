@@ -86,6 +86,12 @@ public final class Blueprint {
     private final List<double[][]> outlines = new ArrayList<>();
     private final double[] far;
     public final List<Spot> people = new ArrayList<>();
+    /** La cabecera de cada cama; los catres de las salas de curaciones van aparte. */
+    final List<int[]> beds = new ArrayList<>();
+    final List<int[]> cots = new ArrayList<>();
+    /** A cuanto del centro esta la muralla (medido como far), o 0 si no hay; y donde cae la puerta de cada lado: x, z, y 1 si esta hecha o 0 si ese lado quedo abierto. */
+    double wall;
+    final List<int[]> gates = new ArrayList<>();
     /** Cuantos barriles hay: la comida se reparte entre todos (ver Pantry). */
     int barrels;
     public final List<Stand> stands = new ArrayList<>();

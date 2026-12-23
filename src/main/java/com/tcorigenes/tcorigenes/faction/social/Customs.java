@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import java.util.ArrayList;
+import java.util.List;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
+import com.tcorigenes.tcorigenes.faction.kingdom.Cities;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -15,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -24,11 +28,13 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * La revision en las villas y las capitales: al que entra o esta por salir se le acerca un guardia a mirar lo que lleva. Irse sin dejarse revisar es como
- * haber robado. En las aldeas no hay nadie para eso.
+ * haber robado. En las aldeas no hay nadie para eso. Si la ciudad es amurallada se revisa en las puertas, siempre, y al que se cuela por otro lado lo buscan,
+ * lo revisan y le dan un golpe.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Customs {
     private static final int EVERY = 10;
+    private static final int TRAIL = 300;
     private static final double CALL = 40.0;
     private static final double HAIL = 16.0;
     private static final double REACH = 3.4;
@@ -44,6 +50,11 @@ public final class Customs {
     /** Desde que la revision termina hasta que se puede pedir otra. */
     private static final int VALID = 1200;
     private static final int LINES = 3;
+    /** En una ciudad amurallada: hasta donde llega la puerta, y cuanto hay que alejarse de ella para que la proxima vez vuelvan a revisar. */
+    private static final double GATE = 11.0;
+    private static final double AWAY = 22.0;
+    /** Lo que baja la reputacion por colarse. */
+    private static final int SNEAK = -12;
 
     private static final class Visit {
         private final BlockPos center;
@@ -62,6 +73,14 @@ public final class Customs {
         private int looked;
         private int waited;
         private double closest;
+        /** Con muralla: si esta del lado de adentro (null si todavia no se sabe), por donde andaba y si se metio sin pasar por una puerta. */
+        @Nullable
+        private Boolean in;
+        @Nullable
+        private BlockPos last;
+        /** Por donde anduvo mientras no estaba el plano. */
+        private final List<BlockPos> trail = new ArrayList<>();
+        private boolean sneaked;
         /** El que ya probo y no pudo llegar. */
         @Nullable
         private UUID failed;
@@ -115,15 +134,18 @@ public final class Customs {
             }
             return;
         }
+        boolean walled = Cities.isWalled(city.kingdom().id(), city.size());
         if (visit == null) {
             visit = new Visit(city.center());
-            visit.ask("entrada");
+            visit.ask(walled ? null : "entrada");
             VISITS.put(player.getUUID(), visit);
         }
         long now = level.getGameTime();
         double edge = city.edge();
-        visit.deep |= edge > 30.0;
-        if (visit.why == null && visit.deep && edge < 20.0 && now - visit.checked > VALID) {
+        visit.deep |= !walled && edge > 30.0;
+        if (walled) {
+            atWall(player, visit, city.kingdom());
+        } else if (visit.why == null && visit.deep && edge < 20.0 && now - visit.checked > VALID) {
             visit.ask("salida");
         } else if ("salida".equals(visit.why) && !visit.hailed && edge > 34.0) {
             release(visit);
@@ -167,17 +189,21 @@ public final class Customs {
                 visit.checked = now;
                 visit.deep = false;
                 FactionNpcEntity by = guard;
+                boolean sneak = "colado".equals(visit.why);
                 release(visit);
+                if (sneak) {
+                    slap(player, by);
+                }
                 if (Stolen.carrying(player) == city.kingdom()) {
                     say(by, "robo");
                     Crimes.caught(player, by);
                 } else {
-                    say(by, "bien");
+                    say(by, sneak ? "golpe" : "bien");
                 }
             }
         } else {
             visit.looked = 0;
-            visit.patience -= far > 5.0 && !visit.spot.closerToCenterThan(player.position(), STAY) ? 1 : 0;
+            visit.patience -= far > 5.0 && !visit.spot.closerToCenterThan(player.position(), STAY) ? walled ? 4 : 1 : 0;
             if (visit.patience <= 0) {
                 refuse(player, guard);
                 visit.checked = now;
@@ -190,6 +216,66 @@ public final class Customs {
                 release(visit, visit.why);
             }
         }
+    }
+
+    /** Ciudad amurallada: en las puertas revisan al que entra y al que sale. El que paso para adentro por otro lado (trepando, rompiendo o cavando) se colo. */
+    private static void atWall(ServerPlayer player, Visit visit, Kingdom kingdom) {
+        ServerLevel level = player.serverLevel();
+        BlockPos here = player.blockPosition();
+        Repairs.Wall wall = Repairs.wall(level, here);
+        if (wall == null) {
+            // el plano tarda unos segundos y a caballo se llega antes: se guarda el camino para mirarlo cuando este
+            if (visit.trail.size() >= TRAIL) {
+                visit.trail.remove(0);
+            }
+            visit.trail.add(here);
+            return;
+        }
+        visit.trail.forEach(pos -> cross(visit, Repairs.wall(level, pos), pos));
+        visit.trail.clear();
+        cross(visit, wall, here);
+        boolean in = visit.in;
+        boolean gate = isGate(wall);
+        visit.deep |= wall.gate() > AWAY;
+        if (visit.sneaked && !"colado".equals(visit.why) && Math.abs(wall.up()) < 14 && !player.level().getEntitiesOfClass(FactionNpcEntity.class, player.getBoundingBox().inflate(HAIL * 2, 16.0, HAIL * 2),
+                n -> n.isGuard() && n.getKingdom() == kingdom && Crimes.sees(n, player)).isEmpty()) {
+            release(visit, "colado");
+        } else if (visit.why == null && gate && visit.deep && !wall.open()) {
+            visit.ask(in ? "salida" : "entrada");
+        } else if (visit.why != null && !visit.hailed && !visit.sneaked && wall.gate() > AWAY) {
+            release(visit); // paso de largo
+        }
+    }
+
+    private static boolean isGate(Repairs.Wall wall) {
+        return wall.gate() < GATE && Math.abs(wall.up()) < 7;
+    }
+
+    /** Un paso mas: si con ese quedo adentro sin haber pasado por una puerta, se colo. */
+    private static void cross(Visit visit, @Nullable Repairs.Wall wall, BlockPos pos) {
+        if (wall == null) {
+            return;
+        }
+        boolean in = wall.depth() > (Boolean.TRUE.equals(visit.in) ? -2.0 : 2.0);
+        boolean known = visit.in != null && visit.last != null && visit.last.closerThan(pos, 40.0); // si no, recien llega o se teletransporto
+        if (known && in && !visit.in && !isGate(wall) && !wall.open()) {
+            visit.sneaked = true;
+        } else if (!in && visit.sneaked) {
+            visit.sneaked = false;
+            if ("colado".equals(visit.why)) {
+                release(visit);
+            }
+        }
+        visit.in = in;
+        visit.last = pos;
+    }
+
+    /** Por colarse: un golpe con lo que tenga en la mano, que no mata, y mala fama. */
+    private static void slap(ServerPlayer player, FactionNpcEntity guard) {
+        VISITS.get(player.getUUID()).sneaked = false;
+        guard.swing(InteractionHand.MAIN_HAND);
+        player.hurt(player.damageSources().mobAttack(guard), Math.min(Math.max(4.0F, player.getMaxHealth() * 0.2F), player.getHealth() - 1.0F));
+        Reputation.add(player, guard.getKingdom(), SNEAK);
     }
 
     private static boolean isEnemy(ServerPlayer player, Kingdom kingdom) {

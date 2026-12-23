@@ -8,6 +8,7 @@ import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.HeavyCrossbowPacket;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
@@ -19,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -95,6 +97,21 @@ public class HeavyCrossbowRenderer implements BlockEntityRenderer<HeavyCrossbowB
                         break;
                     }
                 }
+            }
+        }
+
+        /** El que la tiene agarrada queda clavado atras de ella; agachandose la suelta. */
+        @SubscribeEvent
+        public static void onMove(MovementInputUpdateEvent event) {
+            if (held != null) {
+                Input input = event.getInput();
+                input.forwardImpulse = 0.0F;
+                input.leftImpulse = 0.0F;
+                input.up = false;
+                input.down = false;
+                input.left = false;
+                input.right = false;
+                input.jumping = false;
             }
         }
 

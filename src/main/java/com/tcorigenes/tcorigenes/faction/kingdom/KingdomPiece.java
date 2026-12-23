@@ -11,6 +11,7 @@ import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.faction.ModStructurePieceTypes;
 import com.tcorigenes.tcorigenes.faction.Mounts;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.SoftReference;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.AbstractBannerBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -387,15 +389,18 @@ public class KingdomPiece extends StructurePiece {
         return kingdom + size + ":" + seed + "/" + quarters + "." + part + biome;
     }
 
-    private static final String RICH = "#";
+    /** Separa el bioma del escalon de Riches. */
+    private static final char RICH = '#';
 
     private Plan make(String biome) {
         Town town = town();
         Blueprint bp = part == 0 ? Cities.build(kingdom, size, seed) : part == OUTPOST ? OutpostPlan.build(kingdom, seed) : Cities.buildSuburb(kingdom, size, seed, part, town);
         BlockState[] states = new BlockState[bp.paletteSize()];
-        String changes = Regional.changes(kingdom, biome.replace(RICH, ""));
+        int cut = biome.lastIndexOf(RICH);
+        String changes = Regional.changes(kingdom, biome.substring(0, cut));
+        String crossbow = "heavy_crossbow_" + HeavyCrossbowBlock.Tier.of(Kingdom.byId(kingdom), Integer.parseInt(biome.substring(cut + 1)), size).id();
         for (short id = Blueprint.AIR; id < states.length; id++) {
-            states[id] = id == Blueprint.NATURAL ? null : parse(Regional.apply(biome.endsWith(RICH) ? bp.name(id) : bp.name(id).replace("crossbow_black_steel", "crossbow_iron"), changes, name -> BuiltInRegistries.BLOCK.containsKey(new ResourceLocation(name))));
+            states[id] = id == Blueprint.NATURAL ? null : parse(Regional.apply(bp.name(id).replace("heavy_crossbow_wood", crossbow), changes, name -> BuiltInRegistries.BLOCK.containsKey(new ResourceLocation(name))));
         }
         byte[] edge = null;
         if (town == null) {
@@ -406,9 +411,9 @@ public class KingdomPiece extends StructurePiece {
         return new Plan(bp, states, edge, town, part, town == null ? 0 : Suburbs.centerX(part, size), town == null ? 0 : Suburbs.centerZ(part, size));
     }
 
-    /** El bioma del centro, igual para todos los chunks de la ciudad, y si ya esta tan lejos como para tener lo mejor. */
+    /** El bioma del centro, igual para todos los chunks de la ciudad, y que tan lejos esta del spawn. */
     String biome(WorldGenLevel level) {
-        return level.getBiome(hub).unwrapKey().map(key -> key.location().getPath()).orElse("") + (Riches.at(level.getLevel(), hub.getX(), hub.getZ()) == Riches.TOP ? RICH : "");
+        return level.getBiome(hub).unwrapKey().map(key -> key.location().getPath()).orElse("") + RICH + Riches.at(level.getLevel(), hub.getX(), hub.getZ());
     }
 
     Plan plan(String biome) {
@@ -470,10 +475,24 @@ public class KingdomPiece extends StructurePiece {
         BlockState wanted = id == Blueprint.EMPTY && dy > 0 ? Blocks.AIR.defaultBlockState() : id == Blueprint.EMPTY || id == Blueprint.NATURAL ? null : plan.states[id];
         BlockState now = level.getBlockState(pos);
         if (wanted != null && wanted != now && (level.getBlockEntity(pos) == null || now.getBlock() instanceof AbstractBannerBlock)
-                && !(wanted.getBlock() instanceof WallBannerBlock && !(now.isAir() && wanted.canSurvive(level, pos)))) {
+                && !(wanted.getBlock() instanceof WallBannerBlock && !(now.isAir() && wanted.canSurvive(level, pos)))
+                && !(wanted.getBlock() instanceof BedBlock && !fitsBed(level, pos, wanted))) {
             level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             loot(level, plan, pos, wanted, level.random);
         }
+    }
+
+    /** Entra esa mitad de la cama: piso abajo, y aire o alfombra en los dos lugares (o la otra mitad, recien puesta). */
+    private static boolean fitsBed(ServerLevel level, BlockPos pos, BlockState half) {
+        BlockPos other = pos.relative(BedBlock.getConnectedDirection(half));
+        BlockState there = level.getBlockState(other);
+        boolean pair = there.is(half.getBlock()) && there.getValue(BedBlock.FACING) == half.getValue(BedBlock.FACING) && there.getValue(BedBlock.PART) != half.getValue(BedBlock.PART);
+        return isBare(level, pos) && (pair || isBare(level, other));
+    }
+
+    private static boolean isBare(ServerLevel level, BlockPos pos) {
+        BlockState now = level.getBlockState(pos);
+        return (now.isAir() || now.is(BlockTags.WOOL_CARPETS)) && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
     private static BlockState parse(String name) {

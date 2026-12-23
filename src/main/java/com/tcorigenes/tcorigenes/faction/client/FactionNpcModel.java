@@ -96,6 +96,9 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
             poseGuard(npc, limbSwing, limbSwingAmount, age, headYaw, headPitch);
         } else {
             poseCivilian(npc, limbSwing, amount, breath, headYaw, headPitch);
+            if (npc.isTreating()) {
+                poseTreating(age);
+            }
         }
 
         cape.xRot = 0.06F + amount * 0.55F + breath;
@@ -106,6 +109,18 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         tail.yRot = Mth.sin(age * 0.08F) * 0.18F;
         tail2.yRot = Mth.sin(age * 0.08F - 0.8F) * 0.25F;
         tail3.yRot = Mth.sin(age * 0.08F - 1.6F) * 0.3F;
+    }
+
+    /** El medico atendiendo: inclinado, con las dos manos adelante trabajando una despues de la otra. */
+    private void poseTreating(float age) {
+        float work = Mth.sin(age * 0.32F);
+        torso.xRot = 0.28F;
+        head.xRot += 0.2F;
+        armR.xRot = -1.15F + work * 0.28F;
+        armL.xRot = -1.15F - work * 0.28F;
+        armR.yRot = -0.28F + work * 0.12F;
+        armL.yRot = 0.28F + work * 0.12F;
+        foreR.xRot = foreL.xRot = -0.45F;
     }
 
     private void poseCivilian(FactionNpcEntity npc, float limbSwing, float amount, float breath, float headYaw, float headPitch) {

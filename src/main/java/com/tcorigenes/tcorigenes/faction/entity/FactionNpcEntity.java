@@ -9,6 +9,7 @@ import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
 import com.tudominio.elementaldamage.ModAttributes;
@@ -20,11 +21,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
@@ -79,6 +82,8 @@ public class FactionNpcEntity extends PathfinderMob {
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> JOB =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TREATING =
+            SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     /** Persiguiendo (x1.1) un civil va apenas mas rapido que un jugador caminando, y un guardia (+0.04) que uno corriendo. */
     private static final double PACE = 0.3;
     /** Lo que queda de paso una montura con un habitante arriba: algo mas que un guardia a pie. */
@@ -115,6 +120,8 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Adonde lo mandaron, o null. */
     @Nullable
     private BlockPos orders;
+    @Nullable
+    private BlockPos bed;
     /** Anda de paso: se va cuando no queda ningun jugador cerca. */
     private boolean roams;
 
@@ -141,6 +148,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.define(GUARD, false);
         this.entityData.define(FEMALE, false);
         this.entityData.define(JOB, Job.CITIZEN.ordinal());
+        this.entityData.define(TREATING, false);
     }
 
     @Override
@@ -152,6 +160,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new StormGoal(this));
         this.goalSelector.addGoal(1, new CastGoal(this));
         this.goalSelector.addGoal(1, new InspectGoal(this));
+        this.goalSelector.addGoal(1, new SeekCareGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
             @Override
@@ -194,6 +203,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0D, 1.25D, player -> mind().dreads((Player) player)));
         this.goalSelector.addGoal(2, new FollowFriendGoal(this));
+        this.goalSelector.addGoal(2, new SleepGoal(this));
         this.goalSelector.addGoal(2, new RebuildGoal(this));
         this.goalSelector.addGoal(2, new MarchGoal(this));
         this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.7D));
@@ -352,6 +362,28 @@ public class FactionNpcEntity extends PathfinderMob {
         return isArcher() ? POST_RANGE : job() == Job.SENTRY || job() == Job.WATCH ? ROUND_RANGE : HOME_RANGE;
     }
 
+    /** La cama a la que va o en la que esta acostado, o null. */
+    @Nullable
+    public BlockPos bed() {
+        return bed;
+    }
+
+    void takeBed(@Nullable BlockPos bed) {
+        this.bed = bed;
+        if (bed != null && level() instanceof ServerLevel server) {
+            Repairs.reserve(server, bed, this);
+        }
+    }
+
+    /** Un medico curando a alguien: el cliente le mueve los brazos. */
+    public boolean isTreating() {
+        return this.entityData.get(TREATING);
+    }
+
+    void setTreating(boolean treating) {
+        this.entityData.set(TREATING, treating);
+    }
+
     public void enlist() {
         soldier = true;
     }
@@ -480,6 +512,9 @@ public class FactionNpcEntity extends PathfinderMob {
             return super.mobInteract(player, hand);
         }
         if (player instanceof ServerPlayer talker) {
+            if (isSleeping()) {
+                stopSleeping();
+            }
             Dialogue.open(talker, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide());
@@ -555,7 +590,8 @@ public class FactionNpcEntity extends PathfinderMob {
             if ((tickCount + getId()) % 20 == 0) {
                 far = level().getNearestPlayer(this, 48.0) == null;
             }
-            if (far && (tickCount + getId()) % 4 != 0 && isIdle()) {
+            // con la cuenta del servidor, como Mob.serverAiStep: con tickCount a la mitad le tocaban siempre los ticks en los que no se empieza ninguna tarea
+            if (far && (level().getServer().getTickCount() + getId()) % 4 != 0 && isIdle()) {
                 return;
             }
         }
@@ -574,6 +610,12 @@ public class FactionNpcEntity extends PathfinderMob {
             default -> 100;
         };
         return hasRestriction() && !isPassenger() && !mind.isAcquainted() && Math.floorMod(getUUID().hashCode() >>> 7, 100) >= keep;
+    }
+
+    /** Un guardia no lastima a otro de los suyos sin querer, le pegue como le pegue: un barrido, un virote o un hechizo. A un vecino si. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return !(isGuard() && source.getEntity() instanceof FactionNpcEntity by && by != this && by.isGuard() && by.getTarget() != this && isAlliedTo(by)) && super.hurt(source, amount);
     }
 
     private boolean isIdle() {

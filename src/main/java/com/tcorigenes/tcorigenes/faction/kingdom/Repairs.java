@@ -33,6 +33,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -66,8 +68,8 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Repairs extends SavedData {
     private static final String NAME = "tcorigenes_reparaciones";
-    /** Con un jugador a esta distancia del borde, el plano de la ciudad se tiene a mano. */
-    private static final int NEAR = 80;
+    /** Con un jugador a esta distancia del borde, el plano de la ciudad se tiene a mano: tarda unos segundos, y a caballo se llega rapido a la muralla. */
+    private static final int NEAR = 160;
     /** Hasta donde se busca al guardia de una puerta, y cuanto tarda en llegar otro si no esta; la primera vez, casi nada. */
     private static final double SEARCH = 48.0;
     private static final long RELIEF = 2400;
@@ -119,6 +121,7 @@ public final class Repairs extends SavedData {
     private final LongOpenHashSet rebuilt = new LongOpenHashSet();
     /** Que partes corregidas del plano (Blueprint.redone) ya se pusieron al dia, por chunk. */
     private final LongOpenHashSet renewed = new LongOpenHashSet();
+    private final Map<BlockPos, FactionNpcEntity> sleepers = new HashMap<>();
     /** Desde cuando falta el guardia de cada puerta, y las que alguna vez lo tuvieron. */
     private final Long2LongOpenHashMap missing = new Long2LongOpenHashMap();
     private final LongOpenHashSet posted = new LongOpenHashSet();
@@ -309,7 +312,7 @@ public final class Repairs extends SavedData {
                     setDirty();
                 });
         for (BlockPos pos : HeavyCrossbowBlockEntity.near(level, city.piece.center(), city.piece.radius())) {
-            // las de black steel de antes de que el material dependiera de la distancia
+            // las de antes de que el material dependiera del reino y de la distancia
             BlockState wanted = city.owns(pos) ? city.piece.wanted(level, city.plan, pos) : null;
             if (wanted != null && wanted.getBlock() instanceof HeavyCrossbowBlock && !level.getBlockState(pos).is(wanted.getBlock())) {
                 level.setBlockAndUpdate(pos, wanted);
@@ -445,6 +448,40 @@ public final class Repairs extends SavedData {
         return out;
     }
 
+    /** La cama libre mas cercana a ese lugar en su ciudad, a menos de reach bloques, o null. cot: un catre de la sala de curaciones. */
+    @Nullable
+    public static BlockPos bed(ServerLevel level, BlockPos from, double reach, boolean cot, java.util.function.Predicate<BlockPos> fits) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(from);
+        List<BlockPos> all = new ArrayList<>();
+        for (City part : city == null ? List.<City>of() : repairs.cities) {
+            if (part.plan != null && part.isSame(city)) {
+                BlockPos center = part.piece.center();
+                (cot ? part.plan.bp().cots : part.plan.bp().beds).stream().map(b -> center.offset(b[0], b[1], b[2])).filter(b -> b.distSqr(from) < reach * reach && fits.test(b)).forEach(all::add);
+            }
+        }
+        all.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(from)));
+        for (BlockPos bed : all) {
+            FactionNpcEntity owner = repairs.sleepers.get(bed);
+            if (owner != null && owner.isAlive() && bed.equals(owner.bed()) || !level.isLoaded(bed)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(bed);
+            if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD && !state.getValue(BedBlock.OCCUPIED)) {
+                return bed;
+            }
+        }
+        return null;
+    }
+
+    /** Esa cama es de ese mientras diga que es la suya (FactionNpcEntity.bed). */
+    public static void reserve(ServerLevel level, BlockPos bed, FactionNpcEntity npc) {
+        Repairs repairs = LEVELS.get(level);
+        if (repairs != null) {
+            repairs.sleepers.put(bed, npc);
+        }
+    }
+
     @Nullable
     private City at(BlockPos pos) {
         for (City city : cities) {
@@ -501,6 +538,27 @@ public final class Repairs extends SavedData {
 
     /** Una ciudad vista de lejos. edge: cuanto falta desde el lugar por el que se pregunto hasta el borde; negativo del lado de afuera. */
     public record Place(Kingdom kingdom, BlockPos center, int size, int radius, double edge) {
+    }
+
+    /** Un lugar respecto de la muralla. depth: cuanto mas adentro; gate: a cuanto queda la puerta mas cercana; up: altura sobre la calle; open: de ese lado no hay muralla. */
+    public record Wall(double depth, double gate, int up, boolean open) {
+    }
+
+    /** null si no hay muralla o todavia no esta su mapa. */
+    @Nullable
+    public static Wall wall(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        for (City city : repairs == null ? List.<City>of() : repairs.cities) {
+            Blueprint bp = city.plan == null || city.piece.part() != 0 ? null : city.plan.bp();
+            if (bp == null || bp.wall == 0 || !city.piece.covers(pos, 8)) {
+                continue;
+            }
+            int x = pos.getX() - city.piece.center().getX();
+            int z = pos.getZ() - city.piece.center().getZ();
+            int[] gate = bp.gates.stream().min(java.util.Comparator.comparingDouble(g -> Math.hypot(x - g[0], z - g[1]))).orElseThrow();
+            return new Wall(bp.wall - bp.far(x, z), Math.hypot(x - gate[0], z - gate[1]), pos.getY() - city.piece.center().getY(), gate[2] == 0);
+        }
+        return null;
     }
 
     /** La ciudad en la que esta ese lugar, o null. */

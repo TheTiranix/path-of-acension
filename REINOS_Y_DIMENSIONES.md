@@ -61,6 +61,18 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Estandartes:** `Interiors.banners`: un par por sala (dos en los salones altos), colgados contra el techo y nunca de pie. En las ciudades viejas `Repairs.renew` saca los de pie que no tienen dibujo.
 - **Barriles:** `Pantry`: 12 % con comida y 7 % con bebida como minimo.
 
+## Murallas, delitos, sueño y enfermería (v0.4.144)
+
+- **Revisión en la muralla:** `Blueprint.wall` / `gates` y `Repairs.wall()` dicen a qué distancia está el muro y la puerta más cercana. `Customs.atWall`: por la puerta revisan al entrar y al salir; el que pasa por otro lado queda `sneaked` y, cuando un guardia lo ve, lo revisan, baja la fama y le dan un golpe que no mata (`slap`). El plano de la ciudad tarda en estar listo: hasta entonces se guarda el camino del jugador (`Visit.trail`) y se revisa después.
+- **Delitos (`Crimes.menace`):** prender fuego, lava, dinamita, explosiones y huevos de monstruos, además de los tiros de ballesta pesada. Solo cuentan si alguien del reino lo ve.
+- **Barrido:** `FactionNpcEntity.hurt` y `MobTargetHelperMixin`: un guardia no lastima a otro guardia, salvo que sea su blanco. A un vecino sí, por accidente.
+- **Ballestas pesadas:** `HeavyCrossbowBlock.Tier.of(reino, riqueza, tamaño)` elige el material. El que la usa no se puede mover (`HeavyCrossbowRenderer.Trigger`). Texturas y modelos: `tools/gen_heavy_crossbow.py`.
+- **Sueño (`SleepGoal`):** de noche los que no son guardias van a una cama libre a menos de 120 bloques de su casa. `Interiors.beds` pone las camas antes que los demás muebles; en ciudades viejas entran donde haya lugar (`KingdomPiece.fitsBed`).
+- **Enfermería (`SeekCareGoal` y `HealGoal`):** con menos del 60 % de vida y sin pelea van a un catre; el sanador tarda de 3 a 5 segundos. Cada sanador se instala en una enfermería que no tenga otro (`HealGoal.attend`).
+- **Ahorro de ticks (`FactionNpcEntity.tick`):** los que están lejos y quietos corren 1 de cada 4 ticks. La cuenta tiene que ser la del servidor (`getTickCount() + getId()`), la misma que usa `Mob.serverAiStep`: con `tickCount`, a la mitad le tocaban siempre los ticks en los que no se empieza ninguna tarea.
+- **Grito (`compat/AgonyScream`):** solo por golpes que en 3 ticks sacan el 20 % de la vida o más; el fuego ya no lo dispara.
+- **Cielos:** `tools/gen_heaven_sky.py` pinta las caras, los tentáculos y los rayos (`hell_bolts.png`); `RiftSky.lightning` los hace destellar. La niebla de cada bioma va con el color del horizonte que imprime el script.
+
 ## FPS en las ciudades
 - `client/Sight` (con `EntitySightMixin` y `BannerSightMixin`): seres vivos de hasta 1,5 × 2,8 bloques y estandartes tapados por paredes no se dibujan. Doce rayos cada 4
   ticks. Jugadores, jefes y los que brillan se dibujan siempre.

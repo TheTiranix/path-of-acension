@@ -584,6 +584,12 @@ final class Kit {
 
     /** Una puerta por cada lado pedido, donde la avenida cruza la muralla. */
     void gates(double radius, Consumer<Kit> build, int... sides) {
+        bp.wall = radius;
+        for (int d = 0; d < 4; d++) {
+            int side = d;
+            Kit gate = at(0, 0, 0, d).at(0, 0, gateAt(radius, d), 0);
+            bp.gates.add(new int[] {gate.ox, gate.oz, java.util.Arrays.stream(sides).anyMatch(s -> s == side) ? 1 : 0});
+        }
         for (int d : sides) {
             build.accept(at(0, 0, 0, d).at(0, 0, gateAt(radius, d), 0));
         }

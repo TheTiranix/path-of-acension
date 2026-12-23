@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import net.minecraft.core.BlockPos;
+import java.util.List;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -17,11 +20,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * El medico corre hasta el mas malherido de los suyos y lo cura: al lado le da de beber, y si esta peleando se la tira. El frasco que vuela es solo la
- * imagen: una pocion arrojadiza de verdad tambien curaria al enemigo.
+ * El medico corre hasta el mas malherido de los suyos y lo cura: si ya no pelea lo atiende un rato, de cerca, hasta dejarlo sano; si esta peleando le tira
+ * una pocion. El frasco que vuela es solo la imagen: una pocion arrojadiza de verdad tambien curaria al enemigo.
  */
 class HealGoal extends Goal {
     private static final double SEARCH = 28.0, THROW = 9.0, GIVE = 2.6;
+    /** Los catres que atiende cada uno: los que estan a menos de esto de su puesto. */
+    static final double WARD = 22.0;
+    private static final double CITY = 130.0, SEEN = 32.0;
+    /** Cada cuanto se fija si su puesto sigue sirviendo. */
+    private static final int ROUND = 600;
     /** Entre una pocion y la siguiente. */
     private static final int REST = 28;
     /** Ticks que insiste en llegar hasta uno. */
@@ -36,6 +44,9 @@ class HealGoal extends Goal {
     private FactionNpcEntity unreachable;
     private int until;
     private int trying;
+    /** Ticks que lleva atendiendo al que tiene al lado. */
+    private int treating;
+    private int round;
 
     HealGoal(FactionNpcEntity npc) {
         this.npc = npc;
@@ -50,7 +61,7 @@ class HealGoal extends Goal {
     }
 
     private FactionNpcEntity worst() {
-        return npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(SEARCH, 10.0, SEARCH), o -> (o == npc || o.isAlliedTo(npc)) && isHurt(o) && (o != unreachable || npc.tickCount > until))
+        return npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(SEARCH, 10.0, SEARCH), o -> (o == npc || o.isAlliedTo(npc)) && isHurt(o) && (o.bed() == null || o.isSleeping() || o.getTarget() != null) && (o != unreachable || npc.tickCount > until))
                 .stream().min(Comparator.comparingDouble(o -> o.getHealth() / o.getMaxHealth() + o.distanceTo(npc) / 60.0)).orElse(null);
     }
 
@@ -60,8 +71,38 @@ class HealGoal extends Goal {
             return false;
         }
         look = 8;
+        if (npc.tickCount >= round) {
+            round = npc.tickCount + ROUND;
+            attend();
+        }
         patient = worst();
         return patient != null;
+    }
+
+    /** Los puestos de los medicos de su reino que hay alrededor, sin contar el suyo. */
+    static List<BlockPos> posts(FactionNpcEntity npc, double reach) {
+        return npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(reach), o -> o != npc && o.job() == Job.HEALER && o.hasRestriction() && o.isAlliedTo(npc))
+                .stream().map(FactionNpcEntity::getRestrictCenter).toList();
+    }
+
+    /** Si no tiene catres cerca se muda a una enfermeria sin medico. Si nadie lo ve no hace falta que camine. */
+    private void attend() {
+        if (!npc.hasRestriction() || npc.getTarget() != null) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) npc.level();
+        List<BlockPos> others = posts(npc, CITY);
+        BlockPos post = npc.getRestrictCenter();
+        if (Repairs.bed(level, post, WARD, true, b -> true) == null) {
+            post = Repairs.bed(level, post, CITY, true, b -> others.stream().noneMatch(o -> o.closerThan(b, WARD)));
+            if (post == null) {
+                return;
+            }
+            npc.setHome(post);
+        }
+        if (!npc.isSleeping() && !post.closerThan(npc.blockPosition(), WARD) && !level.hasNearbyAlivePlayer(npc.getX(), npc.getY(), npc.getZ(), SEEN) && !level.hasNearbyAlivePlayer(post.getX(), post.getY(), post.getZ(), SEEN)) {
+            npc.teleportTo(post.getX() + 0.5, post.getY() + 0.6, post.getZ() + 0.5);
+        }
     }
 
     @Override
@@ -80,6 +121,8 @@ class HealGoal extends Goal {
     public void stop() {
         patient = null;
         flying = -1;
+        treating = 0;
+        npc.setTreating(false);
         npc.getNavigation().stop();
         npc.useDoors(false);
     }
@@ -103,8 +146,13 @@ class HealGoal extends Goal {
             return;
         }
         double far = Math.sqrt(patient.distanceToSqr(npc));
+        boolean calm = patient.getTarget() == null;
         // a los que pelean se les tira desde lejos; a los demas se les acerca
-        boolean near = patient == npc || far < GIVE || far < (patient.getTarget() != null ? THROW : THROW / 2.0) && npc.hasLineOfSight(patient);
+        boolean near = patient == npc || far < GIVE || !calm && far < THROW && npc.hasLineOfSight(patient);
+        if (!near || !calm) {
+            treating = 0;
+            npc.setTreating(false);
+        }
         if (!near) {
             if (++trying > GIVE_UP) {
                 unreachable = patient;
@@ -120,16 +168,15 @@ class HealGoal extends Goal {
         }
         npc.getNavigation().stop();
         trying = 0;
+        if (calm) {
+            treat();
+            return;
+        }
         if (rest > 0) {
             return;
         }
         rest = REST;
         npc.swing(InteractionHand.MAIN_HAND);
-        if (far < GIVE) {
-            npc.level().playSound(null, patient.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.9F, 1.1F);
-            cure();
-            return;
-        }
         ItemStack bottle = new ItemStack(Items.SPLASH_POTION);
         bottle.getOrCreateTag().putInt("CustomPotionColor", 0xF8246B);
         ThrownPotion flask = new ThrownPotion(npc.level(), npc);
@@ -140,6 +187,26 @@ class HealGoal extends Goal {
         npc.level().addFreshEntity(flask);
         npc.level().playSound(null, npc.blockPosition(), SoundEvents.SPLASH_POTION_THROW, SoundSource.NEUTRAL, 0.8F, 0.9F);
         flying = (int) (far * 1.3);
+    }
+
+    /** De tres a cinco segundos, segun lo mal que este; al terminar queda sano. */
+    private void treat() {
+        npc.setTreating(true);
+        if (!patient.isSleeping()) {
+            patient.getNavigation().stop();
+        }
+        ServerLevel level = (ServerLevel) npc.level();
+        if (treating % 14 == 0) {
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, patient.getX(), patient.getY() + 0.5, patient.getZ(), 4, 0.35, 0.3, 0.35, 0.0);
+            level.playSound(null, patient.blockPosition(), treating % 28 == 0 ? SoundEvents.WOOL_PLACE : SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 0.6F, 1.1F);
+        }
+        if (++treating >= 60 + 40 * (1.0F - patient.getHealth() / patient.getMaxHealth())) {
+            treating = 0;
+            npc.setTreating(false);
+            patient.setHealth(patient.getMaxHealth());
+            level.sendParticles(ParticleTypes.HEART, patient.getX(), patient.getY() + 1.0, patient.getZ(), 5, 0.4, 0.3, 0.4, 0.0);
+            patient = worst();
+        }
     }
 
     private void cure() {

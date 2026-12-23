@@ -42,7 +42,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
 
     @Override
     protected boolean shouldShowName(FactionNpcEntity npc) {
-        return super.shouldShowName(npc) && !com.tcorigenes.tcorigenes.client.gui.TalkScreen.isWith(npc);
+        return super.shouldShowName(npc) && !npc.isSleeping() && !com.tcorigenes.tcorigenes.client.gui.TalkScreen.isWith(npc);
     }
 
     private Outfit outfit(FactionNpcEntity npc) {

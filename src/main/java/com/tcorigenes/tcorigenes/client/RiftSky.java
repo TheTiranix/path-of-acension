@@ -20,11 +20,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Los cielos rotos de Heaven (violeta y carmesi) y de Hell (cian palido): una herida de luz y tentaculos que cuelgan (texturas de
- * tools/gen_heaven_sky.py). Es un cubo alrededor de la camara; los tentaculos van en otro mas cerca que se mece apenas, y la luz de la herida late.
+ * Los cielos rotos de Heaven (noche con via lactea) y de Hell (tormenta roja con manchas cian): una herida de luz y tentaculos que cuelgan (texturas de
+ * tools/gen_heaven_sky.py). Es un cubo alrededor de la camara; los tentaculos van en otro mas cerca que se mece apenas, y la luz de la herida late. En Hell,
+ * ademas, caen rayos.
  */
 @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RiftSky extends DimensionSpecialEffects {
@@ -37,12 +39,17 @@ public final class RiftSky extends DimensionSpecialEffects {
 
     private final ResourceLocation sky;
     private final ResourceLocation strands;
+    @Nullable
+    private final ResourceLocation bolts;
+    /** Ticks entre un rayo y otro. */
+    private static final float BEAT = 90.0F;
 
     /** flat: la luz no cambia segun para donde mire cada cara del bloque, como en el Nether. */
     private RiftSky(String name, SkyType type, boolean flat) {
         super(Float.NaN, true, type, false, flat);
         sky = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_sky.png");
         strands = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_strands.png");
+        bolts = name.equals("hell") ? ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/hell_bolts.png") : null;
     }
 
     @SubscribeEvent
@@ -73,6 +80,9 @@ public final class RiftSky extends DimensionSpecialEffects {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        if (bolts != null) {
+            lightning(pose, time);
+        }
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.011F) * 0.9F));
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.008F + 2.0F) * 0.9F));
@@ -81,6 +91,23 @@ public final class RiftSky extends DimensionSpecialEffects {
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /** Un golpe y otro mas debil enseguida, cada vez en otro lugar del cielo. */
+    private void lightning(PoseStack pose, float time) {
+        int beat = Mth.floor(time / BEAT);
+        long roll = beat * 341873128712L ^ 0x5DEECE66DL;
+        float since = time - beat * BEAT - Math.floorMod(roll >>> 9, 50);
+        float light = since < 0.0F ? 0.0F : (float) Math.exp(-since * 0.30F) + (since < 6.0F ? 0.0F : 0.65F * (float) Math.exp(-(since - 6.0F) * 0.22F));
+        if (light < 0.02F) {
+            return;
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.min(1.0F, light));
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(Math.floorMod(roll >>> 21, 360)));
+        cube(pose.last().pose(), bolts, 95.0F);
+        pose.popPose();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     /** Sin nubes de vanilla: blancas y cuadradas, taparian la herida. */

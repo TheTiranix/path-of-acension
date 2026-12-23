@@ -13,6 +13,15 @@ public final class Cities {
     private Cities() {
     }
 
+    /** Tiene una muralla con puertas alrededor (Kit.gates), se haya armado ya su plano o no. */
+    public static boolean isWalled(String id, int size) {
+        return switch (id) {
+            case "pater_1", "luna" -> size == 2;
+            case "deiros_2", "meidris_1", "hereje" -> size > 0;
+            default -> false;
+        };
+    }
+
     public static Blueprint build(String id, int size, long seed) {
         Blueprint bp = new Blueprint(RADIUS[size], id.equals("pater_2") ? -46 : -14, 100);
         draw(bp, id, size, seed);

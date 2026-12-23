@@ -32,6 +32,11 @@
     "tcorigenes:heavy_crossbow_wood",
     "tcorigenes:heavy_crossbow_iron",
     "tcorigenes:heavy_crossbow_black_steel",
+    "tcorigenes:heavy_crossbow_stone",
+    "tcorigenes:heavy_crossbow_bronze",
+    "tcorigenes:heavy_crossbow_steel",
+    "tcorigenes:heavy_crossbow_dark_metal",
+    "tcorigenes:heavy_crossbow_arcane",
     {
       "id": "#forge:ores",
       "required": false

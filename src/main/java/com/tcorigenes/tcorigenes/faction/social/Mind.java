@@ -213,7 +213,12 @@ public final class Mind {
 
     /** Sin nada mejor que hacer que charlar. */
     public boolean isFree() {
-        return npc.isAlive() && !npc.isArcher() && !npc.isPassenger() && npc.getTarget() == null && leader == null && talker == null && partner == null && !hasNews() && !isSurprised();
+        return isAtPeace() && !npc.isArcher() && partner == null && !npc.isSleeping();
+    }
+
+    /** Nada lo apura: puede irse a dormir o a que lo curen. */
+    public boolean isAtPeace() {
+        return npc.isAlive() && !npc.isPassenger() && npc.getTarget() == null && leader == null && talker == null && !hasNews() && !isSurprised() && !isAlarmed();
     }
 
     public void chatWith(FactionNpcEntity other, int ticks) {

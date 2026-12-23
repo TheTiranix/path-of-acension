@@ -6,20 +6,37 @@ import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.faction.realm.War;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.FillBucketEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -30,6 +47,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Crimes {
     private static final double FARTHEST = 40.0;
+    /** Desde donde los que estan al lado de lo que paso entienden de donde vino. */
+    private static final double SCENE = 20.0;
     /** El ultimo cofre privado que abrio cada uno. */
     private static final java.util.Map<java.util.UUID, PrivateChestBlockEntity> OPEN = new java.util.HashMap<>();
 
@@ -38,11 +57,24 @@ public final class Crimes {
 
     /** Devuelve cuanta gente del reino lo vio. */
     private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @org.jetbrains.annotations.Nullable FactionNpcEntity except) {
+        return commit(player, kingdom, crime, except, null);
+    }
+
+    /** scene: donde se vio el daño, si no fue al lado del culpable: un virote desde una torre, una explosion. */
+    private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @org.jetbrains.annotations.Nullable FactionNpcEntity except, @org.jetbrains.annotations.Nullable Vec3 scene) {
         if (player.isCreative() || player.isSpectator()) {
             return 0;
         }
         List<FactionNpcEntity> eyes = player.level().getEntitiesOfClass(FactionNpcEntity.class, player.getBoundingBox().inflate(FARTHEST),
                 n -> n != except && n.getKingdom() == kingdom && n.isAlive() && !RacialAbilities.isServant(n) && sees(n, player));
+        if (scene != null) {
+            for (FactionNpcEntity near : player.level().getEntitiesOfClass(FactionNpcEntity.class, new AABB(scene, scene).inflate(SCENE),
+                    n -> n != except && n.getKingdom() == kingdom && n.isAlive() && !RacialAbilities.isServant(n) && !eyes.contains(n))) {
+                if (player.level().clip(new ClipContext(near.getEyePosition(), scene, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, near)).getType() == HitResult.Type.MISS) {
+                    eyes.add(near);
+                }
+            }
+        }
         eyes.forEach(npc -> react(npc, player, crime));
         return eyes.size();
     }
@@ -63,7 +95,7 @@ public final class Crimes {
         Vec3 to = player.getEyePosition().subtract(npc.getEyePosition());
         double far = to.length();
         double sight = npc.getAttributeValue(Attributes.FOLLOW_RANGE) * player.getVisibilityPercent(npc);
-        return far <= sight && (far < 2.5 || npc.getViewVector(1.0F).dot(to.normalize()) > 0.2) && npc.hasLineOfSight(player);
+        return !npc.isSleeping() && far <= sight && (far < 2.5 || npc.getViewVector(1.0F).dot(to.normalize()) > 0.2) && npc.hasLineOfSight(player);
     }
 
     public static void theft(ServerPlayer player, PrivateChestBlockEntity chest) {
@@ -106,6 +138,57 @@ public final class Crimes {
         guard.mind().tell(guard);
     }
 
+    /** Un tiro lo ven tambien los que estan con la victima, aunque el que tiro este lejos. */
+    @org.jetbrains.annotations.Nullable
+    private static Vec3 sceneOf(DamageSource source, FactionNpcEntity victim) {
+        return source.isIndirect() ? victim.getEyePosition() : null;
+    }
+
+    /** Prender fuego, volcar lava, encender explosivos o soltar monstruos en una ciudad es como atacarlos a todos. */
+    private static void menace(ServerPlayer player, BlockPos pos) {
+        Repairs.Place city = Repairs.place(player.serverLevel(), pos);
+        if (city != null && city.edge() > 0.0) {
+            commit(player, city.kingdom(), Crime.ASSAULT, null, Vec3.atCenterOf(pos).add(0.0, 0.6, 0.0));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && (event.getPlacedBlock().getBlock() instanceof BaseFireBlock || event.getPlacedBlock().getFluidState().is(FluidTags.LAVA))) {
+            menace(player, event.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBucket(FillBucketEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getEmptyBucket().is(Items.LAVA_BUCKET) && event.getTarget() instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            menace(player, hit.getBlockPos().relative(hit.getDirection()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFuse(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof PrimedTnt tnt && tnt.getOwner() instanceof ServerPlayer player && player.level() == event.getLevel()) {
+            menace(player, tnt.blockPosition());
+        }
+    }
+
+    /** Los explosivos de otros mods avisan recien al estallar. */
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (event.getExplosion().getIndirectSourceEntity() instanceof ServerPlayer player && player.level() == event.getLevel()) {
+            menace(player, BlockPos.containing(event.getExplosion().getPosition()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEgg(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getItemStack().getItem() instanceof SpawnEggItem egg
+                && egg.getType(event.getItemStack().getTag()).getCategory() == MobCategory.MONSTER) {
+            menace(player, event.getPos().relative(event.getHitVec().getDirection()));
+        }
+    }
+
     /** Llevarselo roto tambien es robar. */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
@@ -120,7 +203,7 @@ public final class Crimes {
                 && !player.isCreative() && !RacialAbilities.isServant(victim) && victim.getTarget() != player) {
             react(victim, player, Crime.ASSAULT);
             if (!War.isFighting(victim)) { // en medio de una batalla no es un crimen: es elegir un lado
-                commit(player, victim.getKingdom(), Crime.ASSAULT, victim);
+                commit(player, victim.getKingdom(), Crime.ASSAULT, victim, sceneOf(event.getSource(), victim));
             }
         }
     }
@@ -141,7 +224,7 @@ public final class Crimes {
         }
         if (event.getEntity() instanceof FactionNpcEntity victim && !RacialAbilities.isServant(victim)) {
             boolean secret = victim.mind().hasNews();
-            if (commit(player, victim.getKingdom(), Crime.MURDER, victim) == 0 && !player.isCreative()) {
+            if (commit(player, victim.getKingdom(), Crime.MURDER, victim, sceneOf(event.getSource(), victim)) == 0 && !player.isCreative()) {
                 player.displayClientMessage(Component.translatable(secret ? "pa.crimen.secreto" : "pa.crimen.nadie"), true);
             }
         } else if (KingdomEvents.isMonster(event.getEntity())) {
