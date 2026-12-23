@@ -108,6 +108,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private final Reflexes reflexes = new Reflexes(this);
     /** Sin jugadores cerca. */
     private boolean far;
+    /** Nacio con los cupos de la v0.4.139 o ya paso por el recorte (ver isSurplus). */
+    private boolean counted;
 
     public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, net.minecraft.world.level.Level level) {
         super(type, level);
@@ -277,6 +279,7 @@ public class FactionNpcEntity extends PathfinderMob {
 
     public void settle(Kingdom kingdom, Job job, RandomSource random) {
         boolean guard = job != Job.CITIZEN && job != Job.HEALER && job != Job.BUILDER;
+        counted = true;
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
@@ -350,6 +353,7 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putBoolean("Female", isFemale());
         tag.putString("Job", job().name());
         tag.putInt("Gear", GEAR);
+        tag.putBoolean("Counted", counted);
         tag.put("Mind", mind.save());
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
@@ -397,6 +401,7 @@ public class FactionNpcEntity extends PathfinderMob {
             restrictTo(BlockPos.of(tag.getLong("Home")), range());
         }
         mind.load(tag.getCompound("Mind"));
+        counted = tag.getBoolean("Counted");
     }
 
     // ------------------------------------------------------------------ trato con los jugadores (ver faction.social)
@@ -477,6 +482,13 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public void tick() {
         if (!level().isClientSide()) {
+            if (!counted) {
+                counted = true;
+                if (isSurplus()) {
+                    discard();
+                    return;
+                }
+            }
             if ((tickCount + getId()) % 20 == 0) {
                 far = level().getNearestPlayer(this, 48.0) == null;
             }
@@ -485,6 +497,20 @@ public class FactionNpcEntity extends PathfinderMob {
             }
         }
         super.tick();
+    }
+
+    /**
+     * Las ciudades de antes tenian el doble de gente y dos guardias por vecino: las ya generadas quedan con la misma proporcion que las nuevas. Se quedan
+     * los que tuvieron trato con un jugador y los que van montados.
+     */
+    private boolean isSurplus() {
+        int keep = switch (job()) {
+            case GUARD -> 22;
+            case ARCHER -> 33;
+            case MAGE, BUILDER, HEALER -> 40;
+            default -> 100;
+        };
+        return hasRestriction() && !isPassenger() && !mind.isAcquainted() && Math.floorMod(getUUID().hashCode() >>> 7, 100) >= keep;
     }
 
     private boolean isIdle() {

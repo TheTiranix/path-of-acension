@@ -39,7 +39,8 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
   se vuelve a romper, y los cofres vuelven vacíos.
 - **Oficios** (`Blueprint.Job`): vecino, guardia, arquero, médico (`HealGoal.java`) y constructor (`RebuildGoal.java`, los únicos que reparan). La ropa la dibuja
   `JobLayer.java` y la pinta `tools/gen_job_outfits.py`.
-- Población: `PEOPLE`, `INDOORS` y `ARCHERS` en `KingdomPiece.java`, y `Kit.crowd` (tres guardias cada dos vecinos en la calle).
+- Población: los cupos `PEOPLE`, `INDOORS`, `GUARDS`, `ARCHERS`, etc. en `KingdomPiece.java` (unas 185 personas en una capital, un guardia de a pie cada cuatro o
+  cinco vecinos). `Kit.crowd` solo pone los lugares posibles, no cuántos nacen. En las ciudades de antes sobra gente: se va sola al cargarlas (`isSurplus`).
 - Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
 

@@ -64,13 +64,14 @@ public class KingdomPiece extends StructurePiece {
     /** Hasta donde se buscan ramas sueltas alrededor del chunk. */
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
-    /** Cuanta gente nace en la calle, adentro de los edificios y en las torres: las tres primeras son del casco segun el tamaño, las otras de cada barrio. */
-    private static final int[] PEOPLE = {20, 62, 106, 3, 9, 20};
-    private static final int[] INDOORS = {6, 20, 36, 1, 4, 9};
-    private static final int[] ARCHERS = {5, 18, 30, 0, 2, 6};
-    private static final int[] MAGES = {1, 4, 8, 0, 0, 1};
-    private static final int[] BUILDERS = {2, 7, 12, 0, 1, 2};
-    private static final int[] HEALERS = {1, 4, 7, 0, 1, 1};
+    /** Cuantos vecinos nacen en la calle y adentro de los edificios, y cuantos de cada oficio: las tres primeras son del casco segun el tamaño, las otras de cada barrio. */
+    private static final int[] PEOPLE = {8, 24, 40, 1, 4, 9};
+    private static final int[] INDOORS = {3, 10, 18, 1, 2, 5};
+    private static final int[] GUARDS = {3, 10, 18, 0, 2, 4};
+    private static final int[] ARCHERS = {2, 6, 10, 0, 1, 2};
+    private static final int[] MAGES = {0, 1, 3, 0, 0, 0};
+    private static final int[] BUILDERS = {1, 3, 5, 0, 1, 1};
+    private static final int[] HEALERS = {1, 2, 3, 0, 0, 1};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -719,13 +720,15 @@ public class KingdomPiece extends StructurePiece {
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
         int rank = rank();
-        List<Blueprint.Spot> usual = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.CITIZEN || s.job() == Blueprint.Job.GUARD).toList();
+        List<Blueprint.Spot> usual = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.CITIZEN).toList();
+        List<Blueprint.Spot> posts = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.GUARD).toList();
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[rank], box, random);
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[rank], box, random);
+        people(level, plan, posts, GUARDS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.ARCHER).toList(), ARCHERS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.GUNNER).toList(), Integer.MAX_VALUE, box, random);
         // los magos van donde ya habia puestos de guardia, primero cerca del templo y del palacio
-        people(level, plan, usual.stream().filter(s -> s.job() == Blueprint.Job.GUARD).sorted(java.util.Comparator.comparingInt(s -> {
+        people(level, plan, posts.stream().sorted(java.util.Comparator.comparingInt(s -> {
             Blueprint.Wing wing = plan.bp.wing(s.x(), s.y(), s.z());
             return wing == Blueprint.Wing.SACRED ? 0 : wing == Blueprint.Wing.ROYAL ? 1 : 2;
         })).limit(MAGES[rank] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[rank], box, random);

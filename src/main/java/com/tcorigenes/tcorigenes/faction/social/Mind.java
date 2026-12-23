@@ -382,6 +382,11 @@ public final class Mind {
 
     // ------------------------------------------------------------------ seguir a alguien
 
+    /** Tuvo trato con algun jugador, bueno o malo. */
+    public boolean isAcquainted() {
+        return !memories.isEmpty() || leader != null;
+    }
+
     @Nullable
     public Player leader() {
         return leader == null || waiting ? null : npc.level().getPlayerByUUID(leader);
