@@ -14,6 +14,7 @@
     "KingdomIntrudersMixin",
     "WardMixin",
     "LevelRandomMixin",
+    "WeaponRegistryMixin",
     "BreezebreakerItemMixin",
     "FrostboundDanceAttackMixin",
     "CrescentiaBarrageAttackMixin",
@@ -41,6 +42,9 @@
     "CelestisynthParticleEngineMixin",
     "PanoramaRendererMixin",
     "PlayerRacialPoseMixin",
-    "BarcaHandsMixin"
+    "BarcaHandsMixin",
+    "CampfireSmokeMixin",
+    "EntitySightMixin",
+    "BannerSightMixin"
   ]
 }

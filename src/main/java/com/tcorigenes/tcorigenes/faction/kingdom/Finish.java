@@ -636,16 +636,14 @@ final class Finish {
                 mark[s] = id;
                 for (int head = 0; head < tail; head++) {
                     int c = queue[head];
+                    int cx = c % n - bp.radius;
+                    int cy = c / area + bp.minY;
+                    int cz = c % area / n - bp.radius;
                     for (int[] d : touch) {
-                        int x = c % n - bp.radius + d[0];
-                        int cy = c / area + bp.minY + d[1];
-                        int z = c % area / n - bp.radius + d[2];
-                        if (bp.inside(x, z) && cy >= bp.minY && cy <= bp.maxY && there(x, cy, z)) {
-                            int q = (cy - bp.minY) * area + (z + bp.radius) * n + x + bp.radius;
-                            if (mark[q] == 0) {
-                                mark[q] = id;
-                                queue[tail++] = q;
-                            }
+                        int q = c + d[1] * area + d[2] * n + d[0];
+                        if (bp.inside(cx + d[0], cz + d[2]) && cy + d[1] >= bp.minY && cy + d[1] <= bp.maxY && mark[q] == 0 && there(cx + d[0], cy + d[1], cz + d[2])) {
+                            mark[q] = id;
+                            queue[tail++] = q;
                         }
                     }
                 }

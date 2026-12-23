@@ -54,6 +54,13 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - `Ward` + `WardMixin`: adentro de una ciudad no se teletransporta un jugador. Se mira en `ServerPlayer` porque casi ningun mod dispara el evento; pasa lo que
   viene de comandos, puntos de guardado, FTB, diligencias y altares (por el nombre de la clase que llama).
 
+### FPS en las ciudades
+- `client/Sight` (con `EntitySightMixin` y `BannerSightMixin`): seres vivos de hasta 1,5 × 2,8 bloques y estandartes tapados por paredes no se dibujan. Doce rayos cada 4
+  ticks. Jugadores, jefes y los que brillan se dibujan siempre.
+- `CampfireSmokeMixin`: el humo de una fogata sale solo a menos de 48 bloques (12 si está bajo techo).
+- `WeaponRegistryMixin`: guarda el nombre registrado de cada arma, que Better Combat buscaba varias veces por criatura en cada tick.
+- Para medir: la misma ciudad recién hecha y asentada, alternando antes y después; con la ciudad recién generada los números no sirven.
+
 ### Riqueza según la distancia
 - `kingdom/Riches`: escalón 0 (hasta 2500 bloques del spawn), 1 (2500), 2 (7500) y 3 (15000), en línea recta y sin escalar por dimensión. Lo mejor (black steel,
   arcane, netherite y gravitite: valen lo mismo en `WeaponBalance`) solo en el 3.

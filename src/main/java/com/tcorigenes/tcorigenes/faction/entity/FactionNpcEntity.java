@@ -310,6 +310,12 @@ public class FactionNpcEntity extends PathfinderMob {
         setHealth(getMaxHealth());
     }
 
+    /** Forge lo pregunta en cada tick aunque no este en el agua, y buscar el encantamiento en seis piezas cuesta mas que todo lo demas de respirar. */
+    @Override
+    protected int decreaseAirSupply(int air) {
+        return air - 1;
+    }
+
     /** Le da el oficio y lo que lleva en la mano. */
     private void employ(Job job) {
         this.entityData.set(JOB, job.ordinal());

@@ -176,9 +176,10 @@ final class Walk {
         int nz = z + Blueprint.dz(d);
         int a = feet(x, y, z);
         int b = feet(nx, ny, nz);
-        if (a < 0 || b < 0 || Math.abs(a - b) > 1) {
-            return false;
-        }
+        return a >= 0 && b >= 0 && Math.abs(a - b) <= 1 && passes(x, y, z, d, nx, ny, nz, a, b);
+    }
+
+    private boolean passes(int x, int y, int z, int d, int nx, int ny, int nz, int a, int b) {
         if (a != b && !open(a < b ? at(x, y + 2, z) : at(nx, ny + 2, nz))) {
             return false; // no hay lugar para la cabeza al subir
         }
@@ -195,8 +196,19 @@ final class Walk {
     private void flood() {
         int[] queue = new int[zone.length / 4];
         int best = 0;
+        short[] feet = new short[zone.length]; // una sola vez por celda: al recorrer se pregunta por cada una desde todas las de al lado
+        Arrays.fill(feet, (short) -1);
+        for (int y = bp.minY + 1, c = area; c < cells; y++) {
+            for (int z = -bp.radius; z <= bp.radius; z++) {
+                for (int x = -bp.radius; x <= bp.radius; x++, c++) {
+                    if (kinds[c] != FULL) {
+                        feet[c] = (short) feet(x, y, z);
+                    }
+                }
+            }
+        }
         for (int start = area; start < cells; start++) {
-            if (kinds[start] == FULL || zone[start] != 0 || feet(x(start), y(start), z(start)) < 0) {
+            if (zone[start] != 0 || feet[start] < 0) {
                 continue;
             }
             int id = ++zones;
@@ -215,12 +227,16 @@ final class Walk {
                 int z = z(c);
                 roads += y == 1 && bp.isRoad(x, z) ? 1 : 0;
                 for (int d = 0; d < 4; d++) {
-                    for (int ny = y - 1; ny <= y + 1; ny++) {
-                        int nx = x + Blueprint.dx(d);
-                        int nz = z + Blueprint.dz(d);
-                        if (bp.inside(nx, nz) && ny > bp.minY && ny <= bp.maxY && zone[cell(nx, ny, nz)] == 0 && joined(x, y, z, d, ny)) {
-                            zone[cell(nx, ny, nz)] = id;
-                            queue[tail++] = cell(nx, ny, nz);
+                    int nx = x + Blueprint.dx(d);
+                    int nz = z + Blueprint.dz(d);
+                    if (!bp.inside(nx, nz)) {
+                        continue;
+                    }
+                    for (int ny = Math.max(y - 1, bp.minY + 1); ny <= Math.min(y + 1, bp.maxY); ny++) {
+                        int q = cell(nx, ny, nz);
+                        if (feet[q] >= 0 && zone[q] == 0 && Math.abs(feet[c] - feet[q]) <= 1 && passes(x, y, z, d, nx, ny, nz, feet[c], feet[q])) {
+                            zone[q] = id;
+                            queue[tail++] = q;
                         }
                     }
                 }
