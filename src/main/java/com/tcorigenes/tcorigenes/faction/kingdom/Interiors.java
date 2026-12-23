@@ -39,6 +39,9 @@ final class Interiors {
     private static final int[] MOST_COFFERS = {2, 5, 9};
     private static final int[] LEAST_COFFERS = {1, 3, 5};
     private static final int[] INFIRMARIES = {1, 2, 3};
+    /** Cofres con lo mejor de la ciudad y con alarma, y cofres que cualquiera puede abrir. */
+    private static final int[] SECRETS = {1, 2, 4};
+    private static final int[] FREE = {1, 2, 3};
     private static final int MOST_STANDS = 26;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
     private static final int TALLEST = 7;
@@ -1052,19 +1055,72 @@ final class Interiors {
 
     // ------------------------------------------------------------------ cofres privados
 
-    /** Uno por sala, primero en las de la gente importante. */
+    /**
+     * Los secretos, en las salas mas metidas de las estructuras mas grandes y centrales, con dos centinelas cada uno. Despues los prohibidos, uno por
+     * sala y primero en las de la gente importante; y los que ya habian puesto los edificios tambien, menos unos pocos cerca de la calle.
+     */
     private void coffers(List<Room> rooms, int size) {
+        int secrets = 0;
+        List<int[]> taken = new ArrayList<>();
+        for (Room room : rooms.stream().sorted(java.util.Comparator.comparingDouble(this::openness)).toList()) {
+            int[] at = secrets == SECRETS[size] || taken.stream().anyMatch(t -> Math.hypot(t[0] - walk.x(room.cells()[0]), t[1] - walk.z(room.cells()[0])) < 14) ? null
+                    : coffer(room.cells(), true);
+            if (at != null) {
+                secrets++;
+                taken.add(at);
+                sentries(room.cells(), at);
+            }
+        }
         Collections.shuffle(rooms, rnd);
         rooms.sort((a, b) -> a.kind().compareTo(b.kind()));
         int left = MOST_COFFERS[size];
         for (Room room : rooms) {
-            if (left > (room.kind() == Kind.GALLERY || room.kind() == Kind.HOME ? MOST_COFFERS[size] - LEAST_COFFERS[size] : 0) && coffer(room.cells())) {
+            if (left > (room.kind() == Kind.GALLERY || room.kind() == Kind.HOME ? MOST_COFFERS[size] - LEAST_COFFERS[size] : 0) && coffer(room.cells(), false) != null) {
+                left--;
+            }
+        }
+        List<int[]> open = new ArrayList<>();
+        for (int y = bp.minY; y <= bp.maxY; y++) {
+            for (int x = -bp.radius; x <= bp.radius; x++) {
+                for (int z = -bp.radius; z <= bp.radius; z++) {
+                    String name = bp.name(bp.get(x, y, z));
+                    if (name.startsWith("chest[")) {
+                        open.add(new int[] {x, y, z});
+                    } else if (name.startsWith("barrel")) {
+                        bp.barrels++;
+                    }
+                }
+            }
+        }
+        // libres quedan los de las casas de planta baja
+        open.sort(java.util.Comparator.comparingInt(c -> Math.abs(c[1] - 1) * 40 + (bp.wing(c[0], c[1], c[2]) == null ? 0 : 200) - (int) Math.hypot(c[0], c[2])));
+        for (int[] c : open.subList(Math.min(FREE[size], open.size()), open.size())) {
+            String name = bp.name(bp.get(c[0], c[1], c[2]));
+            put(c[0], c[1], c[2], "tcorigenes:private_chest[" + name.replaceAll(".*(facing=[a-z]+).*", "$1") + ",secret=false]");
+        }
+    }
+
+    /** Cuanto menos, mejor escondite: adentro de un macizo o del palacio, cerca del centro, en una sala chica y lejos de la planta baja. */
+    private double openness(Room room) {
+        int c = room.cells()[0];
+        Blueprint.Wing wing = wing(room.cells());
+        return Math.hypot(walk.x(c), walk.z(c)) * 140 / bp.radius - (bp.carved.get(c) ? 45 : 0) - (wing == Blueprint.Wing.ROYAL ? 45 : wing == Blueprint.Wing.SACRED ? 30 : wing == null ? 0 : 15)
+                - Math.min(24, Math.abs(walk.y(c) - 1) * 1.5) + room.cells().length * 0.15 + (room.kind() == Kind.HOME ? 60 : 0);
+    }
+
+    private void sentries(int[] cells, int[] chest) {
+        int left = 2;
+        for (int tries = 0; tries < 60 && left > 0; tries++) {
+            int c = cells[rnd.nextInt(cells.length)];
+            if (Math.hypot(walk.x(c) - chest[0], walk.z(c) - chest[1]) < 8 + tries / 10 && walk.at(walk.x(c), walk.y(c), walk.z(c)) != Walk.WATER && pass(walk.x(c), walk.y(c), walk.z(c)) && reserved.add(c)) {
+                bp.people.add(new Blueprint.Spot(walk.x(c), walk.y(c), walk.z(c), Blueprint.Job.SENTRY));
                 left--;
             }
         }
     }
 
-    private boolean coffer(int[] cells) {
+    /** Donde lo puso, o null si no entra. */
+    private int[] coffer(int[] cells, boolean secret) {
         List<Integer> order = new ArrayList<>();
         for (int c : cells) {
             order.add(c);
@@ -1075,10 +1131,10 @@ final class Interiors {
             int x = walk.x(c);
             int z = walk.z(c);
             if (d >= 0 && usable(c) && pass(x + Blueprint.dx(d + 2 & 3), walk.y(c), z + Blueprint.dz(d + 2 & 3))) {
-                put(x, walk.y(c), z, "tcorigenes:private_chest[facing=" + Blueprint.DIRS[d + 2 & 3] + "]");
-                return true;
+                put(x, walk.y(c), z, "tcorigenes:private_chest[facing=" + Blueprint.DIRS[d + 2 & 3] + ",secret=" + secret + "]");
+                return new int[] {x, z};
             }
         }
-        return false;
+        return null;
     }
 }

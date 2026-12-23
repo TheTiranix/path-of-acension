@@ -9,6 +9,15 @@ VOSEO = ('es_ar', 'es_uy')
 
 UI = {
     'pa.fama.cambio': ('Your reputation with %s is now %s', 'Tu reputación con %s ahora es %s'),
+    'pa.cofre.secreto': ('Royal coffer', 'Cofre real'),
+    'pa.cofre.prohibido': ('⚠ Forbidden chest of %s.', '⚠ Cofre prohibido de %s.'),
+    'pa.cofre.muerte': ('If you open it and someone sees you, they will kill you. Click again to open it anyway.', 'Si lo {abres|abrís} y alguien te ve, te van a matar. {Haz|Hacé} clic otra vez para abrirlo igual.'),
+    'pa.cofre.raro': ('The lock hums. This one seems to have an alarm.', 'La cerradura zumba. Este parece tener una alarma.'),
+    'pa.cofre.apagar': ('[Do not show this warning again]', '[No volver a mostrar esta advertencia]'),
+    'pa.cofre.apagado': ('You will not see the forbidden chest warning again. To turn it back on: /cofres aviso si', 'No vas a ver más el aviso de los cofres prohibidos. Para volver a prenderlo: /cofres aviso si'),
+    'pa.cofre.prendido': ('The forbidden chest warning is on again.', 'El aviso de los cofres prohibidos está prendido de nuevo.'),
+    'pa.alarma.suena': ('THE ALARM! The whole city knows what you did.', '¡LA ALARMA! Toda la ciudad sabe lo que hiciste.'),
+    'pa.hechizo.ata': ('A spell of the kingdom binds you to this place', 'Un hechizo del reino te ata a este lugar'),
     'pa.crimen.guardia': ('%s saw what you did!', '¡%s vio lo que hiciste!'),
     'pa.crimen.valiente': ('%s saw you and is coming for you!', '¡%s te vio y viene por {ti|vos}!'),
     'pa.crimen.miedoso': ('%s saw you and is running for help!', '¡%s te vio y corre a pedir ayuda!'),
@@ -228,7 +237,7 @@ for name in os.listdir(LANG):
     path = os.path.join(LANG, name)
     raw = open(path, encoding='utf8', newline='').read()
     nl = '\r\n' if '\r\n' in raw else '\n'
-    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo)\.[^"]*)":')
+    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo|cofre|alarma|hechizo)\.[^"]*)":')
     rows = [row.rstrip().rstrip(',') for row in raw.split(nl) if row.strip() not in ('', '{', '}') and not ours.match(row)]
     for key, (en, es) in texts.items():
         value = en if name == 'en_us.json' else spanish(es, name[:5] in VOSEO)

@@ -53,6 +53,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class CoinflipManager {
     public static final double CHANCE = 0.35;
+    /** En los cofres secretos de los reinos sale mucho menos. */
+    private static final double SECRET_CHANCE = 0.10;
     private static final String DONE_KEY = "tc_coinflip_done";
     private static final String LOST_KEY = "tc_coinflip_lost";
     private static final int FLIP_TICKS = 62; // lo que dura la animacion en el cliente
@@ -106,7 +108,8 @@ public final class CoinflipManager {
             return;
         }
         markDone(player, key);
-        if (player.getRandom().nextDouble() >= CHANCE) {
+        boolean secret = level.getBlockEntity(pos) instanceof com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity chest && chest.isSecret();
+        if (player.getRandom().nextDouble() >= (secret ? SECRET_CHANCE : CHANCE)) {
             return;
         }
         Pending pending = new Pending();

@@ -43,6 +43,16 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).
 
+### Cofres, alarma y encierros
+- `Interiors.coffers`: secretos {1, 2, 4} en las salas menos expuestas (`openness`: macizos, palacio y templo, cerca del centro), con dos centinelas (`Job.SENTRY`,
+  `PatrolGoal`) cada uno; prohibidos hasta {2, 5, 9} mas los que ya ponian los edificios; libres {1, 2, 3}. Botin en `tools/gen_kingdom_loot.py`; barriles en `Pantry`.
+- `PrivateChestBlock.SECRET` elige textura, tabla y alarma. `Warnings` avisa antes de abrir (`/cofres aviso si|no`). Con Lootr la entidad es
+  `compat/LootrPrivateChest`: la tabla no se gasta y cada jugador tiene su inventario; `LootrCompat.LOADED` se consulta aparte para no cargar esa clase sin el mod.
+- `Alarm`: 35 segundos; avisa a todos los que pelean (`Mind.raise`) de a dos por tick, y mientras suena no hay limite de distancia ni hace falta que lo vean.
+- `BreachGoal`: el guardia que persigue a un jugador y no tiene camino, o al que encerraron, rompe con la herramienta que toca en la otra mano. Respeta `mobGriefing`.
+- `Ward` + `WardMixin`: adentro de una ciudad no se teletransporta un jugador. Se mira en `ServerPlayer` porque casi ningun mod dispara el evento; pasa lo que
+  viene de comandos, puntos de guardado, FTB, diligencias y altares (por el nombre de la clase que llama).
+
 ### Trato con los habitantes (`faction/social`)
 
 - **Crímenes** (`Crimes.java`): robar, golpear y matar. Solo se entera quien lo ve (de frente, sin paredes). El valiente encara al culpable; el miedoso corre a

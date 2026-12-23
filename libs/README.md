@@ -7,6 +7,7 @@ copialos en esta carpeta con estos nombres exactos si queres compilar el mod:
 - PlayerRevive_FORGE_v2.0.31_mc1.20.1.jar
 - ToughAsNails-forge-1.20.1-9.2.0.171.jar
 - curios-forge-5.14.1+1.20.1.jar
+- lootr-forge-1.20-0.7.35.91.jar
 - jei-1.20.1-forge-15.20.0.112.jar
 - relics_in_chaos-0.2.4-forge-1.20.1.jar
 - celestisynth-1.20.1-1.3.1.jar

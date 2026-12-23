@@ -80,6 +80,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private static final int HOME_RANGE = 26;
     /** El arquero se queda en su tronera. */
     private static final int POST_RANGE = 2;
+    /** El centinela, alrededor de su cofre. */
+    private static final int ROUND_RANGE = 12;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). Los de mujer terminan en a. */
     private static final List<String> CAMEOS = List.of("Roberto Carlos", "Marley", "Felipe Pettinato");
@@ -124,6 +126,7 @@ public class FactionNpcEntity extends PathfinderMob {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(0, new HealGoal(this));
+        this.goalSelector.addGoal(0, new BreachGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
             @Override
@@ -175,6 +178,7 @@ public class FactionNpcEntity extends PathfinderMob {
             }
         };
         stroll.setInterval(260); // son muchos: buscar caminos es lo que mas pesa
+        this.goalSelector.addGoal(3, new PatrolGoal(this));
         this.goalSelector.addGoal(3, new ChatterGoal(this));
         this.goalSelector.addGoal(3, stroll);
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -257,7 +261,7 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     public void settle(Kingdom kingdom, Job job, RandomSource random) {
-        boolean guard = job == Job.GUARD || job == Job.ARCHER;
+        boolean guard = job == Job.GUARD || job == Job.ARCHER || job == Job.SENTRY;
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
@@ -299,10 +303,14 @@ public class FactionNpcEntity extends PathfinderMob {
         getAttribute(attribute).addPermanentModifier(new AttributeModifier(id, "kingdom", amount, AttributeModifier.Operation.ADDITION));
     }
 
+    private int range() {
+        return isArcher() ? POST_RANGE : job() == Job.SENTRY ? ROUND_RANGE : HOME_RANGE;
+    }
+
     /** Lo deja viviendo en una ciudad: no desaparece y no se va lejos de su puesto. */
     public void setHome(BlockPos home) {
         setPersistenceRequired();
-        restrictTo(home, isArcher() ? POST_RANGE : HOME_RANGE);
+        restrictTo(home, range());
     }
 
     @Nullable
@@ -351,13 +359,16 @@ public class FactionNpcEntity extends PathfinderMob {
             employ(roll < 8 ? Job.BUILDER : roll < 13 ? Job.HEALER : Job.CITIZEN);
         }
         NpcRaces.apply(this);
+        if (getOffhandItem().hasTag() && getOffhandItem().getTag().contains(BreachGoal.TOOL)) {
+            setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY); // se guardo mientras rompia una pared
+        }
         if (isGuard() && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             // guardia de antes del equipo real: tenia la proteccion como un numero suelto
             getAttribute(Attributes.ARMOR).removeModifier(GUARD_BONUS);
             GuardGear.equip(this);
         }
         if (tag.contains("Home")) {
-            restrictTo(BlockPos.of(tag.getLong("Home")), isArcher() ? POST_RANGE : HOME_RANGE);
+            restrictTo(BlockPos.of(tag.getLong("Home")), range());
         }
         mind.load(tag.getCompound("Mind"));
     }
@@ -390,7 +401,7 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
         return super.isWithinRestriction(pos) || getTarget() instanceof Player player && mind.isAfter(player)
-                && getRestrictCenter().distSqr(pos) < HuntCriminalGoal.FARTHEST * HuntCriminalGoal.FARTHEST;
+                && (mind.isAlarmed() || getRestrictCenter().distSqr(pos) < HuntCriminalGoal.FARTHEST * HuntCriminalGoal.FARTHEST);
     }
 
     // ------------------------------------------------------------------ montado (ver Mounts)

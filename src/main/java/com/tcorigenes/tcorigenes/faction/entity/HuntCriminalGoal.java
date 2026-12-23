@@ -20,7 +20,7 @@ class HuntCriminalGoal extends Goal {
     @Override
     public boolean canUse() {
         culprit = npc.mind().fights() && !npc.mind().isSurprised() ? npc.mind().wanted() : null;
-        if (culprit == null || npc.hasRestriction() && npc.getRestrictCenter().distToCenterSqr(culprit.position()) > FARTHEST * FARTHEST) {
+        if (culprit == null || !npc.mind().isAlarmed() && npc.hasRestriction() && npc.getRestrictCenter().distToCenterSqr(culprit.position()) > FARTHEST * FARTHEST) {
             return false;
         }
         double sight = npc.getAttributeValue(Attributes.FOLLOW_RANGE);

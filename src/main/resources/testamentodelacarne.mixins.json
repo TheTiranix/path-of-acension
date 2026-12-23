@@ -12,6 +12,7 @@
     "KingdomDecorationMixin",
     "KingdomBlocksMixin",
     "KingdomIntrudersMixin",
+    "WardMixin",
     "BreezebreakerItemMixin",
     "FrostboundDanceAttackMixin",
     "CrescentiaBarrageAttackMixin",

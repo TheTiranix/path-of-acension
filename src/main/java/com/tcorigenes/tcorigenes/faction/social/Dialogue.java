@@ -475,7 +475,7 @@ public final class Dialogue {
     /** Lo que le guarda a un amigo. */
     private ItemStack treat() {
         return switch (npc.job()) {
-            case GUARD, ARCHER -> new ItemStack(Items.ARROW, 8 + npc.getRandom().nextInt(9));
+            case GUARD, ARCHER, SENTRY -> new ItemStack(Items.ARROW, 8 + npc.getRandom().nextInt(9));
             case HEALER -> PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.HEALING);
             case BUILDER -> new ItemStack(Items.TORCH, 12);
             case CITIZEN -> switch (npc.getRandom().nextInt(4)) {

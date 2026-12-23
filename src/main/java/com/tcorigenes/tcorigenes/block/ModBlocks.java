@@ -62,7 +62,8 @@ public class ModBlocks {
                 }
             });
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
-            "private_chest", () -> BlockEntityType.Builder.of(PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
+            "private_chest", () -> BlockEntityType.Builder.of(
+                    com.tcorigenes.tcorigenes.compat.LootrCompat.LOADED ? com.tcorigenes.tcorigenes.compat.LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
 
     private static BlockBehaviour.Properties altarProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.0F, 12.0F).sound(SoundType.STONE);

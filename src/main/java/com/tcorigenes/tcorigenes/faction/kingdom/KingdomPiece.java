@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -365,7 +366,7 @@ public class KingdomPiece extends StructurePiece {
                 put(level, at, natural);
             } else if (id != Blueprint.EMPTY) {
                 put(level, at, plan.states[id]);
-                loot(level, at, plan.states[id], random);
+                loot(level, plan, at, plan.states[id], random);
             } else if (dy > 0) {
                 put(level, at, Blocks.AIR.defaultBlockState());
             } else if (level.getBlockState(at).isSolid()) {
@@ -427,7 +428,7 @@ public class KingdomPiece extends StructurePiece {
             if (id != Blueprint.EMPTY) {
                 BlockState state = id == Blueprint.NATURAL ? Blocks.GRASS_BLOCK.defaultBlockState() : plan.states[id];
                 put(level, at.setY(y0 + dy), state);
-                loot(level, at, state, random);
+                loot(level, plan, at, state, random);
             }
         }
         // la escalera y las cascadas siguen hasta el suelo, si abajo hay suelo
@@ -570,14 +571,16 @@ public class KingdomPiece extends StructurePiece {
         };
     }
 
-    private void loot(WorldGenLevel level, BlockPos at, BlockState state, RandomSource random) {
+    private void loot(WorldGenLevel level, Plan plan, BlockPos at, BlockState state, RandomSource random) {
         if (state.getBlock() instanceof ChestBlock) {
-            boolean own = level.getBlockEntity(at) instanceof PrivateChestBlockEntity;
+            String table = "chests/kingdom/" + kingdom;
             if (level.getBlockEntity(at) instanceof PrivateChestBlockEntity chest) {
                 chest.setKingdom(kingdom);
+                table = chest.isSecret() ? "chests/kingdom_secret" : "chests/kingdom_private";
             }
-            RandomizableContainerBlockEntity.setLootTable(level, random, at,
-                    ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, own ? "chests/kingdom_private" : "chests/kingdom/" + kingdom));
+            RandomizableContainerBlockEntity.setLootTable(level, random, at, ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, table));
+        } else if (state.is(Blocks.BARREL) && level.getBlockEntity(at) instanceof BarrelBlockEntity barrel) {
+            Pantry.fill(barrel, plan.bp.barrels, size, random);
         }
     }
 
@@ -588,6 +591,7 @@ public class KingdomPiece extends StructurePiece {
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
         people(level, plan, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY).toList(), Integer.MAX_VALUE, box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[size], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[size], box, random);
         for (Blueprint.Stand spot : plan.bp.stands) {

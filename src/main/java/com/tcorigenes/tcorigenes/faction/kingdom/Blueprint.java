@@ -24,12 +24,12 @@ public final class Blueprint {
     public record Stand(int x, int y, int z, int dir) {
     }
 
-    /** Oficio del que se para ahi. */
-    public enum Job { CITIZEN, GUARD, ARCHER, HEALER, BUILDER }
+    /** Oficio del que se para ahi. El centinela es un guardia que ronda un cofre secreto. */
+    public enum Job { CITIZEN, GUARD, ARCHER, HEALER, BUILDER, SENTRY }
 
     public record Spot(int x, int y, int z, Job job) {
         public boolean guard() {
-            return job == Job.GUARD || job == Job.ARCHER;
+            return job == Job.GUARD || job == Job.ARCHER || job == Job.SENTRY;
         }
 
         public boolean archer() {
@@ -86,6 +86,8 @@ public final class Blueprint {
     private final List<double[][]> outlines = new ArrayList<>();
     private final double[] far;
     public final List<Spot> people = new ArrayList<>();
+    /** Cuantos barriles hay: la comida se reparte entre todos (ver Pantry). */
+    int barrels;
     public final List<Stand> stands = new ArrayList<>();
     /** Centro de la escalera de la ciudad flotante, que en el mundo sigue hasta el suelo (se repite cada 16 bloques). */
     public int[] stair;

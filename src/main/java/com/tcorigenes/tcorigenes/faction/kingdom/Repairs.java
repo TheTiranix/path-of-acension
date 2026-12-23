@@ -275,6 +275,14 @@ public final class Repairs extends SavedData {
         setDirty();
     }
 
+    /** El bloque que hay ahi es el que puso el reino. */
+    public static boolean isOwn(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(pos);
+        BlockState wanted = city == null || city.plan == null ? null : city.piece.wanted(level, city.plan, pos);
+        return wanted != null && wanted.getBlock() == level.getBlockState(pos).getBlock();
+    }
+
     /** Ya se repuso antes y sigue siendo el del reino. */
     private boolean isWorthless(BlockPos pos, BlockState state) {
         City city = rebuilt.contains(pos.asLong()) ? at(pos) : null;

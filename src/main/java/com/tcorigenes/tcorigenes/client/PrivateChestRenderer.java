@@ -20,6 +20,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /** El modelo y la tapa que se abre son los del cofre comun; cambia la textura (tools/gen_private_chest.py). */
 public class PrivateChestRenderer extends ChestRenderer<PrivateChestBlockEntity> {
+    private static final Material SECRET = new Material(Sheets.CHEST_SHEET, new ResourceLocation("tcorigenes", "entity/chest/secret_chest"));
     private static final Material TEXTURE = new Material(Sheets.CHEST_SHEET, new ResourceLocation("tcorigenes", "entity/chest/private_chest"));
 
     /** En la mano y en el inventario se dibuja el mismo cofre. */
@@ -49,6 +50,6 @@ public class PrivateChestRenderer extends ChestRenderer<PrivateChestBlockEntity>
 
     @Override
     protected Material getMaterial(PrivateChestBlockEntity chest, ChestType type) {
-        return TEXTURE;
+        return chest.isSecret() ? SECRET : TEXTURE;
     }
 }

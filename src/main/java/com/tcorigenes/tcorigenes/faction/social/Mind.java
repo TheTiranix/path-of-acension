@@ -83,6 +83,8 @@ public final class Mind {
     @Nullable
     private UUID talker;
     private long talkUntil;
+    /** Hasta cuando corre por una alarma. */
+    private long alarmed;
     /** La charla abierta con un jugador. */
     @Nullable
     Dialogue dialogue;
@@ -285,6 +287,21 @@ public final class Mind {
         abandon(player);
     }
 
+    /** Sono la alarma: sabe quien fue y donde esta, aunque no lo vea, mientras siga sonando. */
+    void raise(ServerPlayer player, int ticks) {
+        Memory memory = of(player.getUUID());
+        memory.crime = memory.crime == null ? Crime.THEFT : memory.crime;
+        memory.when = now();
+        memory.told = true;
+        memory.bond = Mth.clamp(memory.bond + Crime.THEFT.bond, -100, 100);
+        alarmed = now() + ticks;
+        abandon(player.getUUID());
+    }
+
+    public boolean isAlarmed() {
+        return now() < alarmed;
+    }
+
     public boolean hasNews() {
         return memories.values().stream().anyMatch(m -> m.crime != null && !m.told);
     }
@@ -350,7 +367,7 @@ public final class Mind {
 
     public boolean onTrail(Player player) {
         Memory memory = memories.get(player.getUUID());
-        return memory != null && now() - memory.trail < TRAIL;
+        return memory != null && (now() - memory.trail < TRAIL || isAlarmed());
     }
 
     public boolean isSurprised() {

@@ -42,7 +42,7 @@ public final class Talks {
     static String job(FactionNpcEntity npc) {
         return switch (npc.job()) {
             case CITIZEN -> "vecino";
-            case GUARD -> "guardia";
+            case GUARD, SENTRY -> "guardia";
             case ARCHER -> "arquero";
             case HEALER -> "medico";
             case BUILDER -> "constructor";

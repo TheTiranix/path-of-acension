@@ -29,6 +29,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Crimes {
     private static final double FARTHEST = 40.0;
+    /** El ultimo cofre privado que abrio cada uno. */
+    private static final java.util.Map<java.util.UUID, PrivateChestBlockEntity> OPEN = new java.util.HashMap<>();
 
     private Crimes() {
     }
@@ -64,18 +66,26 @@ public final class Crimes {
     }
 
     public static void theft(ServerPlayer player, PrivateChestBlockEntity chest) {
+        OPEN.put(player.getUUID(), chest);
         Kingdom kingdom = Kingdom.byId(chest.getKingdom());
         if (kingdom != null) {
             commit(player, kingdom, Crime.THEFT, null);
+            if (chest.isSecret()) {
+                Alarm.ring(player, chest.getBlockPos(), kingdom);
+            }
         }
     }
 
     /** Mientras tiene el cofre abierto lo puede ver cualquiera que pase. */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % 10 == 0
-                && player.containerMenu instanceof ChestMenu menu && menu.getContainer() instanceof PrivateChestBlockEntity chest) {
-            theft(player, chest);
+        if (event.phase == TickEvent.Phase.END && !OPEN.isEmpty() && event.player instanceof ServerPlayer player && player.tickCount % 10 == 0) {
+            PrivateChestBlockEntity chest = OPEN.get(player.getUUID());
+            if (chest != null && player.containerMenu instanceof ChestMenu && chest.isOpenFor(player)) {
+                theft(player, chest);
+            } else if (chest != null) {
+                OPEN.remove(player.getUUID());
+            }
         }
     }
 
