@@ -18,7 +18,7 @@ final class Pantry {
     private static final List<Item> JUNK = List.of(Items.STICK, Items.BOWL, Items.STRING, Items.PAPER, Items.COAL, Items.GLASS_BOTTLE, Items.LEATHER, Items.CLAY_BALL);
 
     /** Barriles con algo de comer en toda la ciudad, segun el tamaño. */
-    private static final int[] MEALS = {10, 18, 28};
+    private static final int[] MEALS = {10, 18, 28, 3, 5, 8};
 
     private Pantry() {
     }

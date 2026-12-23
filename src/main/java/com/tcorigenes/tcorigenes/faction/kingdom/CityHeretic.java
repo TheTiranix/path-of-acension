@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 import java.util.function.BiPredicate;
 
 /** Hereje, nieve y hielo: clan nordico sin dioses. Gran salon con dragones, torre de duelas, fortaleza circular, barcos y estatuas de dioses rotas. */
@@ -82,6 +84,13 @@ final class CityHeretic {
             k.fillStreets(43, 3, 2, STREET, new Lot(6, 24, 1, c -> longhouse(c, 5, 23)), new Lot(5, 15, 3, c -> longhouse(c, 4, 14)),
                     new Lot(4, 9, 5, CityHeretic::turfHouse));
         }
+        trim(k, size);
+        k.crowd(radius - 14, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 5, 2, 5 + size * 7, CityHeretic::runestone);
         k.scatter(radius - 5, 3, 7 + size * 11, c -> {
             int h = 7 + c.rnd.nextInt(5);
@@ -103,7 +112,16 @@ final class CityHeretic {
             c.b(0, 4, 0, "stripped_spruce_log[axis=y]");
             c.b(0, 5, 0, "campfire[lit=true]");
         });
-        k.crowd(radius - 14, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, null, false, 2, size == 2 ? 11 : size == 1 ? 9 : 0, (k, r) -> rampart(k, r, Kit::closed),
+                List.of(new Landmark(8, CityHeretic::pyre), new Landmark(25, CityHeretic::brokenGods), new Landmark(19, k -> staveTower(k.at(0, 0, 11, 0)))),
+                new Lot[] {new Lot(6, 24, n / 3, c -> longhouse(c, 5, 23)), new Lot(6, 13, n / 3, CityHeretic::smithy), new Lot(5, 15, n * 2, c -> longhouse(c, 4, 14)),
+                        new Lot(4, 9, n * 3, CityHeretic::turfHouse)},
+                (k, count) -> k.scatter(k.bp.radius - 5, 3, count, CityHeretic::fishRack), k -> trim(k, size));
     }
 
     // ------------------------------------------------------------------ defensa

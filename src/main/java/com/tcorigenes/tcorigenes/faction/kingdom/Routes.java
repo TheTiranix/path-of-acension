@@ -97,12 +97,18 @@ public final class Routes {
         return -1;
     }
 
+    /** De que otra parte de la ciudad es esa columna (ver Town); -1 si es de esta o de ninguna. */
+    interface Beyond {
+        int at(int x, int z);
+    }
+
     /**
      * Los proximos pasos (en coordenadas del plano) de from hacia donde esta who, o null si no se llega caminando. El calculo se rehace cada medio segundo
-     * como mucho, y si who se movio poco los pasos viejos sirven igual.
+     * como mucho, y si who se movio poco los pasos viejos sirven igual. Con beyond, who esta en otra parte de la ciudad, there: se va hasta el limite con
+     * ella por donde quede menos camino, o hasta el casco si no se tocan.
      */
     @org.jetbrains.annotations.Nullable
-    List<int[]> toward(UUID who, int[] at, int[] from, int most, long now) {
+    List<int[]> toward(UUID who, int[] at, int[] from, int most, long now, @org.jetbrains.annotations.Nullable Beyond beyond, int there) {
         int start = near(from[0], from[1], from[2], 1);
         if (start < 0) {
             return null;
@@ -110,10 +116,10 @@ public final class Routes {
         Field field = fields.computeIfAbsent(who, id -> new Field());
         field.asked = now;
         if (field.steps == null || now - field.made >= 10) {
-            int goal = near(at[0], at[1], at[2], DROP);
-            if (goal >= 0 && goal != field.goal || field.steps == null) {
+            int goal = beyond == null ? near(at[0], at[1], at[2], DROP) : -2 - Math.floorMod(((at[0] >> 2) * 4001 + (at[2] >> 2)) * 5 + there, 1 << 28);
+            if (goal != -1 && goal != field.goal || field.steps == null) {
                 field.goal = goal;
-                field.steps = goal < 0 ? new short[0] : flood(goal);
+                field.steps = goal == -1 ? new short[0] : beyond == null ? flood(new int[] {goal}, null) : flood(exits(beyond, there), at);
             }
             field.made = now;
             fields.values().removeIf(old -> now - old.asked > KEEP);
@@ -131,26 +137,91 @@ public final class Routes {
                     best = next[e];
                 }
             }
+            if (best == i) {
+                break;
+            }
             i = best;
             out.add(place(i));
         }
+        int[] last = place(i);
+        int next = beyond == null || touching(beyond, there).length > 0 ? there : 0;
+        for (int d = 0; beyond != null && out.size() < most && d < 4; d++) {
+            if (opens(beyond, last, d, next)) {
+                for (int k = 1; k <= CROSS; k++) { // cruza el limite: del otro lado sigue con el mapa de esa parte
+                    out.add(new int[] {last[0] + Blueprint.dx(d) * k, last[1], last[2] + Blueprint.dz(d) * k});
+                }
+                break;
+            }
+        }
         return out;
+    }
+
+    private static final int CROSS = 3;
+
+    /** Yendo para ese lado se entra en la otra parte y se sigue adentro: hay flecos de una o dos columnas que no llevan a ningun lado. */
+    private static boolean opens(Beyond beyond, int[] from, int d, int part) {
+        for (int k = 1; k <= CROSS; k++) {
+            if (beyond.at(from[0] + Blueprint.dx(d) * k, from[2] + Blueprint.dz(d) * k) != part) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Por parte de la ciudad: las celdas a ras del suelo que la tocan. */
+    private final int[][] touching = new int[5][];
+
+    private int[] touching(Beyond beyond, int part) {
+        if (touching[part] == null) {
+            touching[part] = java.util.stream.IntStream.range(0, cells.length).filter(i -> {
+                int[] p = place(i);
+                boolean edge = false;
+                for (int d = 0; d < 4; d++) {
+                    edge |= opens(beyond, p, d, part);
+                }
+                return edge && p[1] == 1 && beyond.at(p[0], p[2]) < 0;
+            }).toArray();
+        }
+        return touching[part];
+    }
+
+    /** Por donde se sale hacia esa parte: directo si se tocan; si no, por el casco, que toca a todas. */
+    private int[] exits(Beyond beyond, int part) {
+        return touching(beyond, part).length > 0 ? touching(beyond, part) : touching(beyond, 0);
     }
 
     private int[] place(int i) {
         return new int[] {walk.x(cells[i]), walk.y(cells[i]), walk.z(cells[i])};
     }
 
-    /** Las celdas se tocan en los dos sentidos: contar desde la meta da lo que falta desde cada una. */
-    private short[] flood(int goal) {
+    /**
+     * Las celdas se tocan en los dos sentidos: contar desde las metas da lo que falta desde cada una. Con at, desde cada meta falta ademas lo que haya en
+     * linea recta hasta ahi.
+     */
+    private short[] flood(int[] goals, @org.jetbrains.annotations.Nullable int[] at) {
         short[] steps = new short[cells.length];
         Arrays.fill(steps, (short) -1);
         int[] queue = new int[cells.length];
-        int tail = 1;
-        queue[0] = goal;
-        steps[goal] = 0;
-        for (int head = 0; head < tail; head++) {
-            int i = queue[head];
+        int tail = 0;
+        int[] cost = new int[goals.length];
+        Integer[] order = new Integer[goals.length];
+        for (int g = 0; g < goals.length; g++) {
+            int[] p = place(goals[g]);
+            cost[g] = at == null ? 0 : (int) Math.hypot(p[0] - at[0], p[2] - at[2]);
+            order[g] = g;
+        }
+        Arrays.sort(order, java.util.Comparator.comparingInt(g -> cost[g]));
+        int entered = 0;
+        for (int head = 0; head < tail || entered < goals.length; ) {
+            if (entered < goals.length && (head == tail || cost[order[entered]] <= steps[queue[head]])) {
+                int g = order[entered++];
+                if (steps[goals[g]] < 0) {
+                    steps[goals[g]] = (short) cost[g];
+                    queue[tail++] = goals[g];
+                }
+                continue;
+            }
+            int i = queue[head++];
             for (int e = first[i]; e < first[i + 1]; e++) {
                 if (steps[next[e]] < 0) {
                     steps[next[e]] = (short) (steps[i] + 1);

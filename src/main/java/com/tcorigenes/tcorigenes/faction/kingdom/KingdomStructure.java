@@ -82,10 +82,11 @@ public class KingdomStructure extends Structure {
             int floor = floor(context, x, z, size);
             if (floor != Integer.MIN_VALUE && !nearLandmark(context, x, z, Cities.RADIUS[size])) {
                 int chosen = size;
+                int quarters = quarters(context, x, z, size, floor);
                 BlockPos center = new BlockPos(x, floor, z);
                 // el bioma se vuelve a mirar en esta posicion, asi que va a la altura del terreno y no a la de la ciudad
                 return Optional.of(new GenerationStub(new BlockPos(x, y, z),
-                        builder -> builder.addPiece(new KingdomPiece(kingdom, chosen, seed, mode, center, context.heightAccessor()))));
+                        builder -> builder.addPiece(new KingdomPiece(kingdom, chosen, seed, mode, center, context.heightAccessor(), quarters))));
             }
         }
         return Optional.empty();
@@ -127,6 +128,45 @@ public class KingdomStructure extends Structure {
             return Integer.MIN_VALUE;
         }
         return Math.max(heights[count / 2], context.chunkGenerator().getSeaLevel() + 1);
+    }
+
+    /** Muestras por lado en cada barrio, y cuanto puede sobresalir o hundirse el terreno respecto del piso de la ciudad. */
+    private static final int PROBES = 6;
+    private static final int ABOVE = 22;
+    private static final int BELOW = 16;
+
+    /**
+     * Que barrios de afuera entran, uno por bit (ver Town). No hace falta que esten los cuatro: donde hay una montaña o el mar la ciudad termina antes.
+     */
+    private int quarters(GenerationContext context, int cx, int cz, int size, int floor) {
+        int out = 0;
+        int radius = Cities.RADIUS[size];
+        for (int part = 1; part <= 4; part++) {
+            int all = 0;
+            int good = 0;
+            int wet = 0;
+            for (int i = 0; i < PROBES && mode != Mode.CAVE; i++) {
+                for (int j = 0; j < PROBES; j++) {
+                    int dx = (int) ((i + 0.5) * 2 * radius / PROBES);
+                    int dz = (int) ((j + 0.5) * 2 * radius / PROBES);
+                    double far = Math.hypot(dx, dz);
+                    if (far < radius || far > radius * 2.1) {
+                        continue;
+                    }
+                    int x = cx + dx * Town.sideX(part);
+                    int z = cz + dz * Town.sideZ(part);
+                    int h = height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
+                    all++;
+                    good += mode == Mode.SKY ? h < floor - 28 ? 1 : 0 : h <= floor + ABOVE && h >= floor - BELOW ? 1 : 0;
+                    wet += mode == Mode.GROUND && h > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG) ? 1 : 0;
+                }
+            }
+            // el techo es parejo en el Nether: ahi se excava siempre
+            if (mode == Mode.CAVE || good >= all * (mode == Mode.SKY ? 1.0 : 0.8) && wet <= all * (kingdom.equals("filis") ? 0.45 : 0.35)) {
+                out |= 1 << part - 1;
+            }
+        }
+        return out;
     }
 
     /** Altura del bloque mas alto de la columna. */

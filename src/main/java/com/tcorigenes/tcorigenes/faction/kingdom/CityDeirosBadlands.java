@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Deiros I, badlands: ciudad mesoamericana. Piramides escalonadas, palacio con torre, juego de pelota, cenote y calzadas blancas. */
 final class CityDeirosBadlands {
@@ -91,6 +93,13 @@ final class CityDeirosBadlands {
             altar(k.at(-5, 0, 5, 0).take(-4, -4, 4, 4));
             k.fillStreets(43, 3, 2, SACBE, new Lot(5, 9, 4, c -> hut(c, 5, 9, true)), new Lot(4, 7, 6, c -> hut(c, 4, 7, false)));
         }
+        trim(k, size);
+        k.crowd(radius - 8, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 4, 5, 3 + size * 3, CityDeirosBadlands::milpa);
         k.scatter(radius - 4, 2, 8 + size * 10, c -> {
             c.b(0, 0, 0, "red_sand");
@@ -103,7 +112,16 @@ final class CityDeirosBadlands {
             c.b(0, 3, 0, "chiseled_red_sandstone");
             c.b(0, 4, 0, "campfire[lit=true]");
         });
-        k.crowd(radius - 8, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(SACBE, null, false, 2, 0, null,
+                List.of(new Landmark(17, k -> pyramid(k, 12, 3)), new Landmark(12, k -> cenote(k, 9)), new Landmark(5, CityDeirosBadlands::altar)),
+                new Lot[] {new Lot(9, 20, n / 3, CityDeirosBadlands::nobles), new Lot(5, 9, n * 2, c -> hut(c, 5, 9, true)), new Lot(4, 7, n * 2, c -> hut(c, 4, 7, false)),
+                        new Lot(3, 6, n * 2, c -> hut(c, 3, 6, false))},
+                (k, count) -> k.scatter(k.bp.radius - 4, 5, count, CityDeirosBadlands::milpa), k -> trim(k, size));
     }
 
     // ------------------------------------------------------------------ piramides

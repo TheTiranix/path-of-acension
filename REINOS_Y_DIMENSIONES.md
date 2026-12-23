@@ -83,6 +83,11 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Vida propia** (`Mind.java`, `Kin.java`, `Mood.java`): ánimo del día, pareja, hermanos (mismo apellido), amigos y rivales, que son otros habitantes de verdad de
   la ciudad; si uno muere, el otro queda tres días de luto. Cada vecino tiene un oficio (`Dialogue.trade`).
 - **En voz alta** (`Speech.java`, `Chatter.java`, `ChatterGoal`, `faction/client/Bubbles.java`): charlan entre ellos y le hablan al que pasa, con globos.
+- **Barrios** (`Town.java`, `Suburbs.java`, `Atlas.java`): cada ciudad es el casco (`Cities.build`) más hasta cuatro barrios, uno por cuadrante, que la llevan al
+  doble de lado con el mismo contorno. Lo propio de cada reino (casas, campos, muralla, lugares) está en el método `suburb` de cada `City*`. Un barrio no es
+  una pieza de la estructura, porque una estructura llega solo a 8 chunks de su inicio: se arma preguntándole a `Atlas` qué ciudades hay cerca, sin cargar
+  su chunk. Donde el terreno no da no hay barrio (`KingdomStructure.quarters`). Las ciudades de antes no tienen. Para verla entera desde arriba:
+  `tools/kingdom_preview/mapa.sh`; un barrio solo se pide como `reino+3` en `audit.sh` y `render.sh`.
 - **Robos** (`Stolen.java`): lo que sale de un cofre prohibido, lo que suelta un bloque valioso (tag `valuables`) y lo que se fabrique con eso llevan la marca
   `pa_robado`, también adentro de una bolsa o mochila. Un guardia a menos de 7 bloques sospecha de a poco; la marca se va a más de 100 bloques.
 - **Revisión** (`Customs.java`, `InspectGoal`): en villas y capitales, un guardia al entrar y otro al salir. Irse sin dejarse revisar es como robar.

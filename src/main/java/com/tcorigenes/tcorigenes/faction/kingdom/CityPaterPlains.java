@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Pater I, llanuras: Europa medieval. Castillo, catedral gotica, muralla con torres, casas de entramado y molino. */
 final class CityPaterPlains {
@@ -65,11 +67,27 @@ final class CityPaterPlains {
             k.fillStreets(42, 4, 3, STREET, new Lot(4, 11, 2, c -> house(c, 4, 11, 2)), new Lot(4, 8, 4, c -> house(c, 4, 8, 2)), new Lot(3, 7, 4, c -> house(c, 3, 7, 1)));
             farms(k, 46, 7);
         }
+        trim(k, size);
+        k.crowd(radius - 6, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 4, 3, 14 + size * 14, c -> c.tree(5 + c.rnd.nextInt(2), 2.6, "oak_log", "oak"));
         k.scatter(radius - 3, 1, size * 10 + 6, c -> c.b(0, 1, 0, c.rnd.nextBoolean() ? "hay_block" : "barrel[facing=up]"));
         k.kerb("stone_bricks*4|mossy_stone_bricks|cracked_stone_bricks");
         k.streetLights(radius - 2, 8, CityPaterPlains::lamp);
-        k.crowd(radius - 6, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, null, false, 3, size == 2 ? 11 : 0, CityPaterPlains::cityWall,
+                List.of(new Landmark(11, CityPaterPlains::windmill), new Landmark(6, CityPaterPlains::well)),
+                new Lot[] {new Lot(6, 14, n / 3, CityPaterPlains::inn), new Lot(4, 11, n, c -> house(c, 4, 11, 2)), new Lot(3, 9, n, c -> house(c, 3, 9, 2)),
+                        new Lot(4, 8, n * 2, c -> house(c, 4, 8, 2)), new Lot(3, 7, n * 2, c -> house(c, 3, 7, 1))},
+                (k, count) -> farms(k, k.bp.radius - 2, count), k -> trim(k, size));
     }
 
     private static void streets(Kit k, int length, int plaza) {

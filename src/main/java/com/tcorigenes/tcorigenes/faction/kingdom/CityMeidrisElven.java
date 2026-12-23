@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Meidris II, selva, pantano y Twilight Forest: ciudad elfica. Palacio de torres de loto sobre el agua, arboles gigantes con casas en la copa y puentes colgantes. */
 final class CityMeidrisElven {
@@ -86,6 +88,13 @@ final class CityMeidrisElven {
             giantTree(k.at(0, 0, -18, 0), 34, 15);
             k.fillStreets(46, 3, 4, STREET, new Lot(7, 22, 1, c -> hall(c, 7, 22)), new Lot(5, 11, 3, c -> pod(c, 5)), new Lot(4, 9, 4, c -> pod(c, 4)));
         }
+        trim(k, size);
+        k.crowd(radius - 8, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 5, 4, 5 + size * 7, CityMeidrisElven::pond);
         k.scatter(radius - 5, 3, 6 + size * 9, c -> {
             c.box(0, 1, 0, 0, 5, 0, "birch_log[axis=y]");
@@ -97,7 +106,16 @@ final class CityMeidrisElven {
             c.b(0, 5, 0, GLOW);
             c.b(0, 6, 0, "waxed_oxidized_cut_copper_slab[type=bottom]");
         });
-        k.crowd(radius - 8, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, null, false, 4, 0, null,
+                List.of(new Landmark(9, k -> giantTree(k, 34, 15)), new Landmark(26, CityMeidrisElven::lotusShrine)),
+                new Lot[] {new Lot(7, 22, n / 3, c -> hall(c, 7, 22)), new Lot(6, 13, n / 3, c -> tower(c.at(0, 0, -6, 0), 4, 20)), new Lot(5, 11, n * 2, c -> pod(c, 5)),
+                        new Lot(4, 9, n * 3, c -> pod(c, 4))},
+                (k, count) -> k.scatter(k.bp.radius - 5, 4, count, CityMeidrisElven::pond), k -> trim(k, size));
     }
 
     // ------------------------------------------------------------------ torres

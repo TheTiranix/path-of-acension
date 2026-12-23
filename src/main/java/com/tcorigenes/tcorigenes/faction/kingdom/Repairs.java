@@ -64,8 +64,11 @@ public final class Repairs extends SavedData {
     private static final int WORKERS = 14;
     private static final Map<Level, Repairs> LEVELS = new IdentityHashMap<>();
 
+    /** Una parte de una ciudad: el casco o un barrio (ver Town). Cada una arma y suelta su plano por separado. */
     private static final class City {
         private final KingdomPiece piece;
+        /** El mapa de la ciudad entera, compartido por sus partes; esta desde que alguna armo su plano. */
+        private final KingdomPiece.Plan[] whole;
         /** Lo que se rompio mientras se armaba el plano, que tarda unos segundos. */
         private final Map<BlockPos, BlockState> unsure = new HashMap<>();
         private CompletableFuture<KingdomPiece.Plan> building;
@@ -73,8 +76,17 @@ public final class Repairs extends SavedData {
         /** Por donde se camina; se arma con el plano y se va con el. */
         private Routes routes;
 
-        private City(KingdomPiece piece) {
+        private City(KingdomPiece piece, KingdomPiece.Plan[] whole) {
             this.piece = piece;
+            this.whole = whole;
+        }
+
+        private boolean owns(BlockPos pos) {
+            return piece.covers(pos, 0) && piece.owns(pos, whole[0] == null ? null : whole[0].town());
+        }
+
+        private boolean isSame(City other) {
+            return piece.hub().equals(other.piece.hub());
         }
 
         private void open(ServerLevel level) {
@@ -99,6 +111,7 @@ public final class Repairs extends SavedData {
     private final Long2ObjectOpenHashMap<BlockState> earth = new Long2ObjectOpenHashMap<>();
     private final List<City> cities = new ArrayList<>();
     private final Set<Map.Entry<KingdomStructure, Long>> found = new HashSet<>();
+    private final Set<BlockPos> known = new HashSet<>();
     private final List<Map.Entry<KingdomStructure, Long>> pending = new ArrayList<>();
 
     private Repairs(ServerLevel level) {
@@ -147,6 +160,7 @@ public final class Repairs extends SavedData {
     @SubscribeEvent
     public static void onUnload(LevelEvent.Unload event) {
         LEVELS.remove(event.getLevel());
+        Atlas.forget(event.getLevel());
     }
 
     @SubscribeEvent
@@ -162,11 +176,15 @@ public final class Repairs extends SavedData {
             StructureStart start = level.getChunk(ChunkPos.getX(key.getValue()), ChunkPos.getZ(key.getValue()), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(key.getKey());
             for (StructurePiece piece : start == null ? List.<StructurePiece>of() : start.getPieces()) {
                 if (piece instanceof KingdomPiece city) {
-                    cities.add(new City(city));
+                    add(Atlas.whole(level, city));
                 }
             }
         }
         pending.clear();
+        if (level.getGameTime() % 40 == 0) {
+            // a los barrios se llega sin cargar el chunk donde empieza la ciudad
+            level.players().forEach(p -> Atlas.near(level, p.getBlockX(), p.getBlockZ(), NEAR).forEach(this::add));
+        }
         if (level.getGameTime() % 100 == 0) {
             claimed.values().removeIf(until -> until < level.getGameTime());
             if (broken.removeIf((long pos) -> isWhole(BlockPos.of(pos)))) {
@@ -176,16 +194,28 @@ public final class Repairs extends SavedData {
         for (City city : cities) {
             if (city.building != null && city.building.isDone()) {
                 city.plan = city.building.isCompletedExceptionally() ? null : city.building.join();
+                city.whole[0] = city.plan == null ? city.whole[0] : city.plan;
                 city.building = null;
                 city.unsure.forEach((pos, old) -> damage(city, pos, old));
                 city.unsure.clear();
             }
             if (level.getGameTime() % 40 == 0) {
-                if (level.players().stream().anyMatch(p -> city.piece.covers(p.blockPosition(), NEAR))) {
+                if (level.players().stream().anyMatch(p -> city.piece.isWithin(p.blockPosition(), NEAR))) {
                     city.open(level);
                 } else {
                     city.plan = null;
                     city.routes = null;
+                }
+            }
+        }
+    }
+
+    private void add(KingdomPiece city) {
+        if (known.add(city.hub())) {
+            KingdomPiece.Plan[] whole = new KingdomPiece.Plan[1];
+            for (int part = 0; part <= 4; part++) {
+                if (city.has(part)) {
+                    cities.add(new City(part == 0 ? city : city.part(part), whole));
                 }
             }
         }
@@ -204,7 +234,18 @@ public final class Repairs extends SavedData {
     /** A menos de margin bloques del borde de una ciudad ya cargada. */
     public static boolean isNear(ServerLevel level, BlockPos pos, int margin) {
         Repairs repairs = LEVELS.get(level);
-        return repairs != null && repairs.cities.stream().anyMatch(city -> city.piece.covers(pos, margin));
+        for (City city : repairs == null ? List.<City>of() : repairs.cities) {
+            if (city.piece.covers(pos, margin)) {
+                KingdomPiece.Plan plan = city.whole[0];
+                BlockPos hub = city.piece.hub();
+                int x = pos.getX() - hub.getX();
+                int z = pos.getZ() - hub.getZ();
+                if (plan == null || margin > Town.EDGE || (plan.town() != null ? plan.town().edge(x, z) : plan.edge(x, z)) <= margin) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Le rompieron algo a la ciudad cerca de ahi y todavia no se repuso. */
@@ -229,14 +270,16 @@ public final class Repairs extends SavedData {
     public static Path route(ServerLevel level, Entity target, BlockPos from) {
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(from);
-        if (city == null || city.plan == null || city.routes == null || repairs.at(target.blockPosition()) != city) {
+        City there = city == null ? null : repairs.at(target.blockPosition());
+        if (there == null || city.plan == null || city.routes == null || !city.isSame(there)) {
             return null;
         }
+        Routes.Beyond beyond = there == city ? null : city.plan::beyond;
         BlockPos center = city.piece.center();
         BlockPos at = target.blockPosition().subtract(center);
         BlockPos own = from.subtract(center);
         List<int[]> steps = city.routes.toward(target.getUUID(), new int[] {at.getX(), at.getY(), at.getZ()}, new int[] {own.getX(), own.getY(), own.getZ()},
-                AHEAD, level.getGameTime());
+                AHEAD, level.getGameTime(), beyond, there.piece.part());
         if (steps == null) {
             return null;
         }
@@ -284,17 +327,21 @@ public final class Repairs extends SavedData {
         if (city == null || city.plan == null) {
             return out;
         }
-        BlockPos center = city.piece.center();
-        out.put("plaza", center.above());
-        city.plan.bp().places.forEach((name, all) -> all.stream().map(p -> center.offset(p[0], p[1], p[2]))
-                .min(java.util.Comparator.comparingDouble(p -> p.distSqr(pos))).ifPresent(p -> out.put(name, p)));
+        out.put("plaza", city.piece.hub().above());
+        for (City part : repairs.cities) {
+            BlockPos center = part.piece.center();
+            if (part.plan != null && part.isSame(city)) {
+                part.plan.bp().places.forEach((name, all) -> all.stream().map(p -> center.offset(p[0], p[1], p[2]))
+                        .forEach(p -> out.merge(name, p, (a, b) -> a.distSqr(pos) <= b.distSqr(pos) ? a : b)));
+            }
+        }
         return out;
     }
 
     @Nullable
     private City at(BlockPos pos) {
         for (City city : cities) {
-            if (city.piece.covers(pos, 0)) {
+            if (city.owns(pos)) {
                 return city;
             }
         }
@@ -345,8 +392,8 @@ public final class Repairs extends SavedData {
         setDirty();
     }
 
-    /** Una ciudad vista de lejos. */
-    public record Place(Kingdom kingdom, BlockPos center, int size, int radius) {
+    /** Una ciudad vista de lejos. edge: cuanto falta desde el lugar por el que se pregunto hasta el borde; negativo del lado de afuera. */
+    public record Place(Kingdom kingdom, BlockPos center, int size, int radius, double edge) {
     }
 
     /** La ciudad en la que esta ese lugar, o null. */
@@ -354,7 +401,14 @@ public final class Repairs extends SavedData {
     public static Place place(ServerLevel level, BlockPos pos) {
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(pos);
-        return city == null ? null : new Place(city.piece.kingdom(), city.piece.center(), city.piece.size(), city.piece.radius());
+        if (city == null) {
+            return null;
+        }
+        int x = pos.getX() - city.piece.center().getX();
+        int z = pos.getZ() - city.piece.center().getZ();
+        double edge = city.plan == null ? city.piece.radius() - Math.sqrt(city.piece.hub().distToCenterSqr(pos.getX(), city.piece.hub().getY(), pos.getZ()))
+                : city.plan.isCity(x, z) ? city.plan.depth(x, z) : -city.plan.edge(x, z);
+        return new Place(city.piece.kingdom(), city.piece.hub(), city.piece.size(), city.piece.radius(), edge);
     }
 
     /** El reino que puso el bloque que hay ahi, o null si no es de ninguno. */

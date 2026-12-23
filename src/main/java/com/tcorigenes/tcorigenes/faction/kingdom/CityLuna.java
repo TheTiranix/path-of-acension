@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 import java.util.function.BiPredicate;
 
 /** Luna, bosque oscuro: Samarcanda nocturna. Plaza con tres academias, mausoleo, observatorio, bazar de cupulas y jardines con canales. */
@@ -85,6 +87,13 @@ final class CityLuna {
             pool(k.at(0, 0, 4, 0), 3);
             k.fillStreets(43, 3, 2, STREET, new Lot(5, 12, 3, c -> house(c, 5, 12, true)), new Lot(4, 8, 6, c -> house(c, 4, 8, false)));
         }
+        trim(k, size);
+        k.crowd(radius - 14, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 12, 3, 4 + size * 7, c -> {
             c.walls(-2, 0, -2, 2, 0, 2, "cut_sandstone");
             c.box(-1, 0, -1, 1, 0, 1, "moss_block");
@@ -99,7 +108,21 @@ final class CityLuna {
             c.b(0, 4, 0, "purpur_block");
             c.b(0, 5, 0, "soul_lantern[hanging=false]");
         });
-        k.crowd(radius - 14, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        // la misma medialuna del casco, al doble
+        double out = size == 2 ? 220 : size == 1 ? 156 : 92;
+        double bite = size == 2 ? 148 : size == 1 ? 100 : 56;
+        double cut = size == 2 ? 224 : size == 1 ? 168 : 100;
+        return new Suburbs.Style(STREET, DUST, false, 2, size == 2 ? 10 : 0,
+                (k, r) -> cityWall(k, r, (x, z) -> Math.hypot(x, z - cut) - bite < out - Math.hypot(x, z + 4)),
+                List.of(new Landmark(17, CityLuna::tomb), new Landmark(19, k -> charbagh(k, 13, 18)), new Landmark(14, k -> bazaar(k, 1, 1)), new Landmark(6, k -> pool(k, 4))),
+                new Lot[] {new Lot(12, 25, n / 4, CityLuna::caravanserai), new Lot(5, 12, n, c -> house(c, 5, 12, true)), new Lot(4, 10, n, c -> house(c, 4, 10, true)),
+                        new Lot(4, 8, n, c -> house(c, 4, 8, true)), new Lot(4, 8, n * 2, c -> house(c, 4, 8, false))},
+                (k, count) -> k.scatter(k.bp.radius - 12, 2, count, CityLuna::crystal), k -> trim(k, size));
     }
 
     private static void crescent(Kit k, double out, double bite, double cut) {

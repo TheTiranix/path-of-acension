@@ -460,14 +460,37 @@ final class Kit {
         return bp.far(wx(x, z), wz(x, z));
     }
 
+    /** Hasta donde llega el plano en coordenadas de este Kit: x desde y hasta, z desde y hasta. */
+    int[] span() {
+        int n = bp.radius;
+        return switch (r) {
+            case 0 -> new int[] {-n - ox, n - ox, -n - oz, n - oz};
+            case 1 -> new int[] {-n - oz, n - oz, ox - n, ox + n};
+            case 2 -> new int[] {ox - n, ox + n, oz - n, oz + n};
+            default -> new int[] {oz - n, oz + n, -n - ox, n - ox};
+        };
+    }
+
+    /** Cambia el suelo de lo que ya es ciudad, sin agregar terreno. */
+    void soil(double radius, String spec) {
+        for (int x = -bp.radius; x <= bp.radius; x++) {
+            for (int z = -bp.radius; z <= bp.radius; z++) {
+                if (bp.isLand(x, z) && bp.far(x, z) <= radius) {
+                    bp.set(x, 0, z, bp.pick(bp.mix(spec), x, 0, z));
+                }
+            }
+        }
+    }
+
     void ground(double radius, String spec) {
         band(radius, radius * 4, 0, 0, spec);
     }
 
     /** Franja que sigue el contorno por adentro, de radius - thick a radius. */
     void band(double radius, double thick, int y0, int y1, String spec) {
-        for (int x = -bp.radius; x <= bp.radius; x++) {
-            for (int z = -bp.radius; z <= bp.radius; z++) {
+        int[] all = span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = far(x, z);
                 if (d <= radius + 0.4 && d > radius - thick + 0.4) {
                     box(x, y0, z, x, y1, z, spec);
@@ -478,8 +501,9 @@ final class Kit {
 
     /** Lo mismo que band pero sin el lado abierto (el que da al agua), para murallas. */
     void rampart(double radius, double thick, int y0, int y1, String spec, BiPredicate<Integer, Integer> open) {
-        for (int x = -bp.radius; x <= bp.radius; x++) {
-            for (int z = -bp.radius; z <= bp.radius; z++) {
+        int[] all = span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = far(x, z);
                 if (d <= radius + 0.4 && d > radius - thick + 0.4 && !open.test(x, z)) {
                     box(x, y0, z, x, y1, z, spec);
@@ -490,8 +514,9 @@ final class Kit {
 
     /** Almenas de la muralla. */
     void rampartCrown(double radius, int y, String spec, BiPredicate<Integer, Integer> open) {
-        for (int x = -bp.radius; x <= bp.radius; x++) {
-            for (int z = -bp.radius; z <= bp.radius; z++) {
+        int[] all = span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = far(x, z);
                 if (d <= radius + 0.4 && d > radius - 0.6 && (x + z & 1) == 0 && !open.test(x, z)) {
                     b(x, y, z, spec);
@@ -501,8 +526,9 @@ final class Kit {
     }
 
     void takeBand(double from, double to, BiPredicate<Integer, Integer> open) {
-        for (int x = -bp.radius; x <= bp.radius; x++) {
-            for (int z = -bp.radius; z <= bp.radius; z++) {
+        int[] all = span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = far(x, z);
                 if (d > from && d < to && !open.test(x, z)) {
                     bp.take(wx(x, z), wz(x, z));
@@ -513,8 +539,9 @@ final class Kit {
 
     /** Calle que sigue el contorno por adentro. */
     void outlineRoad(double radius, double width, String spec, BiPredicate<Integer, Integer> open) {
-        for (int x = -bp.radius; x <= bp.radius; x++) {
-            for (int z = -bp.radius; z <= bp.radius; z++) {
+        int[] all = span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = far(x, z);
                 if (d <= radius && d > radius - width && !open.test(x, z)) {
                     road(x, z, spec);
@@ -531,7 +558,7 @@ final class Kit {
     private int gateAt(double radius, int d) {
         Kit s = at(0, 0, 0, d);
         int t = 0;
-        while (t < bp.radius && s.far(0, t + 1) <= radius) {
+        while (t < bp.radius * 4 && bp.far((double) s.wx(0, t + 1), (double) s.wz(0, t + 1)) <= radius) {
             t++;
         }
         return t;
@@ -700,9 +727,9 @@ final class Kit {
 
     /**
      * Llena los bordes de las calles con casas que miran a la calle; las primeras de la lista tienen prioridad.
-     * Entre dos casas quedan al menos gap * 2 bloques y cada una se retira setback bloques, con su senderito.
+     * Entre dos casas quedan al menos gap * 2 bloques y cada una se retira setback bloques, con su senderito. Devuelve las que no entraron.
      */
-    void fillStreets(double maxRadius, int gap, int setback, String pathSpec, Lot... lots) {
+    Lot[] fillStreets(double maxRadius, int gap, int setback, String pathSpec, Lot... lots) {
         List<int[]> cells = new ArrayList<>();
         int n = bp.radius;
         for (int x = -n; x <= n; x++) {
@@ -718,6 +745,7 @@ final class Kit {
                 }
             }
         }
+        List<Lot> missing = new ArrayList<>();
         for (Lot lot : lots) {
             Collections.shuffle(cells, rnd);
             int left = lot.max;
@@ -733,7 +761,9 @@ final class Kit {
                     left--;
                 }
             }
+            missing.add(new Lot(lot.half, lot.depth, left, lot.build));
         }
+        return missing.toArray(Lot[]::new);
     }
 
     /** El terreno de la casa: gap bloques libres de otros edificios alrededor, y ninguna calle a menos de 2. */

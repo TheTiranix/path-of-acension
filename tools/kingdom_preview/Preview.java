@@ -211,7 +211,11 @@ public final class Preview {
         String[] where = a[1].split("@");
         a[1] = where[0];
         String changes = where.length > 1 ? Regional.changes(where[0], where[1]) : null;
-        bp = Cities.build(a[1], Integer.parseInt(a[2]), Long.parseLong(a[3]));
+        // "reino+3" es su barrio 3
+        String[] piece = a[1].split("\\+");
+        a[1] = piece[0];
+        bp = piece.length == 1 ? Cities.build(a[1], Integer.parseInt(a[2]), Long.parseLong(a[3]))
+                : Cities.buildSuburb(a[1], Integer.parseInt(a[2]), Long.parseLong(a[3]), Integer.parseInt(piece[1]), new Town(a[1], Integer.parseInt(a[2]), Long.parseLong(a[3]), 15));
         long ms = (System.nanoTime() - t0) / 1000000;
         natural = 0x7DA650;
         sky = a[1].equals("pater_2");

@@ -42,7 +42,6 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -61,17 +60,17 @@ import org.slf4j.Logger;
 public class KingdomPiece extends StructurePiece {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Franja de terreno alrededor de la ciudad que se acomoda en pendiente. */
-    private static final int EDGE = 20;
+    private static final int EDGE = Town.EDGE;
     /** Hasta donde se buscan ramas sueltas alrededor del chunk. */
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
-    /** Cuanta gente nace en la calle, adentro de los edificios y en las torres, segun el tamaño. */
-    private static final int[] PEOPLE = {34, 68, 106};
-    private static final int[] INDOORS = {9, 20, 36};
-    private static final int[] ARCHERS = {8, 18, 30};
-    private static final int[] MAGES = {1, 4, 8};
-    private static final int[] BUILDERS = {3, 7, 12};
-    private static final int[] HEALERS = {2, 4, 7};
+    /** Cuanta gente nace en la calle, adentro de los edificios y en las torres: las tres primeras son del casco segun el tamaño, las otras de cada barrio. */
+    private static final int[] PEOPLE = {20, 62, 106, 3, 9, 20};
+    private static final int[] INDOORS = {6, 20, 36, 1, 4, 9};
+    private static final int[] ARCHERS = {5, 18, 30, 0, 2, 6};
+    private static final int[] MAGES = {1, 4, 8, 0, 0, 1};
+    private static final int[] BUILDERS = {2, 7, 12, 0, 1, 2};
+    private static final int[] HEALERS = {1, 4, 7, 0, 1, 1};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -81,14 +80,35 @@ public class KingdomPiece extends StructurePiece {
     private final long seed;
     private final KingdomStructure.Mode mode;
     private final BlockPos center;
+    /** Barrios que rodean al casco, uno por bit; 0 en las ciudades de antes. */
+    private final int quarters;
+    /** 0 es el casco, lo unico que se guarda con la estructura; de 1 a 4, un barrio (ver Atlas). */
+    private final int part;
+    /** El centro de la ciudad entera; center es el del plano de esta parte. */
+    private final BlockPos hub;
 
-    public KingdomPiece(String kingdom, int size, long seed, KingdomStructure.Mode mode, BlockPos center, LevelHeightAccessor heights) {
+    public KingdomPiece(String kingdom, int size, long seed, KingdomStructure.Mode mode, BlockPos center, LevelHeightAccessor heights, int quarters) {
         super(ModStructurePieceTypes.KINGDOM, 0, box(size, center, heights));
         this.kingdom = kingdom;
         this.size = size;
         this.seed = seed;
         this.mode = mode;
         this.center = center;
+        this.quarters = quarters;
+        this.part = 0;
+        this.hub = center;
+    }
+
+    private KingdomPiece(KingdomPiece city, int part, int quarters) {
+        super(ModStructurePieceTypes.KINGDOM, 0, part == 0 ? city.getBoundingBox() : box(city, part));
+        this.kingdom = city.kingdom;
+        this.size = city.size;
+        this.seed = city.seed;
+        this.mode = city.mode;
+        this.hub = city.hub;
+        this.center = hub.offset(Suburbs.centerX(part, size), 0, Suburbs.centerZ(part, size));
+        this.quarters = quarters;
+        this.part = part;
     }
 
     public KingdomPiece(CompoundTag tag) {
@@ -98,6 +118,63 @@ public class KingdomPiece extends StructurePiece {
         this.seed = tag.getLong("Seed");
         this.mode = KingdomStructure.Mode.values()[tag.getInt("Mode")];
         this.center = BlockPos.of(tag.getLong("Center"));
+        this.quarters = tag.getInt("Quarters");
+        this.part = 0;
+        this.hub = center;
+    }
+
+    private static BoundingBox box(KingdomPiece city, int part) {
+        int far = Cities.RADIUS[city.size] * 2 + EDGE;
+        int x = city.hub.getX();
+        int z = city.hub.getZ();
+        boolean east = Town.sideX(part) > 0;
+        boolean south = Town.sideZ(part) > 0;
+        BoundingBox tall = city.getBoundingBox();
+        return new BoundingBox(x - (east ? EDGE : far), tall.minY(), z - (south ? EDGE : far), x + (east ? far : EDGE), tall.maxY(), z + (south ? far : EDGE));
+    }
+
+    /** La misma ciudad con esos barrios. */
+    KingdomPiece with(int which) {
+        return which == quarters ? this : new KingdomPiece(this, 0, which);
+    }
+
+    KingdomPiece part(int which) {
+        return new KingdomPiece(this, which, quarters);
+    }
+
+    int quarters() {
+        return quarters;
+    }
+
+    boolean has(int which) {
+        return which == 0 || (quarters >> which - 1 & 1) != 0;
+    }
+
+    BlockPos hub() {
+        return hub;
+    }
+
+    int part() {
+        return part;
+    }
+
+    /** A menos de reach bloques de lo que ocupa esta parte. */
+    boolean isWithin(BlockPos pos, int reach) {
+        int r = Cities.RADIUS[size];
+        double dx = pos.getX() - center.getX();
+        double dz = pos.getZ() - center.getZ();
+        return part == 0 ? Math.hypot(dx, dz) <= r + reach : Math.hypot(Math.max(0, Math.abs(dx) - r), Math.max(0, Math.abs(dz) - r)) <= reach;
+    }
+
+    /** De las partes de la ciudad, la que tiene ese lugar es esta. Sin el mapa a mano se decide a ojo. */
+    boolean owns(BlockPos pos, @Nullable Town town) {
+        int dx = pos.getX() - hub.getX();
+        int dz = pos.getZ() - hub.getZ();
+        if (quarters == 0) {
+            return true;
+        }
+        int quarter = Town.quadrant(dx, dz);
+        return part == (town != null ? town.owner(dx, dz) : Math.hypot(dx, dz) > Cities.RADIUS[size] && has(quarter) ? quarter : 0);
     }
 
     private static BoundingBox box(int size, BlockPos center, LevelHeightAccessor heights) {
@@ -106,8 +183,14 @@ public class KingdomPiece extends StructurePiece {
                 center.getX() + r, heights.getMaxBuildHeight() - 1, center.getZ() + r);
     }
 
-    /** Si ese lugar es parte de una ciudad: su contorno y margin bloques mas (hasta EDGE), desde los sotanos hasta los techos. */
+    /** Si ese lugar es parte de una ciudad: su contorno y margin bloques mas, desde los sotanos hasta los techos. */
     public static boolean isInCity(ServerLevel level, BlockPos pos, int margin) {
+        for (KingdomPiece city : Atlas.near(level, pos.getX(), pos.getZ(), margin)) {
+            if (city.covers(pos, margin)) {
+                return true;
+            }
+        }
+        // las puestas con un comando no estan en la grilla
         for (var entry : level.structureManager().getAllStructuresAt(pos).entrySet()) {
             if (!(entry.getKey() instanceof KingdomStructure)) {
                 continue;
@@ -115,7 +198,7 @@ public class KingdomPiece extends StructurePiece {
             boolean[] in = {false};
             level.structureManager().fillStartsForStructure(entry.getKey(), entry.getValue(), start -> {
                 for (StructurePiece piece : start.getPieces()) {
-                    in[0] |= piece instanceof KingdomPiece city && city.covers(pos, margin);
+                    in[0] |= piece instanceof KingdomPiece city && city.with(0).covers(pos, margin);
                 }
             });
             if (in[0]) {
@@ -133,8 +216,13 @@ public class KingdomPiece extends StructurePiece {
         return size;
     }
 
+    /** El de la ciudad entera. */
     int radius() {
-        return Cities.RADIUS[size];
+        return Cities.RADIUS[size] * (quarters == 0 ? 1 : 2);
+    }
+
+    private int rank() {
+        return part == 0 ? size : size + Cities.SUBURB;
     }
 
     Kingdom kingdom() {
@@ -143,27 +231,15 @@ public class KingdomPiece extends StructurePiece {
 
     boolean covers(BlockPos pos, int margin) {
         int dy = pos.getY() - center.getY();
-        return dy >= -24 && dy <= 110 && Math.hypot(pos.getX() - center.getX(), pos.getZ() - center.getZ()) <= Cities.RADIUS[size] + margin;
+        int dx = pos.getX() - hub.getX();
+        int dz = pos.getZ() - hub.getZ();
+        int far = Math.max(Math.abs(dx), Math.abs(dz)); // hay ciudades cuadradas: las esquinas tambien son ciudad
+        return dy >= -24 && dy <= 110 && (far <= Cities.RADIUS[size] + margin || far <= radius() + margin && has(Town.quadrant(dx, dz)));
     }
 
-    /** Durante la generacion: si hay una ciudad ahi o pegada. Mira donde empiezan las estructuras, que es lo unico que ya se sabe de los chunks lejanos. */
+    /** Durante la generacion: si hay una ciudad ahi o pegada. */
     public static boolean isNearCity(WorldGenLevel level, BlockPos pos) {
-        ChunkPos at = new ChunkPos(pos);
-        for (int x = at.x - 8; x <= at.x + 8; x++) {
-            for (int z = at.z - 8; z <= at.z + 8; z++) {
-                ChunkAccess chunk = level.hasChunk(x, z) ? level.getChunk(x, z, ChunkStatus.EMPTY, false) : null;
-                if (chunk == null) {
-                    continue;
-                }
-                for (var start : chunk.getAllStarts().entrySet()) {
-                    if (start.getKey() instanceof KingdomStructure && start.getValue().getPieces().stream().anyMatch(piece -> piece instanceof KingdomPiece city
-                            && Math.hypot(pos.getX() - city.center.getX(), pos.getZ() - city.center.getZ()) <= Cities.RADIUS[city.size] + 48)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return !Atlas.near(level.getLevel(), pos.getX(), pos.getZ(), 48).isEmpty();
     }
 
     @Override
@@ -173,50 +249,116 @@ public class KingdomPiece extends StructurePiece {
         tag.putLong("Seed", seed);
         tag.putInt("Mode", mode.ordinal());
         tag.putLong("Center", center.asLong());
+        tag.putInt("Quarters", quarters);
     }
 
     // ------------------------------------------------------------------ plano ya traducido a bloques del juego
 
-    /** edge: distancia de cada columna de afuera a la ciudad, en bloques (0 adentro, 127 lejos). */
-    record Plan(Blueprint bp, BlockState[] states, byte[] edge) {
+    /** Una parte de una ciudad. Sin barrios, edge es la distancia de cada columna de afuera a la ciudad (0 adentro, 127 lejos); con barrios lo sabe town. */
+    record Plan(Blueprint bp, BlockState[] states, @Nullable byte[] edge, @Nullable Town town, int part, int cx, int cz) {
+        /** 0 si la columna es de esta parte; si es de afuera y esta es la parte mas cercana, a cuantos bloques queda; si no, 127. */
         int edge(int x, int z) {
+            if (town != null) {
+                return town.owner(x + cx, z + cz) == part ? town.edge(x + cx, z + cz) : 127;
+            }
             int r = bp.radius + EDGE;
             return Math.abs(x) > r || Math.abs(z) > r ? 127 : edge[(z + r) * (r * 2 + 1) + x + r];
         }
+
+        /** Ahi hay ciudad, de esta parte o de otra. */
+        boolean isCity(int x, int z) {
+            return town != null ? town.isLand(x + cx, z + cz) : edge(x, z) == 0;
+        }
+
+        /** Para Routes: que otra parte de la ciudad hay ahi, o -1. */
+        int beyond(int x, int z) {
+            return town != null && town.isLand(x + cx, z + cz) && town.owner(x + cx, z + cz) != part ? town.owner(x + cx, z + cz) : -1;
+        }
+
+        /** Distancia hasta el borde de la ciudad, desde adentro. */
+        double depth(int x, int z) {
+            return town != null ? town.depth(x + cx, z + cz) : bp.radius - bp.far(x, z);
+        }
     }
 
-    private static final Map<String, SoftReference<Plan>> PLANS = new LinkedHashMap<>(8, 0.75F, true) {
+    private static final com.google.common.collect.Interner<String> LOCKS = com.google.common.collect.Interners.newWeakInterner();
+    private static final Map<String, SoftReference<Object>> MADE = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, SoftReference<Plan>> eldest) {
-            return size() > 4;
+        protected boolean removeEldestEntry(Map.Entry<String, SoftReference<Object>> eldest) {
+            return size() > 16;
         }
     };
 
-    /** Una ciudad se pide una vez por chunk: el plano queda guardado mientras haya memoria. */
-    private static synchronized Plan plan(String kingdom, int size, long seed, String biome) {
-        String key = kingdom + size + ":" + seed + biome;
-        SoftReference<Plan> known = PLANS.get(key);
-        Plan plan = known == null ? null : known.get();
-        if (plan == null) {
-            Blueprint bp = Cities.build(kingdom, size, seed);
-            BlockState[] states = new BlockState[bp.paletteSize()];
-            String changes = Regional.changes(kingdom, biome);
-            for (short id = Blueprint.AIR; id < states.length; id++) {
-                states[id] = id == Blueprint.NATURAL ? null : parse(Regional.apply(bp.name(id), changes, name -> BuiltInRegistries.BLOCK.containsKey(new ResourceLocation(name))));
+    /** Los planos se piden una vez por chunk y tardan segundos: quedan guardados mientras haya memoria. Dos distintos se arman a la vez; el mismo, una sola. */
+    @SuppressWarnings("unchecked")
+    private static <T> T made(String key, java.util.function.Supplier<T> maker) {
+        synchronized (LOCKS.intern(key)) {
+            Object known;
+            synchronized (MADE) {
+                SoftReference<Object> held = MADE.get(key);
+                known = held == null ? null : held.get();
             }
-            plan = new Plan(bp, states, edge(bp));
-            PLANS.put(key, new SoftReference<>(plan));
+            if (known == null) {
+                known = maker.get();
+                synchronized (MADE) {
+                    MADE.put(key, new SoftReference<>(known));
+                }
+            }
+            return (T) known;
         }
-        return plan;
+    }
+
+    /** El mapa de la ciudad entera, o null si no tiene barrios. */
+    @Nullable
+    Town town() {
+        return quarters == 0 ? null : made(kingdom + size + ":" + seed + "/" + quarters, () -> new Town(kingdom, size, seed, quarters));
+    }
+
+    /** A esta distancia de una parte de una ciudad su plano se empieza a armar, para que el terreno no tenga que esperarlo despues. */
+    private static final int SOON = 170;
+    private static final java.util.Set<String> PREPARED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static java.util.concurrent.CompletableFuture<?> preparing = java.util.concurrent.CompletableFuture.completedFuture(null);
+
+    /** De a uno: son pesados, y el resto de los nucleos esta generando terreno. */
+    private void prepare(String biome) {
+        if (PREPARED.add(key(biome))) {
+            synchronized (PREPARED) {
+                preparing = preparing.handleAsync((done, failed) -> {
+                    plan(biome);
+                    return null;
+                }, net.minecraft.Util.backgroundExecutor());
+            }
+        }
+    }
+
+    private String key(String biome) {
+        return kingdom + size + ":" + seed + "/" + quarters + "." + part + biome;
+    }
+
+    private Plan make(String biome) {
+        Town town = town();
+        Blueprint bp = part == 0 ? Cities.build(kingdom, size, seed) : Cities.buildSuburb(kingdom, size, seed, part, town);
+        BlockState[] states = new BlockState[bp.paletteSize()];
+        String changes = Regional.changes(kingdom, biome);
+        for (short id = Blueprint.AIR; id < states.length; id++) {
+            states[id] = id == Blueprint.NATURAL ? null : parse(Regional.apply(bp.name(id), changes, name -> BuiltInRegistries.BLOCK.containsKey(new ResourceLocation(name))));
+        }
+        byte[] edge = null;
+        if (town == null) {
+            int r = bp.radius + EDGE;
+            int n = r * 2 + 1;
+            edge = Town.distances(n, i -> bp.isLand(i % n - r, i / n - r), null);
+        }
+        return new Plan(bp, states, edge, town, part, Suburbs.centerX(part, size), Suburbs.centerZ(part, size));
     }
 
     /** El bioma del centro, igual para todos los chunks de la ciudad. */
     String biome(WorldGenLevel level) {
-        return level.getBiome(center).unwrapKey().map(key -> key.location().getPath()).orElse("");
+        return level.getBiome(hub).unwrapKey().map(key -> key.location().getPath()).orElse("");
     }
 
     Plan plan(String biome) {
-        return plan(kingdom, size, seed, biome);
+        return made(key(biome), () -> make(biome));
     }
 
     /** Suelo de la ciudad sin nada construido: el de arriba y los tres bloques de abajo. */
@@ -260,44 +402,6 @@ public class KingdomPiece extends StructurePiece {
         }
     }
 
-    private static byte[] edge(Blueprint bp) {
-        int r = bp.radius + EDGE;
-        int n = r * 2 + 1;
-        int[] d = new int[n * n];
-        for (int i = 0; i < d.length; i++) {
-            d[i] = bp.isLand(i % n - r, i / n - r) ? 0 : 9999;
-        }
-        // dos pasadas: 3 por paso recto, 4 por diagonal
-        for (int pass = 0; pass < 2; pass++) {
-            for (int k = 0; k < d.length; k++) {
-                int i = pass == 0 ? k : d.length - 1 - k;
-                int s = pass == 0 ? -1 : 1;
-                int x = i % n;
-                int z = i / n;
-                boolean side = x + s >= 0 && x + s < n;
-                boolean back = z + s >= 0 && z + s < n;
-                boolean other = x - s >= 0 && x - s < n;
-                if (side) {
-                    d[i] = Math.min(d[i], d[i + s] + 3);
-                }
-                if (back) {
-                    d[i] = Math.min(d[i], d[i + s * n] + 3);
-                }
-                if (back && side) {
-                    d[i] = Math.min(d[i], d[i + s * n + s] + 4);
-                }
-                if (back && other) {
-                    d[i] = Math.min(d[i], d[i + s * n - s] + 4);
-                }
-            }
-        }
-        byte[] out = new byte[d.length];
-        for (int i = 0; i < d.length; i++) {
-            out[i] = (byte) Math.min(127, (d[i] + 2) / 3);
-        }
-        return out;
-    }
-
     // ------------------------------------------------------------------ mundo
 
     @Override
@@ -316,7 +420,21 @@ public class KingdomPiece extends StructurePiece {
         for (StructureStart start : structures.startsForStructure(chunk, s -> s instanceof KingdomStructure)) {
             for (StructurePiece piece : start.getPieces()) {
                 if (piece instanceof KingdomPiece city && city.getBoundingBox().intersects(box)) {
-                    city.build(level, box, RandomSource.create(city.seed ^ chunk.toLong()));
+                    Atlas.whole(level.getLevel(), city).build(level, box, RandomSource.create(city.seed ^ chunk.toLong()));
+                }
+            }
+        }
+        BlockPos middle = chunk.getMiddleBlockPosition(0);
+        for (KingdomPiece city : Atlas.near(level.getLevel(), middle.getX(), middle.getZ(), SOON)) {
+            for (int i = 0; i <= 4; i++) {
+                KingdomPiece piece = !city.has(i) ? null : i == 0 ? city : city.part(i);
+                if (piece == null) {
+                    continue;
+                }
+                if (i > 0 && piece.getBoundingBox().intersects(box)) {
+                    piece.build(level, box, RandomSource.create(city.seed ^ chunk.toLong() + i));
+                } else if (piece.isWithin(middle, SOON)) {
+                    piece.prepare(piece.biome(level));
                 }
             }
         }
@@ -363,7 +481,7 @@ public class KingdomPiece extends StructurePiece {
         int y0 = center.getY();
         BlockState natural = natural(level.getBlockState(at.setY(ground(level, at))));
         int top = bp.get(dx, 0, dz) == Blueprint.EMPTY ? Math.max(0, bp.top(dx, dz)) : bp.top(dx, dz);
-        int clear = mode == KingdomStructure.Mode.CAVE ? Math.min(CAVE_TOP, y0 + Math.max(top + 3, dome(bp, dx, dz)))
+        int clear = mode == KingdomStructure.Mode.CAVE ? Math.min(CAVE_TOP, y0 + Math.max(top + 3, dome(plan, dx, dz)))
                 : level.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 1;
         for (int y = Math.max(clear, y0 + top); y > y0 + top; y--) {
             put(level, at.setY(y), Blocks.AIR.defaultBlockState());
@@ -391,8 +509,8 @@ public class KingdomPiece extends StructurePiece {
     }
 
     /** Altura libre sobre el suelo de la caverna: una boveda que baja hacia los bordes. */
-    private static int dome(Blueprint bp, int dx, int dz) {
-        double in = Math.max(0, bp.radius - bp.far(dx, dz));
+    private static int dome(Plan plan, int dx, int dz) {
+        double in = Math.max(0, plan.depth(dx, dz));
         return (int) (13 + Math.min(34, in * 1.1) + Math.sin(dx * 0.21) * 1.6 + Math.cos(dz * 0.17 + dx * 0.05) * 1.6);
     }
 
@@ -497,7 +615,7 @@ public class KingdomPiece extends StructurePiece {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
-                if (plan.edge(x - center.getX(), z - center.getZ()) == 0) {
+                if (plan.isCity(x - center.getX(), z - center.getZ())) {
                     continue;
                 }
                 long above = Long.MIN_VALUE;
@@ -593,26 +711,27 @@ public class KingdomPiece extends StructurePiece {
             }
             RandomizableContainerBlockEntity.setLootTable(level, random, at, ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, table));
         } else if (state.is(Blocks.BARREL) && level.getBlockEntity(at) instanceof BarrelBlockEntity barrel) {
-            Pantry.fill(barrel, plan.bp.barrels, size, random);
+            Pantry.fill(barrel, plan.bp.barrels, rank(), random);
         }
     }
 
     // ------------------------------------------------------------------ gente
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
+        int rank = rank();
         List<Blueprint.Spot> usual = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.CITIZEN || s.job() == Blueprint.Job.GUARD).toList();
-        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
-        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
-        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.ARCHER).toList(), ARCHERS[size], box, random);
+        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[rank], box, random);
+        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[rank], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.ARCHER).toList(), ARCHERS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.GUNNER).toList(), Integer.MAX_VALUE, box, random);
         // los magos van donde ya habia puestos de guardia, primero cerca del templo y del palacio
         people(level, plan, usual.stream().filter(s -> s.job() == Blueprint.Job.GUARD).sorted(java.util.Comparator.comparingInt(s -> {
             Blueprint.Wing wing = plan.bp.wing(s.x(), s.y(), s.z());
             return wing == Blueprint.Wing.SACRED ? 0 : wing == Blueprint.Wing.ROYAL ? 1 : 2;
-        })).limit(MAGES[size] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[size], box, random);
+        })).limit(MAGES[rank] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY).toList(), Integer.MAX_VALUE, box, random);
-        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[size], box, random);
-        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[rank], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[rank], box, random);
         for (Blueprint.Stand spot : plan.bp.stands) {
             BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
             ArmorStand stand = box.isInside(at) ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
@@ -647,6 +766,9 @@ public class KingdomPiece extends StructurePiece {
     }
 
     private void people(WorldGenLevel level, Plan plan, List<Blueprint.Spot> spots, int most, BoundingBox box, RandomSource random) {
+        if (most == 0) {
+            return;
+        }
         double step = Math.max(1.0, (double) spots.size() / most);
         for (double i = 0; i < spots.size(); i += step) {
             Blueprint.Spot spot = spots.get((int) i);

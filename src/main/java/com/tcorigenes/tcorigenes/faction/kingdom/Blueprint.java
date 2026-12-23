@@ -91,6 +91,9 @@ public final class Blueprint {
     public final List<Stand> stands = new ArrayList<>();
     /** Centro de la escalera de la ciudad flotante, que en el mundo sigue hasta el suelo (se repite cada 16 bloques). */
     public int[] stair;
+    /** El centro de la ciudad: en un barrio de afuera cae lejos del medio del plano. */
+    int hubX;
+    int hubZ;
 
     private final List<String> names = new ArrayList<>();
     private final Map<String, Short> ids = new HashMap<>();
@@ -303,6 +306,13 @@ public final class Blueprint {
      */
     double far(int x, int z) {
         return inside(x, z) ? far[column(x, z)] : radius + 1000;
+    }
+
+    /** Acerca una columna al borde: para lo que recorta la ciudad y no es su contorno. */
+    void raise(int x, int z, double least) {
+        if (inside(x, z)) {
+            far[column(x, z)] = Math.max(far[column(x, z)], least);
+        }
     }
 
     double far(double x, double z) {

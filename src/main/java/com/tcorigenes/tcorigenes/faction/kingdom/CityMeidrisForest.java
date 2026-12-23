@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Meidris I, bosques: castro celta y druida. Roble sagrado, gran salon redondo, torres de piedra seca, circulo de piedras, tumulo y casas sobre el lago. */
 final class CityMeidrisForest {
@@ -92,6 +94,13 @@ final class CityMeidrisForest {
             k.fillStreets(42, 3, 2, STREET, new Lot(7, 15, 2, c -> round(c, 6)), new Lot(6, 13, 4, c -> round(c, 5)), new Lot(4, 8, 2, CityMeidrisForest::granary));
             pens(k, 42, 2);
         }
+        trim(k, size);
+        k.crowd(radius - 14, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 4, 2, 6 + size * 9, c -> {
             int h = 2 + c.rnd.nextInt(3);
             c.box(0, 1, 0, 0, h, 0, MEGALITH);
@@ -104,15 +113,26 @@ final class CityMeidrisForest {
             c.b(0, 4, 0, "stripped_oak_log[axis=y]");
             c.b(0, 5, 0, "lantern[hanging=false]");
         });
-        k.crowd(radius - 14, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, null, false, 2, size == 2 ? 14 : size == 1 ? 12 : 0, CityMeidrisForest::rampart,
+                List.of(new Landmark(14, k -> stoneCircle(k, 10)), new Landmark(15, k -> sacredOak(k, 0.8)), new Landmark(24, k -> mound(k.at(0, 0, 20, 0), 19)),
+                        new Landmark(14, k -> broch(k.at(0, 0, 9, 0), 8, 20))),
+                new Lot[] {new Lot(5, 20, n / 3, CityMeidrisForest::longhouse), new Lot(7, 15, n, c -> round(c, 6)), new Lot(6, 13, n * 2, c -> round(c, 5)),
+                        new Lot(4, 8, n / 2, CityMeidrisForest::granary), new Lot(5, 11, n * 2, c -> round(c, 4))},
+                (k, count) -> pens(k, k.bp.radius - 6, count), k -> trim(k, size));
     }
 
     // ------------------------------------------------------------------ defensa
 
     /** Terraplen con empalizada, foso afuera y puertas de madera con torre. */
     private static void rampart(Kit k, int r) {
-        for (int x = -k.bp.radius; x <= k.bp.radius; x++) {
-            for (int z = -k.bp.radius; z <= k.bp.radius; z++) {
+        int[] all = k.span();
+        for (int x = all[0]; x <= all[1]; x++) {
+            for (int z = all[2]; z <= all[3]; z++) {
                 double d = k.far(x, z);
                 if (d > r - 6 && d < r + 11) {
                     k.take(x, z, x, z);

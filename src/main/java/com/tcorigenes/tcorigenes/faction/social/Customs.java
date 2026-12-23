@@ -32,6 +32,8 @@ public final class Customs {
     private static final double CALL = 40.0;
     private static final double HAIL = 16.0;
     private static final double REACH = 3.4;
+    /** A cuantos bloques del borde, del lado de afuera, ya se fue. */
+    private static final double OUT = 8.0;
     /** Cuanto se puede mover el que esperan que se quede quieto. */
     private static final double STAY = 7.0;
     /** De a medio segundo: lo que tarda en revisar y cuanto aguanta que se le escapen. */
@@ -104,7 +106,7 @@ public final class Customs {
         Repairs.Place city = player.isCreative() || player.isSpectator() || !player.isAlive() ? null : Repairs.place(level, player.blockPosition());
         Visit visit = VISITS.get(player.getUUID());
         FactionNpcEntity guard = visit == null || visit.guard == null || !(level.getEntity(visit.guard) instanceof FactionNpcEntity npc) || !npc.isAlive() ? null : npc;
-        if (city == null || city.size() < 1 || visit != null && !visit.center.equals(city.center())) {
+        if (city == null || city.size() < 1 || city.edge() < -OUT || visit != null && !visit.center.equals(city.center())) {
             if (visit != null) {
                 if (guard != null && visit.hailed && player.isAlive() && !player.isCreative()) {
                     refuse(player, guard);
@@ -119,7 +121,7 @@ public final class Customs {
             VISITS.put(player.getUUID(), visit);
         }
         long now = level.getGameTime();
-        double edge = city.radius() - Math.hypot(player.getX() - city.center().getX(), player.getZ() - city.center().getZ());
+        double edge = city.edge();
         visit.deep |= edge > 30.0;
         if (visit.why == null && visit.deep && edge < 20.0 && now - visit.checked > VALID) {
             visit.ask("salida");

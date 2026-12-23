@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Pater II, montañas y Aether: ciudad griega y bizantina, blanca y dorada, sobre una isla flotante. */
 final class CityPaterSky {
@@ -96,6 +98,13 @@ final class CityPaterSky {
             k.fillStreets(radius - 4, 3, 2, PAVE, new Lot(9, 20, 1, CityPaterSky::villa), new Lot(4, 9, 4, c -> house(c, 4, 9, true)), new Lot(3, 7, 4, c -> house(c, 3, 7, false)));
         }
         skyStair(k.at(0, 0, radius - 11, 0));
+        trim(k, size);
+        k.crowd(radius - 4, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 4, 3, 12 + size * 18, CityPaterSky::cypress);
         k.scatter(radius - 4, 4, 4 + size * 7, c -> c.tree(6, 3.2, "birch_log", "birch"));
         k.scatter(radius - 4, 2, 6 + size * 8, c -> {
@@ -108,7 +117,65 @@ final class CityPaterSky {
             c.b(0, 4, 0, "sea_lantern");
             c.b(0, 5, 0, "quartz_slab[type=bottom]");
         });
-        k.crowd(radius - 4, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(PAVE, null, false, 2, 0, null,
+                List.of(new Landmark(10, CityPaterSky::tholos), new Landmark(23, k -> temple(k.at(0, 0, 19, 0), 6, 9, 9)), new Landmark(18, k -> theatre(k.at(0, 0, 11, 0), 17)),
+                        new Landmark(6, CityPaterSky::fountain)),
+                new Lot[] {new Lot(9, 20, n / 3, CityPaterSky::villa), new Lot(5, 11, n, c -> house(c, 5, 11, true)), new Lot(4, 9, n * 2, c -> house(c, 4, 9, true)),
+                        new Lot(3, 7, n, c -> house(c, 3, 7, false))},
+                (k, count) -> k.scatter(k.bp.radius - 5, 4, count, c -> c.tree(6, 3.2, "birch_log", "birch")), k -> trim(k, size));
+    }
+
+    /** Una isla de afuera: como la del centro pero mas chata, con baranda en todo el borde. */
+    static void outerIsle(Kit k) {
+        int radius = k.bp.radius;
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                double in = radius - k.bp.far(x, z);
+                if (in < 0 || !k.bp.isLand(x, z)) {
+                    continue;
+                }
+                int down = 3 + (int) (9 * Math.pow(Math.min(1, in / (radius * 0.3)), 0.7) * (0.85 + 0.15 * Math.sin(x * 0.21) * Math.cos(z * 0.19)));
+                for (int y = -down; y <= -1; y++) {
+                    k.b(x, y, z, y >= -3 ? "dirt*5|coarse_dirt" : ROCK);
+                }
+                k.b(x, 0, z, "grass_block[snowy=false]");
+                if (in < 1.5) {
+                    k.b(x, 0, z, "smooth_quartz");
+                    k.b(x, 1, z, "diorite_wall");
+                    k.bp.take(x, z);
+                }
+            }
+        }
+    }
+
+    /** El puente de una isla de afuera al casco (ver Town.bridgeOf); en las dos puntas pasa por encima de la baranda. */
+    static void span(Kit k, int[] bridge) {
+        int step = bridge[2] > bridge[1] ? 1 : -1;
+        for (int t = bridge[1], i = 0; t != bridge[2] + step; t += step, i++) {
+            for (int w = -3; w <= 3; w++) {
+                int x = bridge[0] == 0 ? t : bridge[3] + w;
+                int z = bridge[0] == 0 ? bridge[3] + w : t;
+                double past = k.far(x, z) - k.bp.radius;
+                boolean ground = past <= 0 || past >= Town.GAP;
+                k.box(x, ground ? -4 : -1, z, x, -1, z, ground ? "dirt*5|coarse_dirt" : "smooth_quartz*3|quartz_bricks");
+                k.b(x, 0, z, Math.abs(w) == 3 ? "smooth_quartz" : PAVE);
+                k.air(x, 1, z, x, 4, z);
+                if (Math.abs(w) < 3) {
+                    k.bp.setRoad(k.wx(x, z), k.wz(x, z));
+                } else if (!ground) {
+                    k.b(x, 1, z, "diorite_wall");
+                    if (i % 6 == 0) {
+                        k.box(x, 1, z, x, 3, z, COLUMN);
+                        k.b(x, 4, z, "sea_lantern");
+                    }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ isla

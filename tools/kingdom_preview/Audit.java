@@ -6,6 +6,12 @@ import java.util.*;
 public final class Audit {
     static final String[] ALL = {"pater_1", "pater_2", "filis", "deiros_1", "deiros_2", "luna", "meidris_1", "meidris_2", "hereje"};
 
+    /** "reino" es el casco y "reino+2" su barrio 2, con los cuatro puestos. */
+    static Blueprint plan(String city, int size, long seed) {
+        String[] part = city.split("\\+");
+        return part.length == 1 ? Cities.build(city, size, seed) : Cities.buildSuburb(part[0], size, seed, Integer.parseInt(part[1]), new Town(part[0], size, seed, 15));
+    }
+
     public static void main(String[] args) {
         if (args[0].equals("corte")) { cut(args); return; }
         boolean detail = args.length > 3;
@@ -13,7 +19,7 @@ public final class Audit {
             for (int size : args[1].equals("todos") ? new int[] {0, 1, 2} : new int[] {Integer.parseInt(args[1])}) {
                 for (long seed = 1; seed <= Long.parseLong(args[2]); seed++) {
                     long t = System.nanoTime();
-                    Blueprint bp = Cities.build(city, size, seed);
+                    Blueprint bp = plan(city, size, seed);
                     long built = System.nanoTime() - t;
                     t = System.nanoTime();
                     Walk w = new Walk(bp);

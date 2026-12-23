@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Filis, cerezos y costa: Japon feudal. Castillo de cinco pisos con foso, pagoda, santuario con torii, estanques y arrozales. */
 final class CityFilis {
@@ -88,11 +90,28 @@ final class CityFilis {
             k.fillStreets(42, 3, 2, STREET, new Lot(6, 13, 1, c -> house(c, 6, 13, 2)), new Lot(4, 11, 3, c -> house(c, 4, 11, 2)), new Lot(4, 9, 5, c -> house(c, 4, 9, 1)));
             paddies(k, 46, 4);
         }
+        trim(k, size);
+        k.crowd(radius - 8, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 5, 3, 8 + size * 12, CityFilis::cherry);
         k.scatter(radius - 5, 4, 6 + size * 8, CityFilis::cherry);
         k.scatter(radius - 5, 2, 4 + size * 6, CityFilis::bamboo);
         k.streetLights(radius - 3, 10, CityFilis::toro);
-        k.crowd(radius - 8, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, null, true, 2, 0, null,
+                List.of(new Landmark(14, k -> pagoda(k.at(0, 0, 8, 0), 4)), new Landmark(22, k -> lake(k, 20, 16, false)), new Landmark(20, k -> shrine(k.at(0, 0, 12, 0))),
+                        new Landmark(15, k -> lake(k, 13, 11, false))),
+                new Lot[] {new Lot(12, 24, n / 4, CityFilis::mansion), new Lot(6, 13, n / 2, c -> house(c, 6, 13, 2)), new Lot(4, 11, n * 2, c -> house(c, 4, 11, 2)),
+                        new Lot(4, 9, n * 2, c -> house(c, 4, 9, 1)), new Lot(3, 8, n, c -> house(c, 3, 8, 2))},
+                (k, count) -> paddies(k, k.bp.radius - 2, count), k -> trim(k, size));
     }
 
     private static void streets(Kit k, int length, String main) {

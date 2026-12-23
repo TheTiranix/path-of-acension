@@ -36,14 +36,14 @@ final class Interiors {
     private static final Kind[] MILITARY = {Kind.GUARD, Kind.ARMORY, Kind.BEDROOM, Kind.STORE};
     private static final Kind[] CIVIL = {Kind.MEETING, Kind.LIBRARY, Kind.KITCHEN, Kind.SALON, Kind.BEDROOM, Kind.STORE, Kind.ORATORY};
 
-    private static final int[] MOST_COFFERS = {2, 5, 9};
-    private static final int[] LEAST_COFFERS = {1, 3, 5};
-    private static final int[] INFIRMARIES = {1, 2, 3};
+    private static final int[] MOST_COFFERS = {2, 5, 9, 1, 2, 3};
+    private static final int[] LEAST_COFFERS = {1, 3, 5, 0, 1, 1};
+    private static final int[] INFIRMARIES = {1, 2, 3, 0, 0, 1};
     /** Cofres con lo mejor de la ciudad y con alarma, y cofres que cualquiera puede abrir. */
-    private static final int[] SECRETS = {1, 2, 4};
-    private static final int[] FREE = {1, 2, 3};
-    private static final int[] GUNS = {2, 5, 10};
-    private static final String[] MATERIALS = {"wood", "iron", "black_steel"};
+    private static final int[] SECRETS = {1, 2, 4, 0, 0, 0};
+    private static final int[] FREE = {1, 2, 3, 1, 1, 1};
+    private static final int[] GUNS = {2, 5, 10, 0, 1, 3};
+    private static final String[] MATERIALS = {"wood", "iron", "black_steel", "wood", "iron", "black_steel"};
     private static final int MOST_STANDS = 26;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
     private static final int TALLEST = 7;
@@ -1123,11 +1123,13 @@ final class Interiors {
             int x = walk.x(c);
             int y = walk.y(c);
             int z = walk.z(c);
-            if (walk.zone[c] != walk.street || Math.hypot(x, z) < bp.radius * 0.3 || !pass(x, y, z) || reserved.contains(c)) {
+            if (walk.zone[c] != walk.street || Math.hypot(x, z) < bp.radius * 0.3 && bp.hubX == 0 || !pass(x, y, z) || reserved.contains(c)) {
                 continue;
             }
+            int outX = x - bp.hubX;
+            int outZ = z - bp.hubZ;
             for (int d = 0; d < 4; d++) {
-                if ((x * Blueprint.dx(d) + z * Blueprint.dz(d)) > Math.hypot(x, z) * 0.5 && commands(x, y, z, d, 5)) {
+                if ((outX * Blueprint.dx(d) + outZ * Blueprint.dz(d)) > Math.hypot(outX, outZ) * 0.5 && commands(x, y, z, d, 5)) {
                     spots.add(new int[] {x, y, z, d, Math.min(24, y) + rnd.nextInt(16) + (bp.top(x, z) < y ? 10 : 0) - (commands(x, y, z, d, 7) ? 0 : 30)});
                 }
             }

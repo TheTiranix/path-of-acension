@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.kingdom.Kit.Lot;
+import com.tcorigenes.tcorigenes.faction.kingdom.Suburbs.Landmark;
+import java.util.List;
 
 /** Deiros II, desierto y Nether: ciudadela infernal gotica. Agujas negras, foso de lava, forja, arena de pelea y muralla con garras. */
 final class CityDeirosInferno {
@@ -73,6 +75,13 @@ final class CityDeirosInferno {
             spire(tower, 5, 16, 16, false);
             k.fillStreets(42, 3, 2, STREET, new Lot(6, 13, 1, CityDeirosInferno::warlock), new Lot(4, 10, 4, c -> house(c, 4, 10)), new Lot(3, 8, 5, c -> house(c, 3, 8)));
         }
+        trim(k, size);
+        k.crowd(radius - 14, size);
+    }
+
+    /** Los arboles, los faroles y lo que va suelto: igual en el casco y en los barrios de afuera. */
+    private static void trim(Kit k, int size) {
+        int radius = k.bp.radius;
         k.scatter(radius - 12, 2, 6 + size * 9, CityDeirosInferno::obelisk);
         k.scatter(radius - 12, 3, 4 + size * 6, CityDeirosInferno::deadTree);
         k.scatter(radius - 12, 3, 3 + size * 5, CityDeirosInferno::lavaPool);
@@ -82,7 +91,16 @@ final class CityDeirosInferno {
             c.b(0, 3, 0, "nether_brick_fence");
             c.b(0, 4, 0, "soul_lantern[hanging=false]");
         });
-        k.crowd(radius - 14, size);
+    }
+
+    /** Los barrios de afuera: ver Suburbs. */
+    static Suburbs.Style suburb(int size) {
+        int n = new int[] {1, 3, 8}[size];
+        return new Suburbs.Style(STREET, SCORCH, false, 2, size == 2 ? 10 : size == 1 ? 9 : 0, CityDeirosInferno::wall,
+                List.of(new Landmark(21, k -> arena(k, 18)), new Landmark(14, k -> spire(k, 5, 16, 16, false))),
+                new Lot[] {new Lot(7, 24, n / 4, CityDeirosInferno::barracks), new Lot(6, 13, n / 2, CityDeirosInferno::warlock), new Lot(4, 10, n * 2, c -> house(c, 4, 10)),
+                        new Lot(3, 8, n * 3, c -> house(c, 3, 8))},
+                (k, count) -> k.scatter(k.bp.radius - 12, 3, count, CityDeirosInferno::lavaPool), k -> trim(k, size));
     }
 
     // ------------------------------------------------------------------ piezas
