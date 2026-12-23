@@ -1,0 +1,8 @@
+{
+  "parent": "tcorigenes:block/heavy_crossbow/base",
+  "textures": {
+    "stock": "tcorigenes:block/heavy_crossbow/black_steel_stock",
+    "metal": "tcorigenes:block/heavy_crossbow/black_steel_metal",
+    "cord": "tcorigenes:block/heavy_crossbow/cord"
+  }
+}

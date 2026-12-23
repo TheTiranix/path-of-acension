@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction;
 
+import com.tcorigenes.tcorigenes.core.WeaponWeights;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
@@ -72,6 +73,34 @@ public final class GuardGear {
     /** Viste a un guardia. Siempre lo mismo para el mismo guardia, y nada de esto cae al morir. */
     public static void equip(FactionNpcEntity guard) {
         dress(guard, guard.getKingdom(), RandomSource.create(guard.getUUID().getLeastSignificantBits()));
+        giveOffhand(guard);
+    }
+
+    /** El mago no lleva armadura: con 50 de fuerza, como un ritualista, una de metal no lo dejaria moverse. */
+    public static void giveStaff(FactionNpcEntity mage) {
+        put(mage, EquipmentSlot.MAINHAND, switch (mage.getKingdom()) {
+            case HEREJE, PATER_2 -> "irons_spellbooks:ice_staff";
+            case DEIROS_2, LUNA -> "irons_spellbooks:blood_staff";
+            default -> "irons_spellbooks:graybeard_staff";
+        }, "minecraft:blaze_rod");
+    }
+
+    /**
+     * Escudo o una segunda arma en la otra mano, si entre las dos no pasan de los 100 de fuerza que tambien es el limite de un jugador: con un arma de dos
+     * manos no va nada mas.
+     */
+    public static void giveOffhand(FactionNpcEntity guard) {
+        int roll = Math.floorMod(guard.getUUID().hashCode() >>> 11, 100);
+        String shield = guard.getKingdom() == Kingdom.DEIROS_2 ? "cataclysm:black_steel_targe" : "minecraft:shield";
+        if (roll < (guard.isArcher() ? 35 : 50)) {
+            put(guard, EquipmentSlot.OFFHAND, shield, "minecraft:shield");
+        } else if (roll < 75 && !guard.isArcher()) {
+            guard.setItemSlot(EquipmentSlot.OFFHAND, guard.getMainHandItem().copy());
+        }
+        if (WeaponWeights.totalWeight(guard) > 100 || WeaponWeights.isTwoHanded(guard.getMainHandItem())) {
+            guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
+        guard.setDropChance(EquipmentSlot.OFFHAND, 0.0F);
     }
 
     /** Un traje completo del reino con su arma, para un guardia o para un soporte de armadura. */
@@ -95,6 +124,8 @@ public final class GuardGear {
 
     public static void giveBow(FactionNpcEntity guard) {
         put(guard, EquipmentSlot.MAINHAND, "minecraft:bow", "minecraft:bow");
+        guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        giveOffhand(guard);
     }
 
     private static void put(LivingEntity guard, EquipmentSlot slot, String id, String fallback) {

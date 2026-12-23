@@ -24,7 +24,7 @@ final class Walk {
     /** Cuantas celdas hay hasta un poco mas arriba del techo mas alto: de ahi para arriba es todo aire. */
     final int cells;
     /** Zona de cada celda, 0 si ahi no se puede estar. */
-    final int[] zone;
+    int[] zone;
     /** Celdas de cada zona. */
     int[] sizes = new int[256];
     int zones;
@@ -56,6 +56,11 @@ final class Walk {
         }
         this.cells = used();
         flood();
+    }
+
+    /** Las zonas pesan varios megas y una vez hecho el mapa de pasos (Routes) no hacen falta. */
+    void forget() {
+        zone = null;
     }
 
     private int used() {

@@ -69,6 +69,7 @@ public class KingdomPiece extends StructurePiece {
     private static final int[] PEOPLE = {34, 68, 106};
     private static final int[] INDOORS = {9, 20, 36};
     private static final int[] ARCHERS = {8, 18, 30};
+    private static final int[] MAGES = {1, 4, 8};
     private static final int[] BUILDERS = {3, 7, 12};
     private static final int[] HEALERS = {2, 4, 7};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
@@ -126,6 +127,18 @@ public class KingdomPiece extends StructurePiece {
 
     BlockPos center() {
         return center;
+    }
+
+    int size() {
+        return size;
+    }
+
+    int radius() {
+        return Cities.RADIUS[size];
+    }
+
+    Kingdom kingdom() {
+        return Kingdom.byId(kingdom);
     }
 
     boolean covers(BlockPos pos, int margin) {
@@ -590,7 +603,13 @@ public class KingdomPiece extends StructurePiece {
         List<Blueprint.Spot> usual = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.CITIZEN || s.job() == Blueprint.Job.GUARD).toList();
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
         people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
-        people(level, plan, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.ARCHER).toList(), ARCHERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.GUNNER).toList(), Integer.MAX_VALUE, box, random);
+        // los magos van donde ya habia puestos de guardia, primero cerca del templo y del palacio
+        people(level, plan, usual.stream().filter(s -> s.job() == Blueprint.Job.GUARD).sorted(java.util.Comparator.comparingInt(s -> {
+            Blueprint.Wing wing = plan.bp.wing(s.x(), s.y(), s.z());
+            return wing == Blueprint.Wing.SACRED ? 0 : wing == Blueprint.Wing.ROYAL ? 1 : 2;
+        })).limit(MAGES[size] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[size], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY).toList(), Integer.MAX_VALUE, box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[size], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[size], box, random);

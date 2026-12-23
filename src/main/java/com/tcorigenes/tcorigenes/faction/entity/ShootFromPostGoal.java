@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.faction.entity;
 
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
+import com.tcorigenes.tcorigenes.faction.Talent;
 import java.util.EnumSet;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShieldItem;
 
 /** Arquero de una torre: no deja su puesto; apunta, tensa el arco y suelta. El de vanilla camina hacia el blanco y se tiraria de la torre. */
 class ShootFromPostGoal extends Goal {
@@ -55,9 +57,13 @@ class ShootFromPostGoal extends Goal {
         }
         archer.getLookControl().setLookAt(target, 30.0F, 60.0F);
         boolean sees = archer.getSensing().hasLineOfSight(target);
-        if (!archer.isUsingItem()) {
+        boolean covered = archer.isUsingItem() && archer.getUsedItemHand() == InteractionHand.OFF_HAND;
+        if (!archer.isUsingItem() || covered) {
             if (--rest <= 0 && sees) {
+                archer.stopUsingItem();
                 archer.startUsingItem(InteractionHand.MAIN_HAND);
+            } else if (rest > 6 && !covered && archer.getOffhandItem().getItem() instanceof ShieldItem) {
+                archer.startUsingItem(InteractionHand.OFF_HAND); // entre tiro y tiro se cubre
             }
         } else if (sees && archer.getTicksUsingItem() >= DRAW / NpcRaces.haste(archer)) {
             archer.stopUsingItem();
@@ -75,7 +81,7 @@ class ShootFromPostGoal extends Goal {
         double drop = far * 0.05 / (2 * SPEED * SPEED) * 1.15;
         // el nivel sube el daño de golpe del habitante: la flecha crece en la misma proporcion
         arrow.setBaseDamage(arrow.getBaseDamage() * archer.getAttributeValue(Attributes.ATTACK_DAMAGE) / archer.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
-        arrow.shoot(dx, target.getY(0.5) - arrow.getY() + drop, dz, SPEED, 3.0F);
+        arrow.shoot(dx, target.getY(0.5) - arrow.getY() + drop, dz, SPEED, Talent.of(archer) == Talent.DIESTRO ? 1.5F : 3.0F);
         archer.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F / (archer.getRandom().nextFloat() * 0.4F + 0.8F));
         archer.level().addFreshEntity(arrow);
     }

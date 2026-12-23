@@ -12,6 +12,17 @@ public final class CuriosCompat {
     private CuriosCompat() {
     }
 
+    /** Suma lo que lleva puesto en los slots de Curios: una mochila en la espalda, por ejemplo. */
+    public static void collect(LivingEntity entity, java.util.List<ItemStack> into) {
+        if (ModList.get().isLoaded("curios")) {
+            CuriosApi.getCuriosInventory(entity).ifPresent(handler -> {
+                for (int i = 0; i < handler.getEquippedCurios().getSlots(); i++) {
+                    into.add(handler.getEquippedCurios().getStackInSlot(i));
+                }
+            });
+        }
+    }
+
     public static boolean isEquipped(LivingEntity entity, Item item) {
         return ModList.get().isLoaded("curios")
                 && CuriosApi.getCuriosInventory(entity).map(handler -> handler.isEquipped(item)).orElse(false);

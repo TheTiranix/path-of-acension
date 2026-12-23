@@ -9,6 +9,35 @@ VOSEO = ('es_ar', 'es_uy')
 
 UI = {
     'pa.fama.cambio': ('Your reputation with %s is now %s', 'Tu reputación con %s ahora es %s'),
+    'pa.robado.marca': ('Stolen from %s', 'Robado en %s'),
+    'pa.robado.sospecha': ('%s is eyeing your things… %s', '%s te mira las cosas… %s'),
+    'pa.robado.libre': ('You are far enough: nobody can tell those things were stolen.', 'Ya {estás|estás} lejos: nadie puede saber que eso era robado.'),
+    'pa.revision.aviso': ('%s wants to inspect you. Stay where you are: running away counts as stealing.', '%s te quiere revisar. {Quédate|Quedate} ahí: si te {vas|vas}, es como haber robado.'),
+    'pa.revision.mirando': ('%s is going through your things…', '%s te está revisando…'),
+    'pa.revision.negado': ('You refused the inspection!', '¡No te dejaste revisar!'),
+    'pa.revision.entrada.0': ('Halt! Nobody enters without an inspection.', '¡Alto! Nadie entra sin revisión.'),
+    'pa.revision.entrada.1': ('Hey, you. Let me see what you are carrying.', 'Eh, {tú|vos}. A ver qué {traes|traés}.' ),
+    'pa.revision.entrada.2': ('Stop right there. Routine check.', '{Detente|Pará} ahí. Revisión de rutina.'),
+    'pa.revision.salida.0': ('Before you leave, let me look at your things.', 'Antes de irte, {muéstrame|mostrame} lo que {llevas|llevás}.'),
+    'pa.revision.salida.1': ('Leaving already? Pockets out.', '¿Ya te {vas|vas}? A ver esos bolsillos.'),
+    'pa.revision.salida.2': ('Nobody leaves without an inspection.', 'Nadie sale sin revisión.'),
+    'pa.revision.bien.0': ('All in order. Go on.', 'Todo en orden. {Sigue|Seguí}.'),
+    'pa.revision.bien.1': ('Clean. Behave yourself.', 'Limpio. {Pórtate|Portate} bien.'),
+    'pa.revision.bien.2': ('Nothing odd. You may go.', 'Nada raro. {Puedes|Podés} pasar.'),
+    'pa.revision.robo.0': ('This belongs to the city! Thief!', '¡Esto es de la ciudad! ¡Ladrón!'),
+    'pa.revision.robo.1': ('I know this piece. Guards!', 'Esta pieza la conozco. ¡Guardias!'),
+    'pa.revision.robo.2': ('So it was you! Seize them!', '¡Así que era esto! ¡A las armas!'),
+    'pa.revision.niega.0': ('They are running from the inspection! Stop them!', '¡Se escapa de la revisión! ¡Deténganlo!'),
+    'pa.revision.niega.1': ('Something to hide, eh? Guards!', 'Algo {esconde|esconde}, ¿eh? ¡Guardias!'),
+    'pa.revision.niega.2': ('I said halt! To arms!', '¡Dije alto! ¡A las armas!'),
+    'pa.ballesta.usar': ('Click to shoot. Sneak to let go.', '{Haz|Hacé} clic para disparar. {Agáchate|Agachate} para soltarla.'),
+    'pa.ballesta.flechas': ('You need arrows.', '{Necesitas|Necesitás} flechas.'),
+    'pa.ballesta.ocupada': ('%s is using it.', '%s la está usando.'),
+    'block.tcorigenes.heavy_crossbow_wood': ('Heavy Wooden Crossbow', 'Ballesta pesada de madera'),
+    'block.tcorigenes.heavy_crossbow_iron': ('Heavy Iron Crossbow', 'Ballesta pesada de hierro'),
+    'block.tcorigenes.heavy_crossbow_black_steel': ('Heavy Black Steel Crossbow', 'Ballesta pesada de acero negro'),
+    'entity.tcorigenes.heavy_bolt': ('Heavy Bolt', 'Virote pesado'),
+    'entity.tcorigenes.spell_bolt': ('Spell', 'Hechizo'),
     'pa.cofre.secreto': ('Royal coffer', 'Cofre real'),
     'pa.cofre.prohibido': ('⚠ Forbidden chest of %s.', '⚠ Cofre prohibido de %s.'),
     'pa.cofre.muerte': ('If you open it and someone sees you, they will kill you. Click again to open it anyway.', 'Si lo {abres|abrís} y alguien te ve, te van a matar. {Haz|Hacé} clic otra vez para abrirlo igual.'),
@@ -237,7 +266,7 @@ for name in os.listdir(LANG):
     path = os.path.join(LANG, name)
     raw = open(path, encoding='utf8', newline='').read()
     nl = '\r\n' if '\r\n' in raw else '\n'
-    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo|cofre|alarma|hechizo)\.[^"]*)":')
+    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo|cofre|alarma|hechizo|ballesta|robado|revision)\.[^"]*|block\.tcorigenes\.heavy_crossbow_\w+|entity\.tcorigenes\.(heavy|spell)_bolt)":')
     rows = [row.rstrip().rstrip(',') for row in raw.split(nl) if row.strip() not in ('', '{', '}') and not ours.match(row)]
     for key, (en, es) in texts.items():
         value = en if name == 'en_us.json' else spanish(es, name[:5] in VOSEO)

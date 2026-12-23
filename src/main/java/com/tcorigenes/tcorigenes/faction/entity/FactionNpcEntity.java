@@ -35,6 +35,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -49,6 +50,8 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +59,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -75,6 +79,11 @@ public class FactionNpcEntity extends PathfinderMob {
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> JOB =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
+    /** Persiguiendo (x1.1) un civil va apenas mas rapido que un jugador caminando, y un guardia (+0.04) que uno corriendo. */
+    private static final double PACE = 0.3;
+    /** Lo que queda de paso una montura con un habitante arriba: algo mas que un guardia a pie. */
+    private static final double RIDE = 0.35;
+    private static final UUID RIDER = UUID.fromString("0f3a1f52-93b1-4a53-8b5c-3f1c7d0a9b14");
     private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
@@ -82,6 +91,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private static final int POST_RANGE = 2;
     /** El centinela, alrededor de su cofre. */
     private static final int ROUND_RANGE = 12;
+    /** Version del equipo: 1 trae escudos y segundas armas. */
+    private static final int GEAR = 1;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). Los de mujer terminan en a. */
     private static final List<String> CAMEOS = List.of("Roberto Carlos", "Marley", "Felipe Pettinato");
@@ -94,6 +105,7 @@ public class FactionNpcEntity extends PathfinderMob {
             "Rivadeneira", "Ibarra", "Luna", "Peralta");
 
     private final Mind mind = new Mind(this);
+    private final Reflexes reflexes = new Reflexes(this);
     /** Sin jugadores cerca. */
     private boolean far;
 
@@ -104,7 +116,7 @@ public class FactionNpcEntity extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.25D)
+                .add(Attributes.MOVEMENT_SPEED, PACE)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D)
                 .add(ModAttributes.DODGE_CHANCE.get())
@@ -127,12 +139,15 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(0, new HealGoal(this));
         this.goalSelector.addGoal(0, new BreachGoal(this));
+        this.goalSelector.addGoal(0, new ManCrossbowGoal(this));
+        this.goalSelector.addGoal(1, new CastGoal(this));
+        this.goalSelector.addGoal(1, new InspectGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
             @Override
             public boolean canUse() {
                 // hay monturas de otros mods que nunca devuelven un camino
-                return !isArcher() && (super.canUse() || isPassenger() && getTarget() != null && canContinueToUse());
+                return !isArcher() && job() != Job.MAGE && (super.canUse() || isPassenger() && getTarget() != null && canContinueToUse());
             }
 
             @Override
@@ -167,11 +182,11 @@ public class FactionNpcEntity extends PathfinderMob {
         });
         this.goalSelector.addGoal(1, new CallForHelpGoal(this));
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.1D, 1.35D, player -> mind().dreads((Player) player)));
+        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0D, 1.25D, player -> mind().dreads((Player) player)));
         this.goalSelector.addGoal(2, new FollowFriendGoal(this));
         this.goalSelector.addGoal(2, new RebuildGoal(this));
-        this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.8D));
-        WaterAvoidingRandomStrollGoal stroll = new WaterAvoidingRandomStrollGoal(this, 0.7D) {
+        this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.7D));
+        WaterAvoidingRandomStrollGoal stroll = new WaterAvoidingRandomStrollGoal(this, 0.62D) {
             @Override
             public boolean canUse() {
                 return !isArcher() && super.canUse();
@@ -261,7 +276,7 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     public void settle(Kingdom kingdom, Job job, RandomSource random) {
-        boolean guard = job == Job.GUARD || job == Job.ARCHER || job == Job.SENTRY;
+        boolean guard = job != Job.CITIZEN && job != Job.HEALER && job != Job.BUILDER;
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
@@ -273,10 +288,13 @@ public class FactionNpcEntity extends PathfinderMob {
         if (guard) {
             bonus(Attributes.MAX_HEALTH, GUARD_BONUS, 20.0D);
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
-            GuardGear.equip(this);
+            if (job != Job.MAGE) {
+                GuardGear.equip(this);
+            }
         }
         employ(job);
         NpcRaces.apply(this);
+        NpcRaces.applyTalent(this);
         setHealth(getMaxHealth());
     }
 
@@ -285,6 +303,8 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(JOB, job.ordinal());
         if (job == Job.HEALER) {
             setItemSlot(EquipmentSlot.MAINHAND, PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), Potions.HEALING));
+        } else if (job == Job.MAGE) {
+            GuardGear.giveStaff(this);
         } else if (job == Job.BUILDER) {
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(List.of(Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL).get(Math.floorMod(getUUID().hashCode() >>> 3, 3))));
         }
@@ -296,7 +316,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Lo pone de arquero: arco en la mano y vista larga. Va despues de settle. */
     public void arm() {
         GuardGear.giveBow(this);
-        bonus(Attributes.FOLLOW_RANGE, GUARD_BONUS, 16.0D);
+        bonus(Attributes.FOLLOW_RANGE, GUARD_BONUS, job() == Job.GUNNER ? 32.0D : 16.0D);
     }
 
     private void bonus(Attribute attribute, UUID id, double amount) {
@@ -329,6 +349,7 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putBoolean("Guard", isGuard());
         tag.putBoolean("Female", isFemale());
         tag.putString("Job", job().name());
+        tag.putInt("Gear", GEAR);
         tag.put("Mind", mind.save());
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
@@ -358,14 +379,19 @@ public class FactionNpcEntity extends PathfinderMob {
             int roll = Math.floorMod(getUUID().hashCode() >>> 4, 40);
             employ(roll < 8 ? Job.BUILDER : roll < 13 ? Job.HEALER : Job.CITIZEN);
         }
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(PACE);
         NpcRaces.apply(this);
+        NpcRaces.applyTalent(this);
         if (getOffhandItem().hasTag() && getOffhandItem().getTag().contains(BreachGoal.TOOL)) {
             setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY); // se guardo mientras rompia una pared
         }
-        if (isGuard() && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+        if (isGuard() && job() != Job.MAGE && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             // guardia de antes del equipo real: tenia la proteccion como un numero suelto
             getAttribute(Attributes.ARMOR).removeModifier(GUARD_BONUS);
             GuardGear.equip(this);
+        }
+        if (isGuard() && job() != Job.MAGE && tag.getInt("Gear") < GEAR) {
+            GuardGear.giveOffhand(this);
         }
         if (tag.contains("Home")) {
             restrictTo(BlockPos.of(tag.getLong("Home")), range());
@@ -389,6 +415,40 @@ public class FactionNpcEntity extends PathfinderMob {
             Dialogue.open(talker, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide());
+    }
+
+    @Override
+    protected PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+        return new CityNavigation(this, level);
+    }
+
+    /** En una escalera de mano la altura la manda el proximo paso del camino: el de vanilla no sube si no se choca con algo. */
+    private void climb() {
+        Path path = getNavigation().getPath();
+        if (path == null || path.isDone() || !onClimbable()) {
+            return;
+        }
+        double up = path.getNextNode().y - getY();
+        if (Math.abs(up) > 0.1) {
+            setDeltaMovement(getDeltaMovement().x, up > 0.0 ? 0.2 : -0.15, getDeltaMovement().z);
+            fallDistance = 0.0F;
+        }
+    }
+
+    @Override
+    protected void blockUsingShield(LivingEntity attacker) {
+        super.blockUsingShield(attacker);
+        if (attacker.getMainHandItem().canDisableShield(getUseItem(), this, attacker)) {
+            reflexes.shatter();
+        }
+    }
+
+    @Override
+    public void stopRiding() {
+        if (getVehicle() instanceof Mob mount && !level().isClientSide()) {
+            mount.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(RIDER);
+        }
+        super.stopRiding();
     }
 
     public void useDoors(boolean use) {
@@ -440,12 +500,24 @@ public class FactionNpcEntity extends PathfinderMob {
 
     @Override
     public void aiStep() {
+        if (!level().isClientSide()) {
+            climb();
+            reflexes.tick();
+        }
         super.aiStep();
         if (level().isClientSide()) {
             return;
         }
         mind.tick();
         if (getVehicle() instanceof Mob mount) {
+            AttributeInstance pace = mount.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (pace != null && pace.getModifier(RIDER) == null) {
+                pace.addTransientModifier(new AttributeModifier(RIDER, "rider", RIDE - pace.getBaseValue(), AttributeModifier.Operation.ADDITION));
+                if (mount instanceof Camel camel) { // decide por su cuenta aunque lleve jinete: pasea y se sienta en medio de una pelea
+                    camel.getBrain().removeAllBehaviors();
+                    camel.standUpInstantly();
+                }
+            }
             if (mount.getControllingPassenger() != this) {
                 // las monturas de otros mods solo obedecen a un jugador: sin objetivos propios (menos flotar) no se escapan ni pasean por su cuenta.
                 // shortcut: si el jinete muere quedan quietas hasta que se recargue el chunk

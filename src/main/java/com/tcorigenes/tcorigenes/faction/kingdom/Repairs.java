@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -23,6 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -34,6 +36,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.event.TickEvent;
@@ -65,6 +70,8 @@ public final class Repairs extends SavedData {
         private final Map<BlockPos, BlockState> unsure = new HashMap<>();
         private CompletableFuture<KingdomPiece.Plan> building;
         private KingdomPiece.Plan plan;
+        /** Por donde se camina; se arma con el plano y se va con el. */
+        private Routes routes;
 
         private City(KingdomPiece piece) {
             this.piece = piece;
@@ -73,7 +80,11 @@ public final class Repairs extends SavedData {
         private void open(ServerLevel level) {
             if (plan == null && building == null) {
                 String biome = piece.biome(level);
-                building = CompletableFuture.supplyAsync(() -> piece.plan(biome), Util.backgroundExecutor());
+                building = CompletableFuture.supplyAsync(() -> {
+                    KingdomPiece.Plan made = piece.plan(biome);
+                    routes = new Routes(new Walk(made.bp()));
+                    return made;
+                }, Util.backgroundExecutor());
             }
         }
     }
@@ -174,6 +185,7 @@ public final class Repairs extends SavedData {
                     city.open(level);
                 } else {
                     city.plan = null;
+                    city.routes = null;
                 }
             }
         }
@@ -204,6 +216,64 @@ public final class Repairs extends SavedData {
             near += Math.abs(BlockPos.getX(at) - pos.getX()) < 40 && Math.abs(BlockPos.getZ(at) - pos.getZ()) < 40 ? 1 : 0;
         }
         return near >= 8;
+    }
+
+    /** Hasta cuantas celdas mas adelante se arma el camino de una vez. */
+    private static final int AHEAD = 22;
+
+    /**
+     * El camino de from hacia target por el mapa de la ciudad; null si alguno de los dos esta afuera, no se llega caminando o algo que no es de la
+     * ciudad tapa los primeros pasos: ahi conviene buscar mirando los bloques.
+     */
+    @Nullable
+    public static Path route(ServerLevel level, Entity target, BlockPos from) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(from);
+        if (city == null || city.plan == null || city.routes == null || repairs.at(target.blockPosition()) != city) {
+            return null;
+        }
+        BlockPos center = city.piece.center();
+        BlockPos at = target.blockPosition().subtract(center);
+        BlockPos own = from.subtract(center);
+        List<int[]> steps = city.routes.toward(target.getUUID(), new int[] {at.getX(), at.getY(), at.getZ()}, new int[] {own.getX(), own.getY(), own.getZ()},
+                AHEAD, level.getGameTime());
+        if (steps == null) {
+            return null;
+        }
+        city.routes.smooth(steps);
+        List<Node> nodes = new ArrayList<>();
+        int last = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            int[] step = steps.get(i);
+            if (i < 8 && !repairs.isClear(city, center.offset(step[0], step[1], step[2]))) {
+                return null;
+            }
+            // se saltea los pasos del medio de un tramo derecho: si no, caminaria en escalerita
+            if (i > 0 && i < steps.size() - 1 && city.routes.isStraight(steps.get(last), steps.get(i + 1)) && i + 1 - last < 12) {
+                continue;
+            }
+            last = i;
+            Node node = new Node(center.getX() + step[0], center.getY() + step[1], center.getZ() + step[2]);
+            node.type = BlockPathTypes.WALKABLE;
+            nodes.add(node);
+        }
+        return new Path(nodes, target.blockPosition(), true);
+    }
+
+    /** Ahi se pasa: los pies y la cabeza libres o como los dejo el reino, y el piso en su lugar. */
+    private boolean isClear(City city, BlockPos feet) {
+        for (int dy = -1; dy <= 1; dy++) {
+            BlockPos pos = feet.above(dy);
+            BlockState state = level.getBlockState(pos);
+            boolean solid = !state.getCollisionShape(level, pos).isEmpty();
+            if (solid != dy < 0) {
+                BlockState wanted = city.piece.wanted(level, city.plan, pos);
+                if (wanted == null ? dy >= 0 : wanted.getBlock() != state.getBlock()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** De cada lugar con nombre de la ciudad que hay ahi, el mas cercano. Vacio fuera de una ciudad o si su plano todavia no esta listo. */
@@ -273,6 +343,25 @@ public final class Repairs extends SavedData {
         }
         broken.add(pos.asLong());
         setDirty();
+    }
+
+    /** Una ciudad vista de lejos. */
+    public record Place(Kingdom kingdom, BlockPos center, int size, int radius) {
+    }
+
+    /** La ciudad en la que esta ese lugar, o null. */
+    @Nullable
+    public static Place place(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(pos);
+        return city == null ? null : new Place(city.piece.kingdom(), city.piece.center(), city.piece.size(), city.piece.radius());
+    }
+
+    /** El reino que puso el bloque que hay ahi, o null si no es de ninguno. */
+    @Nullable
+    public static Kingdom owner(ServerLevel level, BlockPos pos) {
+        Place place = isOwn(level, pos) ? place(level, pos) : null;
+        return place == null ? null : place.kingdom();
     }
 
     /** El bloque que hay ahi es el que puso el reino. */

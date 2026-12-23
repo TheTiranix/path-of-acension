@@ -53,6 +53,17 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - `Ward` + `WardMixin`: adentro de una ciudad no se teletransporta un jugador. Se mira en `ServerPlayer` porque casi ningun mod dispara el evento; pasa lo que
   viene de comandos, puntos de guardado, FTB, diligencias y altares (por el nombre de la clase que llama).
 
+### Combate, caminos y ballestas pesadas
+- `kingdom/Routes`: mapa de pasos de la ciudad (sale de `Walk`, se arma con el plano fuera del hilo principal). Para perseguir a un jugador se cuenta una sola vez
+  cuantos pasos faltan desde cada celda (1 ms) y todos lo siguen; `Repairs.route` lo pasa a un `Path` y lo descarta si algo ajeno tapa los primeros pasos.
+  `CityNavigation` lo usa de lejos o entre pisos; de cerca y afuera de las ciudades busca como vanilla, sumando escaleras de mano, portones y tapas.
+- `Talent` (sale del UUID): cambia vida, ataque, paso, velocidad de golpe y ganas de esquivar. `Reflexes`: escudo entre golpes y paso al costado.
+- `GuardGear.giveOffhand`: escudo o segunda arma sin pasar de 100 en `WeaponWeights`, igual que un jugador; con un arma de dos manos, nada.
+- Magos (`Job.MAGE`, `CastGoal`, `siege/Element`, `SpellBoltEntity`): {1, 4, 8} por ciudad, sin armadura.
+- Ballesta pesada (`siege/HeavyCrossbowBlock` y su entidad): daño {12, 18, 26} segun el material, 3% real. `Interiors.batteries` pone {2, 5, 10} por ciudad con su
+  ballestero (`Job.GUNNER`) atras y saca el antepecho de adelante. `ManCrossbowGoal` la usa; un guardia comun solo si no tiene como llegar a pie.
+  Modelo: `tools/block_models/heavy_crossbow.bbmodel` y `tools/gen_heavy_crossbow.py`.
+
 ### Trato con los habitantes (`faction/social`)
 
 - **Crímenes** (`Crimes.java`): robar, golpear y matar. Solo se entera quien lo ve (de frente, sin paredes). El valiente encara al culpable; el miedoso corre a
@@ -72,6 +83,9 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Vida propia** (`Mind.java`, `Kin.java`, `Mood.java`): ánimo del día, pareja, hermanos (mismo apellido), amigos y rivales, que son otros habitantes de verdad de
   la ciudad; si uno muere, el otro queda tres días de luto. Cada vecino tiene un oficio (`Dialogue.trade`).
 - **En voz alta** (`Speech.java`, `Chatter.java`, `ChatterGoal`, `faction/client/Bubbles.java`): charlan entre ellos y le hablan al que pasa, con globos.
+- **Robos** (`Stolen.java`): lo que sale de un cofre prohibido, lo que suelta un bloque valioso (tag `valuables`) y lo que se fabrique con eso llevan la marca
+  `pa_robado`, también adentro de una bolsa o mochila. Un guardia a menos de 7 bloques sospecha de a poco; la marca se va a más de 100 bloques.
+- **Revisión** (`Customs.java`, `InspectGoal`): en villas y capitales, un guardia al entrar y otro al salir. Irse sin dejarse revisar es como robar.
 - Los textos: `tools/gen_npc_lines.py` (frases cortas) y `tools/npc_topics.py` (temas, favores, rumores, chistes). El primero escribe los 8 idiomas y
   `data/tcorigenes/charlas.json`.
 

@@ -2,6 +2,9 @@
   "values": [
     "testamentodelacarne:tier2_crafting_table",
     "testamentodelacarne:tier3_crafting_table",
-    "tcorigenes:private_chest"
+    "tcorigenes:private_chest",
+    "tcorigenes:heavy_crossbow_wood",
+    "tcorigenes:heavy_crossbow_iron",
+    "tcorigenes:heavy_crossbow_black_steel"
   ]
 }

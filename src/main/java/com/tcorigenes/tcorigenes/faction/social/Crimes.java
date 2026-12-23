@@ -89,6 +89,22 @@ public final class Crimes {
         }
     }
 
+    @org.jetbrains.annotations.Nullable
+    static PrivateChestBlockEntity opened(ServerPlayer player) {
+        return OPEN.get(player.getUUID());
+    }
+
+    /** Se llevo algo que no es de un cofre. */
+    static void steal(ServerPlayer player, Kingdom kingdom) {
+        commit(player, kingdom, Crime.THEFT, null);
+    }
+
+    /** Un guardia le encontro algo robado, o no se dejo revisar: lo grita, y lo saben los que estan cerca. */
+    static void caught(ServerPlayer player, FactionNpcEntity guard) {
+        react(guard, player, Crime.THEFT);
+        guard.mind().tell(guard);
+    }
+
     /** Llevarselo roto tambien es robar. */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {

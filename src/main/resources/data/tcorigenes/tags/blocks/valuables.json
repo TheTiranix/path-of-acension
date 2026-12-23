@@ -1,0 +1,80 @@
+{
+  "values": [
+    "minecraft:gold_block",
+    "minecraft:raw_gold_block",
+    "minecraft:iron_block",
+    "minecraft:raw_iron_block",
+    "minecraft:diamond_block",
+    "minecraft:emerald_block",
+    "minecraft:lapis_block",
+    "minecraft:netherite_block",
+    "minecraft:redstone_block",
+    "minecraft:amethyst_block",
+    "minecraft:gilded_blackstone",
+    "minecraft:ancient_debris",
+    "minecraft:beacon",
+    "minecraft:enchanting_table",
+    "minecraft:anvil",
+    "minecraft:chipped_anvil",
+    "minecraft:damaged_anvil",
+    "minecraft:bell",
+    "minecraft:conduit",
+    "minecraft:lodestone",
+    "minecraft:ender_chest",
+    "minecraft:brewing_stand",
+    "minecraft:jukebox",
+    "minecraft:respawn_anchor",
+    "minecraft:iron_door",
+    "minecraft:light_weighted_pressure_plate",
+    "minecraft:heavy_weighted_pressure_plate",
+    "minecraft:copper_block",
+    "minecraft:waxed_copper_block",
+    "tcorigenes:heavy_crossbow_wood",
+    "tcorigenes:heavy_crossbow_iron",
+    "tcorigenes:heavy_crossbow_black_steel",
+    {
+      "id": "#forge:ores",
+      "required": false
+    },
+    {
+      "id": "cataclysm:black_steel_block",
+      "required": false
+    },
+    {
+      "id": "iceandfire:silver_block",
+      "required": false
+    },
+    {
+      "id": "aether:zanite_block",
+      "required": false
+    },
+    {
+      "id": "aether:enchanted_gravitite",
+      "required": false
+    },
+    {
+      "id": "twilightforest:ironwood_block",
+      "required": false
+    },
+    {
+      "id": "twilightforest:steeleaf_block",
+      "required": false
+    },
+    {
+      "id": "twilightforest:knightmetal_block",
+      "required": false
+    },
+    {
+      "id": "twilightforest:fiery_block",
+      "required": false
+    },
+    {
+      "id": "mekanism:block_steel",
+      "required": false
+    },
+    {
+      "id": "mekanism:block_bronze",
+      "required": false
+    }
+  ]
+}

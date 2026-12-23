@@ -42,6 +42,8 @@ final class Interiors {
     /** Cofres con lo mejor de la ciudad y con alarma, y cofres que cualquiera puede abrir. */
     private static final int[] SECRETS = {1, 2, 4};
     private static final int[] FREE = {1, 2, 3};
+    private static final int[] GUNS = {2, 5, 10};
+    private static final String[] MATERIALS = {"wood", "iron", "black_steel"};
     private static final int MOST_STANDS = 26;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
     private static final int TALLEST = 7;
@@ -83,6 +85,7 @@ final class Interiors {
             rooms.add(new Room(part, in.dress(part, healers.contains(part))));
         }
         in.coffers(rooms, size);
+        in.batteries(size);
     }
 
     // ------------------------------------------------------------------ que hay
@@ -1098,6 +1101,89 @@ final class Interiors {
             String name = bp.name(bp.get(c[0], c[1], c[2]));
             put(c[0], c[1], c[2], "tcorigenes:private_chest[" + name.replaceAll(".*(facing=[a-z]+).*", "$1") + ",secret=false]");
         }
+    }
+
+    /**
+     * Las ballestas pesadas con su ballestero atras: en troneras de las torres y en lugares altos y al descubierto que miren para afuera, separadas entre si.
+     * El material depende de la ciudad.
+     */
+    private void batteries(int size) {
+        List<int[]> spots = new ArrayList<>();
+        List<Integer> scores = new ArrayList<>();
+        for (Blueprint.Spot s : bp.people) {
+            for (int d = 0; s.archer() && d < 4; d++) {
+                int wx = s.x() + Blueprint.dx(d);
+                int wz = s.z() + Blueprint.dz(d);
+                if (walk.at(wx, s.y(), wz) == Walk.LOW && walk.at(wx, s.y() + 1, wz) == Walk.AIR && pass(s.x() - Blueprint.dx(d), s.y(), s.z() - Blueprint.dz(d))) {
+                    spots.add(new int[] {s.x(), s.y(), s.z(), d, 40 + s.y() + rnd.nextInt(16)});
+                }
+            }
+        }
+        for (int c = walk.area * Math.max(1, 4 - bp.minY); c < walk.cells; c++) {
+            int x = walk.x(c);
+            int y = walk.y(c);
+            int z = walk.z(c);
+            if (walk.zone[c] != walk.street || Math.hypot(x, z) < bp.radius * 0.3 || !pass(x, y, z) || reserved.contains(c)) {
+                continue;
+            }
+            for (int d = 0; d < 4; d++) {
+                if ((x * Blueprint.dx(d) + z * Blueprint.dz(d)) > Math.hypot(x, z) * 0.5 && commands(x, y, z, d, 5)) {
+                    spots.add(new int[] {x, y, z, d, Math.min(24, y) + rnd.nextInt(16) + (bp.top(x, z) < y ? 10 : 0) - (commands(x, y, z, d, 7) ? 0 : 30)});
+                }
+            }
+        }
+        spots.sort((a, b) -> b[4] - a[4]);
+        List<int[]> made = new ArrayList<>();
+        for (int apart = 14; apart >= 8; apart -= 6) { // primero bien repartidas; si no alcanza, mas juntas
+            for (int[] s : spots) {
+                double least = apart;
+                if (made.size() < GUNS[size] && made.stream().noneMatch(m -> Math.hypot(m[0] - s[0], m[2] - s[2]) < least) && battery(s, size)) {
+                    made.add(s);
+                }
+            }
+        }
+    }
+
+    /** Un borde alto: de frente nada mas que un parapeto, y del otro lado una buena caida. Atras hay lugar para pararse. */
+    private boolean commands(int x, int y, int z, int d, int clear) {
+        int dx = Blueprint.dx(d);
+        int dz = Blueprint.dz(d);
+        byte edge = walk.at(x + dx, y, z + dz);
+        if (!pass(x - dx, y, z - dz) || walk.at(x + dx, y + 1, z + dz) != Walk.AIR || edge == Walk.DOOR || edge == Walk.LADDER || edge == Walk.STAIR || pass(x + dx, y, z + dz)) {
+            return false;
+        }
+        for (int i = 2; i <= clear; i++) {
+            for (int dy = i >= 3 && i < clear - 1 ? 4 - clear : 0; dy <= 1; dy++) {
+                if (walk.at(x + dx * i, y + dy, z + dz * i) != Walk.AIR) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean battery(int[] s, int size) {
+        int dx = Blueprint.dx(s[3]);
+        int dz = Blueprint.dz(s[3]);
+        List<Integer> around = new ArrayList<>();
+        for (int x = s[0] - 3; x <= s[0] + 3; x++) {
+            for (int z = s[2] - 3; z <= s[2] + 3; z++) {
+                if (bp.inside(x, z) && pass(x, s[1], z)) {
+                    around.add(walk.cell(x, s[1], z));
+                }
+            }
+        }
+        if (!attempt(around.stream().mapToInt(i -> i).toArray(), () -> {
+            put(s[0], s[1], s[2], "tcorigenes:heavy_crossbow_" + MATERIALS[size] + "[facing=" + Blueprint.DIRS[s[3]] + "]");
+            put(s[0] + dx, s[1], s[2] + dz, Blueprint.AIR); // sin el antepecho apunta mas abajo, y por ahi no se cae nadie: la ballesta tapa el hueco
+        })) {
+            return false;
+        }
+        // el que estaba en la tronera pasa a manejarla
+        bp.people.removeIf(p -> p.y() == s[1] && (p.x() == s[0] && p.z() == s[2] || p.x() == s[0] - dx && p.z() == s[2] - dz));
+        bp.people.add(new Blueprint.Spot(s[0] - dx, s[1], s[2] - dz, Blueprint.Job.GUNNER));
+        reserved.add(walk.cell(s[0] - dx, s[1], s[2] - dz));
+        return true;
     }
 
     /** Cuanto menos, mejor escondite: adentro de un macizo o del palacio, cerca del centro, en una sala chica y lejos de la planta baja. */

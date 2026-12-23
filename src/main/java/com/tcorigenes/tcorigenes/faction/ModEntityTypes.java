@@ -130,6 +130,20 @@ public final class ModEntityTypes {
                     .fireImmune()
                     .build("barca_de_caronte"));
 
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity>> HEAVY_BOLT = ENTITY_TYPES.register("heavy_bolt",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity>of(com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(10)
+                    .build("heavy_bolt"));
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.faction.siege.SpellBoltEntity>> SPELL_BOLT = ENTITY_TYPES.register("spell_bolt",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.faction.siege.SpellBoltEntity>of(com.tcorigenes.tcorigenes.faction.siege.SpellBoltEntity::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F)
+                    .clientTrackingRange(6)
+                    .updateInterval(4)
+                    .noSave()
+                    .build("spell_bolt"));
+
     private ModEntityTypes() {
     }
 

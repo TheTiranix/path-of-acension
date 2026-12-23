@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.block;
 
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -64,6 +66,22 @@ public class ModBlocks {
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
             "private_chest", () -> BlockEntityType.Builder.of(
                     com.tcorigenes.tcorigenes.compat.LootrCompat.LOADED ? com.tcorigenes.tcorigenes.compat.LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
+
+    /** Ballestas pesadas fijas, una por material (faction.siege). */
+    public static final java.util.Map<HeavyCrossbowBlock.Tier, RegistryObject<Block>> HEAVY_CROSSBOWS = new java.util.EnumMap<>(HeavyCrossbowBlock.Tier.class);
+    public static final java.util.List<RegistryObject<Item>> HEAVY_CROSSBOW_ITEMS = new java.util.ArrayList<>();
+
+    static {
+        for (HeavyCrossbowBlock.Tier tier : HeavyCrossbowBlock.Tier.values()) {
+            RegistryObject<Block> block = BLOCKS.register("heavy_crossbow_" + tier.id(), () -> new HeavyCrossbowBlock(tier,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(4.0F, 8.0F).sound(SoundType.WOOD).noOcclusion()));
+            HEAVY_CROSSBOWS.put(tier, block);
+            HEAVY_CROSSBOW_ITEMS.add(ITEMS.register("heavy_crossbow_" + tier.id(), () -> new BlockItem(block.get(), new Item.Properties())));
+        }
+    }
+
+    public static final RegistryObject<BlockEntityType<HeavyCrossbowBlockEntity>> HEAVY_CROSSBOW_ENTITY = BLOCK_ENTITIES.register("heavy_crossbow",
+            () -> BlockEntityType.Builder.of(HeavyCrossbowBlockEntity::new, HEAVY_CROSSBOWS.values().stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
 
     private static BlockBehaviour.Properties altarProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.0F, 12.0F).sound(SoundType.STONE);

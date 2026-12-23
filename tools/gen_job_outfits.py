@@ -1,7 +1,8 @@
-"""Pinta la ropa de los oficios: textures/entity/npc/oficio_medico.png y oficio_constructor.png. Las medidas de los cubos son las de JobLayer.java.
+"""Pinta la ropa de los oficios: textures/entity/npc/oficio_medico.png, oficio_constructor.png y oficio_mago.png (en gris: JobLayer la tiñe con el color del reino). Las medidas de los cubos son las de JobLayer.java.
 
 Uso:  python tools/gen_job_outfits.py
-Referencias: cirujanos-barberos medievales (tabardo claro, bolso con frascos, cofia) y canteros (delantal de cuero, cinto con martillo, gorra).
+Referencias: cirujanos-barberos medievales (tabardo claro, bolso con frascos, cofia) y canteros (delantal de cuero, cinto con martillo, gorra); astrologos de corte
+(tunica larga con guardas y sombrero de ala con punta caida).
 """
 import os
 
@@ -77,6 +78,31 @@ def healer():
     s.save("oficio_medico.png")
 
 
+def mage():
+    s = Sheet()
+    cloth, pale, dim = (214, 214, 220), (252, 250, 240), (150, 150, 160)
+    for u in (0, 20):                                   # tunica hasta los tobillos, con guarda y una estrella al frente
+        x, y = s.cube(u, 0, 9, 19, 1, cloth, 5)
+        for px in (x, u + 1 + 9 + 1):
+            s.cloth(px, y, 9, 19, pale)
+            s.rect(px, y + 16, 9, 1, dim, 4)
+            s.rect(px, y + 15, 9, 1, pale, 4)
+            s.rect(px + 4, y, 1, 15, pale, 4)
+            for dx, dy in ((0, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+                s.rect(px + 4 + dx, y + 4 + dy, 1, 1, (255, 255, 255), 0)
+    x, y = s.cube(40, 0, 1, 9, 7, cloth, 5)             # los costados de la falda
+    s.rect(40, y + 8, 16, 1, pale, 4)
+    x, y = s.cube(0, 20, 9, 2, 7, dim, 5)               # faja
+    s.rect(x + 3, y, 3, 2, pale, 4)
+    s.cube(0, 30, 12, 1, 12, cloth, 5)                  # ala, copa y punta del sombrero
+    x, y = s.cube(0, 44, 8, 4, 8, cloth, 5)
+    s.rect(0, y + 2, 32, 2, dim, 4)
+    s.rect(x + 3, y + 2, 2, 2, (255, 255, 255), 0)
+    s.cube(32, 44, 5, 4, 5, cloth, 5)
+    s.cube(52, 44, 2, 3, 2, pale, 5)
+    s.save("oficio_mago.png")
+
+
 def builder():
     s = Sheet()
     x, y = s.cube(0, 0, 8, 15, 1, LEATHER, 8)           # delantal
@@ -99,3 +125,4 @@ def builder():
 
 healer()
 builder()
+mage()

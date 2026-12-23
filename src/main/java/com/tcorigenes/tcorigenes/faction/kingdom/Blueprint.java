@@ -24,16 +24,16 @@ public final class Blueprint {
     public record Stand(int x, int y, int z, int dir) {
     }
 
-    /** Oficio del que se para ahi. El centinela es un guardia que ronda un cofre secreto. */
-    public enum Job { CITIZEN, GUARD, ARCHER, HEALER, BUILDER, SENTRY }
+    /** Oficio del que se para ahi. El centinela es un guardia que ronda un cofre secreto, y el ballestero un arquero con una ballesta pesada al lado. */
+    public enum Job { CITIZEN, GUARD, ARCHER, HEALER, BUILDER, SENTRY, GUNNER, MAGE }
 
     public record Spot(int x, int y, int z, Job job) {
         public boolean guard() {
-            return job == Job.GUARD || job == Job.ARCHER || job == Job.SENTRY;
+            return job == Job.GUARD || job == Job.ARCHER || job == Job.SENTRY || job == Job.GUNNER || job == Job.MAGE;
         }
 
         public boolean archer() {
-            return job == Job.ARCHER;
+            return job == Job.ARCHER || job == Job.GUNNER;
         }
     }
 
