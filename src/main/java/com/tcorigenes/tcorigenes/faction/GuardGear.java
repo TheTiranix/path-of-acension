@@ -3,8 +3,10 @@ package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.core.WeaponWeights;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Riches;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,65 +16,71 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Que llevan puesto los guardias de cada reino: armas y armaduras de verdad, de las que tambien puede usar un jugador, de nivel medio.
- * Si falta el mod de alguna pieza va la de hierro.
+ * Que llevan puesto los guardias de cada reino: armas y armaduras de verdad, de las que tambien puede usar un jugador. Cuanto mas lejos del spawn, mejores
+ * (ver Riches): lo mejor de todo recien aparece a 15000 bloques. Si falta el mod de alguna pieza va la de hierro.
  */
 public final class GuardGear {
     /** armor lleva %s donde va el nombre de la pieza. */
-    private record Suit(int weight, String armor, List<String> weapons) {
+    private record Suit(String armor, List<String> weapons) {
     }
 
+    /** Lo comun del reino, lo bueno y lo mejor. */
+    private record Armory(Suit plain, Suit good, Suit best) {
+    }
+
+    /** De cada doce guardias, cuantos llevan lo comun y cuantos lo bueno, en cada escalon de Riches; el resto, lo mejor que haya en ese lugar. */
+    private static final int[] PLAIN = {11, 6, 2, 1};
+    private static final int[] GOOD = {0, 5, 8, 6};
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] PIECES = {"helmet", "chestplate", "leggings", "boots"};
-    /** Uno de cada doce, en cualquier reino, es un veterano. */
-    private static final Suit VETERAN = suit(0, "minecraft:diamond_%s", "minecraft:diamond_sword", "vtaw_mw:diamond_longsword", "vtaw_mw:diamond_halberd");
+    /** El mejor equipado donde todavia no llega lo mejor de todo: hierro cerca del spawn, diamante despues. */
+    private static final Suit CHIEF = suit("minecraft:iron_%s", "vtaw_mw:iron_longsword", "vtaw_mw:iron_halberd");
+    private static final Suit VETERAN = suit("minecraft:diamond_%s", "minecraft:diamond_sword", "vtaw_mw:diamond_longsword", "vtaw_mw:diamond_halberd");
+    private static final Suit BLACK_STEEL = suit("testamentodelacarne:black_steel_%s", "cataclysm:black_steel_sword", "testamentodelacarne:black_steel_halberd",
+            "testamentodelacarne:black_steel_battleaxe");
+    private static final Suit ARCANE = suit("testamentodelacarne:arcane_%s", "testamentodelacarne:arcane_sword", "testamentodelacarne:arcane_halberd",
+            "testamentodelacarne:arcane_longsword");
 
     private GuardGear() {
     }
 
-    private static Suit suit(int weight, String armor, String... weapons) {
-        return new Suit(weight, armor, List.of(weapons));
+    private static Suit suit(String armor, String... weapons) {
+        return new Suit(armor, List.of(weapons));
     }
 
-    private static List<Suit> suits(Kingdom kingdom) {
+    private static Armory armory(Kingdom kingdom) {
         return switch (kingdom) {
-            case PATER_1 -> List.of(
-                    suit(6, "minecraft:iron_%s", "minecraft:iron_sword", "vtaw_mw:iron_longsword", "vtaw_mw:iron_halberd"),
-                    suit(4, "testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_sword", "testamentodelacarne:sapphire_longsword", "testamentodelacarne:sapphire_halberd"));
-            case PATER_2 -> List.of(
-                    suit(5, "aether:zanite_%s", "aether:zanite_sword", "basicweapons:iron_spear"),
-                    suit(5, "minecraft:golden_%s", "basicweapons:golden_glaive", "aether:zanite_sword"));
-            case FILIS -> List.of(
-                    suit(7, "valoria:samurai_%s", "valoria:iron_katana", "vtaw_mw:iron_glaive", "valoria:samurai_katana"),
-                    suit(3, "minecraft:iron_%s", "valoria:iron_katana", "basicweapons:iron_spear"));
-            case DEIROS_1 -> List.of(
-                    suit(6, "more_useful_copper:copper_%s", "basicweapons:stone_spear", "more_useful_copper:copper_axe", "more_useful_copper:copper_sword"),
-                    suit(4, "mekanismtools:bronze_%s", "mekanismtools:bronze_sword", "mekanismtools:bronze_axe", "basicweapons:stone_spear"));
-            case DEIROS_2 -> List.of(
-                    suit(6, "testamentodelacarne:black_steel_%s", "cataclysm:black_steel_sword", "testamentodelacarne:black_steel_halberd", "testamentodelacarne:black_steel_battleaxe"),
-                    suit(4, "born_in_chaos_v1:dark_metal_armor_%s", "born_in_chaos_v1:sharpened_dark_metal_sword", "cataclysm:black_steel_axe"));
-            case LUNA -> List.of(
-                    suit(6, "iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "testamentodelacarne:sapphire_spear"),
-                    suit(4, "testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_glaive", "iceandfire:silver_sword"));
-            case MEIDRIS_1 -> List.of(
-                    suit(6, "twilightforest:ironwood_%s", "twilightforest:ironwood_sword", "twilightforest:ironwood_axe", "basicweapons:iron_spear"),
-                    suit(4, "minecraft:chainmail_%s", "minecraft:iron_axe", "basicweapons:iron_spear"));
-            case MEIDRIS_2 -> List.of(
-                    suit(7, "twilightforest:steeleaf_%s", "twilightforest:steeleaf_sword", "testamentodelacarne:steeleaf_katana"),
-                    suit(3, "twilightforest:ironwood_%s", "twilightforest:steeleaf_sword", "basicweapons:iron_spear"));
-            case HEREJE -> List.of(
-                    suit(4, "testamentodelacarne:dark_chainmail_%s", "vtaw_mw:iron_battleaxe", "minecraft:iron_axe"),
-                    suit(3, "mekanismtools:steel_%s", "mekanismtools:steel_axe", "basicweapons:iron_hammer"),
-                    suit(3, "minecraft:chainmail_%s", "minecraft:iron_axe", "vtaw_mw:iron_battleaxe"));
-            case TEMPO -> List.of(
-                    suit(5, "mekanismtools:bronze_%s", "mekanismtools:bronze_sword"),
-                    suit(5, "minecraft:iron_%s", "minecraft:iron_sword"));
+            case PATER_1 -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword", "vtaw_mw:iron_longsword", "vtaw_mw:iron_halberd"),
+                    suit("testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_sword", "testamentodelacarne:sapphire_longsword", "testamentodelacarne:sapphire_halberd"),
+                    ARCANE);
+            case PATER_2 -> new Armory(suit("minecraft:golden_%s", "basicweapons:golden_glaive", "basicweapons:iron_spear"),
+                    suit("aether:zanite_%s", "aether:zanite_sword", "testamentodelacarne:zanite_spear"), ARCANE);
+            case FILIS -> new Armory(suit("minecraft:iron_%s", "valoria:iron_katana", "vtaw_mw:iron_glaive", "basicweapons:iron_spear"),
+                    suit("valoria:samurai_%s", "valoria:samurai_katana", "vtaw_mw:diamond_katana"),
+                    suit("testamentodelacarne:black_steel_%s", "testamentodelacarne:black_steel_katana", "testamentodelacarne:black_steel_glaive"));
+            case DEIROS_1 -> new Armory(suit("more_useful_copper:copper_%s", "basicweapons:stone_spear", "more_useful_copper:copper_axe", "more_useful_copper:copper_sword"),
+                    suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword", "mekanismtools:bronze_axe", "basicweapons:diamond_spear"), BLACK_STEEL);
+            case DEIROS_2 -> new Armory(suit("minecraft:chainmail_%s", "vtaw_mw:iron_battleaxe", "minecraft:iron_sword"),
+                    suit("born_in_chaos_v1:dark_metal_armor_%s", "born_in_chaos_v1:sharpened_dark_metal_sword", "vtaw_mw:diamond_battleaxe"), BLACK_STEEL);
+            case LUNA -> new Armory(suit("iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "basicweapons:iron_spear"),
+                    suit("testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_glaive", "testamentodelacarne:sapphire_spear"), ARCANE);
+            case MEIDRIS_1 -> new Armory(suit("minecraft:chainmail_%s", "minecraft:iron_axe", "basicweapons:iron_spear"),
+                    suit("twilightforest:ironwood_%s", "twilightforest:ironwood_sword", "twilightforest:ironwood_axe", "basicweapons:diamond_spear"), BLACK_STEEL);
+            case MEIDRIS_2 -> new Armory(suit("twilightforest:ironwood_%s", "twilightforest:ironwood_sword", "basicweapons:iron_spear"),
+                    suit("twilightforest:steeleaf_%s", "twilightforest:steeleaf_sword", "testamentodelacarne:steeleaf_katana"), ARCANE);
+            case HEREJE -> new Armory(suit("minecraft:chainmail_%s", "minecraft:iron_axe", "vtaw_mw:iron_battleaxe", "basicweapons:iron_hammer"),
+                    suit("testamentodelacarne:dark_chainmail_%s", "vtaw_mw:diamond_battleaxe", "mekanismtools:steel_axe"), BLACK_STEEL);
+            case TEMPO -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword"), suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword"), ARCANE);
         };
     }
 
-    /** Viste a un guardia. Siempre lo mismo para el mismo guardia, y nada de esto cae al morir. */
+    private static int riches(FactionNpcEntity guard) {
+        return guard.level() instanceof ServerLevel level ? Riches.at(level, guard.getX(), guard.getZ()) : 0;
+    }
+
+    /** Viste a un guardia, que ya tiene que estar en su lugar. Siempre lo mismo para el mismo guardia, y nada de esto cae al morir. */
     public static void equip(FactionNpcEntity guard) {
-        dress(guard, guard.getKingdom(), RandomSource.create(guard.getUUID().getLeastSignificantBits()));
+        dress(guard, guard.getKingdom(), riches(guard), RandomSource.create(guard.getUUID().getLeastSignificantBits()));
         giveOffhand(guard);
     }
 
@@ -91,7 +99,7 @@ public final class GuardGear {
      */
     public static void giveOffhand(FactionNpcEntity guard) {
         int roll = Math.floorMod(guard.getUUID().hashCode() >>> 11, 100);
-        String shield = guard.getKingdom() == Kingdom.DEIROS_2 ? "cataclysm:black_steel_targe" : "minecraft:shield";
+        String shield = guard.getKingdom() == Kingdom.DEIROS_2 && riches(guard) == Riches.TOP ? "cataclysm:black_steel_targe" : "minecraft:shield";
         if (roll < (guard.isArcher() ? 35 : 50)) {
             put(guard, EquipmentSlot.OFFHAND, shield, "minecraft:shield");
         } else if (roll < 75 && !guard.isArcher()) {
@@ -104,17 +112,11 @@ public final class GuardGear {
     }
 
     /** Un traje completo del reino con su arma, para un guardia o para un soporte de armadura. */
-    public static void dress(LivingEntity guard, Kingdom kingdom, RandomSource random) {
-        List<Suit> suits = suits(kingdom);
-        Suit suit = VETERAN;
-        if (random.nextInt(12) != 0) {
-            int roll = random.nextInt(suits.stream().mapToInt(Suit::weight).sum());
-            int i = 0;
-            while (roll >= suits.get(i).weight) {
-                roll -= suits.get(i++).weight;
-            }
-            suit = suits.get(i);
-        }
+    public static void dress(LivingEntity guard, Kingdom kingdom, int riches, RandomSource random) {
+        Armory armory = armory(kingdom);
+        int roll = random.nextInt(12);
+        Suit suit = roll < PLAIN[riches] ? armory.plain : roll < PLAIN[riches] + GOOD[riches] ? armory.good
+                : riches == Riches.TOP ? armory.best : riches == 0 ? CHIEF : VETERAN;
         for (int i = 0; i < SLOTS.length; i++) {
             String piece = i == 0 && suit.armor.startsWith("valoria:samurai") ? "kabuto" : PIECES[i];
             put(guard, SLOTS[i], String.format(suit.armor, piece), "minecraft:iron_" + PIECES[i]);

@@ -6,10 +6,10 @@ import java.util.*;
 public final class Audit {
     static final String[] ALL = {"pater_1", "pater_2", "filis", "deiros_1", "deiros_2", "luna", "meidris_1", "meidris_2", "hereje"};
 
-    /** "reino" es el casco y "reino+2" su barrio 2, con los cuatro puestos. */
+    /** "reino" es el casco "reino+2" su barrio 2, con los cuatro puestos, y "reino+5" una avanzada. */
     static Blueprint plan(String city, int size, long seed) {
         String[] part = city.split("\\+");
-        return part.length == 1 ? Cities.build(city, size, seed) : Cities.buildSuburb(part[0], size, seed, Integer.parseInt(part[1]), new Town(part[0], size, seed, 15));
+        return part.length == 1 ? Cities.build(city, size, seed) : part[1].equals("5") ? OutpostPlan.build(part[0], seed) : Cities.buildSuburb(part[0], size, seed, Integer.parseInt(part[1]), new Town(part[0], size, seed, 15));
     }
 
     public static void main(String[] args) {
@@ -53,12 +53,44 @@ public final class Audit {
                     List<String> masses = new ArrayList<>(), jumps = new ArrayList<>(), bare = new ArrayList<>();
                     int solid = masses(w, masses), hops = jumps(w, jumps), empty = bare(w, bare), ladders = 0;
                     for (int c = 0; c < w.kinds.length; c++) if (w.kinds[c] == Walk.LADDER && w.at(w.x(c), w.y(c) - 1, w.z(c)) != Walk.LADDER) ladders++;
-                    System.out.printf("           macizos=%d (%d bloques) saltos=%d salas vacias=%d escaleras de mano=%d%n", masses.size(), solid, hops, empty, ladders);
+                    List<String> steep = new ArrayList<>(); int blocked = climbs(w, steep);
+                    System.out.printf("           macizos=%d (%d bloques) saltos=%d salas vacias=%d escaleras de mano=%d escalinatas cortadas=%d%n", masses.size(), solid, hops, empty, ladders, blocked);
+                    if (detail) steep.forEach(System.out::println);
                     if (detail) { masses.stream().limit(25).forEach(System.out::println); jumps.stream().limit(25).forEach(System.out::println); bare.stream().limit(25).forEach(System.out::println); }
                     if (detail) { list.stream().limit(60).forEach(System.out::println); loose.stream().limit(60).forEach(System.out::println); }
                 }
             }
         }
+    }
+
+    /** Cada escalinata se sube por lo suyo, del pie a la cima sin salir de ella: que se llegue arriba por otro lado no alcanza. */
+    static int climbs(Walk w, List<String> out) {
+        Map<Integer, int[]> runs = new TreeMap<>(); Map<Integer, int[]> where = new HashMap<>();
+        for (int[] c : w.bp.climbs) {
+            int[] n = runs.computeIfAbsent(c[6], k -> new int[2]);
+            int y0 = foot(w, c[0], c[1], c[2]), y1 = foot(w, c[3], c[4], c[5]);
+            if (y0 == Integer.MIN_VALUE && y1 == Integer.MIN_VALUE) continue; // quedo afuera de este plano
+            n[1]++; where.putIfAbsent(c[6], c);
+            if (y0 == Integer.MIN_VALUE || y1 == Integer.MIN_VALUE) continue;
+            int lx = Math.min(c[0], c[3]) - 1, hx = Math.max(c[0], c[3]) + 1, lz = Math.min(c[2], c[5]) - 1, hz = Math.max(c[2], c[5]) + 1;
+            Deque<int[]> queue = new ArrayDeque<>(); Set<Integer> seen = new HashSet<>(); queue.add(new int[] {c[0], y0, c[2]}); seen.add(w.cell(c[0], y0, c[2])); boolean up = false;
+            while (!queue.isEmpty() && !up) {
+                int[] p = queue.poll(); up = p[0] == c[3] && p[1] == y1 && p[2] == c[5];
+                for (int d = 0; d < 4; d++) for (int y = p[1] - 1; y <= p[1] + 1; y++) {
+                    int x = p[0] + Blueprint.dx(d), z = p[2] + Blueprint.dz(d);
+                    if (x >= lx && x <= hx && z >= lz && z <= hz && w.joined(p[0], p[1], p[2], d, y) && seen.add(w.cell(x, y, z))) queue.add(new int[] {x, y, z});
+                }
+            }
+            if (up) n[0]++;
+        }
+        int bad = 0;
+        for (var e : runs.entrySet()) { int[] n = e.getValue(); if (n[1] > 0 && n[0] == 0) { bad++; int[] c = where.get(e.getKey()); out.add("   escalinata cortada en " + c[0] + " " + c[1] + " " + c[2] + " hacia " + c[3] + " " + c[4] + " " + c[5] + ": suben " + n[0] + " de " + n[1] + " columnas"); } }
+        return bad;
+    }
+
+    static int foot(Walk w, int x, int y, int z) {
+        for (int d : new int[] {0, 1, -1}) if (w.feet(x, y + d, z) >= 0) return y + d;
+        return Integer.MIN_VALUE;
     }
 
     /** Partes rellenas: bloques puestos por la ciudad a 3 o mas de cualquier hueco, en pedazos de 60 o mas. */

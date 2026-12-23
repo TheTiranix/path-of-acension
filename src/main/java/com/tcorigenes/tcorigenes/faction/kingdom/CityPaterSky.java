@@ -452,13 +452,14 @@ final class CityPaterSky {
         for (int d = 0; d < 4; d++) {
             k.at(0, 0, 0, d).steps(-2, 2, 10, 1, 3, "quartz", "quartz_block");
         }
-        for (int i = 0; i < 16; i++) {
-            double a = (i + 0.5) * Math.PI / 8;
+        for (int i = 0; i < 12; i++) { // ninguna delante de una escalinata
+            double a = (i + 0.5) * Math.PI / 6;
             int x = (int) Math.round(Math.sin(a) * 7);
             int z = (int) Math.round(Math.cos(a) * 7);
             k.box(x, 4, z, x, 11, z, COLUMN);
             k.b(x, 11, z, "chiseled_quartz_block");
         }
+        k.redone(-8, 4, -8, 8, 11, 8);
         k.cyl(0, 0, 8, 12, 12, "smooth_quartz");
         k.ring(0, 0, 8, 1, 13, 13, GOLD);
         k.dome(0, 0, 7.5, 13, 8, BLUE);
@@ -607,7 +608,8 @@ final class CityPaterSky {
         }
         k.gableX(-half, -9, half, 0, 15, 1, 1, "dark_prismarine", BLUE, "smooth_quartz");
         k.steps(half - 9, half - 8, -1, 1, 7, "quartz", "smooth_quartz");
-        k.air(half - 9, 7, -7, half - 8, 7, -2);
+        k.redone(half - 11, 1, -8, half - 6, 8, -1);
+        k.air(half - 9, 7, -6, half - 8, 7, -2);
         k.person(-half + 4, 1, -3, false);
         k.person(0, 1, -3, false);
         k.person(-6, 8, -3, false);

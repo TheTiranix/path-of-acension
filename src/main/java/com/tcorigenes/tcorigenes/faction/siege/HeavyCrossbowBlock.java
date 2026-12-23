@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Ballesta pesada fija, la de las torres. La usa cualquiera: clic para agarrarla, clic para tirar, agacharse para soltarla. */
 public class HeavyCrossbowBlock extends BaseEntityBlock {
-    /** De que es, y con eso cuanto pega: madera en las aldeas, hierro en las villas y acero negro en las capitales. */
+    /** De que es, y con eso cuanto pega: madera en las aldeas, hierro en las villas y las capitales, y acero negro en las capitales lejanas. */
     public enum Tier {
         WOOD(12.0F), IRON(18.0F), BLACK_STEEL(26.0F);
 

@@ -141,6 +141,17 @@ public enum Kingdom {
         };
     }
 
+    /** Por la tierra se pelean los panteones enteros (ver FavorManager): Pater, Filis y Meidris contra Deiros y Luna, y los Herejes contra todos. */
+    public boolean isAtWar(@org.jetbrains.annotations.Nullable Kingdom other) {
+        Side here = camp();
+        Side there = other == null ? here : other.camp();
+        return here != there && here != Side.NONE && there != Side.NONE;
+    }
+
+    private Side camp() {
+        return this == FILIS || this == MEIDRIS_1 || this == MEIDRIS_2 ? Side.CREATOR : side;
+    }
+
     /** Un jugador de raza enemiga se salva si tiene favor con algun dios de este bando. */
     public boolean hates(ServerPlayer player) {
         return switch (side) {

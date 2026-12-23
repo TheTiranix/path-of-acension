@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.realm.War;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -118,7 +119,9 @@ public final class Crimes {
         if (event.getEntity() instanceof FactionNpcEntity victim && event.getSource().getEntity() instanceof ServerPlayer player && event.getAmount() < victim.getHealth()
                 && !player.isCreative() && !RacialAbilities.isServant(victim) && victim.getTarget() != player) {
             react(victim, player, Crime.ASSAULT);
-            commit(player, victim.getKingdom(), Crime.ASSAULT, victim);
+            if (!War.isFighting(victim)) { // en medio de una batalla no es un crimen: es elegir un lado
+                commit(player, victim.getKingdom(), Crime.ASSAULT, victim);
+            }
         }
     }
 
@@ -131,6 +134,9 @@ public final class Crimes {
             dead.level().getEntitiesOfClass(FactionNpcEntity.class, dead.getBoundingBox().inflate(96.0), n -> n != dead).forEach(n -> n.mind().hearDeath(dead));
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getEntity() instanceof FactionNpcEntity soldier && War.isFighting(soldier)) {
             return;
         }
         if (event.getEntity() instanceof FactionNpcEntity victim && !RacialAbilities.isServant(victim)) {

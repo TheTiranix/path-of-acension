@@ -7,9 +7,16 @@ import com.tcorigenes.tcorigenes.faction.ModStructureTypes;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraftforge.fml.ModList;
@@ -65,6 +72,10 @@ public class KingdomStructure extends Structure {
         return kingdom;
     }
 
+    Mode mode() {
+        return mode;
+    }
+
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         int x = context.chunkPos().getMiddleBlockX();
@@ -74,8 +85,7 @@ public class KingdomStructure extends Structure {
         long seed = context.random().nextLong();
         // el bioma primero: es lo barato, y casi siempre es lo que descarta el lugar
         int y = mode == Mode.CAVE ? CAVE_FLOOR : height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
-        if (!context.validBiome().test(context.biomeSource().getNoiseBiome(
-                QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), context.randomState().sampler()))) {
+        if (!context.validBiome().test(biome(context.biomeSource(), context.randomState(), x, y, z))) {
             return Optional.empty();
         }
         for (int size = mode == Mode.CAVE ? Math.min(wanted, 1) : wanted; size >= 0; size--) {
@@ -92,6 +102,17 @@ public class KingdomStructure extends Structure {
         return Optional.empty();
     }
 
+    private static Holder<Biome> biome(BiomeSource source, RandomState state, int x, int y, int z) {
+        return source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), state.sampler());
+    }
+
+    /** El mismo bioma que mira findGenerationPoint para una ciudad de superficie o flotante en ese chunk. */
+    static Holder<Biome> biome(ChunkGenerator generator, RandomState state, LevelHeightAccessor heights, ChunkPos chunk) {
+        int x = chunk.getMiddleBlockX();
+        int z = chunk.getMiddleBlockZ();
+        return biome(generator.getBiomeSource(), state, x, generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, state) - 1, z);
+    }
+
     /** Altura del suelo de la ciudad, o MIN_VALUE si ahi no entra. */
     private int floor(GenerationContext context, int cx, int cz, int size) {
         if (mode == Mode.CAVE) {
@@ -102,6 +123,7 @@ public class KingdomStructure extends Structure {
         int[] heights = new int[n * n];
         int count = 0;
         int wet = 0;
+        int sea = context.chunkGenerator().getSeaLevel(); // mas arriba no hay agua: medir cada columna cuesta
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 double dx = (i * 2.0 / (n - 1) - 1) * radius;
@@ -110,7 +132,7 @@ public class KingdomStructure extends Structure {
                     continue;
                 }
                 int h = height(context, cx + (int) dx, cz + (int) dz, Heightmap.Types.WORLD_SURFACE_WG);
-                if (mode == Mode.GROUND && h > height(context, cx + (int) dx, cz + (int) dz, Heightmap.Types.OCEAN_FLOOR_WG)) {
+                if (mode == Mode.GROUND && h <= sea && h > height(context, cx + (int) dx, cz + (int) dz, Heightmap.Types.OCEAN_FLOOR_WG)) {
                     wet++;
                 }
                 heights[count++] = h;
@@ -158,7 +180,7 @@ public class KingdomStructure extends Structure {
                     int h = height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
                     all++;
                     good += mode == Mode.SKY ? h < floor - 28 ? 1 : 0 : h <= floor + ABOVE && h >= floor - BELOW ? 1 : 0;
-                    wet += mode == Mode.GROUND && h > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG) ? 1 : 0;
+                    wet += mode == Mode.GROUND && h <= context.chunkGenerator().getSeaLevel() && h > height(context, x, z, Heightmap.Types.OCEAN_FLOOR_WG) ? 1 : 0;
                 }
             }
             // el techo es parejo en el Nether: ahi se excava siempre

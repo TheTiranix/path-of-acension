@@ -5,6 +5,7 @@ import com.tcorigenes.tcorigenes.block.ModBlocks;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
@@ -79,6 +80,11 @@ public class HeavyCrossbowBlockEntity extends BlockEntity {
                 LOADED.remove(level);
             }
         }
+    }
+
+    /** Las cargadas a menos de reach bloques, en una lista aparte: se las puede cambiar mientras se la recorre. */
+    public static List<BlockPos> near(Level level, BlockPos center, double reach) {
+        return LOADED.getOrDefault(level, Set.of()).stream().filter(pos -> pos.distSqr(center) < reach * reach).toList();
     }
 
     /** La libre mas cercana a menos de reach bloques, desde la que se ve a target. */

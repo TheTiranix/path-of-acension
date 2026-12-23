@@ -1,0 +1,435 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.faction.realm;
+
+import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
+import com.tcorigenes.tcorigenes.faction.Mounts;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
+import com.tcorigenes.tcorigenes.faction.kingdom.Borders;
+import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
+import com.tcorigenes.tcorigenes.faction.kingdom.Outposts;
+import com.tcorigenes.tcorigenes.faction.kingdom.Outposts.Outpost;
+import com.tcorigenes.tcorigenes.faction.kingdom.Territory;
+import com.tcorigenes.tcorigenes.faction.social.Reputation;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * La guerra por la tierra: cuando hay un jugador cerca, el reino rival manda tropa a tomar una avanzada. Si la toma se queda con ella y con lo que la rodea
+ * (ver Territory). Tambien salen patrullas por las fronteras, y si dos enemigas se cruzan se pelean. La regla doPatrolSpawning apaga todo esto.
+ */
+@EventBusSubscriber(modid = "tcorigenes")
+public final class War {
+    private static final int EVERY = 20;
+    private static final int SIGHT = 110;
+    private static final int GONE = 170;
+    private static final double INSIDE = 24.0;
+    /** De a un segundo: cuanto hay que aguantar adentro sin defensores para tomarla, y cuanto dura como mucho un ataque. */
+    private static final int HOLD = 8;
+    private static final int MOST = 300;
+    private static final int GARRISON = 5;
+    private static final int FIRST = 700;
+    private static final int REST = 26000;
+    private static final int PATROL = 9000;
+
+    private static final Map<BlockPos, Battle> BATTLES = new HashMap<>();
+    /** Cuando puede ser el proximo ataque a cada avanzada. No se guarda: al volver a entrar al mundo hay un rato de paz y nada mas. */
+    private static final Map<BlockPos, Long> NEXT = new HashMap<>();
+    private static final Map<UUID, Long> PATROLS = new HashMap<>();
+
+    private static final class Battle {
+        private final ServerLevel level;
+        private final Outpost outpost;
+        private final Kingdom defender;
+        private final Kingdom attacker;
+        private final List<UUID> troops = new ArrayList<>();
+        private final List<UUID> mounts = new ArrayList<>();
+        private final ServerBossEvent bar;
+        /** Lo que hizo cada jugador: positivo por los que defienden, negativo por los que atacan. */
+        private final Map<UUID, Integer> deeds = new HashMap<>();
+        private int held;
+        private int time;
+
+        private Battle(ServerLevel level, Outpost outpost, Kingdom defender, Kingdom attacker) {
+            this.level = level;
+            this.outpost = outpost;
+            this.defender = defender;
+            this.attacker = attacker;
+            this.bar = new ServerBossEvent(Component.translatable("pa.guerra.barra", attacker.getDisplayName(), defender.getDisplayName()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+    }
+
+    private War() {
+    }
+
+    // ------------------------------------------------------------------ cuando
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.getGameTime() % EVERY != 0) {
+            return;
+        }
+        BATTLES.values().removeIf(battle -> battle.level == level && !fight(battle));
+        if (level.players().isEmpty() || !level.getGameRules().getBoolean(GameRules.RULE_DO_PATROL_SPAWNING)) {
+            return;
+        }
+        long now = level.getGameTime();
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) {
+                continue;
+            }
+            for (Outpost outpost : Outposts.near(level, player.getBlockX(), player.getBlockZ(), SIGHT, false)) {
+                long next = NEXT.computeIfAbsent(outpost.center(), pos -> now + FIRST + level.random.nextInt(FIRST * 3));
+                if (now >= next && BATTLES.isEmpty() && isStanding(level, outpost)) {
+                    attack(level, outpost);
+                }
+            }
+            long next = PATROLS.computeIfAbsent(player.getUUID(), id -> now + PATROL / 4 + level.random.nextInt(PATROL));
+            if (now >= next) {
+                PATROLS.put(player.getUUID(), now + PATROL / 2 + level.random.nextInt(PATROL));
+                patrol(level, player);
+            }
+        }
+    }
+
+    /** En lo que se genero antes de que existieran las avanzadas no hay ninguna: se la reconoce por el mastil. */
+    private static boolean isStanding(ServerLevel level, Outpost outpost) {
+        return level.isPositionEntityTicking(outpost.center()) && KingdomPiece.isMast(level, outpost);
+    }
+
+    @SubscribeEvent
+    public static void onStop(ServerStoppedEvent event) {
+        BATTLES.clear();
+        NEXT.clear();
+        PATROLS.clear();
+    }
+
+    // ------------------------------------------------------------------ el ataque
+
+    public static boolean attack(ServerLevel level, Outpost outpost) {
+        Kingdom holder = Territory.holder(level, outpost);
+        Kingdom foe = holder == outpost.owner() ? outpost.rival() : outpost.owner();
+        RandomSource random = level.random;
+        BlockPos from = approach(level, outpost.center(), foe);
+        NEXT.put(outpost.center(), level.getGameTime() + (from == null ? 200 : REST + random.nextInt(REST)));
+        if (from == null) {
+            return false; // el terreno de alrededor todavia no esta cargado
+        }
+        Battle battle = new Battle(level, outpost, holder, foe);
+        int defenders = soldiers(level, outpost.center(), holder, INSIDE + 8.0).size();
+        int count = Math.max(3, Math.min(8, defenders - 2 + random.nextInt(4))); // con uno por defensor ganan casi siempre: llegan juntos y los de adentro salen de a uno
+        for (int i = 0; i < count; i++) {
+            Job job = i == 1 && random.nextInt(5) < 2 ? Job.MAGE : i == 2 || i == 5 ? Job.ARCHER : Job.GUARD;
+            FactionNpcEntity one = enlist(level, foe, job, from, 5, i == 0 || i == 3 && random.nextBoolean());
+            if (one != null) {
+                one.setOrders(outpost.center());
+                battle.troops.add(one.getUUID());
+                if (one.getVehicle() != null) {
+                    battle.mounts.add(one.getVehicle().getUUID());
+                }
+                if (i == 0) {
+                    one.setItemSlot(EquipmentSlot.HEAD, banner(foe));
+                    one.setDropChance(EquipmentSlot.HEAD, 0.0F);
+                }
+            }
+        }
+        if (battle.troops.isEmpty()) {
+            return false;
+        }
+        BATTLES.put(outpost.center(), battle);
+        level.playSound(null, from, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 64.0F, 0.9F);
+        for (ServerPlayer player : level.players()) {
+            double far = Math.sqrt(player.distanceToSqr(outpost.center().getCenter()));
+            if (far < GONE) {
+                player.sendSystemMessage(Component.translatable("pa.guerra.ataque", foe.getDisplayName(), holder.getDisplayName(), (int) far, side(player, outpost.center())).withStyle(ChatFormatting.GOLD));
+            }
+        }
+        return true;
+    }
+
+    private static Component side(ServerPlayer player, BlockPos to) {
+        double angle = Math.toDegrees(Math.atan2(to.getZ() + 0.5 - player.getZ(), to.getX() + 0.5 - player.getX()));
+        String[] names = {"este", "sureste", "sur", "suroeste", "oeste", "noroeste", "norte", "noreste"};
+        return Component.translatable("pa.guerra.rumbo." + names[Math.floorMod((int) Math.round(angle / 45.0), 8)]);
+    }
+
+    /** De donde llega la tropa: del lado de su tierra si se sabe, a unos cincuenta bloques. */
+    @Nullable
+    private static BlockPos approach(ServerLevel level, BlockPos center, Kingdom foe) {
+        double toward = level.random.nextDouble() * Math.PI * 2;
+        for (int far = 60; far <= 340; far += 70) {
+            boolean found = false;
+            for (int i = 0; i < 8 && !found; i++) {
+                double a = i * Math.PI / 4;
+                if (Territory.at(level, center.getX() + (int) (Math.cos(a) * far), center.getZ() + (int) (Math.sin(a) * far)).kingdom() == foe) {
+                    toward = a;
+                    found = true;
+                }
+            }
+            if (found) {
+                break;
+            }
+        }
+        for (int i = 0; i < 24; i++) {
+            double a = toward + (i % 2 == 0 ? 1 : -1) * (i / 2) * 0.26;
+            BlockPos at = ground(level, center.getX() + (int) (Math.cos(a) * (44 + i % 5 * 3)), center.getZ() + (int) (Math.sin(a) * (44 + i % 5 * 3)));
+            if (at != null && Math.abs(at.getY() - center.getY()) < 18) {
+                return at;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static BlockPos ground(ServerLevel level, int x, int z) {
+        BlockPos at = new BlockPos(x, 0, z);
+        if (!level.isPositionEntityTicking(at)) {
+            return null;
+        }
+        at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+        return level.getFluidState(at.below()).isEmpty() && level.getBlockState(at.below()).isSolid() ? at : null;
+    }
+
+    /** Un soldado nuevo cerca de ese lugar, o null si no hay donde pararlo. */
+    @Nullable
+    private static FactionNpcEntity enlist(ServerLevel level, Kingdom kingdom, Job job, BlockPos near, int spread, boolean mounted) {
+        RandomSource random = level.random;
+        for (int i = 0; i < 12; i++) {
+            BlockPos at = ground(level, near.getX() + random.nextInt(spread * 2 + 1) - spread, near.getZ() + random.nextInt(spread * 2 + 1) - spread);
+            if (at == null || Math.abs(at.getY() - near.getY()) > 6) {
+                continue;
+            }
+            FactionNpcEntity one = ModEntityTypes.FACTION_NPC.get().create(level);
+            one.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F); // antes de vestirlo: el equipo depende de donde esta
+            one.settle(kingdom, job, random);
+            if (job == Job.ARCHER) {
+                one.arm();
+            }
+            one.enlist();
+            one.setPersistenceRequired();
+            Mob mount = mounted ? Mounts.create(level, kingdom, true, random) : null;
+            if (mount != null) {
+                mount.moveTo(one.getX(), one.getY(), one.getZ(), one.getYRot(), 0.0F);
+                one.startRiding(mount, true);
+                level.addFreshEntityWithPassengers(mount);
+            } else {
+                level.addFreshEntity(one);
+            }
+            return one;
+        }
+        return null;
+    }
+
+    private static ItemStack banner(Kingdom kingdom) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(KingdomPiece.color(kingdom) + "_banner")));
+    }
+
+    private static List<FactionNpcEntity> soldiers(ServerLevel level, BlockPos center, Kingdom kingdom, double reach) {
+        return level.getEntitiesOfClass(FactionNpcEntity.class, new AABB(center).inflate(reach, 16.0, reach), n -> n.isAlive() && n.isSoldier() && n.getKingdom() == kingdom);
+    }
+
+    /** Un segundo de batalla; false cuando termino. */
+    private static boolean fight(Battle battle) {
+        ServerLevel level = battle.level;
+        BlockPos center = battle.outpost.center();
+        Set<ServerPlayer> watching = new HashSet<>();
+        level.players().stream().filter(p -> p.distanceToSqr(center.getCenter()) < GONE * GONE).forEach(watching::add);
+        List<FactionNpcEntity> troops = new ArrayList<>();
+        for (UUID id : battle.troops) {
+            if (level.getEntity(id) instanceof FactionNpcEntity one && one.isAlive()) {
+                troops.add(one);
+            }
+        }
+        if (watching.isEmpty()) { // nadie mira: se vuelven, y queda para otra vez
+            troops.forEach(War::dismiss);
+            battle.bar.removeAllPlayers();
+            NEXT.put(center, level.getGameTime() + FIRST * 4L);
+            return false;
+        }
+        List<FactionNpcEntity> defenders = soldiers(level, center, battle.defender, INSIDE);
+        battle.bar.setProgress(Math.min(1.0F, (float) troops.size() / battle.troops.size()));
+        new HashSet<>(battle.bar.getPlayers()).stream().filter(p -> !watching.contains(p)).forEach(battle.bar::removePlayer);
+        watching.stream().filter(p -> p.distanceToSqr(center.getCenter()) < SIGHT * SIGHT).forEach(battle.bar::addPlayer);
+        for (FactionNpcEntity one : troops) { // el que ya no ve a nadie va por el que quede: siempre hay alguno arriba de la torre, y a caballo no se sube
+            if (one.getTarget() == null && !defenders.isEmpty() && one.distanceToSqr(center.getCenter()) < INSIDE * INSIDE) {
+                FactionNpcEntity foe = defenders.get(level.random.nextInt(defenders.size()));
+                one.setTarget(foe);
+                if (foe.getY() > one.getY() + 3.0) {
+                    one.stopRiding();
+                }
+            }
+        }
+        boolean inside = troops.stream().anyMatch(n -> n.distanceToSqr(center.getCenter()) < INSIDE * INSIDE / 3.0);
+        battle.held = defenders.isEmpty() && inside ? battle.held + 1 : 0;
+        if (troops.isEmpty() || ++battle.time > MOST) {
+            troops.forEach(War::dismiss);
+            finish(battle, false, watching, defenders);
+            return false;
+        }
+        if (battle.held >= HOLD) {
+            finish(battle, true, watching, troops);
+            return false;
+        }
+        return true;
+    }
+
+    private static void dismiss(FactionNpcEntity one) {
+        if (one.getVehicle() instanceof Mob mount) {
+            mount.discard();
+        }
+        one.discard();
+    }
+
+    private static void finish(Battle battle, boolean taken, Set<ServerPlayer> watching, List<FactionNpcEntity> left) {
+        ServerLevel level = battle.level;
+        BlockPos center = battle.outpost.center();
+        Kingdom winner = taken ? battle.attacker : battle.defender;
+        Kingdom loser = taken ? battle.defender : battle.attacker;
+        battle.bar.removeAllPlayers();
+        for (UUID id : battle.mounts) { // los animales que se quedaron sin jinete no se acumulan, salvo que alguien se haya llevado uno
+            if (level.getEntity(id) instanceof Mob mount && !mount.isVehicle() && !mount.isLeashed()) {
+                mount.discard();
+            }
+        }
+        if (taken) {
+            Territory.take(level, battle.outpost, winner);
+            KingdomPiece.raiseFlag(level, battle.outpost, winner);
+        }
+        for (FactionNpcEntity one : left) {
+            one.setOrders(null);
+            one.setHome(center);
+        }
+        for (int i = left.size(); i < GARRISON; i++) { // llegan los que se quedan a cuidarla
+            FactionNpcEntity one = enlist(level, winner, i == GARRISON - 1 ? Job.ARCHER : Job.GUARD, center, 9, false);
+            if (one != null) {
+                one.setHome(center);
+            }
+        }
+        level.playSound(null, center, taken ? SoundEvents.RAID_HORN.value() : SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 48.0F, taken ? 0.7F : 1.0F);
+        for (ServerPlayer player : watching) {
+            player.sendSystemMessage(Component.translatable(taken ? "pa.guerra.tomada" : "pa.guerra.defendida", winner.getDisplayName(), loser.getDisplayName())
+                    .withStyle(Borders.color(winner)));
+            int deed = battle.deeds.getOrDefault(player.getUUID(), 0) * (taken ? -1 : 1);
+            if (deed > 0) {
+                Reputation.add(player, winner, Math.min(12, 4 + deed * 2));
+                ItemStack pay = new ItemStack(Items.EMERALD, Math.min(12, 3 + deed * 2));
+                if (!player.getInventory().add(pay)) {
+                    player.drop(pay, false);
+                }
+                player.sendSystemMessage(Component.translatable("pa.guerra.gracias", winner.getDisplayName()).withStyle(ChatFormatting.GREEN));
+            }
+        }
+    }
+
+    public static boolean isFighting(FactionNpcEntity soldier) {
+        return battle(soldier) != null;
+    }
+
+    /** La batalla en la que esta peleando, o null. */
+    @Nullable
+    private static Battle battle(FactionNpcEntity soldier) {
+        for (Battle one : BATTLES.values()) {
+            if (soldier.isSoldier() && one.level == soldier.level() && (soldier.getKingdom() == one.attacker || soldier.getKingdom() == one.defender)
+                    && soldier.distanceToSqr(one.outpost.center().getCenter()) < SIGHT * SIGHT) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    /** El que baja a un soldado en medio de una batalla eligio un lado. */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof FactionNpcEntity dead && event.getSource().getEntity() instanceof ServerPlayer player && !player.isCreative()) {
+            Battle battle = battle(dead);
+            if (battle != null) {
+                Reputation.add(player, dead.getKingdom(), -3);
+                battle.deeds.merge(player.getUUID(), dead.getKingdom() == battle.attacker ? 1 : -1, Integer::sum);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ patrullas
+
+    /** Tres o cuatro soldados que cruzan cerca del jugador; cerca de una frontera, y sobre todo en la franja de nadie, a veces viene tambien una del otro lado. */
+    private static void patrol(ServerLevel level, ServerPlayer player) {
+        Kingdom here = Territory.at(level, player.getBlockX(), player.getBlockZ()).kingdom();
+        if (KingdomPiece.isInCity(level, player.blockPosition(), 60)
+                || !level.getEntitiesOfClass(FactionNpcEntity.class, player.getBoundingBox().inflate(90.0), FactionNpcEntity::isSoldier).isEmpty()) {
+            return;
+        }
+        double home = level.random.nextDouble() * Math.PI * 2;
+        double front = 0.0;
+        boolean owned = here != null;
+        Kingdom foe = null;
+        for (int i = 0; i < 16 && foe == null; i++) {
+            double look = i * Math.PI / 4;
+            int far = i < 8 ? 120 : 240;
+            Kingdom there = Territory.at(level, player.getBlockX() + (int) (Math.cos(look) * far), player.getBlockZ() + (int) (Math.sin(look) * far)).kingdom();
+            if (here == null) {
+                here = there;
+                home = look;
+            } else if (here.isAtWar(there)) {
+                foe = there;
+                front = look;
+            }
+        }
+        if (here == null) {
+            return;
+        }
+        march(level, player, here, foe != null && owned ? front + Math.PI : home);
+        if (foe != null && level.random.nextInt(3) > 0) {
+            march(level, player, foe, front);
+        }
+    }
+
+    private static void march(ServerLevel level, ServerPlayer player, Kingdom kingdom, double from) {
+        BlockPos start = null;
+        for (int i = 0; i < 12 && start == null; i++) {
+            double a = from + (level.random.nextDouble() - 0.5) * 1.4;
+            start = ground(level, player.getBlockX() + (int) (Math.cos(a) * 52), player.getBlockZ() + (int) (Math.sin(a) * 52));
+        }
+        if (start == null) {
+            return;
+        }
+        BlockPos to = new BlockPos(player.getBlockX() * 2 - start.getX(), start.getY(), player.getBlockZ() * 2 - start.getZ());
+        for (int i = 0; i < 3 + level.random.nextInt(2); i++) {
+            FactionNpcEntity one = enlist(level, kingdom, i == 2 ? Job.ARCHER : Job.GUARD, start, 4, i == 0 && level.random.nextInt(3) == 0);
+            if (one != null) {
+                one.setOrders(to);
+                one.roam();
+            }
+        }
+    }
+}

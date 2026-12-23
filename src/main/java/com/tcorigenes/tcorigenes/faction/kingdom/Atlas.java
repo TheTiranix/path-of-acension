@@ -6,15 +6,21 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -24,32 +30,105 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.fml.ModList;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
  * Que ciudades hay cerca de un lugar sin tener cargado el chunk donde empiezan. Una estructura solo llega a 8 chunks de su comienzo y las ciudades con
  * barrios miden mas: lo de afuera se arma preguntando aca. Si el chunk del comienzo ya existe vale lo que tenga guardado (una ciudad de antes no gana
- * barrios); si todavia no, se calcula lo mismo que va a salir cuando se genere.
+ * barrios); si todavia no, se calcula lo mismo que va a salir cuando se genere. Medir el terreno de una ciudad que no existe lleva hasta un segundo: lo
+ * averiguado queda guardado con el mundo, y el hilo del juego nunca espera (wait en false): lo que falta queda pedido y esta para la proxima.
  */
 public final class Atlas {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<LevelAccessor, Atlas> LEVELS = new IdentityHashMap<>();
+    /** Subirlo al cambiar como se elige donde va una ciudad o de que tamaño: lo guardado deja de valer. */
+    private static final int RULES = 1;
+
+    /** Lo ya averiguado, por grupo de ciudades y chunk. Con otros mods o paquetes de datos el terreno puede ser otro: se empieza de nuevo. */
+    private static final class Known extends SavedData {
+        private final int stamp;
+        private final Map<String, Map<Long, Optional<KingdomPiece>>> grids = new ConcurrentHashMap<>();
+
+        private Known(int stamp) {
+            this.stamp = stamp;
+        }
+
+        private static Known load(CompoundTag tag, int stamp) {
+            Known out = new Known(stamp);
+            CompoundTag grids = tag.getInt("Stamp") == stamp ? tag.getCompound("Grids") : new CompoundTag();
+            for (String name : grids.getAllKeys()) {
+                Map<Long, Optional<KingdomPiece>> cities = out.of(name);
+                for (long chunk : grids.getCompound(name).getLongArray("Empty")) {
+                    cities.put(chunk, Optional.empty());
+                }
+                for (Tag city : grids.getCompound(name).getList("Cities", Tag.TAG_COMPOUND)) {
+                    cities.put(((CompoundTag) city).getLong("Chunk"), Optional.of(new KingdomPiece((CompoundTag) city)));
+                }
+            }
+            return out;
+        }
+
+        private Map<Long, Optional<KingdomPiece>> of(String name) {
+            return grids.computeIfAbsent(name, n -> new ConcurrentHashMap<>());
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            CompoundTag all = new CompoundTag();
+            grids.forEach((name, cities) -> {
+                ListTag list = new ListTag();
+                List<Long> empty = new ArrayList<>();
+                cities.forEach((chunk, city) -> {
+                    if (city.isEmpty()) {
+                        empty.add(chunk);
+                    } else {
+                        CompoundTag one = city.get().createTag(null); // el contexto es para las piezas de plantillas
+                        one.putLong("Chunk", chunk);
+                        list.add(one);
+                    }
+                });
+                CompoundTag grid = new CompoundTag();
+                grid.putLongArray("Empty", empty);
+                grid.put("Cities", list);
+                all.put(name, grid);
+            });
+            tag.putInt("Stamp", stamp);
+            tag.put("Grids", all);
+            return tag;
+        }
+    }
 
     /** Un grupo de ciudades que comparten grilla, y la que hay en cada lugar ya mirado. */
-    private record Grid(StructureSet set, RandomSpreadStructurePlacement spread, Map<Long, Optional<KingdomPiece>> cities) {
+    private record Grid(StructureSet set, RandomSpreadStructurePlacement spread, Map<Long, Optional<KingdomPiece>> cities, Set<Long> asked) {
     }
 
     private final ServerLevel level;
     private final List<Grid> grids = new ArrayList<>();
+    private final Known known;
     private final Map<Long, Integer> quarters = new ConcurrentHashMap<>();
+    private final boolean ground;
 
     private Atlas(ServerLevel level) {
         this.level = level;
+        int stamp = Objects.hash(RULES, level.getSeed(), ModList.get().getMods().stream().map(mod -> mod.getModId() + mod.getVersion()).sorted().toList(),
+                List.copyOf(level.getServer().getPackRepository().getSelectedIds()));
+        this.known = level.getDataStorage().computeIfAbsent(tag -> Known.load(tag, stamp), () -> new Known(stamp), "tcorigenes_atlas");
+        boolean any = false;
         for (Holder<StructureSet> set : level.getChunkSource().getGeneratorState().possibleStructureSets()) {
             if (set.value().placement() instanceof RandomSpreadStructurePlacement spread && set.value().structures().stream().anyMatch(e -> e.structure().value() instanceof KingdomStructure)) {
-                grids.add(new Grid(set.value(), spread, new ConcurrentHashMap<>()));
+                any |= set.value().structures().stream().anyMatch(e -> e.structure().value() instanceof KingdomStructure city && city.mode() == KingdomStructure.Mode.GROUND);
+                grids.add(new Grid(set.value(), spread, known.of(set.unwrapKey().map(key -> key.location().toString()).orElse("")), ConcurrentHashMap.newKeySet()));
             }
         }
+        this.ground = any && !level.dimensionType().hasCeiling();
+    }
+
+    /** Al cargarse el mundo, desde el hilo del juego: los datos guardados no se pueden abrir desde otro. */
+    static void open(ServerLevel level) {
+        of(level);
     }
 
     private static Atlas of(ServerLevel level) {
@@ -65,11 +144,17 @@ public final class Atlas {
     }
 
     /** Las ciudades (el casco, con los barrios que tiene) que podrian llegar a menos de margin bloques de ese lugar. */
-    static List<KingdomPiece> near(ServerLevel level, int x, int z, int margin) {
+    static List<KingdomPiece> near(ServerLevel level, int x, int z, int margin, boolean wait) {
         Atlas atlas = of(level);
+        List<KingdomPiece> cores = new ArrayList<>();
+        atlas.cores(x, z, margin + Cities.RADIUS[2] * 2, wait, cores);
         List<KingdomPiece> out = new ArrayList<>();
-        for (KingdomPiece city : atlas.cores(x, z, margin + Cities.RADIUS[2] * 2)) {
-            KingdomPiece whole = city.with(atlas.quarters(city));
+        for (KingdomPiece city : cores) {
+            Integer quarters = atlas.quarters(city, wait);
+            if (quarters == null) {
+                continue;
+            }
+            KingdomPiece whole = city.with(quarters);
             if (Math.max(Math.abs(x - city.center().getX()), Math.abs(z - city.center().getZ())) <= whole.radius() + margin) {
                 out.add(whole);
             }
@@ -77,38 +162,81 @@ public final class Atlas {
         return out;
     }
 
-    /** La misma ciudad con los barrios que le quedaron; sin ninguno si no salio de la grilla (puesta con un comando). */
-    static KingdomPiece whole(ServerLevel level, KingdomPiece city) {
+    /** La misma ciudad con los barrios que le quedaron; sin ninguno si no salio de la grilla (puesta con un comando). null si todavia no se sabe. */
+    @Nullable
+    static KingdomPiece whole(ServerLevel level, KingdomPiece city, boolean wait) {
         Atlas atlas = of(level);
-        boolean known = atlas.cores(city.center().getX(), city.center().getZ(), 1).stream().anyMatch(c -> c.center().equals(city.center()));
-        return city.with(known ? atlas.quarters(city) : 0);
+        List<KingdomPiece> cores = new ArrayList<>();
+        if (!atlas.cores(city.center().getX(), city.center().getZ(), 1, wait, cores)) {
+            return null;
+        }
+        Integer quarters = cores.stream().anyMatch(c -> c.center().equals(city.center())) ? atlas.quarters(city, wait) : (Integer) 0;
+        return quarters == null ? null : city.with(quarters);
     }
 
-    private List<KingdomPiece> cores(int x, int z, int reach) {
+    /** Los cascos que empiezan a menos de reach bloques. Sin wait, si falta averiguar alguno devuelve null y lo deja pedido. */
+    @Nullable
+    static List<KingdomPiece> cities(ServerLevel level, int x, int z, int reach, boolean wait) {
         List<KingdomPiece> out = new ArrayList<>();
+        return of(level).cores(x, z, reach, wait, out) ? out : null;
+    }
+
+    /** En este mundo hay ciudades apoyadas en el terreno, no solo flotando o en una caverna. */
+    static boolean hasGroundCities(ServerLevel level) {
+        return of(level).ground;
+    }
+
+    /** Agrega a out los cascos que empiezan cerca; false si falta averiguar alguno. */
+    private boolean cores(int x, int z, int reach, boolean wait, List<KingdomPiece> out) {
+        boolean missing = false;
         long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
         for (Grid grid : grids) {
             int step = grid.spread.spacing();
-            for (int i = -1; i <= 1; i++) {
-                for (int j = -1; j <= 1; j++) {
+            int n = reach / (step * 16) + 1;
+            for (int i = -n; i <= n; i++) {
+                for (int j = -n; j <= n; j++) {
                     ChunkPos chunk = grid.spread.getPotentialStructureChunk(seed, (x >> 4) + i * step, (z >> 4) + j * step);
                     if (Math.max(Math.abs(chunk.getMiddleBlockX() - x), Math.abs(chunk.getMiddleBlockZ() - z)) <= reach) {
-                        grid.cities.computeIfAbsent(chunk.toLong(), key -> Optional.ofNullable(find(grid.set, chunk))).ifPresent(out::add);
+                        long key = chunk.toLong();
+                        Optional<KingdomPiece> city = grid.cities.get(key);
+                        if (city == null && wait) {
+                            city = look(grid, chunk);
+                        } else if (city == null) {
+                            missing = true;
+                            if (grid.asked.add(key)) {
+                                CompletableFuture.runAsync(() -> look(grid, chunk), Util.backgroundExecutor());
+                            }
+                            continue;
+                        }
+                        city.ifPresent(out::add);
                     }
                 }
             }
         }
-        return out;
+        return !missing;
     }
 
-    /** Los barrios para los que daba el terreno, menos los que chocarian con otra ciudad: cede la mas chica, y entre iguales siempre la misma. */
-    private int quarters(KingdomPiece city) {
+    private Optional<KingdomPiece> look(Grid grid, ChunkPos chunk) {
+        return grid.cities.computeIfAbsent(chunk.toLong(), key -> {
+            known.setDirty();
+            return Optional.ofNullable(find(grid.set, chunk));
+        });
+    }
+
+    /** Los barrios para los que daba el terreno, menos los que chocarian con otra ciudad: cede la mas chica, y entre iguales siempre la misma. null si falta averiguar alguna. */
+    @Nullable
+    private Integer quarters(KingdomPiece city, boolean wait) {
         if (city.quarters() == 0) {
             return 0;
         }
+        Integer known = quarters.get(city.center().asLong());
+        List<KingdomPiece> others = new ArrayList<>();
+        if (known != null || !cores(city.center().getX(), city.center().getZ(), Cities.RADIUS[2] * 4 + Town.EDGE * 2, wait, others)) {
+            return known;
+        }
         return quarters.computeIfAbsent(city.center().asLong(), key -> {
             int left = city.quarters();
-            for (KingdomPiece other : cores(city.center().getX(), city.center().getZ(), Cities.RADIUS[2] * 4 + Town.EDGE * 2)) {
+            for (KingdomPiece other : others) {
                 if (other.center().equals(city.center())) {
                     continue;
                 }
@@ -152,6 +280,7 @@ public final class Atlas {
         random.setLargeFeatureSeed(state.getLevelSeed(), chunk.x, chunk.z);
         List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(set.structures());
         int total = left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
+        Holder<Biome> biome = null;
         while (!left.isEmpty()) {
             int roll = left.size() == 1 && set.structures().size() == 1 ? 0 : random.nextInt(total);
             int i = 0;
@@ -160,6 +289,13 @@ public final class Atlas {
             }
             Structure structure = left.get(i).structure().value();
             ChunkGenerator generator = level.getChunkSource().getGenerator();
+            if (structure instanceof KingdomStructure city && city.mode() != KingdomStructure.Mode.CAVE) { // el bioma descarta a casi todas: se mira una vez para las nueve
+                biome = biome != null ? biome : KingdomStructure.biome(generator, state.randomState(), level, chunk);
+                if (!structure.biomes().contains(biome)) {
+                    total -= left.remove(i).weight();
+                    continue;
+                }
+            }
             StructureStart start = structure.generate(level.registryAccess(), generator, generator.getBiomeSource(), state.randomState(), level.getStructureManager(),
                     state.getLevelSeed(), chunk, 0, level, structure.biomes()::contains);
             if (start.isValid()) {

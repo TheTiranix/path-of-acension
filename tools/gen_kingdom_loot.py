@@ -2,6 +2,8 @@
 
 Reglas de alejandr0: la comida escasea y la buena casi no se ve, nada que se pueda plantar, el prohibido es bueno pero sin locura y el secreto es lejos el
 mejor. Lo de los barriles esta en faction/kingdom/Pantry.java.
+Lo que hay en prohibidos y secretos depende de la distancia al spawn (faction/kingdom/Riches.java): nunca algo mejor que lo que lleva el guardia mejor equipado
+de ese lugar (GuardGear.java), asi que black steel, arcane, netherite y gravitite recien desde 15000 bloques; los encantamientos tambien suben.
 """
 import json, os
 
@@ -26,6 +28,20 @@ def pool(low, high, *entries):
     return {'rolls': low if low == high else {'type': 'minecraft:uniform', 'min': low, 'max': high}, 'entries': list(entries)}
 
 
+def book(weight, low, high):
+    """Un libro comun que se encanta: a un enchanted_book esta funcion no le pone nada y queda vacio."""
+    return item('book', weight, levels=(low, high))
+
+
+def gear(material, weight, low, high):
+    return [item(material + '_' + piece, weight, levels=(low, high)) for piece in ('sword', 'axe', 'helmet', 'chestplate', 'leggings', 'boots')]
+
+
+def at(low, high, *pools):
+    """Esos pools solo valen en los reinos de esos escalones de Riches."""
+    return [dict(p, conditions=[{'condition': 'tcorigenes:riches', 'min': low, 'max': high}]) for p in pools]
+
+
 COMMON = [item('bread', 1, 1, 2), item('emerald', 6, 1, 3), item('iron_ingot', 9, 1, 4), item('gold_ingot', 4, 1, 3), item('coal', 9, 2, 6), item('arrow', 7, 3, 10),
           item('experience_bottle', 2, 1, 2), item('book', 5, 1, 2), item('string', 7, 1, 4), item('candle', 5, 1, 3)]
 OWN = {
@@ -42,24 +58,47 @@ OWN = {
 TABLES = {'kingdom/' + name: [pool(2, 4, *COMMON), pool(1, 2, *own)] for name, own in OWN.items()}
 TABLES['kingdom_private'] = [
     pool(3, 5, item('iron_ingot', 8, 3, 8), item('gold_ingot', 7, 2, 6), item('emerald', 6, 2, 6), item('lapis_lazuli', 4, 4, 10), item('redstone', 4, 4, 10), item('amethyst_shard', 3, 2, 5)),
-    pool(1, 2, item('experience_bottle', 5, 2, 6), item('ender_pearl', 4, 1, 3), item('enchanted_book', 4, levels=(12, 22)), item('iron_sword', 2, levels=(10, 18)),
-         item('iron_chestplate', 2, levels=(10, 18)), item('bow', 2, levels=(10, 18)), item('diamond', 3, 1, 2), item('aether:gravitite_ore', 1, 1, 2), item('netherite_scrap', 1),
-         item('golden_apple', 1)),
     pool(0, 2, item('book', 5, 1, 3), item('clock', 3), item('compass', 3), item('spyglass', 2), item('saddle', 3), item('name_tag', 2), item('candle', 4, 1, 4)),
+    *at(0, 0, pool(1, 2, item('experience_bottle', 5, 2, 5), item('ender_pearl', 4, 1, 2), book(4, 6, 14), item('iron_sword', 2, levels=(6, 14)),
+                   item('iron_chestplate', 2, levels=(6, 14)), item('bow', 2, levels=(6, 14)), item('golden_apple', 1))),
+    *at(1, 2, pool(1, 2, item('experience_bottle', 5, 2, 6), item('ender_pearl', 4, 1, 3), book(4, 14, 24), item('iron_sword', 2, levels=(14, 22)),
+                   item('iron_chestplate', 2, levels=(14, 22)), item('bow', 2, levels=(14, 22)), item('diamond', 3, 1, 2), item('golden_apple', 1))),
+    *at(3, 3, pool(1, 2, item('experience_bottle', 4, 4, 9), item('ender_pearl', 3, 2, 4), book(4, 28, 40), *gear('diamond', 1, 24, 34), item('bow', 2, levels=(24, 34)),
+                   item('diamond', 4, 1, 3), item('aether:gravitite_ore', 1, 1, 2), item('netherite_scrap', 2), item('golden_apple', 1))),
 ]
 TABLES['kingdom_secret'] = [
-    pool(3, 5, item('diamond', 7, 4, 9), item('netherite_ingot', 3, 1, 2), item('diamond_block', 2), item('emerald_block', 5, 1, 3), item('cataclysm:black_steel_ingot', 5, 4, 8),
-         item('aether:enchanted_gravitite', 4, 1, 3), item('testamentodelacarne:gravitite_ingot', 3, 1, 2)),
-    pool(1, 2, *(item(gear, 2, levels=(28, 39)) for gear in ('diamond_sword', 'diamond_axe', 'diamond_helmet', 'diamond_chestplate', 'diamond_leggings', 'diamond_boots', 'bow', 'crossbow')),
-         item('netherite_sword', 1, levels=(25, 32))),
-    pool(1, 1, item('enchanted_golden_apple', 3), item('totem_of_undying', 2), item('enchanted_book', 5, levels=(32, 39)), item('golden_apple', 3, 2, 4)),
-    pool(2, 3, item('gold_block', 4, 1, 3), item('experience_bottle', 5, 8, 18), item('ender_pearl', 4, 4, 8), item('enchanted_book', 3, levels=(25, 32))),
+    *at(0, 0,
+        pool(3, 5, item('iron_block', 5, 1, 3), item('gold_ingot', 6, 5, 12), item('emerald', 6, 5, 12), item('lapis_block', 3, 1, 3), item('amethyst_shard', 3, 4, 9)),
+        pool(1, 2, *gear('iron', 2, 14, 22), item('bow', 2, levels=(14, 22)), item('crossbow', 2, levels=(14, 22))),
+        pool(1, 1, book(5, 16, 24), item('golden_apple', 3, 1, 2)),
+        pool(2, 3, item('gold_block', 3), item('experience_bottle', 5, 5, 10), item('ender_pearl', 4, 2, 5), book(3, 12, 20))),
+    *at(1, 1,
+        pool(3, 5, item('diamond', 6, 2, 5), item('emerald_block', 5, 1, 2), item('gold_block', 4, 1, 2), item('iron_block', 4, 2, 4)),
+        pool(1, 2, *gear('diamond', 2, 22, 30), item('bow', 2, levels=(22, 30)), item('crossbow', 2, levels=(22, 30))),
+        pool(1, 1, book(5, 26, 34), item('golden_apple', 3, 1, 3)),
+        pool(2, 3, item('experience_bottle', 5, 7, 14), item('ender_pearl', 4, 3, 7), book(3, 20, 28))),
+    *at(2, 2,
+        pool(3, 5, item('diamond', 7, 4, 9), item('diamond_block', 2), item('emerald_block', 5, 1, 3), item('gold_block', 4, 1, 3)),
+        pool(1, 2, *gear('diamond', 2, 32, 42), item('bow', 2, levels=(32, 42)), item('crossbow', 2, levels=(32, 42))),
+        pool(1, 1, book(5, 38, 50), item('totem_of_undying', 2), item('enchanted_golden_apple', 1), item('golden_apple', 3, 2, 4)),
+        pool(2, 3, item('experience_bottle', 5, 8, 18), item('ender_pearl', 4, 4, 8), book(4, 30, 40))),
+    *at(3, 3,
+        pool(3, 5, item('diamond', 6, 5, 10), item('diamond_block', 3, 1, 2), item('emerald_block', 4, 2, 4), item('netherite_ingot', 3, 1, 2), item('cataclysm:black_steel_ingot', 3, 2, 4),
+             item('irons_spellbooks:arcane_salvage', 3, 1, 3), item('aether:enchanted_gravitite', 2, 1, 3), item('testamentodelacarne:gravitite_ingot', 2, 1, 2)),
+        pool(1, 2, *gear('diamond', 2, 48, 60), item('bow', 2, levels=(48, 60)), item('crossbow', 2, levels=(48, 60)), item('netherite_sword', 1, levels=(40, 55)),
+             item('cataclysm:black_steel_sword', 1, levels=(40, 55)), item('testamentodelacarne:arcane_sword', 1, levels=(40, 55))),
+        pool(1, 1, book(5, 60, 80), item('totem_of_undying', 2), item('enchanted_golden_apple', 3)),
+        pool(2, 3, item('experience_bottle', 5, 12, 24), item('ender_pearl', 4, 6, 12), book(5, 45, 60))),
 ]
+BEST = ('netherite', 'black_steel', 'arcane', 'gravitite')
 
 for name, pools in TABLES.items():
-    for entry in (e for p in pools for e in p['entries']):
+    for step, entry in ((p.get('conditions', [{'min': 0}])[0]['min'], e) for p in pools for e in p['entries']):
         what = entry['name'].split(':')[1]
-        assert not any(word in what for word in PLANTABLE), (name, what)
+        assert what != 'enchanted_book', name
+        assert step == 3 or not any(word in what for word in BEST), (name, what)
+        assert step >= 1 or 'diamond' not in what, (name, what)
+        assert not any(word in what.replace('arcane', '') for word in PLANTABLE), (name, what)
         assert name == 'kingdom_secret' or what not in FOOD or entry['weight'] <= 2, (name, what)
     path = os.path.join(OUT, name + '.json')
     os.makedirs(os.path.dirname(path), exist_ok=True)

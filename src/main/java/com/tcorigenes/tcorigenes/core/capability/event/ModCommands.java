@@ -37,6 +37,7 @@ public class ModCommands {
         new com.tcorigenes.tcorigenes.command.DropsCommand(event.getDispatcher());
         FactionNpcCommand.register(event.getDispatcher());
         com.tcorigenes.tcorigenes.faction.social.Warnings.register(event.getDispatcher());
+        com.tcorigenes.tcorigenes.faction.kingdom.Borders.register(event.getDispatcher());
         com.tcorigenes.tcorigenes.command.DimensionTravelCommand.register(event.getDispatcher());
         ConfigCommand.register(event.getDispatcher());
     }

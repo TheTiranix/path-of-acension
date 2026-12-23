@@ -283,6 +283,10 @@ final class Kit {
                 }
             }
         }
+        int id = bp.climbs.isEmpty() ? 0 : bp.climbs.get(bp.climbs.size() - 1)[6] + 1;
+        for (int x = x0; x <= x1; x++) {
+            bp.climbs.add(new int[] {wx(x, z + 1), oy + y0, wz(x, z + 1), wx(x, z - h), oy + y0 + h, wz(x, z - h), id});
+        }
     }
 
     void door(int x, int y, int z, String wood) {
@@ -382,6 +386,10 @@ final class Kit {
         bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard ? Blueprint.Job.GUARD : Blueprint.Job.CITIZEN));
     }
 
+    void archer(int x, int y, int z) {
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), Blueprint.Job.ARCHER));
+    }
+
     /**
      * Tronera con su arquero, que se para en x,y,z y tira hacia +z por la pared de al lado. Si afuera hay otra construccion o esa celda es la
      * escalera, no hace nada. sill es la media losa de abajo: con un bloque entero, desde arriba no se llega a ver el suelo.
@@ -420,6 +428,11 @@ final class Kit {
     Kit wing(Blueprint.Wing wing, int x0, int y0, int z0, int x1, int y1, int z1) {
         bp.wing(wing, wx(x0, z0), oy + y0, wz(x0, z0), wx(x1, z1), oy + y1, wz(x1, z1));
         return this;
+    }
+
+    /** Esta parte se corrigio: en las ciudades ya hechas se pone como va ahora. */
+    void redone(int x0, int y0, int z0, int x1, int y1, int z1) {
+        bp.redone.add(new int[] {Math.min(wx(x0, z0), wx(x1, z1)), oy + y0, Math.min(wz(x0, z0), wz(x1, z1)), Math.max(wx(x0, z0), wx(x1, z1)), oy + y1, Math.max(wz(x0, z0), wz(x1, z1))});
     }
 
     // ------------------------------------------------------------------ terreno

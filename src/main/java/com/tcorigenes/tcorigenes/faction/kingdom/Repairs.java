@@ -4,6 +4,8 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -105,6 +107,8 @@ public final class Repairs extends SavedData {
     private final LongOpenHashSet broken = new LongOpenHashSet();
     /** Repuestos alguna vez: si los vuelven a romper no sueltan nada, para que la ciudad no sea una mina de oro sin fin. */
     private final LongOpenHashSet rebuilt = new LongOpenHashSet();
+    /** Que partes corregidas del plano (Blueprint.redone) ya se pusieron al dia, por chunk. */
+    private final LongOpenHashSet renewed = new LongOpenHashSet();
     /** Los que ya tienen quien los reponga, y hasta cuando se le guarda el lugar: puede morirse en el camino. */
     private final Long2LongOpenHashMap claimed = new Long2LongOpenHashMap();
     /** Como era el suelo que se rompio: el plano solo dice "suelo del lugar". */
@@ -127,6 +131,9 @@ public final class Repairs extends SavedData {
             for (long pos : tag.getLongArray("Rebuilt")) {
                 out.rebuilt.add(pos);
             }
+            for (long part : tag.getLongArray("Renewed")) {
+                out.renewed.add(part);
+            }
             return out;
         }, () -> new Repairs(level), NAME));
     }
@@ -135,6 +142,7 @@ public final class Repairs extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("Broken", broken.toLongArray());
         tag.putLongArray("Rebuilt", rebuilt.toLongArray());
+        tag.putLongArray("Renewed", renewed.toLongArray());
         return tag;
     }
 
@@ -158,9 +166,17 @@ public final class Repairs extends SavedData {
     }
 
     @SubscribeEvent
+    public static void onLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            Atlas.open(level);
+        }
+    }
+
+    @SubscribeEvent
     public static void onUnload(LevelEvent.Unload event) {
         LEVELS.remove(event.getLevel());
         Atlas.forget(event.getLevel());
+        Outposts.forget(event.getLevel());
     }
 
     @SubscribeEvent
@@ -172,18 +188,26 @@ public final class Repairs extends SavedData {
     }
 
     private void tick() {
-        for (Map.Entry<KingdomStructure, Long> key : pending) {
+        List<Map.Entry<KingdomStructure, Long>> now = List.copyOf(pending); // al buscar uno se puede cargar otro chunk y sumarse a la lista
+        pending.clear();
+        for (Map.Entry<KingdomStructure, Long> key : now) {
+            boolean ready = true;
             StructureStart start = level.getChunk(ChunkPos.getX(key.getValue()), ChunkPos.getZ(key.getValue()), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(key.getKey());
             for (StructurePiece piece : start == null ? List.<StructurePiece>of() : start.getPieces()) {
-                if (piece instanceof KingdomPiece city) {
-                    add(Atlas.whole(level, city));
+                KingdomPiece whole = piece instanceof KingdomPiece city ? Atlas.whole(level, city, false) : null;
+                if (whole != null) {
+                    add(whole);
+                } else if (piece instanceof KingdomPiece) {
+                    ready = false; // en un momento se sabe
                 }
             }
+            if (!ready) {
+                pending.add(key);
+            }
         }
-        pending.clear();
         if (level.getGameTime() % 40 == 0) {
             // a los barrios se llega sin cargar el chunk donde empieza la ciudad
-            level.players().forEach(p -> Atlas.near(level, p.getBlockX(), p.getBlockZ(), NEAR).forEach(this::add));
+            level.players().forEach(p -> Atlas.near(level, p.getBlockX(), p.getBlockZ(), NEAR, false).forEach(this::add));
         }
         if (level.getGameTime() % 100 == 0) {
             claimed.values().removeIf(until -> until < level.getGameTime());
@@ -202,10 +226,34 @@ public final class Repairs extends SavedData {
             if (level.getGameTime() % 40 == 0) {
                 if (level.players().stream().anyMatch(p -> city.piece.isWithin(p.blockPosition(), NEAR))) {
                     city.open(level);
+                    renew(city);
                 } else {
                     city.plan = null;
                     city.routes = null;
                 }
+            }
+        }
+    }
+
+    /** Pone como va en el plano de hoy lo que se corrigio despues de hecha la ciudad: una sola vez cada parte, a medida que se carga. */
+    private void renew(City city) {
+        if (city.plan == null) {
+            return;
+        }
+        for (int[] box : city.plan.bp().redone) {
+            BlockPos from = city.piece.center().offset(box[0], box[1], box[2]);
+            BlockPos to = city.piece.center().offset(box[3], box[4], box[5]);
+            ChunkPos.rangeClosed(new ChunkPos(from), new ChunkPos(to)).filter(chunk -> level.hasChunk(chunk.x, chunk.z) && renewed.add(from.asLong() * 31 + chunk.toLong())).forEach(chunk -> {
+                BlockPos.betweenClosed(Math.max(from.getX(), chunk.getMinBlockX()), from.getY(), Math.max(from.getZ(), chunk.getMinBlockZ()),
+                        Math.min(to.getX(), chunk.getMaxBlockX()), to.getY(), Math.min(to.getZ(), chunk.getMaxBlockZ())).forEach(pos -> city.piece.redo(level, city.plan, pos));
+                setDirty();
+            });
+        }
+        for (BlockPos pos : HeavyCrossbowBlockEntity.near(level, city.piece.center(), city.piece.radius())) {
+            // las de black steel de antes de que el material dependiera de la distancia
+            BlockState wanted = city.owns(pos) ? city.piece.wanted(level, city.plan, pos) : null;
+            if (wanted != null && wanted.getBlock() instanceof HeavyCrossbowBlock && !level.getBlockState(pos).is(wanted.getBlock())) {
+                level.setBlockAndUpdate(pos, wanted);
             }
         }
     }

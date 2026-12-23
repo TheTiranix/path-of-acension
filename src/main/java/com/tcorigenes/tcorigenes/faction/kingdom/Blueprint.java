@@ -89,6 +89,10 @@ public final class Blueprint {
     /** Cuantos barriles hay: la comida se reparte entre todos (ver Pantry). */
     int barrels;
     public final List<Stand> stands = new ArrayList<>();
+    /** Partes que se corrigieron cuando ya habia ciudades hechas: ver Repairs.renew. */
+    final List<int[]> redone = new ArrayList<>();
+    /** Cada columna de cada escalinata: el pie, adonde llega y a cual pertenece. Lo usa la auditoria para subirlas de a una. */
+    final List<int[]> climbs = new ArrayList<>();
     /** Centro de la escalera de la ciudad flotante, que en el mundo sigue hasta el suelo (se repite cada 16 bloques). */
     public int[] stair;
     /** El centro de la ciudad: en un barrio de afuera cae lejos del medio del plano. */

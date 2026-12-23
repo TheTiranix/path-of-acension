@@ -54,6 +54,16 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - `Ward` + `WardMixin`: adentro de una ciudad no se teletransporta un jugador. Se mira en `ServerPlayer` porque casi ningun mod dispara el evento; pasa lo que
   viene de comandos, puntos de guardado, FTB, diligencias y altares (por el nombre de la clase que llama).
 
+### Riqueza según la distancia
+- `kingdom/Riches`: escalón 0 (hasta 2500 bloques del spawn), 1 (2500), 2 (7500) y 3 (15000), en línea recta y sin escalar por dimensión. Lo mejor (black steel,
+  arcane, netherite y gravitite: valen lo mismo en `WeaponBalance`) solo en el 3.
+- Lo usan `GuardGear` (tres trajes por reino: común, bueno y mejor; `GEAR` sube la versión y re-viste a los guardias viejos al cargarlos), las ballestas (la de
+  black steel se cambia por la de hierro al armar el plano) y el botín.
+- Botín: `tools/gen_kingdom_loot.py` separa cada tabla por escalón con la condición `tcorigenes:riches`. Se evalúa al abrir, así que vale para cofres ya puestos.
+  Los libros encantados salen de `minecraft:book`: a un `enchanted_book`, `enchant_with_levels` no le agrega nada.
+- Arreglos a edificios de ciudades ya hechas: `Kit.redone(caja)` en el plano y `Repairs.renew` la repone una sola vez por chunk.
+- `audit.sh` sube cada escalinata de `Kit.steps` por separado ("escalinatas cortadas").
+
 ### Combate, caminos y ballestas pesadas
 - `kingdom/Routes`: mapa de pasos de la ciudad (sale de `Walk`, se arma con el plano fuera del hilo principal). Para perseguir a un jugador se cuenta una sola vez
   cuantos pasos faltan desde cada celda (1 ms) y todos lo siguen; `Repairs.route` lo pasa a un `Path` y lo descarta si algo ajeno tapa los primeros pasos.
@@ -87,8 +97,17 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Barrios** (`Town.java`, `Suburbs.java`, `Atlas.java`): cada ciudad es el casco (`Cities.build`) más hasta cuatro barrios, uno por cuadrante, que la llevan al
   doble de lado con el mismo contorno. Lo propio de cada reino (casas, campos, muralla, lugares) está en el método `suburb` de cada `City*`. Un barrio no es
   una pieza de la estructura, porque una estructura llega solo a 8 chunks de su inicio: se arma preguntándole a `Atlas` qué ciudades hay cerca, sin cargar
-  su chunk. Donde el terreno no da no hay barrio (`KingdomStructure.quarters`). Las ciudades de antes no tienen. Para verla entera desde arriba:
+  su chunk. Lo averiguado se guarda en `data/tcorigenes_atlas.dat` (si cambia cómo se elige el lugar de una ciudad hay que subir `Atlas.RULES`), y desde el hilo
+  del juego se pregunta siempre sin esperar. Donde el terreno no da no hay barrio (`KingdomStructure.quarters`). Las ciudades de antes no tienen. Para verla entera desde arriba:
   `tools/kingdom_preview/mapa.sh`; un barrio solo se pide como `reino+3` en `audit.sh` y `render.sh`.
+- **Territorios** (`Territory.java`, `Borders.java`): cada ciudad de superficie reclama la tierra de alrededor (`REACH`, según el tamaño) y donde se tocan dos manda la
+  que queda más cerca para su tamaño; lejos de todas y entre dos en guerra (`EVEN`) no es de nadie. Sale solo de `Atlas`, así que se sabe sin generar el terreno; lo único que se guarda son las avanzadas que cambiaron de manos.
+  Al cruzar sale un cartel, en la línea hay mojones y `/territorio` dibuja el mapa.
+- **Avanzadas** (`Outposts.java`, `OutpostPlan.java`): puestos chicos cerca de las fronteras entre reinos en guerra (`Kingdom.isAtWar`:
+  Páter, Filis y Meidris contra Deiros y Luna, y los Herejes contra todos). Se construyen como la parte 5
+  de un `KingdomPiece`. Para dibujar una: `render.sh reino+5`.
+- **Guerra** (`realm/War.java`, `MarchGoal.java`, `StormGoal.java` para subir a la torre): con un jugador cerca, el rival manda tropa a tomar la avanzada; si la aguanta 8 segundos sin defensores, cambia la
+  bandera y con ella la frontera. También salen patrullas. Las ciudades no se atacan. Se apaga con `doPatrolSpawning`.
 - **Robos** (`Stolen.java`): lo que sale de un cofre prohibido, lo que suelta un bloque valioso (tag `valuables`) y lo que se fabrique con eso llevan la marca
   `pa_robado`, también adentro de una bolsa o mochila. Un guardia a menos de 7 bloques sospecha de a poco; la marca se va a más de 100 bloques.
 - **Revisión** (`Customs.java`, `InspectGoal`): en villas y capitales, un guardia al entrar y otro al salir. Irse sin dejarse revisar es como robar.

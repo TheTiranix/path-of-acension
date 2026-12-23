@@ -92,7 +92,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** El centinela, alrededor de su cofre. */
     private static final int ROUND_RANGE = 12;
     /** Version del equipo: 1 trae escudos y segundas armas. */
-    private static final int GEAR = 1;
+    private static final int GEAR = 2;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). Los de mujer terminan en a. */
     private static final List<String> CAMEOS = List.of("Roberto Carlos", "Marley", "Felipe Pettinato");
@@ -110,6 +110,13 @@ public class FactionNpcEntity extends PathfinderMob {
     private boolean far;
     /** Nacio con los cupos de la v0.4.139 o ya paso por el recorte (ver isSurplus). */
     private boolean counted;
+    /** De los que se pelean por la tierra (ver War): guarnicion de una avanzada, tropa o patrulla. Los de las ciudades no van a la guerra. */
+    private boolean soldier;
+    /** Adonde lo mandaron, o null. */
+    @Nullable
+    private BlockPos orders;
+    /** Anda de paso: se va cuando no queda ningun jugador cerca. */
+    private boolean roams;
 
     public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, net.minecraft.world.level.Level level) {
         super(type, level);
@@ -142,6 +149,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new HealGoal(this));
         this.goalSelector.addGoal(0, new BreachGoal(this));
         this.goalSelector.addGoal(0, new ManCrossbowGoal(this));
+        this.goalSelector.addGoal(0, new StormGoal(this));
         this.goalSelector.addGoal(1, new CastGoal(this));
         this.goalSelector.addGoal(1, new InspectGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
@@ -187,6 +195,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0D, 1.25D, player -> mind().dreads((Player) player)));
         this.goalSelector.addGoal(2, new FollowFriendGoal(this));
         this.goalSelector.addGoal(2, new RebuildGoal(this));
+        this.goalSelector.addGoal(2, new MarchGoal(this));
         this.goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 0.7D));
         WaterAvoidingRandomStrollGoal stroll = new WaterAvoidingRandomStrollGoal(this, 0.62D) {
             @Override
@@ -234,7 +243,7 @@ public class FactionNpcEntity extends PathfinderMob {
 
     private boolean isEnemy(LivingEntity target) {
         if (target instanceof FactionNpcEntity other) {
-            return getKingdom().hates(other.getKingdom(), other.getPeople());
+            return getKingdom().hates(other.getKingdom(), other.getPeople()) || soldier && other.soldier && getKingdom().isAtWar(other.getKingdom());
         }
         return target instanceof ServerPlayer player ? getKingdom().hates(player)
                 : getKingdom().hates(target.getType()) || KingdomEvents.isMonster(target);
@@ -330,6 +339,40 @@ public class FactionNpcEntity extends PathfinderMob {
         return isArcher() ? POST_RANGE : job() == Job.SENTRY ? ROUND_RANGE : HOME_RANGE;
     }
 
+    public void enlist() {
+        soldier = true;
+    }
+
+    public boolean isSoldier() {
+        return soldier;
+    }
+
+    public void setOrders(@Nullable BlockPos to) {
+        orders = to;
+    }
+
+    @Nullable
+    public BlockPos orders() {
+        return orders;
+    }
+
+    public void roam() {
+        roams = true;
+    }
+
+    /** Una patrulla que llega sigue para otro lado, y si se quedo sola se va. */
+    private void wander() {
+        if (level().getNearestPlayer(this, 130.0) == null) {
+            if (getVehicle() instanceof Mob mount) {
+                mount.discard();
+            }
+            discard();
+        } else if (orders != null && getTarget() == null && orders.closerToCenterThan(position(), 14.0)) {
+            double a = random.nextDouble() * Math.PI * 2;
+            orders = orders.offset((int) (Math.cos(a) * 60), 0, (int) (Math.sin(a) * 60));
+        }
+    }
+
     /** Lo deja viviendo en una ciudad: no desaparece y no se va lejos de su puesto. */
     public void setHome(BlockPos home) {
         setPersistenceRequired();
@@ -354,6 +397,8 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putString("Job", job().name());
         tag.putInt("Gear", GEAR);
         tag.putBoolean("Counted", counted);
+        tag.putBoolean("Soldier", soldier);
+        tag.putBoolean("Roams", roams || orders != null); // si el mundo se cierra en medio de una batalla, los que atacaban quedan de paso
         tag.put("Mind", mind.save());
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
@@ -395,13 +440,18 @@ public class FactionNpcEntity extends PathfinderMob {
             GuardGear.equip(this);
         }
         if (isGuard() && job() != Job.MAGE && tag.getInt("Gear") < GEAR) {
-            GuardGear.giveOffhand(this);
+            GuardGear.equip(this);
+            if (job() == Job.ARCHER || job() == Job.GUNNER) {
+                GuardGear.giveBow(this);
+            }
         }
         if (tag.contains("Home")) {
             restrictTo(BlockPos.of(tag.getLong("Home")), range());
         }
         mind.load(tag.getCompound("Mind"));
         counted = tag.getBoolean("Counted");
+        soldier = tag.getBoolean("Soldier");
+        roams = tag.getBoolean("Roams");
     }
 
     // ------------------------------------------------------------------ trato con los jugadores (ver faction.social)
@@ -535,6 +585,9 @@ public class FactionNpcEntity extends PathfinderMob {
             return;
         }
         mind.tick();
+        if (roams && tickCount % 100 == 0) {
+            wander();
+        }
         if (getVehicle() instanceof Mob mount) {
             AttributeInstance pace = mount.getAttribute(Attributes.MOVEMENT_SPEED);
             if (pace != null && pace.getModifier(RIDER) == null) {

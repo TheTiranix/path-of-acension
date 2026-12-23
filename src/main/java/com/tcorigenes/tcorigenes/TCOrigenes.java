@@ -47,6 +47,7 @@ public class TCOrigenes {
         ModEntityTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.hell.ModSounds.SOUNDS.register(modEventBus);
         ModStructurePieceTypes.register(modEventBus);
+        com.tcorigenes.tcorigenes.faction.kingdom.Riches.register(modEventBus);
         ModStructureTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
         com.tcorigenes.tcorigenes.hell.HellChunkGenerator.register(modEventBus);

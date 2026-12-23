@@ -296,14 +296,14 @@ final class CityDeirosBadlands {
         k.wing(Blueprint.Wing.ROYAL, -24, 0, -44, 24, 40, 3);
         terrace(k.at(0, 0, -21, 0), 22, 19, 1, 4);
         stairway(k, 6, 1, 4);
-        k.box(-6, 4, -2, 6, 4, -1, "smooth_sandstone");
         k.suite(-19, -4, -37, -5, 1, 3, -11, 0, 9, "smooth_sandstone", "acacia");
         k.suite(4, 19, -37, -5, 1, 3, 11, 0, 9, "smooth_sandstone", "acacia");
+        k.redone(-22, 4, -41, 22, 9, 2);
         gallery(k.at(0, 4, -4, 0), 20, 7);
         gallery(k.at(0, 4, -39, 2).at(0, 0, 0, 0), 20, 7);
         gallery(k.at(-21, 4, -21, 1).at(0, 0, 0, 0), 8, 7);
         gallery(k.at(21, 4, -21, 3).at(0, 0, 0, 0), 8, 7);
-        k.box(-1, 5, -11, 1, 8, -3, "air");
+        k.box(-1, 5, -11, 1, 7, -4, "air");
         k.box(-12, 4, -30, 12, 4, -12, SACBE);
         Kit t = k.at(6, 4, -21, 0);
         for (int f = 0; f < 4; f++) {
@@ -335,16 +335,20 @@ final class CityDeirosBadlands {
         k.person(8, 5, -3, true);
     }
 
-    /** Galeria larga con muchas puertas y techo de mansarda pintado. */
+    /** Galeria larga de pared cerrada, con una entrada en el medio y otra a cada lado si da el largo, y techo de mansarda pintado. */
     private static void gallery(Kit k, int half, int d) {
         int back = 1 - d;
         k.walls(-half, 1, back, half, 5, 0, CREAM);
         k.air(-half + 1, 1, back + 1, half - 1, 5, -1);
-        for (int x = -half + 3; x <= half - 3; x += 5) {
-            k.box(x - 1, 1, 0, x, 4, 0, "air");
-            k.b(x + 2, 4, -1, "wall_torch[facing=north]");
-        }
         k.box(-half, 5, 0, half, 5, 0, PAINT);
+        for (int x : half > 12 ? new int[] {-12, 0, 12} : new int[] {0}) {
+            k.box(x - 1, 1, 0, x + 1, 3, 0, "air");
+            for (int s : new int[] {-1, 1}) {
+                k.box(x + s * 2, 1, 1, x + s * 2, 4, 1, "chiseled_sandstone|cut_sandstone*2");
+                k.b(x + s * 2, 4, -1, "wall_torch[facing=north]");
+            }
+            k.box(x - 1, 4, 1, x + 1, 4, 1, JADE);
+        }
         for (int i = 0; i < 3; i++) {
             k.box(-half - 1 + i, 6 + i, back - 1 + i, half + 1 - i, 6 + i, 1 - i, i == 0 ? "smooth_sandstone" : RED);
         }
