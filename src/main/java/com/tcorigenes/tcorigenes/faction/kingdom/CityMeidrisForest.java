@@ -369,7 +369,8 @@ final class CityMeidrisForest {
         c.crown(0, 0, top, h + 1, "cobblestone_wall|mossy_cobblestone_wall");
         c.box(-1, 1, 1, 1, 3, r + 1, "air");
         c.box(-2, 4, r, 2, 4, r + 1, "stone_bricks");
-        c.b(0, 1, r - 1, "oak_fence_gate[facing=south]");
+        c.box(-1, 1, r - 1, 1, 1, r - 1, "oak_fence_gate[facing=south]"); // de pared a pared
+        c.redone(-1, 1, r - 1, 1, 1, r - 1);
         c.b(0, 1, 0, "campfire[lit=true]");
         int lz = -(int) Math.floor(inner);
         for (int y = 1; y <= h - 6; y++) {

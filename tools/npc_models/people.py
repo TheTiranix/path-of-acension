@@ -1,7 +1,7 @@
-"""Los 27 atuendos: civil hombre (m), civil mujer (f) y guardia (g) de cada reino."""
+"""Los 27 atuendos: civil hombre (m), civil mujer (f) y guardia (g) de cada reino. El guardia lleva solo la ropa: la armadura es de verdad y va encima (GuardGear.java)."""
 from kit import *
 
-GOLD, STEEL, IRON, BRONZE, SILVER, LEATHER = '#d9a93a', '#a4adb8', '#59616b', '#b5793a', '#c8d4da', '#6b452a'
+GOLD, IRON, BRONZE, SILVER, LEATHER = '#d9a93a', '#59616b', '#b5793a', '#c8d4da', '#6b452a'
 
 # ---------------------------------------------------------------- piel, cara y pelo de cada variante
 TONES = ('#f0c6a4', '#d9a27c', '#b47a52', '#7d4f34')
@@ -224,10 +224,6 @@ def boots(c, top=None):
     return [leather(c), rows(mul(c, .5), -.5, 0)] + ([rows(top, 0, 1)] if top else [])
 
 
-def pauldron(m, layers, size=(5, 3, 5), tilt=-14, up=22.2, inflate=.25):
-    m.sym('arm', (3.9, up, -size[2] / 2), size, layers, inflate, (0, 0, tilt), name='hombrera')
-
-
 # ================================================================ 1 Pater: gotico
 
 def pater_1():
@@ -252,18 +248,12 @@ def pater_1():
 
     white = '#ece8df'
     cross = ['...gg...', '...gg...', '...gg...', 'gggggggg', 'gggggggg', '...gg...', '...gg...', '...gg...', '...gg...', '...gg...']
-    c = person('pater_1_g', torso=[mail(STEEL)], sleeve=[mail(STEEL)], fore=[metal(STEEL, True)], thigh=[mail(STEEL)], shin=[metal(STEEL, True), rect('front', '#6d7681', 1.5, 0, 2.5, 6)], hands=False)
+    c = person('pater_1_g', torso=[quilt(cream, '#c9bda2')], sleeve=[quilt(cream, '#c9bda2')], fore=[cloth(cream, .1), rows(red, 0, 1)], thigh=[cloth('#39465f')], shin=boots('#4b3527', '#8a6038'))
     c.box('torso', (-4, 12, -2), (8, 12, 4), [cloth(blue), rect(('front', 'back'), white, 0, 0, 4, 6), rect(('front', 'back'), white, 4, 6, 8, 12),
                                               stamp('front', 0, 4, cross, {'g': GOLD}, True), edge()], .42, name='tabardo')
     belt(c, '#4b3020', GOLD, 12, 2)
     robe(c, [cloth(blue, .1), rect('front', white, 0, 0, 2, 99), low(rows(GOLD, -1, 0))], 8, False)
-    pauldron(c, [metal(STEEL, True), rows(GOLD, -1, -.5)])
-    c.sym('shin', (.5, 5, -2.8), (3, 2, 1), metal(STEEL), .15, name='rodillera')
-    cap(c, [mail(STEEL), opening(99, 1.5, 6.5, 2), clear('bottom')], 8, .45, 24)
-    cap(c, [metal(STEEL), rows(GOLD, -1, 0)], 4, .85, 29)
-    c.box('head', (-3, 33.4, -3), (6, 1, 6), metal(STEEL), .4, name='casco_punta')
-    c.box('head', (-.5, 26.6, -5.2), (1, 5, 1), metal('#c3cad2'), .05, name='nasal')
-    c.box('head', (-1, 34.4, -4), (2, 3, 9), [feathers('#3a66c4', '#27479a', 4), jag(4, 1)], 0, name='penacho')
+    hair_style(c, 'short'), beard(c, 'short')
     cape(c, [cloth(blue, .13), rows(GOLD, -1.5, -1), rows(white, 0, 1)])
     return a, b, c
 
@@ -294,28 +284,18 @@ def pater_2():
     b.box('head', (-1, 30.6, -5.2), (2, 2, 1), [metal(GOLD), stamp('front', 1, 1, ['bb', 'bb'], {'b': sky})], .05, name='gema')
     cape(b, [cloth('#cfe3f5', .16), rows(GOLD, -1, 0), jag(6, 1)], 10, 20)
 
-    c = person('pater_2_g', torso=[cloth(sky)], sleeve=[skin, rows(sky, 0, 2)], fore=[metal(GOLD, True)], thigh=[skin], shin=[metal(GOLD), sandal(True)])
-    musc = ['..dd........dd..', '.d..dd....dd..d.', '.d....d..d....d.', '.d....d..d....d.', '..d..dd..dd..d..', '...dd..dd..dd...', '.......dd.......', '....dd.dd.dd....',
-            '....d..dd..d....', '....dddddddd....', '....d..dd..d....', '.....dddddd.....']
-    c.box('torso', (-4, 13, -2), (8, 11, 4), [metal(GOLD), stamp('front', 0, 3, musc, {'d': '#96661a'}, True), rows('#fff0b0', 0, .5)], .5, name='coraza')
-    strips = lambda v: v.a.__setitem__((v.Y >= 2) & (v.X % 4 == 3), 0) if v.face in SIDES else None
-    robe(c, [leather('#8c2f2a'), rows(GOLD, 0, 1), low(rows(GOLD, -1, 0)), strips], 7, False)
-    pauldron(c, [metal(GOLD), rows('#fff0b0', -1, -.5)], (5, 3, 5))
-    c.sym('arm', (4, 18.6, -2), (4, 3, 4), [leather('#8c2f2a'), strips, rows(GOLD, -.5, 0)], .3, name='tiras')
-    cap(c, [metal(GOLD), clear('front', 1, 3.5, 3.4, 5.2), clear('front', 4.6, 3.5, 7, 5.2), clear('front', 3.4, 5, 4.6, 99), clear('bottom'),
-            rows('#fff0b0', 2.5, 3, 'front')], 8, .7, 24)
-    c.box('head', (-1, 33, -5), (2, 4, 11), [feathers('#3f7fd0', '#e9f2ff', 5), jag(4, 1)], 0, name='cresta')
-    c.box('head', (-1, 26, 5), (2, 8, 2), [feathers('#3f7fd0', '#e9f2ff', 5), jag(4, 2)], 0, name='cresta_cola')
+    c = person('pater_2_g', torso=[cloth(sky, .1), rows(GOLD, 0, .5), rows(iv, .5, 2), pat('#8a5f16', key, .5, 2)], sleeve=[cloth(sky, .1), rows(GOLD, -1, 0)], fore=[skin, rows('#8a5a30', 2.6, 4)], thigh=[cloth(iv)], shin=[skin, sandal()])
+    robe(c, [cloth(sky, .14)] + trim, 7, False)
+    belt(c, '#8c2f2a', GOLD, 12, 2), hair_style(c, 'short')
     cape(c, [cloth(iv, .14), rows(GOLD, -2.5, 0), pat('#8a5f16', key, -2.5, 0)])
     return a, b, c
 
 
-def sandal(guard=False):
+def sandal():
     def f(v):
         if v.face in SIDES:
             v.put(v.Y >= v.H - 2, rgb('#7a4a26'))
-            if not guard:
-                v.put((((v.X + v.Y) % 5 == 0) | ((v.X - v.Y) % 5 == 0)) & (v.Y >= v.H - 7), rgb('#8a5a30'))
+            v.put((((v.X + v.Y) % 5 == 0) | ((v.X - v.Y) % 5 == 0)) & (v.Y >= v.H - 7), rgb('#8a5a30'))
         elif v.face == 'bottom':
             v.put(True, rgb('#5a3519'))
     return f
@@ -357,19 +337,10 @@ def filis():
     b.box('head', (-5, 30.6, 5), (10, 1, 1), cloth(red, 0), -.25, (0, 0, 14), name='kanzashi')
     b.box('head', (3, 30, 1), (2, 3, 3), [cloth('#fbd3dc', 0), stamp(SIDES, 1, 1, ['r.r', '.y.', 'r.r'], {'r': '#d9566f', 'y': GOLD})], 0, (0, 0, 10), name='flor')
 
-    lac = '#8f2320'
-    c = person('filis_g', torso=[cloth('#22242e')], sleeve=[cloth('#22242e')], fore=[lamellar('#2a2d38', red)], thigh=[cloth('#22242e')], shin=[metal('#343845'), rows(red, 0, 1), rows('#1a1b22', -1, 0)], hands=True)
-    c.box('torso', (-4, 13, -2), (8, 10, 4), [lamellar(lac, GOLD), rows('#22242e', 0, 1), rows(GOLD, 1, 1.5), stamp('front', 0, 6, ['..gg..', '.gggg.', 'gg..gg', '.gggg.', '..gg..'], {'g': GOLD}, True)], .5, name='do')
-    c.box('torso', (-4, 12, -2), (8, 1, 4), cloth(GOLD, 0), .55, name='obi')
-    robe(c, [lamellar(lac, GOLD, 4), rows(GOLD, -.5, 0), lambda v: v.a.__setitem__((v.X == v.W // 2), 0) if v.face in SIDES else None], 6, True)
-    c.sym('arm', (7.6, 16.8, -3), (1, 7, 6), [lamellar(lac, GOLD, 4), rows('#22242e', 0, 1)], .12, (0, 0, -10), name='sode')
-    cap(c, [metal('#2b2e3a'), pat('#4c5166', lambda x, y: x % 4 == 0), rows(GOLD, -1, 0)], 4, .8, 29)
-    c.box('head', (-6, 25.4, -1), (12, 4, 7), [lamellar(lac, GOLD, 4), clear('front'), clear('bottom')], .1, (-10, 0, 0), name='shikoro')
-    c.box('head', (-5, 29, -6.4), (10, 1, 3), metal('#2b2e3a'), 0, (-14, 0, 0), name='visera')
-    c.sym('head', (.6, 31.6, -5.6), (2, 6, 1), metal(GOLD), -.1, (0, 0, -30), (1, 31.6, -5), name='maedate')
-    c.box('head', (-1, 31, -5.8), (2, 2, 1), metal('#fff0b0'), .1, name='maedate_centro')
-    c.box('head', (-4, 23.8, -4), (8, 2, 5), [cloth('#1c1d24', 0), clear('top'), clear('bottom'), clear('back')], .3, name='menpo')
-    c.box('cape', (-3, 11, 2.7), (6, 13, 1), [cloth(red, .06), stamp('back', 0, 6, ['.www.', 'w.w.w', 'wwwww', 'w.w.w', '.www.'], {'w': cr}, True), rows(cr, 0, .5)], 0, name='sashimono')
+    c = person('filis_g', torso=[cloth(red)] + collar('#22242e', cr), sleeve=[cloth(red)], fore=[cloth('#22242e'), rows(red, 0, 1)], thigh=[cloth('#22242e')], shin=[cloth('#22242e'), rows(cr, -2, -.5), rows('#8a6a3a', -.5, 0)])
+    robe(c, [cloth('#22242e', .16), pat('#33364a', lambda x, y: x % 4 == 0)], 10)
+    c.box('torso', (-4, 12, -2), (8, 3, 4), [cloth(cr, 0), rows(GOLD, 1, 1.5)], .4, name='obi')
+    hair_style(c, 'topknot'), beard(c, 'mustache')
     return a, b, c
 
 
@@ -408,17 +379,11 @@ def deiros_1():
 
     jag_, spot = '#d99a3a', '#3c2412'
     pelt = [fur(jag_, None, 0), lambda v: v.put(((v.X + (v.Y // 4 % 2) * 3) % 6 < 2) & (v.Y % 4 < 2), rgb(spot))]
-    c = person('deiros_1_g', torso=[quilt(cot, '#b39b6c')], sleeve=[quilt(cot, '#b39b6c'), rows(ter, -1, 0)], fore=[skin, rows(jade, 1, 3), rows(sun, 3, 3.5)], thigh=[skin], shin=[skin, rows(ter, 0, 3), rows(sun, 1, 1.5), sandal()],
-               facepaint=[rect('front', ter, 0, 4.5, 8, 5), rect('front', '#1b1512', 1, 5.5, 2, 7), rect('front', '#1b1512', 6, 5.5, 7, 7)])
-    c.box('torso', (-4, 12, -2), (8, 12, 4), [quilt(cot, '#b39b6c'), rows(ter, -1.5, 0), stamp('front', 0, 8, ['..jjjj..', '.jssssj.', 'js.jj.sj', 'jsjjjjsj', 'js.jj.sj', '.jssssj.', '..jjjj..'], {'j': jade, 's': sun}, True)], .5, name='ichcahuipilli')
-    beads(c)
+    c = person('deiros_1_g', torso=[cloth(cot), rows(ter, 0, 1), stamp('front', 0, 8, ['..jjjj..', '.jssssj.', 'js.jj.sj', 'jsjjjjsj', 'js.jj.sj', '.jssssj.', '..jjjj..'], {'j': jade, 's': sun}, True)], sleeve=[cloth(cot), rows(ter, -1, 0)], fore=[skin, rows(jade, 1, 3), rows(sun, 3, 3.5)],
+               thigh=[skin, rows(cot, 0, 3)], shin=[skin, rows(ter, 0, 3), rows(sun, 1, 1.5), sandal()], facepaint=[rect('front', ter, 0, 4.5, 8, 5), rect('front', '#1b1512', 1, 5.5, 2, 7), rect('front', '#1b1512', 6, 5.5, 7, 7)])
+    c.box('torso', (-4, 12, -2), (8, 3, 4), [cloth(cot, 0), steps(ter, 0, 3), rows(sun, -.5, 0)], .4, name='faja')
+    beads(c), hair_style(c, 'topknot')
     robe(c, pelt + [low(jag(6, 2, kind='rag'))], 5, True)
-    cap(c, pelt + [opening(99, .8, 7.2, 3), clear('bottom')], 8, .75, 24)
-    c.box('head', (-3, 30, -8), (6, 2, 4), pelt + [rect('front', '#2a1710', 2, 0, 4, 1)], .1, name='hocico')
-    c.box('head', (-3, 29, -7.8), (6, 1, 3), [cloth('#f7f1dc', 0), lambda v: v.a.__setitem__((v.X % 4 > 1), 0) if v.face in SIDES else None, clear('top'), clear('bottom')], 0, name='colmillos')
-    c.sym('head', (1.2, 31.9, -5.6), (1, 1, 1), cloth(sun, 0), .1, name='ojo_jaguar')
-    c.sym('head', (2.6, 32.4, -2), (2, 2, 1), pelt, .1, (0, 0, -14), name='oreja_jaguar')
-    plumes(c, 7, 12, 31, 2.4, 19)
     cape(c, pelt + [jag(6, 3, kind='rag')], 9, 16)
     return a, b, c
 
@@ -455,18 +420,11 @@ def deiros_2():
     b.box('head', (-1, 30, -5), (2, 2, 1), [metal(blk), stamp('front', 1, 1, ['oo', 'oo'], {'o': emb})], .1, name='gema')
     b.box('head', (-4, 30.4, -4), (8, 1, 8), metal(blk), .6, name='tiara')
 
-    c = person('deiros_2_g', torso=[mail(IRON)], sleeve=[mail(IRON)], fore=[metal(blk), crack], thigh=[mail(IRON)], shin=[metal(blk), crack], hands=False)
-    c.box('torso', (-4, 13, -2), (8, 11, 4), [metal('#352d36'), crack, stamp('front', 0, 4, ['r......r', 'rr....rr', '.rr..rr.', '.rrrrrr.', '..roor..', '..rrrr..', '...rr...'], {'r': crim, 'o': emb}, True), rows(crim, -1, 0)], .62, name='coraza')
-    pauldron(c, [metal('#352d36', True), crack, rows(crim, -1, 0)], (6, 4, 6), -16, 21.8)
-    for i, (x, z) in enumerate(((7, -2), (8, 0), (7, 1.6))):
-        c.sym('arm', (x, 24.6, z), (1, 4, 1), cloth(bone, 0, .5), .1, (0, 0, -32), name='pua%d' % i)
-    robe(c, [metal('#352d36'), crack, rows(crim, -1, 0), low(jag(8, 3))], 7, True)
-    belt(c, crim, bone, 12, 2)
-    cap(c, [metal('#352d36'), clear('front', 1, 3.2, 3.6, 4.8), clear('front', 4.4, 3.2, 7, 4.8), clear('front', 3.4, 5.4, 4.6, 8), clear('bottom'), rect('front', crim, 3.7, 0, 4.3, 3.2), crack], 8, .72, 24)
-    for s, (x, y, w, h, rz) in enumerate(((4.4, 28.6, 3, 3, -62), (6.8, 29.6, 2, 4, -28), (7.6, 32.8, 1, 4, 8))):
-        c.sym('head', (x, y, -1.4), (w, h, w), [cloth(bone, 0, -.3), lambda v: v.light(np.where(v.Y % 3 == 0, .74, 1.05))], .1, (0, 0, rz), name='cuerno_casco%d' % s)
+    c = person('deiros_2_g', torso=[cloth(blk), stamp('front', 0, 5, ['r......r', 'rr....rr', '.rr..rr.', '.rrrrrr.', '..roor..', '..rrrr..', '...rr...'], {'r': crim, 'o': emb}, True)], sleeve=[cloth(blk), rows(crim, -1, 0)], fore=[cloth(crim), rows(emb, -2.5, -2)],
+               thigh=[cloth(blk)], shin=boots('#3a2620', '#5a3a24'))
+    robe(c, [cloth(blk, .14), low(rows(crim, -2, -.5)), low(rows(emb, -.5, 0)), low(jag(8, 3))], 8, False)
+    belt(c, crim, bone, 12, 2), hair_style(c, 'plain'), beard(c, 'short')
     cape(c, [cloth(crim, .15), low(rows(blk, 0, 1)), jag(8, 5, kind='rag')])
-    c.cubes = [q for q in c.cubes if q['bone'] not in ('horns_r', 'horns_l', 'horns')]  # el casco ya trae cuernos
     return a, b, c
 
 
@@ -497,17 +455,11 @@ def luna(name='luna', night='#2f2560', teal='#1f8a8c', sand='#e0cb98', pur='#6b3
     b.box('head', (-1.5, 30.2, -5.6), (3, 3, 1), [stamp(('front', 'back'), 0, 0, moon, {'g': '#ffe9a6'})], .1, name='luna')
     cape(b, [cloth(night, .14), star, rows(GOLD, -1, -.5)], 10, 20)
 
-    c = person(name + '_g', torso=[mail(STEEL)], sleeve=[mail(STEEL)], fore=[metal(STEEL), rows(GOLD, 0, 1), rows(GOLD, -3, -2.5)], thigh=[cloth(night, .12)], shin=[metal(STEEL), rows(GOLD, 0, .7), rows('#4a3020', -1, 0)])
-    c.box('torso', (-4, 13, -2), (8, 11, 4), [lamellar(teal, GOLD, 4, 3), rows(GOLD, 0, 1), rect('front', night, 1.5, 3, 6.5, 9), stamp('front', 0, 8, moon, {'g': '#ffe9a6'}, True)], .5, name='lamelar')
-    robe(c, [lamellar(teal, GOLD, 4, 3), rect('front', night, 0, 0, 1, 99), rows(GOLD, -.6, 0)], 8, True)
-    c.box('torso', (-4, 12, -2), (8, 2, 4), [cloth(pur, 0), rows(GOLD, .7, 1.2)], .62, name='faja')
-    pauldron(c, [lamellar(teal, GOLD, 4, 3), rows(GOLD, -.5, 0)], (5, 4, 5), -12, 21.4)
-    cap(c, [mail(STEEL), opening(99, 1.2, 6.8, 2.5), clear('bottom'), jag(4, 2)], 9, .6, 23)
-    cap(c, [metal(STEEL), rows(GOLD, -1, 0), pat(teal, lambda x, y: x % 6 == 0)], 3, .85, 30)
-    c.box('head', (-3, 33.6, -3), (6, 2, 6), [metal(STEEL), pat(teal, lambda x, y: x % 6 == 0)], .3, name='casco2')
-    c.box('head', (-2, 35.8, -2), (4, 2, 4), metal(STEEL), .1, name='casco3')
-    c.box('head', (-.5, 37.8, -.5), (1, 4, 1), metal(GOLD), .1, name='casco4')
-    c.box('head', (0, 38.5, -.5), (4, 3, 1), [cloth(pur, .1), jag(4, 2), clear('top')], -.2, name='banderin')
+    c = person(name + '_g', torso=[cloth(teal), rows(GOLD, 0, 1), rect('front', night, 1.5, 2, 6.5, 9), stamp('front', 0, 7, moon, {'g': '#ffe9a6'}, True)], sleeve=[cloth(teal), rows(GOLD, -.5, 0)], fore=[cloth(night), rows(GOLD, 0, .7), rows(GOLD, -3, -2.5)],
+               thigh=[cloth(night, .12)], shin=[cloth(night, .12), rows('#4a3020', -2.5, 0), rows(GOLD, -2.8, -2.5)])
+    robe(c, [cloth(teal, .13), rect('front', night, 0, 0, 1, 99), low(rows(GOLD, -1.5, -.8)), low(rows(night, -.8, 0))], 8, False)
+    c.box('torso', (-4, 12, -2), (8, 2, 4), [cloth(pur, 0), rows(GOLD, .7, 1.2)], .5, name='faja')
+    hair_style(c, 'short'), beard(c, 'short')
     cape(c, [cloth(night, .13), star, stamp('back', 0, 10, [r.replace('g', 'gg').replace('.', '..') for r in moon for _ in (0, 1)], {'g': '#ffe9a6'}, True), rows(GOLD, -1, 0)])
     return a, b, c
 
@@ -541,17 +493,11 @@ def meidris_1():
     b.box('torso', (-5, 19, -3), (10, 5, 6), [plaid('#8a3b28', '#4a1c12', '#e0b84a'), jag(4, 2, kind='rag'), clear('top', 3, 0, 7, 4), clear('front', 4, 2.5, 6, 9)], .25, name='chal')
     b.box('head', (-4, 30, -4), (8, 2, 8), [cloth('#3f6b30', 0), pat('#7fb35a', lambda x, y: (x * 3 + y) % 5 < 2), pat('#f2e9f5', dots(6, 1)), pat('#e2607f', lambda x, y: ((x % 6 == 4) & (y % 3 == 1))), jag(4, 1), clear('top')], .78, name='corona_flores')
 
-    c = person('meidris_1_g', torso=[scales(BRONZE)], sleeve=[cloth(grn)], fore=[leather(brn), pat(GOLD, xhatch(6)), rows(BRONZE, 0, 1)], thigh=[tartan], shin=[fur('#7a5a3a', '#b59a72', 0), pat('#3c2716', xhatch(8)), rows('#3c2716', -1, 0)], facepaint=spiral)
-    c.box('torso', (-4, 13, -2), (8, 11, 4), [scales(BRONZE), rect('front', brn, 2, 2, 6, 8), stamp('front', 0, 6, knot, {'g': GOLD}, True), rows(brn, 0, 1)], .48, name='escamas')
-    robe(c, [scales(BRONZE), rows(brn, 0, 1), low(jag(4, 2))], 7, True)
+    c = person('meidris_1_g', torso=[cloth(grn), rows(GOLD, 0, .5), stamp('front', 0, 6, knot, {'g': GOLD}, True)], sleeve=[cloth(grn), rows(GOLD, -1, -.5)], fore=[skin, rows(woad, 1, 1.5), rows(woad, 2, 2.5)], thigh=[tartan],
+               shin=[fur('#7a5a3a', '#b59a72', 0), pat('#3c2716', xhatch(8)), rows('#3c2716', -1, 0)], facepaint=spiral)
+    robe(c, [cloth(grn, .13), low(rows('#2b4a22', -2.5, 0)), low(pat(GOLD, zig(3), -2.5, -.5))], 7, False)
     belt(c, brn, GOLD, 12, 2), torque(c), hair_style(c, 'long'), beard(c, 'long')
     c.box('torso', (-6, 20.5, -3), (12, 4, 7), [fur('#5b432c', '#a88a62', 3), clear('top', 4, 0, 8, 4)], .25, name='pieles')
-    cap(c, [metal(BRONZE), rows(GOLD, -1, 0), pat(GOLD, lambda x, y: x % 8 == 7)], 3, .82, 30)
-    c.box('head', (-3, 33.6, -3), (6, 1, 6), metal(BRONZE), .3, name='casco2')
-    horn = cloth('#c9b48c', 0, .3, .06)
-    for n, frm, sz, rz, o in (('asta1', (3.6, 32, -.5), (1, 7, 1), -38, (4, 32, 0)), ('asta2', (6.4, 36.5, -.5), (1, 6, 1), -6, (7, 36.5, 0)), ('asta3', (7, 36.6, -.5), (1, 4, 1), -66, (7.4, 37, 0)),
-                              ('asta4', (7, 39.6, -.5), (1, 4, 1), -52, (7.4, 40, 0)), ('asta5', (4.8, 34, -.5), (1, 4, 1), 14, (5.4, 34, 0))):
-        c.sym('head', frm, sz, horn, .05, (0, 0, rz), o, name=n)
     cape(c, [fur('#4c3824', '#8d6f4a', 4)], 10, 18)
     return a, b, c
 
@@ -580,20 +526,10 @@ def meidris_2():
         b.sym('head', (x - .5, 31.8, -4.8), (1, h, 1), [cloth(GOLD, 0, .2)], -.1, (0, 0, rz), (x, 31.8, -4.3), name='tiara%d' % h)
     cape(b, [cloth(ivy, .16), vein, rows(GOLD, 0, .6), jag(8, 3)], 10, 21)
 
-    plate = [metal(SILVER), rows(GOLD, -.6, 0)]
-    c = person('meidris_2_g', torso=[scales('#7fa79a')], sleeve=[scales('#7fa79a')], fore=plate, thigh=[cloth(deep, .1)], shin=[metal(SILVER), rect('front', GOLD, 1.7, 0, 2.3, 6), rows(deep, -1, 0)])
-    c.box('torso', (-4, 13, -2), (8, 11, 4), [metal(SILVER), stamp('front', 0, 2, ['.......gg.......', '......gllg......', '.....gllllg.....', '....gllggllg....', '...gllgllgllg...', '..gllgllllgllg..', '..gllgllllgllg..', '...gllgllgllg...', '....gllggllg....',
-                                              '.....gllllg.....', '......gllg......', '.......gg.......'], {'g': GOLD, 'l': leaf}, True)], .5, name='coraza')
-    for i in range(3):
-        c.sym('arm', (4 + i * .35, 22.4 - i * 1.5, -2.5), (5, 2, 5), [metal(SILVER if i % 2 == 0 else '#8fc0a4'), rows(GOLD, -.5, 0), jag(4, 1)], .15, (0, 0, -20 - i * 8), name='hombrera%d' % i)
-    robe(c, [metal('#b4cbc4'), rows(GOLD, -.6, 0), low(jag(8, 4))], 7, True)
-    belt(c, deep, GOLD, 12, 2), hair_style(c, 'under')
-    cap(c, [metal(SILVER), opening(99, 1, 7, 3), clear('bottom'), rows(GOLD, 2.4, 3, 'front')], 7, .62, 25)
-    c.box('head', (-3, 32.4, -3), (6, 3, 7), metal(SILVER), .25, (-8, 0, 0), name='yelmo2')
-    c.box('head', (-.5, 34, -3), (1, 3, 9), metal(GOLD), .1, (-10, 0, 0), name='yelmo3')
-    c.box('head', (-1, 28.6, -5.4), (2, 5, 1), [metal(GOLD), jag(4, 2)], 0, name='frente')
-    for i, (h, ry) in enumerate(((7, -34), (5, -50))):
-        c.sym('head', (4.9, 28 - i * 1.2, .5), (1, h, 3), [feathers('#f4fbf7', '#8fc0a4', 5), jag(6, 2)], -.1, (ry, 0, -6), (5, 28.5, 1), name='ala_casco%d' % i)
+    c = person('meidris_2_g', torso=[cloth(deep), rows(GOLD, 0, .5), stamp('front', 0, 6, ['...gg...', '..gllg..', '.gllllg.', 'gllgglllg'[:8], '.gllllg.', '..gllg..', '...gg...'], {'g': GOLD, 'l': leaf}, True)], sleeve=[cloth(deep), rows(GOLD, -.5, 0)],
+               fore=[cloth(ivo), rows(leaf, 0, .6), rows(GOLD, -2.6, -2)], thigh=[cloth('#5b6a4a')], shin=boots('#5a4630', GOLD))
+    robe(c, [cloth(deep, .14), rect('front', ivo, 0, 0, 1, 99), rect('front', GOLD, 1, 0, 1.4, 99), low(rows(leaf, -2, 0)), low(jag(8, 4))], 8, False)
+    belt(c, '#5a4630', GOLD, 12, 2), hair_style(c, 'long')
     cape(c, [cloth(deep, .14), vein, rows(GOLD, 0, .6), jag(8, 4)])
     return a, b, c
 
@@ -620,17 +556,11 @@ def hereje():
     hair_style(b, 'braids')
     cap(b, [cloth(crm, .06), rows(red, -1, -.4)], 3, .6, 29.6)
 
-    c = person('hereje_g', torso=[mail(IRON)], sleeve=[mail(IRON)], fore=[leather('#5a3a22'), rows(IRON, 0, 1), rows(IRON, 2, 2.6)], thigh=[mail(IRON)], shin=[fur('#5b4630', '#8f7650', 0), wraps, rows('#2f2116', -1, 0)])
-    c.box('torso', (-4, 12, -2), (8, 11, 4), [mail('#727b85'), pat('#5a3a22', lambda x, y: np.abs(x - y * .8 + 1) < 1.6, 0, 99, 'front'), rows('#5a3a22', -1, 0)], .4, name='cota')
-    robe(c, [mail('#727b85'), low(jag(4, 2))], 7, True)
-    belt(c, '#3a2718', BRONZE, 12, 2)
+    c = person('hereje_g', torso=[cloth(wool), pat(red, zig(3), 0, 2), rect('front', crm, 3.4, 0, 4.6, 3)], sleeve=[cloth(wool), rows(red, -1, 0)], fore=[cloth(crm), pat('#57493a', lambda x, y: (y + x // 3) % 4 == 0)], thigh=[cloth(brn)],
+               shin=[fur('#5b4630', '#8f7650', 0), wraps, rows('#2f2116', -1, 0)])
+    robe(c, [cloth(wool, .13), low(rows(red, -1.5, 0)), low(pat(crm, zig(3), -1.5, 0))], 7, False)
+    belt(c, '#3a2718', BRONZE, 12, 2), hair_style(c, 'plain'), beard(c, 'long')
     c.box('torso', (-6, 20.6, -3), (12, 4, 7), [fur('#6f6a63', '#c9c3b8', 3), clear('top', 4, 0, 8, 4)], .3, name='lobo')
-    cap(c, [metal(IRON), rows(BRONZE, -1, 0), pat(BRONZE, lambda x, y: np.abs(x - 7.5) < 1, faces=('front', 'back'))], 3, .84, 30)
-    c.box('head', (-3, 33.6, -3), (6, 1, 6), [metal(IRON)], .35, name='casco2')
-    spec = ['bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bb....bbbb....bb', 'b......bb......b', 'b......bb......b', 'bb....bbbb....bb', '.bbbbbb..bbbbbb.']
-    c.box('head', (-4, 26.6, -5), (8, 4, 1), [stamp(('front', 'back'), 0, 0, spec, {'b': BRONZE}), clear('top'), clear('bottom')], .06, name='anteojera')
-    c.box('head', (-4, 23, -4), (8, 6, 8), [mail(IRON), clear('front'), clear('bottom'), jag(4, 2)], .62, name='cortina')
-    beard(c, 'long')
     cape(c, [fur('#5f5a54', '#a9a398', 5)], 10, 17)
     return a, b, c
 

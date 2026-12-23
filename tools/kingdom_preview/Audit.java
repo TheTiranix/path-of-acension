@@ -53,6 +53,7 @@ public final class Audit {
                     List<String> masses = new ArrayList<>(), jumps = new ArrayList<>(), bare = new ArrayList<>();
                     int solid = masses(w, masses), hops = jumps(w, jumps), empty = bare(w, bare), ladders = 0;
                     for (int c = 0; c < w.kinds.length; c++) if (w.kinds[c] == Walk.LADDER && w.at(w.x(c), w.y(c) - 1, w.z(c)) != Walk.LADDER) ladders++;
+                    List<String> gates = gates(w); if (!gates.isEmpty()) { System.out.println("           puertas de valla sueltas=" + gates.size()); if (detail) gates.forEach(System.out::println); }
                     List<String> steep = new ArrayList<>(); int blocked = climbs(w, steep);
                     System.out.printf("           macizos=%d (%d bloques) saltos=%d salas vacias=%d escaleras de mano=%d escalinatas cortadas=%d%n", masses.size(), solid, hops, empty, ladders, blocked);
                     if (detail) steep.forEach(System.out::println);
@@ -61,6 +62,19 @@ public final class Audit {
                 }
             }
         }
+    }
+
+    /** Puertas de valla que de algun costado no se apoyan en nada: quedan flotando en medio del paso. */
+    static List<String> gates(Walk w) {
+        List<String> out = new ArrayList<>();
+        for (int c = 0; c < w.kinds.length; c++) {
+            if (w.kinds[c] != Walk.DOOR) continue;
+            int x = w.x(c), y = w.y(c), z = w.z(c); String s = w.bp.name(w.bp.get(x, y, z));
+            if (!Blueprint.base(s).endsWith("_fence_gate")) continue;
+            boolean along = s.contains("facing=south") || s.contains("facing=north");
+            for (int side = -1; side <= 1; side += 2) { byte k = w.at(x + (along ? side : 0), y, z + (along ? 0 : side)); if (Walk.open(k) && k != Walk.DOOR) { out.add("   puerta de valla suelta en " + x + " " + y + " " + z); break; } }
+        }
+        return out;
     }
 
     /** Cada escalinata se sube por lo suyo, del pie a la cima sin salir de ella: que se llegue arriba por otro lado no alcanza. */

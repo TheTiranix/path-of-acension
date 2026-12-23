@@ -16,9 +16,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /**
- * Armadura con el modelo del ignitium de Cataclysm (pedido de alejandr0), pero sin los cuernos y con lo que sobresale de los hombros un 75%
- * mas chico. La textura propia (crema con detalles de diamante para el arcano, acero negro con detalles de diamante para el black steel)
- * esta en textures/models/armor/<prefijo>_ignitium(.png | _legs.png).
+ * Armadura con el modelo del ignitium de Cataclysm (pedido de alejandr0), pero sin los cuernos y con lo que sobresale de los hombros (las puas,
+ * no la hombrera) un 75% mas chico. La textura propia (crema con detalles de diamante para el arcano, acero negro con detalles de diamante para el black steel)
+ * esta en textures/models/armor/<prefijo>_ignitium(.png | _legs.png); la manga la pinta tools/armor_models/brazos.py.
  */
 public class IgnitiumStyleArmorItem extends ArmorItem {
     private static Ignitium_Armor_Model main;
@@ -38,19 +38,19 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
         }
     }
 
+    private static void shrink(ModelPart spike) {
+        spike.xScale = 0.25F;
+        spike.yScale = 0.25F;
+        spike.zScale = 0.25F;
+        spike.y = -8.1F; // achicada sobre su centro quedaria flotando encima de la hombrera
+    }
+
     private static Ignitium_Armor_Model build(net.minecraft.client.model.geom.ModelLayerLocation layer) {
         Ignitium_Armor_Model model = new Ignitium_Armor_Model(Minecraft.getInstance().getEntityModels().bakeLayer(layer));
         part(model.head, "right_horn", p -> p.visible = false);
         part(model.head, "left_horn", p -> p.visible = false);
-        for (ModelPart arm : new ModelPart[] {model.rightArm, model.leftArm}) {
-            for (String name : new String[] {"right_shoulderpad", "left_shoulderpad"}) {
-                part(arm, name, p -> {
-                    p.xScale = 0.25F;
-                    p.yScale = 0.25F;
-                    p.zScale = 0.25F;
-                });
-            }
-        }
+        part(model.rightArm, "right_shoulderpad", pad -> part(pad, "right_spike", IgnitiumStyleArmorItem::shrink));
+        part(model.leftArm, "left_shoulderpad", pad -> part(pad, "left_spike", IgnitiumStyleArmorItem::shrink));
         return model;
     }
 
