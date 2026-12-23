@@ -187,6 +187,7 @@ final class CityHeretic {
     }
 
     private static void meadHall(Kit k, int h, int d) {
+        k.wing(Blueprint.Wing.ROYAL, -h - 2, 0, -d - 2, h + 2, 30, 3);
         int back = 1 - d;
         k.box(-h - 2, 0, back - 2, h + 2, 0, 2, STONE);
         k.box(-h - 1, 1, back - 1, h + 1, 1, 1, STONE);
@@ -291,7 +292,6 @@ final class CityHeretic {
             k.box(-h + 1, 5, z, h - 1, 5, z, "stripped_spruce_log[axis=x]");
             k.b(1, 4, z, "lantern[hanging=true]");
         }
-        k.furnish(-h + 1, back + 1, h - 1, -2, 1, STUFF);
         k.bed(-h + 2, 1, back + 4, "red");
         k.bed(h - 2, 1, back + 4, "white");
         if (d > 20 || k.rnd.nextInt(3) == 0) {
@@ -349,7 +349,6 @@ final class CityHeretic {
         k.b(-5, 1, -4, "cauldron");
         k.b(-1, 4, -2, "lantern[hanging=true]");
         k.b(-1, 5, -2, "dark_oak_planks");
-        k.furnish(-5, -11, 5, -6, 1, STUFF);
         k.bed(-3, 1, -9, "red");
         k.chest(3, 1, -11);
         k.b(0, 4, -8, "lantern[hanging=true]");
@@ -359,6 +358,7 @@ final class CityHeretic {
 
     /** Torre de duelas: seis techos superpuestos con dragones, sin altar. Frente en z=0. */
     private static void staveTower(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -9, 0, -20, 9, 60, 4);
         Kit c = k.at(0, 0, -11, 0);
         c.box(-11, 0, -11, 11, 1, 11, STONE);
         int[] e = {10, 7, 5, 3, 2};
@@ -593,6 +593,13 @@ final class CityHeretic {
             for (int y = 6; y <= 13; y++) {
                 k.b(x, y, y < 8 || y > 12 ? 1 : 2, Math.floorMod(x, 4) < 2 ? color + "_wool" : "white_wool");
             }
+        }
+        // de la borda al agua: escala de cada lado y escalones por adentro
+        for (int s : new int[] {-1, 1}) {
+            String out = s < 0 ? "west" : "east";
+            k.box(s * 5, 1, 2, s * 5, 2, 2, "ladder[facing=" + out + "]");
+            k.b(s * 2, 1, 2, "spruce_stairs[facing=" + out + ",half=bottom]");
+            k.b(s * 3, 2, 2, "spruce_stairs[facing=" + out + ",half=bottom]");
         }
         k.chest(0, 1, -4);
         k.person(1, 1, 5, true);

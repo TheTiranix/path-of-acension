@@ -488,6 +488,8 @@
   "pa.habla.titulo": "Charla",
   "pa.habla.guardia": "Guardia de %2$s · %1$s",
   "pa.habla.vecino": "Habitante de %2$s · %1$s",
+  "pa.habla.medico": "Médico de %2$s · %1$s",
+  "pa.habla.constructor": "Constructor de %2$s · %1$s",
   "pa.habla.caracter": "Carácter: %s",
   "pa.habla.vinculo": "Vínculo: %s",
   "pa.habla.fama": "Reputación: %s",

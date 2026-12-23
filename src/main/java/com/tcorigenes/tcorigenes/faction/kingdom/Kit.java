@@ -290,8 +290,11 @@ final class Kit {
         b(x, y + 1, z, wood + "_door[facing=north,half=upper,hinge=left]");
     }
 
+    /** Dos hojas a los lados de un pilar: los portones miden un numero impar, y sin el quedarian corridas. x: la columna del medio. */
     void doubleDoor(int x, int y, int z, String wood) {
-        door(x, y, z, wood);
+        b(x, y, z, wood + "_planks");
+        b(x, y + 1, z, wood + "_planks");
+        door(x - 1, y, z, wood);
         b(x + 1, y, z, wood + "_door[facing=north,half=lower,hinge=right]");
         b(x + 1, y + 1, z, wood + "_door[facing=north,half=upper,hinge=right]");
     }
@@ -376,7 +379,7 @@ final class Kit {
     }
 
     void person(int x, int y, int z, boolean guard) {
-        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard, false));
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), guard ? Blueprint.Job.GUARD : Blueprint.Job.CITIZEN));
     }
 
     /**
@@ -395,7 +398,7 @@ final class Kit {
         box(x, y, z, x, y + 1, z, "air");
         b(x, y + 1, z + 1, "air");
         b(x, y, z + 1, sill + "[type=bottom]");
-        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), true, true));
+        bp.people.add(new Blueprint.Spot(wx(x, z), oy + y, wz(x, z), Blueprint.Job.ARCHER));
     }
 
     /** Puesto de tiro en un piso de torre: una tronera por lado y en los rincones flechas, barriles y un blanco para practicar. in: del centro a la pared. */
@@ -413,16 +416,10 @@ final class Kit {
         }
     }
 
-    /** Muebles al azar contra las paredes de una pieza ya techada. Deja libre el medio y la entrada (lado sur). */
-    void furnish(int x0, int z0, int x1, int z1, int y, String... things) {
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z < z1; z++) {
-                if ((x == x0 || x == x1 || z == z0) && empty(x, y, z) && rnd.nextInt(100) < 38) {
-                    String side = z == z0 ? "south" : x == x0 ? "east" : "west";
-                    b(x, y, z, things[rnd.nextInt(things.length)].replace("@", side));
-                }
-            }
-        }
+    /** Esta parte del edificio es de la realeza, sagrada o militar. */
+    Kit wing(Blueprint.Wing wing, int x0, int y0, int z0, int x1, int y1, int z1) {
+        bp.wing(wing, wx(x0, z0), oy + y0, wz(x0, z0), wx(x1, z1), oy + y1, wz(x1, z1));
+        return this;
     }
 
     // ------------------------------------------------------------------ terreno
@@ -825,18 +822,20 @@ final class Kit {
         return bp.isLand(x, z) && !bp.isTaken(x, z) && !bp.isRoad(x, z) && bp.get(x, 1, z) <= Blueprint.AIR;
     }
 
-    /** Gente en la calle: tres guardias cada dos vecinos. */
+    /** Gente en la calle: tres guardias cada dos vecinos, contando a los de oficio. */
     void crowd(double maxRadius, int size) {
-        crowd(maxRadius, 14 + 15 * size, false);
-        crowd(maxRadius, 21 + 23 * size, true);
+        crowd(maxRadius, 10 + 11 * size, Blueprint.Job.CITIZEN);
+        crowd(maxRadius, 21 + 23 * size, Blueprint.Job.GUARD);
+        crowd(maxRadius, 3 + 4 * size, Blueprint.Job.BUILDER);
+        crowd(maxRadius, 1 + size * 2, Blueprint.Job.HEALER);
     }
 
-    private void crowd(double maxRadius, int count, boolean guards) {
+    private void crowd(double maxRadius, int count, Blueprint.Job job) {
         for (int i = 0; i < 4000 && count > 0; i++) {
             int x = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
             int z = rnd.nextInt(bp.radius * 2 + 1) - bp.radius;
             if (bp.far(x, z) <= maxRadius && bp.isRoad(x, z) && !bp.name(bp.get(x, 0, z)).matches("(water|air).*") && bp.get(x, 1, z) <= Blueprint.AIR && bp.get(x, 2, z) <= Blueprint.AIR) {
-                bp.people.add(new Blueprint.Spot(x, 1, z, guards, false));
+                bp.people.add(new Blueprint.Spot(x, 1, z, job));
                 count--;
             }
         }

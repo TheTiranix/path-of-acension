@@ -1195,6 +1195,8 @@
   "pa.habla.titulo": "Talk",
   "pa.habla.guardia": "Guard of %2$s · %1$s",
   "pa.habla.vecino": "Villager of %2$s · %1$s",
+  "pa.habla.medico": "Healer of %2$s · %1$s",
+  "pa.habla.constructor": "Builder of %2$s · %1$s",
   "pa.habla.caracter": "Personality: %s",
   "pa.habla.vinculo": "Bond: %s",
   "pa.habla.fama": "Reputation: %s",

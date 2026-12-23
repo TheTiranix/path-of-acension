@@ -36,6 +36,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
         }
         this.model = outfits[0][0].model;
         addLayer(new NpcArmorLayer(this, body, context.getModelManager()));
+        addLayer(new JobLayer(this));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 

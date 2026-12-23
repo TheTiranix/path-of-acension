@@ -8,6 +8,7 @@ import com.tcorigenes.tcorigenes.faction.GuardGear;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
+import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import com.tcorigenes.tcorigenes.faction.social.Bonds;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
 import com.tudominio.elementaldamage.ModAttributes;
@@ -52,6 +53,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -70,6 +73,8 @@ public class FactionNpcEntity extends PathfinderMob {
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> FEMALE =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> JOB =
+            SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
     private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
@@ -111,11 +116,13 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.define(PEOPLE, 0);
         this.entityData.define(GUARD, false);
         this.entityData.define(FEMALE, false);
+        this.entityData.define(JOB, Job.CITIZEN.ordinal());
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(0, new HealGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
             @Override
@@ -229,6 +236,10 @@ public class FactionNpcEntity extends PathfinderMob {
         return this.entityData.get(GUARD);
     }
 
+    public Job job() {
+        return Job.values()[Math.floorMod(this.entityData.get(JOB), Job.values().length)];
+    }
+
     /** Guardia de torre: es el que lleva arco. */
     public boolean isArcher() {
         return isGuard() && getMainHandItem().getItem() instanceof BowItem;
@@ -240,6 +251,11 @@ public class FactionNpcEntity extends PathfinderMob {
 
     /** Le da identidad: raza al azar entre las del reino, nombre y, si es guardia, su equipo y mas aguante. Una sola vez, al nacer. */
     public void settle(Kingdom kingdom, boolean guard, RandomSource random) {
+        settle(kingdom, guard ? Job.GUARD : Job.CITIZEN, random);
+    }
+
+    public void settle(Kingdom kingdom, Job job, RandomSource random) {
+        boolean guard = job == Job.GUARD || job == Job.ARCHER;
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, kingdom.randomPeople(random).ordinal());
         this.entityData.set(GUARD, guard);
@@ -253,8 +269,22 @@ public class FactionNpcEntity extends PathfinderMob {
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
             GuardGear.equip(this);
         }
+        employ(job);
         NpcRaces.apply(this);
         setHealth(getMaxHealth());
+    }
+
+    /** Le da el oficio y lo que lleva en la mano. */
+    private void employ(Job job) {
+        this.entityData.set(JOB, job.ordinal());
+        if (job == Job.HEALER) {
+            setItemSlot(EquipmentSlot.MAINHAND, PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), Potions.HEALING));
+        } else if (job == Job.BUILDER) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(List.of(Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL).get(Math.floorMod(getUUID().hashCode() >>> 3, 3))));
+        }
+        if (job == Job.HEALER || job == Job.BUILDER) {
+            setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        }
     }
 
     /** Lo pone de arquero: arco en la mano y vista larga. Va despues de settle. */
@@ -288,6 +318,7 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putInt("People", getPeople().ordinal());
         tag.putBoolean("Guard", isGuard());
         tag.putBoolean("Female", isFemale());
+        tag.putString("Job", job().name());
         tag.put("Mind", mind.save());
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
@@ -308,6 +339,15 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(KINGDOM, kingdom.ordinal());
         this.entityData.set(PEOPLE, tag.getInt("People"));
         this.entityData.set(GUARD, tag.getBoolean("Guard"));
+        if (tag.contains("Job")) {
+            this.entityData.set(JOB, Job.valueOf(tag.getString("Job")).ordinal());
+        } else if (isGuard()) {
+            this.entityData.set(JOB, Job.GUARD.ordinal());
+        } else {
+            // de antes de los oficios: en las ciudades ya hechas uno de cada cinco vecinos pasa a ser constructor y uno de cada ocho, medico
+            int roll = Math.floorMod(getUUID().hashCode() >>> 4, 40);
+            employ(roll < 8 ? Job.BUILDER : roll < 13 ? Job.HEALER : Job.CITIZEN);
+        }
         NpcRaces.apply(this);
         if (isGuard() && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             // guardia de antes del equipo real: tenia la proteccion como un numero suelto

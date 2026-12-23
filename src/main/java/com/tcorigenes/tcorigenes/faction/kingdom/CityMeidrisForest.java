@@ -161,6 +161,9 @@ final class CityMeidrisForest {
             g.b(0, 8, 2, "skeleton_skull[rotation=0]");
             g.b(0, 11, -2, "lantern[hanging=true]");
             g.b(0, 12, -2, "spruce_planks");
+            for (int y = 1; y <= 7; y++) {
+                g.b(-3, y, -4, "ladder[facing=east]");
+            }
             g.person(0, 8, -2, true);
         }, 0, 1, 2, 3);
     }
@@ -168,6 +171,7 @@ final class CityMeidrisForest {
     // ------------------------------------------------------------------ arbol sagrado
 
     private static void sacredOak(Kit k, double s) {
+        k.wing(Blueprint.Wing.SACRED, -15, 0, -15, 15, 50, 15);
         String bark = "oak_wood[axis=y]*5|stripped_oak_wood[axis=y]|mossy_cobblestone";
         int h = (int) (34 * s);
         k.cyl(0, 0, 13 * s, 0, 0, "moss_block*4|grass_block[snowy=false]*2|rooted_dirt");
@@ -261,6 +265,7 @@ final class CityMeidrisForest {
 
     /** Gran salon redondo: tres anillos de postes, fogon central y techo de 28 bloques. */
     private static void greatHall(Kit k, int r) {
+        k.wing(Blueprint.Wing.ROYAL, -r - 2, 0, -r * 2 - 6, r + 2, 40, 4);
         Kit c = k.at(0, 0, -r - 2, 0);
         c.cyl(0, 0, r + 2, 0, 0, "packed_mud*3|gravel|coarse_dirt");
         c.cyl(0, 0, r, 0, 0, "oak_planks*3|spruce_planks*2|packed_mud");
@@ -324,6 +329,7 @@ final class CityMeidrisForest {
 
     /** Torre de piedra seca de doble muro, abierta arriba, con galerias. Frente en z=0. */
     private static void broch(Kit k, int r, int h) {
+        k.wing(Blueprint.Wing.MILITARY, -r - 2, 0, -r * 2 - 4, r + 2, h, 3);
         Kit c = k.at(0, 0, -r - 1, 0);
         c.cyl(0, 0, r + 1, 0, 0, DRYSTONE);
         for (int y = 1; y <= h; y++) {
@@ -401,6 +407,7 @@ final class CityMeidrisForest {
 
     /** Tumulo con fachada de cuarzo, corredor y camara. Frente en z=0. */
     private static void mound(Kit k, int r) {
+        k.wing(Blueprint.Wing.SACRED, -r, 0, -r * 2 - 2, r, 14, 1);
         Kit c = k.at(0, 0, -r - 1, 0);
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
@@ -536,13 +543,12 @@ final class CityMeidrisForest {
         }
         k.door(0, 1, 0, "oak");
         for (int z = -4; z >= -16; z -= 6) {
-            k.b(-5, 3, z + 2, "air");
-            k.b(5, 3, z + 2, "air");
+            k.b(-5, 3, z + 2, "oak_fence");
+            k.b(5, 3, z + 2, "oak_fence");
             k.b(0, 1, z, "campfire[lit=true]");
             k.box(-4, 5, z, 4, 5, z, "stripped_oak_log[axis=x]");
             k.b(2, 4, z, "lantern[hanging=true]");
         }
-        k.furnish(-4, -18, 4, -2, 1, STUFF);
         k.bed(-3, 1, -8, "green");
         k.bed(3, 1, -13, "brown");
         k.chest(0, 1, -18);

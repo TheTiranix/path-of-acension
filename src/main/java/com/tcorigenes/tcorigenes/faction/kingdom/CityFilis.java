@@ -12,8 +12,6 @@ final class CityFilis {
     private static final String RED = "red_concrete*3|red_terracotta";
     private static final String STREET = "dirt_path*5|gravel*2|packed_mud";
     private static final String STONEWAY = "smooth_stone*3|polished_andesite*2|stone_bricks";
-    private static final String[] STUFF = {"barrel[facing=up]", "bookshelf", "potted_bamboo", "potted_cherry_sapling", "loom[facing=@]", "crafting_table",
-            "decorated_pot[facing=@]", "pink_carpet", "cherry_slab[type=bottom]"};
 
     private CityFilis() {
     }
@@ -270,6 +268,7 @@ final class CityFilis {
 
     /** Torre del castillo: zocalo concavo de piedra y cinco pisos blancos que se achican. */
     private static void tenshu(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -17, 0, -14, 17, 50, 18);
         int bh = 9;
         for (int y = 1; y <= bh; y++) {
             int inset = (int) Math.round(5 * (1 - Math.pow(1 - (double) y / bh, 1.7)));
@@ -306,7 +305,6 @@ final class CityFilis {
                 k.b(x, y + h[f] - 1, 0, "lantern[hanging=true]");
                 k.box(x, y, -hz / 2, x, y + h[f] - 1, -hz / 2, POST);
             }
-            k.furnish(-hx + 1, -hz + 1, hx - 2, hz - 1, y, STUFF);
             // escalera de mano entre pisos
             for (int i = y; i <= y + h[f]; i++) {
                 k.b(f % 2 == 0 ? 3 - f / 2 : -2, i, -hz + 1, "ladder[facing=south]");
@@ -340,9 +338,10 @@ final class CityFilis {
         }
         k.b(0, bh + 1, 12, "air");
         k.box(-1, bh + 1, 9, 1, bh + 3, 9, "air");
-        k.doubleDoor(0, bh + 1, 9, "dark_oak");
+        k.door(0, bh + 1, 9, "dark_oak");
         k.box(-1, bh + 1, 9, -1, bh + 3, 9, POST);
-        k.box(0, bh + 3, 9, 1, bh + 3, 9, WOOD);
+        k.box(1, bh + 1, 9, 1, bh + 3, 9, POST);
+        k.b(0, bh + 3, 9, WOOD);
         k.chest(-4, bh + 1, -8);
         k.person(-3, bh + 1, 7, true);
         k.person(4, bh + 1, 7, true);
@@ -365,6 +364,7 @@ final class CityFilis {
     // ------------------------------------------------------------------ pagoda y santuario
 
     private static void pagoda(Kit k, int floors) {
+        k.wing(Blueprint.Wing.SACRED, -11, 0, -22, 11, 60, 6);
         Kit p = k.at(0, 0, -10, 0);
         p.box(-9, 1, -9, 9, 1, 9, "polished_andesite");
         p.box(-8, 2, -8, 8, 2, 8, "smooth_stone");
@@ -425,6 +425,7 @@ final class CityFilis {
 
     /** Santuario: camino de torii rojos, linternas y salon elevado. El frente es el primer torii. */
     private static void shrine(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -14, 0, -32, 14, 30, 8);
         k.box(-2, 0, -12, 2, 0, 6, STONEWAY);
         for (int z = 5; z >= -10; z -= 3) {
             torii(k.at(0, 0, z, 0), 3, 5);
@@ -730,7 +731,6 @@ final class CityFilis {
                 k.box(s * e, y + 1, (zb + zf) / 2, s * e, y + 2, (zb + zf) / 2 + 1, wood + "_fence");
             }
             k.b(0, y + 3, (zb + zf) / 2, "lantern[hanging=true]");
-            k.furnish(-e + 1, zb + 1, e - 2, zf - 1, y, STUFF);
             if (f < floors - 1) {
                 eaves(k, -e, zb, e, zf, y + 4, 1, 2, roof);
                 k.box(-e + 1, y + 4, zb + 1, e - 1, y + 4, zf - 1, wood + "_planks");
@@ -801,7 +801,6 @@ final class CityFilis {
         k.box(-h, 6, back, h, 6, 0, WOOD);
         irimoya(k, -h, back, h, 0, 6, false, "deepslate_tile");
         k.b(0, 5, back / 2 - 1, "lantern[hanging=true]");
-        k.furnish(-h + 2, back + 1, h - 2, -3, 2, STUFF);
         k.bed(-h + 2, 2, back + 3, "pink");
         if (h > 5) {
             k.chest(2, 2, back + 1);

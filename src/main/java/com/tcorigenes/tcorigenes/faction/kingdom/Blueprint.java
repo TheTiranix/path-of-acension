@@ -24,7 +24,41 @@ public final class Blueprint {
     public record Stand(int x, int y, int z, int dir) {
     }
 
-    public record Spot(int x, int y, int z, boolean guard, boolean archer) {
+    /** Oficio del que se para ahi. */
+    public enum Job { CITIZEN, GUARD, ARCHER, HEALER, BUILDER }
+
+    public record Spot(int x, int y, int z, Job job) {
+        public boolean guard() {
+            return job == Job.GUARD || job == Job.ARCHER;
+        }
+
+        public boolean archer() {
+            return job == Job.ARCHER;
+        }
+    }
+
+    /** Para quien es una parte de un edificio: decide que salas lleva (ver Interiors). */
+    public enum Wing { ROYAL, SACRED, MILITARY }
+
+    private record Block(Wing wing, int[] box) {
+    }
+
+    private final List<Block> wings = new ArrayList<>();
+    /** Celdas de las salas excavadas adentro de un macizo (ver Hollow). */
+    final java.util.BitSet carved = new java.util.BitSet();
+
+    void wing(Wing wing, int x0, int y0, int z0, int x1, int y1, int z1) {
+        wings.add(new Block(wing, new int[] {Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1)}));
+    }
+
+    /** El ala donde cae ese lugar, o null. Cerca de los arqueros todo es militar, salvo adentro del palacio. */
+    Wing wing(int x, int y, int z) {
+        for (Block b : wings) {
+            if (x >= b.box[0] && x <= b.box[3] && y >= b.box[1] && y <= b.box[4] && z >= b.box[2] && z <= b.box[5]) {
+                return b.wing;
+            }
+        }
+        return people.stream().anyMatch(s -> s.archer() && Math.abs(s.x() - x) <= 7 && Math.abs(s.z() - z) <= 7 && Math.abs(s.y() - y) <= 12) ? Wing.MILITARY : null;
     }
 
     public final int radius;
@@ -244,10 +278,12 @@ public final class Blueprint {
 
     /** Suma un poligono al contorno de la ciudad. */
     void outline(double[][] points) {
+        boolean first = outlines.isEmpty();
         outlines.add(points);
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
-                far[column(x, z)] = far((double) x, (double) z);
+                double here = far(points, x, z);
+                far[column(x, z)] = first ? here : Math.min(far[column(x, z)], here);
             }
         }
     }
@@ -263,20 +299,26 @@ public final class Blueprint {
     double far(double x, double z) {
         double best = Double.MAX_VALUE;
         for (double[][] p : outlines) {
-            double min = Double.MAX_VALUE;
-            boolean in = false;
-            for (int i = 0, j = p.length - 1; i < p.length; j = i++) {
-                double ex = p[j][0] - p[i][0];
-                double ez = p[j][1] - p[i][1];
-                double t = Math.max(0, Math.min(1, ((x - p[i][0]) * ex + (z - p[i][1]) * ez) / (ex * ex + ez * ez)));
-                min = Math.min(min, Math.hypot(x - p[i][0] - ex * t, z - p[i][1] - ez * t));
-                if (p[i][1] > z != p[j][1] > z && x < ex * (z - p[i][1]) / ez + p[i][0]) {
-                    in = !in;
-                }
-            }
-            best = Math.min(best, in ? radius - min : radius + min);
+            best = Math.min(best, far(p, x, z));
         }
         return outlines.isEmpty() ? Math.hypot(x, z) : best;
+    }
+
+    private double far(double[][] p, double x, double z) {
+        double min = Double.MAX_VALUE;
+        boolean in = false;
+        for (int i = 0, j = p.length - 1; i < p.length; j = i++) {
+            double ex = p[j][0] - p[i][0];
+            double ez = p[j][1] - p[i][1];
+            double t = Math.max(0, Math.min(1, ((x - p[i][0]) * ex + (z - p[i][1]) * ez) / (ex * ex + ez * ez)));
+            double dx = x - p[i][0] - ex * t;
+            double dz = z - p[i][1] - ez * t;
+            min = Math.min(min, dx * dx + dz * dz);
+            if (p[i][1] > z != p[j][1] > z && x < ex * (z - p[i][1]) / ez + p[i][0]) {
+                in = !in;
+            }
+        }
+        return in ? radius - Math.sqrt(min) : radius + Math.sqrt(min);
     }
 
     List<double[][]> outlines() {

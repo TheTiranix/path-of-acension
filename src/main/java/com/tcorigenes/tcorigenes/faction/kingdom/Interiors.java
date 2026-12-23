@@ -5,39 +5,53 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
 /**
- * Llena los interiores grandes y vacios de una ciudad ya armada: los parte con paredes y puertas, y hace de cada parte una sala de reuniones, una de
- * oratoria, una armeria, un cuarto de guardias o un dormitorio. Tambien reparte los cofres privados. Trabaja sobre celdas caminables, asi que sirve
- * para cualquier forma de edificio, y nunca tapa el paso: solo ocupa una celda si las de alrededor siguen conectadas sin ella.
+ * Hace una sala de cada interior de una ciudad ya armada: parte los grandes con tabiques y puertas y les pone uso segun donde estan. En el ala real hay
+ * alcobas con dosel, salones, banquetes, bibliotecas y baños; en las murallas, armerias y cuarteles; en los templos, oratorios; en las casas, cocina y
+ * dormitorio; y en cada reino una sala de curaciones. Los muebles van en espejo contra cada pared. Trabaja sobre celdas caminables, asi que sirve para
+ * cualquier forma de edificio, y comprueba cada obra: si corta un paso, la deshace.
  */
 final class Interiors {
-    /** Materiales y color de un reino. */
-    record Style(String wood, String wall, String color) {
+    /** Materiales y colores de un reino. royal: los dos del damero y el borde de los pisos reales; trim y hearth: escaleras de molduras y de hogares; pane: con que se cierran las ventanas. */
+    record Style(String wood, String wall, String color, String accent, String floor, String[] royal, String trim, String hearth, String pane) {
     }
 
-    private enum Kind { BEDROOM, ARMORY, MEETING, ORATORY, GUARD }
+    /** El orden es el de los cofres privados: primero donde vive la gente importante. */
+    private enum Kind {
+        SUITE, SALON, LIBRARY, BANQUET, BATH, BEDROOM, ARMORY, MEETING, ORATORY, GUARD, STORE, KITCHEN, INFIRMARY, HOME, HALL, GALLERY
+    }
 
     private record Room(int[] cells, Kind kind) {
     }
 
+    private static final Kind[] ROYAL = {Kind.BANQUET, Kind.SUITE, Kind.LIBRARY, Kind.SALON, Kind.BATH, Kind.SUITE, Kind.MEETING, Kind.KITCHEN};
+    private static final Kind[] SACRED = {Kind.ORATORY, Kind.LIBRARY, Kind.BEDROOM, Kind.MEETING, Kind.STORE};
+    private static final Kind[] MILITARY = {Kind.GUARD, Kind.ARMORY, Kind.BEDROOM, Kind.STORE};
+    private static final Kind[] CIVIL = {Kind.MEETING, Kind.LIBRARY, Kind.KITCHEN, Kind.SALON, Kind.BEDROOM, Kind.STORE, Kind.ORATORY};
+
     private static final int[] MOST_COFFERS = {2, 5, 9};
     private static final int[] LEAST_COFFERS = {1, 3, 5};
+    private static final int[] INFIRMARIES = {1, 2, 3};
     private static final int MOST_STANDS = 26;
     /** Un interior mas alto que esto es un salon de ceremonias: no se divide. */
     private static final int TALLEST = 7;
+    /** Mas alto que esto ya no es un interior. */
+    private static final int SKY = 48;
 
     private final Blueprint bp;
     private final Walk walk;
     private final Random rnd;
     private final Style style;
     private final Set<Integer> reserved = new HashSet<>();
-    private int big;
-    private int small;
+    private final List<int[]> undo = new ArrayList<>();
+    private final int[] turn = new int[Blueprint.Wing.values().length + 1];
 
     private Interiors(Blueprint bp, Walk walk, Random rnd, Style style) {
         this.bp = bp;
@@ -49,25 +63,23 @@ final class Interiors {
                 reserved.add(walk.cell(s.x(), s.y(), s.z()));
             }
         }
-        big = rnd.nextInt(5);
-        small = rnd.nextInt(5);
+        Arrays.setAll(turn, i -> i == Blueprint.Wing.ROYAL.ordinal() ? 0 : rnd.nextInt(5));
     }
 
     static void furnish(Blueprint bp, Walk walk, Random rnd, Style style, int size) {
         Interiors in = new Interiors(bp, walk, rnd, style);
-        List<Room> rooms = new ArrayList<>();
-        List<int[]> spare = new ArrayList<>();
+        List<int[]> parts = new ArrayList<>();
         for (int[] region : in.regions()) {
-            for (int[] part : in.split(region)) {
-                Kind kind = in.dress(part);
-                if (kind != null) {
-                    rooms.add(new Room(part, kind));
-                } else if (part.length >= 9) {
-                    spare.add(part);
-                }
-            }
+            parts.addAll(in.split(region));
         }
-        in.coffers(rooms, spare, size);
+        // los mas grandes eligen primero: al ala real le tocan ahi el banquete y la alcoba principal
+        parts.sort((a, b) -> b.length - a.length);
+        Set<int[]> healers = in.infirmaries(parts, size);
+        List<Room> rooms = new ArrayList<>();
+        for (int[] part : parts) {
+            rooms.add(new Room(part, in.dress(part, healers.contains(part))));
+        }
+        in.coffers(rooms, size);
     }
 
     // ------------------------------------------------------------------ que hay
@@ -75,15 +87,19 @@ final class Interiors {
     /** Piso liso, bajo techo y entre paredes. */
     private boolean inside(int x, int y, int z) {
         byte kind = walk.at(x, y, z);
-        if (kind != Walk.AIR && kind != Walk.PASS || walk.feet(x, y, z) != (y - bp.minY) * 2 || walk.zone[walk.cell(x, y, z)] != walk.street) {
+        if (kind != Walk.AIR && kind != Walk.PASS || walk.feet(x, y, z) != level(y) || walk.zone[walk.cell(x, y, z)] != walk.street) {
             return false;
         }
-        return height(x, y, z) < 16 && walk.indoors(x, y, z);
+        return height(x, y, z) < SKY && walk.indoors(x, y, z);
+    }
+
+    private int level(int y) {
+        return (y - bp.minY) * 2;
     }
 
     private int height(int x, int y, int z) {
         int h = 0;
-        while (h < 16 && Walk.open(walk.at(x, y + h, z))) {
+        while (h < SKY && Walk.open(walk.at(x, y + h, z))) {
             h++;
         }
         return h;
@@ -125,10 +141,72 @@ final class Interiors {
         return cells.stream().mapToInt(i -> i).toArray();
     }
 
+    // ------------------------------------------------------------------ obra con marcha atras
+
     private void put(int x, int y, int z, String state) {
-        short id = bp.pick(bp.mix(state), x, y, z);
+        put(x, y, z, bp.pick(bp.mix(state), x, y, z));
+    }
+
+    private void put(int x, int y, int z, short id) {
+        undo.add(new int[] {x, y, z, bp.get(x, y, z)});
         bp.set(x, y, z, id);
         walk.kinds[walk.cell(x, y, z)] = Walk.kind(bp, id);
+    }
+
+    /** Hace la obra y la deja solo si por ella nadie pierde el paso. */
+    private boolean attempt(int[] cells, Runnable job) {
+        Map<Integer, Integer> before = groups(cells);
+        undo.clear();
+        job.run();
+        Map<Integer, Integer> now = groups(cells);
+        Map<Integer, Integer> same = new HashMap<>();
+        for (Map.Entry<Integer, Integer> e : before.entrySet()) {
+            Integer group = now.get(e.getKey());
+            if (group != null && !same.computeIfAbsent(e.getValue(), k -> group).equals(group)) {
+                for (int i = undo.size() - 1; i >= 0; i--) {
+                    int[] u = undo.get(i);
+                    bp.set(u[0], u[1], u[2], (short) u[3]);
+                    walk.kinds[walk.cell(u[0], u[1], u[2])] = Walk.kind(bp, (short) u[3]);
+                }
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Que lugares se comunican caminando adentro del cuarto y dos celdas alrededor. */
+    private Map<Integer, Integer> groups(int[] cells) {
+        int[] b = bounds(cells);
+        int y = walk.y(cells[0]);
+        Map<Integer, Integer> out = new HashMap<>();
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        int n = 0;
+        for (int sx = b[0] - 2; sx <= b[1] + 2; sx++) {
+            for (int sz = b[2] - 2; sz <= b[3] + 2; sz++) {
+                for (int sy = y - 1; sy <= y + 1; sy++) {
+                    if (walk.feet(sx, sy, sz) < 0 || out.putIfAbsent(walk.cell(sx, sy, sz), ++n) != null) {
+                        continue;
+                    }
+                    queue.add(new int[] {sx, sy, sz});
+                    while (!queue.isEmpty()) {
+                        int[] c = queue.poll();
+                        for (int ny = Math.max(y - 1, c[1] - 1); ny <= Math.min(y + 1, c[1] + 1); ny++) {
+                            for (int d = 0; d < 4; d++) {
+                                int x = c[0] + Blueprint.dx(d);
+                                int z = c[2] + Blueprint.dz(d);
+                                if (x >= b[0] - 2 && x <= b[1] + 2 && z >= b[2] - 2 && z <= b[3] + 2 && walk.joined(c[0], c[1], c[2], d, ny) && out.putIfAbsent(walk.cell(x, ny, z), n) == null) {
+                                    queue.add(new int[] {x, ny, z});
+                                }
+                            }
+                            if (ny != c[1] && walk.climbs(c[0], Math.min(c[1], ny), c[2]) && out.putIfAbsent(walk.cell(c[0], ny, c[2]), n) == null) {
+                                queue.add(new int[] {c[0], ny, c[2]});
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ dividir
@@ -148,10 +226,10 @@ final class Interiors {
             int line = middle + off;
             int[] on = Arrays.stream(cells).filter(c -> (cutX ? walk.x(c) : walk.z(c)) == line).toArray();
             long before = Arrays.stream(cells).filter(c -> (cutX ? walk.x(c) : walk.z(c)) < line).count();
-            if (on.length < 3 || before < 30 || cells.length - before - on.length < 30 || Arrays.stream(on).anyMatch(c -> busy(c) || height(walk.x(c), y, walk.z(c)) > TALLEST * 2)) {
+            if (on.length < 3 || before < 30 || cells.length - before - on.length < 30
+                    || Arrays.stream(on).anyMatch(c -> busy(c) || height(walk.x(c), y, walk.z(c)) > TALLEST + 2) || !whole(on, y, cutX) || !attempt(cells, () -> wall(on, y, cutX))) {
                 continue;
             }
-            wall(on, y, cutX);
             boolean[] good = new boolean[walk.zone.length];
             for (int c : cells) {
                 good[c] = walk.at(walk.x(c), y, walk.z(c)) == Walk.AIR || walk.at(walk.x(c), y, walk.z(c)) == Walk.PASS;
@@ -165,6 +243,26 @@ final class Interiors {
             return out;
         }
         return List.of(cells);
+    }
+
+    /** Si en esa linea la pared sale entera: sin un mueble o un fuego en el medio, que dejaria un agujero, y sin un fuego pegado. */
+    private boolean whole(int[] on, int y, boolean cutX) {
+        int line = cutX ? walk.x(on[0]) : walk.z(on[0]);
+        int[] at = Arrays.stream(on).map(c -> cutX ? walk.z(c) : walk.x(c)).sorted().toArray();
+        for (int i = 0; i < at.length; i++) {
+            for (int side = -1; side <= 1; side += 2) {
+                if (bp.name(bp.get(cutX ? line + side : at[i], y, cutX ? at[i] : line + side)).contains("campfire")) {
+                    return false;
+                }
+            }
+            // lo que no es del salon tiene que ser pared, tambien en las dos puntas
+            for (int p : new int[] {at[i] - 1, at[i] + 1}) {
+                if (Arrays.binarySearch(at, p) < 0 && !solid(cutX ? line : p, y, cutX ? p : line)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Pared hasta el techo con una puerta en el medio de cada tramo. */
@@ -205,7 +303,172 @@ final class Interiors {
         return b;
     }
 
-    // ------------------------------------------------------------------ amueblar
+    // ------------------------------------------------------------------ para que se usa cada sala
+
+    private Blueprint.Wing wing(int[] cells) {
+        int c = cells[cells.length / 2];
+        return bp.wing(walk.x(c), walk.y(c), walk.z(c));
+    }
+
+    /** Las de curaciones: las mas cercanas al centro de tamaño comodo, sin quitarle salas al palacio ni usar un puesto de arqueros. */
+    private Set<int[]> infirmaries(List<int[]> parts, int size) {
+        Set<int[]> out = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        parts.stream().filter(p -> p.length >= 24 && p.length <= 180 && deep(p) >= 2 && wing(p) != Blueprint.Wing.ROYAL && wing(p) != Blueprint.Wing.MILITARY)
+                .sorted(java.util.Comparator.comparingDouble(p -> Math.hypot(walk.x(p[0]), walk.z(p[0])) + Math.abs(walk.y(p[0]) - 1) * 6 + Math.abs(p.length - 60) * 0.4))
+                .limit(INFIRMARIES[size]).forEach(out::add);
+        return out;
+    }
+
+    /** Medio ancho del cuadrado mas grande que entra. */
+    private int deep(int[] cells) {
+        Set<Integer> room = set(cells);
+        int deep = 0;
+        for (int c : cells) {
+            int r = 1;
+            while (r < 6 && clear(room, c, r)) {
+                r++;
+            }
+            deep = Math.max(deep, r);
+        }
+        return deep;
+    }
+
+    private static Set<Integer> set(int[] cells) {
+        Set<Integer> out = new HashSet<>();
+        for (int c : cells) {
+            out.add(c);
+        }
+        return out;
+    }
+
+    private Kind dress(int[] cells, boolean healing) {
+        int y = walk.y(cells[0]);
+        Set<Integer> room = set(cells);
+        int deep = deep(cells);
+        int things = 0;
+        for (int c : cells) {
+            for (int d = 0; d < 4; d++) {
+                byte kind = walk.at(walk.x(c) + Blueprint.dx(d), y, walk.z(c) + Blueprint.dz(d));
+                things += kind == Walk.THING || kind == Walk.STAIR || kind == Walk.LOW || kind == Walk.TOP ? 1 : 0;
+            }
+        }
+        Blueprint.Wing wing = wing(cells);
+        boolean full = things * 3 > cells.length; // ya lo amueblo a mano quien dibujo el edificio
+        Kind kind;
+        if (healing) {
+            kind = Kind.INFIRMARY;
+        } else if (full || deep <= 2 && cells.length > 28 || cells.length < 12) {
+            kind = Kind.GALLERY;
+        } else if (Arrays.stream(cells).map(c -> height(walk.x(c), y, walk.z(c))).average().orElse(0) > TALLEST) {
+            kind = Kind.HALL;
+        } else if (wing == null && cells.length < 64 && !bp.carved.get(cells[0])) {
+            kind = y <= 2 ? Kind.HOME : Kind.BEDROOM;
+        } else {
+            Kind[] all = wing == null ? CIVIL : wing == Blueprint.Wing.ROYAL ? ROYAL : wing == Blueprint.Wing.SACRED ? SACRED : MILITARY;
+            kind = all[turn[wing == null ? turn.length - 1 : wing.ordinal()]++ % all.length];
+        }
+        boolean royal = wing == Blueprint.Wing.ROYAL;
+        if (royal || kind == Kind.INFIRMARY || kind == Kind.ORATORY || kind == Kind.HALL) {
+            attempt(cells, () -> finery(cells, room, y, royal));
+        }
+        Kind use = kind;
+        // el centro primero y despues las paredes: si algo corta el paso se intenta sin eso
+        boolean centre = !full && attempt(cells, () -> centre(cells, room, y, use));
+        if (!full || royal) {
+            if (!attempt(cells, () -> walls(cells, y, use, full))) {
+                attempt(cells, () -> walls(cells, y, Kind.GALLERY, true));
+            }
+        }
+        people(cells, y, kind);
+        return centre || kind != Kind.GALLERY ? kind : Kind.GALLERY;
+    }
+
+    private void centre(int[] cells, Set<Integer> room, int y, Kind kind) {
+        switch (kind) {
+            case BANQUET -> table(cells, room, y, 13, 5, true);
+            case MEETING -> table(cells, room, y, 9, 4, false);
+            case ORATORY -> {
+                if (!oratory(cells, room, y)) {
+                    rug(cells, room, y, 6, 4);
+                }
+            }
+            case ARMORY -> rack(cells, room, y);
+            case GUARD, HOME -> smallTable(cells, room, y);
+            case LIBRARY -> stacks(cells, room, y, "bookshelf");
+            case STORE -> stacks(cells, room, y, "barrel[facing=up]");
+            case KITCHEN -> counter(cells, room, y, style.wood() + "_slab[type=top]", style.wood() + "_pressure_plate", style.color() + "_candle[candles=3,lit=true]", "potted_brown_mushroom");
+            case INFIRMARY -> {
+                counter(cells, room, y, "smooth_stone", "brewing_stand", "potted_azure_bluet", "white_candle[candles=3,lit=true]", "brewing_stand");
+                rug(cells, room, y, 5, 3);
+            }
+            case SALON -> sofas(cells, room, y);
+            case BATH -> bath(cells, room, y);
+            case SUITE, BEDROOM -> rug(cells, room, y, 6, 4);
+            case HALL -> flanks(cells, room, y);
+            default -> {
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ terminaciones
+
+    /** Piso con guarda, moldura contra el techo y una araña en el medio; en el ala real, ademas, damero. */
+    private void finery(int[] cells, Set<Integer> room, int y, boolean royal) {
+        List<int[]> middles = new ArrayList<>();
+        for (int c : cells) {
+            int x = walk.x(c);
+            int z = walk.z(c);
+            int wall = -1;
+            for (int d = 0; d < 4; d++) {
+                wall = walk.at(x + Blueprint.dx(d), y, z + Blueprint.dz(d)) == Walk.FULL ? d : wall;
+            }
+            if (royal && walk.at(x, y - 1, z) == Walk.FULL && bp.get(x, y - 1, z) > Blueprint.NATURAL) {
+                put(x, y - 1, z, wall >= 0 ? style.royal()[2] : style.royal()[x + z & 1]);
+            }
+            int top = y + height(x, y, z) - 1;
+            if (wall >= 0 && top >= y + 3 && top < y + 15 && walk.at(x, top, z) == Walk.AIR && walk.at(x + Blueprint.dx(wall), top, z + Blueprint.dz(wall)) == Walk.FULL
+                    && walk.at(x, top + 1, z) == Walk.FULL && !busy(c)) {
+                put(x, top, z, style.trim() + "_stairs[facing=" + Blueprint.DIRS[wall] + ",half=top]");
+            }
+            if (top >= y + 3 && walk.at(x, top + 1, z) == Walk.FULL && walk.at(x, top, z) == Walk.AIR) {
+                int r = 0;
+                while (r < 6 && clear(room, c, r + 1)) {
+                    r++;
+                }
+                if (r >= 2) {
+                    middles.add(new int[] {x, top, z, r});
+                }
+            }
+        }
+        // en los lugares mas despejados, separadas
+        int[] b = bounds(cells);
+        middles.sort(java.util.Comparator.comparingInt(m -> -m[3] * 100 + Math.abs(m[0] * 2 - b[0] - b[1]) + Math.abs(m[2] * 2 - b[2] - b[3])));
+        List<int[]> hung = new ArrayList<>();
+        for (int[] m : middles) {
+            if (hung.size() < 6 && hung.stream().allMatch(h -> Math.abs(h[0] - m[0]) + Math.abs(h[2] - m[2]) >= 8)) {
+                hung.add(m);
+                chandelier(m[0], m[1], m[2], y);
+            }
+        }
+    }
+
+    private void chandelier(int x, int top, int z, int y) {
+        int arms = Math.max(y + 3, Math.min(top, y + 5));
+        for (int i = arms + 1; i <= top; i++) {
+            put(x, i, z, "chain[axis=y]");
+        }
+        put(x, arms, z, style.wood() + "_fence");
+        for (int d = 0; d < 4; d++) {
+            int ax = x + Blueprint.dx(d);
+            int az = z + Blueprint.dz(d);
+            if (walk.at(ax, arms, az) == Walk.AIR && walk.at(ax, arms - 1, az) == Walk.AIR) {
+                put(ax, arms, az, style.wood() + "_fence");
+                put(ax, arms - 1, az, "lantern[hanging=true]");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ amueblar el centro
 
     /** Al lado de una puerta, una escalera o un cambio de nivel, o con alguien parado: ahi no va nada. */
     private boolean busy(int c) {
@@ -228,12 +491,270 @@ final class Interiors {
                 return true; // arco o portal abierto
             }
         }
-        return walk.at(x, y - 1, z) == Walk.LADDER;
+        return walk.at(x, y - 1, z) == Walk.LADDER || walk.at(x, y - 1, z) == Walk.STAIR;
     }
+
+    /** Todo el cuadrado de radio r alrededor es piso libre de este cuarto. */
+    private boolean clear(Set<Integer> room, int c, int r) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                int x = walk.x(c) + dx;
+                int z = walk.z(c) + dz;
+                if (!bp.inside(x, z) || !room.contains(walk.cell(x, walk.y(c), z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** El rectangulo libre mas grande, lo mas centrado que se pueda, con lugar para caminar alrededor: x, z, largo, ancho y 1 si el largo va en z. */
+    private int[] middle(int[] cells, Set<Integer> room, int mostL, int mostW, int leastL, int leastW) {
+        int[] b = bounds(cells);
+        for (int margin = 2; margin >= 1; margin--) {
+            Set<Integer> ok = new HashSet<>();
+            for (int c : cells) {
+                if (clear(room, c, margin) && !busy(c) && bp.get(walk.x(c), walk.y(c), walk.z(c)) <= Blueprint.AIR) {
+                    ok.add(c);
+                }
+            }
+            for (int size = mostL * mostW; size >= leastL * leastW; size--) {
+                for (int l = mostL; l >= leastL; l--) {
+                    int w = size / l;
+                    if (w * l != size || w < leastW || w > mostW) {
+                        continue;
+                    }
+                    int[] best = null;
+                    double least = 1.0E9;
+                    for (int turn = 0; turn < 2; turn++) {
+                        int dx = turn == 0 ? l : w;
+                        int dz = turn == 0 ? w : l;
+                        for (int c : ok) {
+                            double off = Math.abs(walk.x(c) * 2 + dx - 1 - b[0] - b[1]) + Math.abs(walk.z(c) * 2 + dz - 1 - b[2] - b[3]);
+                            if (off < least && fits(ok, c, dx, dz)) {
+                                least = off;
+                                best = new int[] {walk.x(c), walk.z(c), l, w, turn};
+                            }
+                        }
+                    }
+                    if (best != null) {
+                        return best;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean fits(Set<Integer> ok, int c, int dx, int dz) {
+        for (int i = 0; i < dx; i++) {
+            for (int j = 0; j < dz; j++) {
+                if (!bp.inside(walk.x(c) + i, walk.z(c) + j) || !ok.contains(walk.cell(walk.x(c) + i, walk.y(c), walk.z(c) + j))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Pone en coordenadas del rectangulo: a a lo largo, b a lo ancho. Las direcciones del estado se escriben como si el largo fuera de oeste a este. */
+    private void set(int[] m, int a, int y, int b, String state) {
+        int x = m[0] + (m[4] == 0 ? a : m[3] - 1 - b);
+        int z = m[1] + (m[4] == 0 ? b : a);
+        put(x, y, z, bp.rotate(bp.pick(bp.mix(state), x, y, z), m[4]));
+    }
+
+    private String chair(String facing) {
+        return style.wood() + "_stairs[facing=" + facing + ",half=bottom]";
+    }
+
+    /** Mesa larga con sillas alrededor. rich: camino de mesa, vajilla y flores. */
+    private void table(int[] cells, Set<Integer> room, int y, int length, int width, boolean rich) {
+        int[] m = middle(cells, room, length, width, 3, 3);
+        if (m == null) {
+            rug(cells, room, y, 5, 3);
+        } else {
+            table(m, y, rich);
+        }
+    }
+
+    /** En un salon de ceremonias el medio queda libre: la misma mesa a cada lado del eje, y dos pares si es largo. */
+    private void flanks(int[] cells, Set<Integer> room, int y) {
+        int[] b = bounds(cells);
+        boolean across = b[1] - b[0] <= b[3] - b[2]; // el eje va a lo largo
+        for (int half = 0; half < 2; half++) {
+            int part = half;
+            int cut = across ? (b[2] + b[3]) / 2 : (b[0] + b[1]) / 2;
+            int[] side = Arrays.stream(cells).filter(c -> (across ? walk.x(c) * 2 < b[0] + b[1] - 4 : walk.z(c) * 2 < b[2] + b[3] - 4)
+                    && ((across ? walk.z(c) : walk.x(c)) < cut) == (part == 0)).toArray();
+            int[] m = side.length < 30 ? null : middle(side, set(side), 9, 4, 4, 3);
+            if (m == null) {
+                continue;
+            }
+            int dx = m[4] == 0 ? m[2] : m[3];
+            int dz = m[4] == 0 ? m[3] : m[2];
+            int[] other = {across ? b[0] + b[1] - m[0] - dx + 1 : m[0], across ? m[1] : b[2] + b[3] - m[1] - dz + 1, m[2], m[3], m[4]};
+            Set<Integer> ok = new HashSet<>();
+            for (int c : cells) {
+                if (clear(room, c, 1) && !busy(c) && bp.get(walk.x(c), y, walk.z(c)) <= Blueprint.AIR) {
+                    ok.add(c);
+                }
+            }
+            if (bp.inside(other[0], other[1]) && fits(ok, walk.cell(other[0], y, other[1]), dx, dz)) {
+                table(m, y, true);
+                table(other, y, true);
+            }
+        }
+    }
+
+    private void table(int[] m, int y, boolean rich) {
+        for (int a = 0; a < m[2]; a++) {
+            for (int b = 0; b < m[3]; b++) {
+                boolean head = a == 0 || a == m[2] - 1;
+                boolean side = b == 0 || b == m[3] - 1;
+                if (head && side) {
+                    continue;
+                }
+                if (head) {
+                    set(m, a, y, b, chair(a == 0 ? "west" : "east"));
+                } else if (side) {
+                    set(m, a, y, b, chair(b == 0 ? "north" : "south"));
+                } else {
+                    set(m, a, y, b, style.wood() + "_slab[type=top]");
+                    int from = Math.min(a, m[2] - 1 - a);
+                    boolean mid = m[3] < 5 || b == 2;
+                    String on = !mid ? style.wood() + "_pressure_plate" : from % 3 == 2 ? style.accent() + "_candle[candles=3,lit=true]"
+                            : rich ? from % 3 == 0 ? "potted_red_tulip" : style.accent() + "_carpet" : "air";
+                    set(m, a, y + 1, b, on);
+                }
+            }
+        }
+    }
+
+    private boolean oratory(int[] cells, Set<Integer> room, int y) {
+        int[] m = middle(cells, room, 10, 7, 6, 3);
+        if (m == null) {
+            return false;
+        }
+        int half = m[3] / 2;
+        for (int b = 0; b < m[3]; b++) {
+            set(m, 0, y, b, style.wood() + "_planks");
+            set(m, 1, y, b, style.wood() + "_planks");
+            set(m, 2, y, b, style.wood() + "_stairs[facing=west,half=bottom]");
+            for (int a = 3; a < m[2]; a++) {
+                boolean aisle = b == half || m[3] % 2 == 0 && b == half - 1;
+                if (aisle || a % 2 == 0) {
+                    set(m, a, y, b, aisle ? style.color() + "_carpet" : style.wood() + "_stairs[facing=east,half=bottom]");
+                }
+            }
+        }
+        set(m, 1, y + 1, half, "lectern[facing=west]");
+        set(m, 0, y + 1, 0, style.color() + "_banner[rotation=12]");
+        set(m, 0, y + 1, m[3] - 1, style.color() + "_banner[rotation=12]");
+        int x = m[0] + (m[4] == 0 ? 0 : m[3] - 1 - half);
+        int z = m[1] + (m[4] == 0 ? half : 0);
+        bp.people.add(new Blueprint.Spot(x, y + 1, z, Blueprint.Job.CITIZEN));
+        reserved.add(walk.cell(x, y + 1, z));
+        return true;
+    }
+
+    /** Fila de herramientas de armero en el medio. */
+    private void rack(int[] cells, Set<Integer> room, int y) {
+        int[] m = middle(cells, room, 6, 1, 2, 1);
+        String[] tools = {"anvil[facing=north]", "smithing_table", "grindstone[face=floor,facing=north]", "blast_furnace[facing=south]", "stonecutter[facing=south]", "smithing_table"};
+        for (int a = 0; m != null && a < m[2]; a++) {
+            set(m, a, y, 0, tools[a]);
+        }
+    }
+
+    /** Mesa chica con bancos y un farol. */
+    private void smallTable(int[] cells, Set<Integer> room, int y) {
+        int[] m = middle(cells, room, 3, 3, 1, 3);
+        for (int a = 0; m != null && a < m[2]; a++) {
+            set(m, a, y, 0, chair("north"));
+            set(m, a, y, 1, style.wood() + "_slab[type=top]");
+            set(m, a, y, 2, chair("south"));
+            set(m, a, y + 1, 1, a == m[2] / 2 ? "lantern[hanging=false]" : style.wood() + "_pressure_plate");
+        }
+    }
+
+    /** Estanterias o pilas de dos de alto en filas, con pasillos entre medio. */
+    private void stacks(int[] cells, Set<Integer> room, int y, String what) {
+        int[] m = middle(cells, room, 10, 5, 1, 2);
+        for (int a = 0; m != null && a < m[2]; a++) {
+            // la ultima fila queda a la misma distancia de la punta que la primera
+            if (a % 3 != (m[2] - 1) % 3 / 2) {
+                continue;
+            }
+            for (int b = 0; b < m[3]; b++) {
+                set(m, a, y, b, what);
+                set(m, a, y + 1, b, what);
+            }
+        }
+    }
+
+    /** Mesada con cosas encima. */
+    private void counter(int[] cells, Set<Integer> room, int y, String top, String... things) {
+        int[] m = middle(cells, room, 5, 2, 2, 1);
+        for (int a = 0; m != null && a < m[2]; a++) {
+            for (int b = 0; b < m[3]; b++) {
+                set(m, a, y, b, top);
+                set(m, a, y + 1, b, things[(Math.min(a, m[2] - 1 - a) + b) % things.length]);
+            }
+        }
+    }
+
+    /** Dos sillones enfrentados con una mesa baja y alfombra. */
+    private void sofas(int[] cells, Set<Integer> room, int y) {
+        int[] m = middle(cells, room, 5, 5, 3, 5);
+        if (m == null) {
+            rug(cells, room, y, 5, 3);
+            return;
+        }
+        for (int a = 0; a < m[2]; a++) {
+            boolean end = a == 0 || a == m[2] - 1;
+            set(m, a, y, 0, chair("north"));
+            set(m, a, y, 1, (end ? style.accent() : style.color()) + "_carpet");
+            set(m, a, y, 2, end ? style.accent() + "_carpet" : style.wood() + "_slab[type=top]");
+            set(m, a, y, 3, (end ? style.accent() : style.color()) + "_carpet");
+            set(m, a, y, 4, chair("south"));
+            if (!end) {
+                set(m, a, y + 1, 2, a == m[2] / 2 ? "potted_lily_of_the_valley" : style.color() + "_candle[candles=2,lit=true]");
+            }
+        }
+    }
+
+    /** Pileta con escalones alrededor. */
+    private void bath(int[] cells, Set<Integer> room, int y) {
+        int[] m = middle(cells, room, 7, 6, 4, 4);
+        if (m == null) {
+            rug(cells, room, y, 5, 3);
+            return;
+        }
+        for (int a = 0; a < m[2]; a++) {
+            for (int b = 0; b < m[3]; b++) {
+                String in = a == 0 ? "east" : a == m[2] - 1 ? "west" : b == 0 ? "south" : b == m[3] - 1 ? "north" : null;
+                set(m, a, y, b, in == null ? "water[level=0]" : style.trim() + "_stairs[facing=" + in + ",half=bottom]");
+            }
+        }
+    }
+
+    /** Alfombra con guarda del segundo color. */
+    private void rug(int[] cells, Set<Integer> room, int y, int length, int width) {
+        int[] m = middle(cells, room, length, width, 2, 2);
+        for (int a = 0; m != null && a < m[2]; a++) {
+            for (int b = 0; b < m[3]; b++) {
+                boolean edge = m[2] > 3 && m[3] > 2 && (a == 0 || b == 0 || a == m[2] - 1 || b == m[3] - 1);
+                set(m, a, y, b, (edge ? style.accent() : style.color()) + "_carpet");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ amueblar las paredes
 
     /** Se camina derecho por ahi. Una silla no cuenta: a una escalera no se entra por atras. */
     private boolean pass(int x, int y, int z) {
-        return walk.feet(x, y, z) == (y - bp.minY) * 2;
+        return walk.feet(x, y, z) == level(y);
     }
 
     /** Si al ocupar esa celda sus vecinas siguen comunicadas entre si por alrededor. */
@@ -261,209 +782,14 @@ final class Interiors {
         return groups == 1;
     }
 
-    private Kind dress(int[] cells) {
-        int y = walk.y(cells[0]);
-        Set<Integer> room = new HashSet<>();
-        for (int c : cells) {
-            room.add(c);
-        }
-        int deep = 0;
-        int things = 0;
-        for (int c : cells) {
-            int r = 1;
-            while (r < 5 && clear(room, c, r)) {
-                r++;
-            }
-            deep = Math.max(deep, r);
-            for (int d = 0; d < 4; d++) {
-                byte kind = walk.at(walk.x(c) + Blueprint.dx(d), y, walk.z(c) + Blueprint.dz(d));
-                things += kind == Walk.THING || kind == Walk.STAIR || kind == Walk.LOW || kind == Walk.TOP ? 1 : 0;
-            }
-        }
-        boolean corridor = deep <= 2 && cells.length > 28;
-        if (cells.length < 18 || corridor || things * 4 > cells.length && cells.length < 80) {
-            return null;
-        }
-        boolean large = cells.length >= 56 && deep >= 3;
-        Kind kind = large ? new Kind[] {Kind.MEETING, Kind.ORATORY, Kind.ARMORY, Kind.GUARD, Kind.BEDROOM}[big++ % 5]
-                : new Kind[] {Kind.BEDROOM, Kind.GUARD, Kind.ARMORY, Kind.BEDROOM, Kind.MEETING}[small++ % 5];
-        if (kind == Kind.ORATORY && !oratory(cells, room, y)) {
-            kind = Kind.MEETING;
-        }
-        if (kind == Kind.MEETING && !meeting(cells, room, y)) {
-            kind = Kind.GUARD;
-        }
-        switch (kind) {
-            case ARMORY -> rack(cells, room, y);
-            case GUARD -> table(cells, room, y);
-            case BEDROOM -> carpet(cells, room, y);
-            default -> {
-            }
-        }
-        if (things * 4 <= cells.length) {
-            walls(cells, y, kind);
-        }
-        people(cells, y, kind);
-        return kind;
-    }
-
-    /** Todo el cuadrado de radio r alrededor es piso libre de este cuarto. */
-    private boolean clear(Set<Integer> room, int c, int r) {
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                int x = walk.x(c) + dx;
-                int z = walk.z(c) + dz;
-                if (!bp.inside(x, z) || !room.contains(walk.cell(x, walk.y(c), z))) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    /** El rectangulo libre mas grande con lugar para caminar alrededor: x, z, largo, ancho y 1 si el largo va en z. */
-    private int[] middle(int[] cells, Set<Integer> room, int mostL, int mostW, int leastL, int leastW) {
-        for (int margin = 2; margin >= 1; margin--) {
-            Set<Integer> ok = new HashSet<>();
-            for (int c : cells) {
-                if (clear(room, c, margin) && !busy(c)) {
-                    ok.add(c);
-                }
-            }
-            for (int size = mostL * mostW; size >= leastL * leastW; size--) {
-                for (int l = mostL; l >= leastL; l--) {
-                    int w = size / l;
-                    if (w * l != size || w < leastW || w > mostW) {
-                        continue;
-                    }
-                    for (int turn = 0; turn < 2; turn++) {
-                        for (int c : cells) {
-                            if (fits(ok, c, turn == 0 ? l : w, turn == 0 ? w : l)) {
-                                return new int[] {walk.x(c), walk.z(c), l, w, turn};
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean fits(Set<Integer> ok, int c, int dx, int dz) {
-        for (int i = 0; i < dx; i++) {
-            for (int j = 0; j < dz; j++) {
-                if (!bp.inside(walk.x(c) + i, walk.z(c) + j) || !ok.contains(walk.cell(walk.x(c) + i, walk.y(c), walk.z(c) + j))) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    /** Pone en coordenadas del rectangulo: a a lo largo, b a lo ancho. Las direcciones del estado se escriben como si el largo fuera de oeste a este. */
-    private void set(int[] m, int a, int y, int b, String state) {
-        int x = m[0] + (m[4] == 0 ? a : m[3] - 1 - b);
-        int z = m[1] + (m[4] == 0 ? b : a);
-        short id = bp.rotate(bp.pick(bp.mix(state), x, y, z), m[4]);
-        bp.set(x, y, z, id);
-        walk.kinds[walk.cell(x, y, z)] = Walk.kind(bp, id);
-    }
-
-    private void person(int[] m, int a, int y, int b, boolean guard) {
-        bp.people.add(new Blueprint.Spot(m[0] + (m[4] == 0 ? a : m[3] - 1 - b), y, m[1] + (m[4] == 0 ? b : a), guard, false));
-    }
-
-    private boolean meeting(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 9, 4, 3, 3);
-        if (m == null) {
-            return false;
-        }
-        String chair = style.wood() + "_stairs[facing=%s,half=bottom]";
-        for (int a = 0; a < m[2]; a++) {
-            for (int b = 0; b < m[3]; b++) {
-                boolean head = a == 0 || a == m[2] - 1;
-                boolean side = b == 0 || b == m[3] - 1;
-                if (head && side) {
-                    continue;
-                }
-                if (head) {
-                    set(m, a, y, b, String.format(chair, a == 0 ? "west" : "east"));
-                } else if (side) {
-                    set(m, a, y, b, String.format(chair, b == 0 ? "north" : "south"));
-                } else {
-                    set(m, a, y, b, style.wood() + "_slab[type=top]");
-                    set(m, a, y + 1, b, (a + b) % 3 == 1 ? style.color() + "_candle[candles=3,lit=true]" : "air");
-                }
-            }
-        }
-        return true;
-    }
-
-    private boolean oratory(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 10, 7, 6, 4);
-        if (m == null) {
-            return false;
-        }
-        int half = m[3] / 2;
-        for (int b = 0; b < m[3]; b++) {
-            set(m, 0, y, b, style.wood() + "_planks");
-            set(m, 1, y, b, style.wood() + "_planks");
-            set(m, 2, y, b, style.wood() + "_stairs[facing=west,half=bottom]");
-            for (int a = 4; a < m[2]; a += 2) {
-                boolean aisle = b == half || m[3] % 2 == 0 && b == half - 1;
-                set(m, a, y, b, aisle ? style.color() + "_carpet" : style.wood() + "_stairs[facing=east,half=bottom]");
-            }
-        }
-        set(m, 1, y + 1, half, "lectern[facing=west]");
-        set(m, 0, y + 1, 0, style.color() + "_banner[rotation=12]");
-        set(m, 0, y + 1, m[3] - 1, style.color() + "_banner[rotation=12]");
-        person(m, 0, y + 1, half, false);
-        return true;
-    }
-
-    /** Fila de herramientas de armero en el medio. */
-    private void rack(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 6, 1, 2, 1);
-        if (m == null) {
-            return;
-        }
-        String[] tools = {"anvil[facing=north]", "smithing_table", "grindstone[face=floor,facing=north]", "blast_furnace[facing=south]", "stonecutter[facing=south]", "smithing_table"};
-        for (int a = 0; a < m[2]; a++) {
-            set(m, a, y, 0, tools[a]);
-        }
-    }
-
-    /** Mesa chica con bancos y un farol. */
-    private void table(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 4, 3, 2, 3);
-        if (m == null) {
-            return;
-        }
-        for (int a = 0; a < m[2]; a++) {
-            set(m, a, y, 0, style.wood() + "_stairs[facing=north,half=bottom]");
-            set(m, a, y, 1, style.wood() + "_slab[type=top]");
-            set(m, a, y, 2, style.wood() + "_stairs[facing=south,half=bottom]");
-        }
-        set(m, 0, y + 1, 1, "lantern[hanging=false]");
-    }
-
-    private void carpet(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 6, 4, 3, 2);
-        for (int a = 0; m != null && a < m[2]; a++) {
-            for (int b = 0; b < m[3]; b++) {
-                set(m, a, y, b, style.color() + "_carpet");
-            }
-        }
+    private boolean solid(int x, int y, int z) {
+        return walk.at(x, y, z) == Walk.FULL && walk.at(x, y + 1, z) == Walk.FULL;
     }
 
     /** La pared de atras de una celda (para apoyar algo), o -1. */
     private int back(int c) {
-        int from = rnd.nextInt(4);
-        for (int i = 0; i < 4; i++) {
-            int d = from + i & 3;
-            int x = walk.x(c) + Blueprint.dx(d);
-            int z = walk.z(c) + Blueprint.dz(d);
-            if (walk.at(x, walk.y(c), z) == Walk.FULL && walk.at(x, walk.y(c) + 1, z) == Walk.FULL && !bp.name(bp.get(x, walk.y(c), z)).equals("barrel[facing=up]")) {
+        for (int d = 0; d < 4; d++) {
+            if (solid(walk.x(c) + Blueprint.dx(d), walk.y(c), walk.z(c) + Blueprint.dz(d))) {
                 return d;
             }
         }
@@ -477,109 +803,248 @@ final class Interiors {
         return bp.get(x, y, z) <= Blueprint.AIR && bp.get(x, y + 1, z) <= Blueprint.AIR && !busy(c) && spareable(x, y, z);
     }
 
-    private void walls(int[] cells, int y, Kind kind) {
-        List<Integer> free = new ArrayList<>();
-        for (int c : cells) {
-            if (back(c) >= 0) {
-                free.add(c);
+    /** Lo que va contra las paredes, de la esquina hacia el medio; "" deja un hueco. */
+    private static String[] along(Kind kind) {
+        return switch (kind) {
+            case SUITE -> new String[] {"plant", "wardrobe", "", "shelf", "candles", "", "stand"};
+            case SALON -> new String[] {"plant", "shelf", "shelf", "", "banner", "", "note_block"};
+            case LIBRARY -> new String[] {"shelf", "shelf", "chiseled", "shelf", "lectern[facing=@]", "shelf"};
+            case BANQUET -> new String[] {"plant", "", "banner", "", "candles", ""};
+            case BATH -> new String[] {"plant", "", "candles", "", "pot"};
+            case BEDROOM -> new String[] {"shelf", "bed", "candles", "bed", "barrel[facing=up]"};
+            case ARMORY -> new String[] {"stack", "stand", "target", "stand", "chiseled", "fletching_table"};
+            case MEETING -> new String[] {"plant", "shelf", "banner", "cartography_table", "shelf", ""};
+            case ORATORY -> new String[] {"candles", "", "banner", "", "pot"};
+            case GUARD -> new String[] {"stack", "bed", "barrel[facing=up]", "bed", "stand", "fletching_table"};
+            case STORE -> new String[] {"stack", "stack", "hay_block[axis=y]", "", "pot", "stack"};
+            case KITCHEN -> new String[] {"stack", "smoker[facing=@]", "crafting_table", "furnace[facing=@]", "water_cauldron[level=3]", "barrel[facing=up]"};
+            case INFIRMARY -> new String[] {"herbs", "cot", "candles", "cot", "water_cauldron[level=3]", "cot", "shelf"};
+            case HOME -> new String[] {"stack", "smoker[facing=@]", "crafting_table", "", "shelf", "plant", "loom[facing=@]"};
+            case HALL -> new String[] {"stand", "", "banner", "candles", "", "plant", "", "banner", "candles", ""};
+            case GALLERY -> new String[] {"", "", "banner", "", "", "candles", "", "", "pot"};
+        };
+    }
+
+    /** Tramo por tramo de pared, lo mismo de un lado y del otro del medio. */
+    private void walls(int[] cells, int y, Kind kind, boolean few) {
+        Set<Integer> room = set(cells);
+        Set<Integer> seen = new HashSet<>();
+        List<List<Integer>> runs = new ArrayList<>();
+        List<Integer> facing = new ArrayList<>();
+        for (int d = 0; d < 4; d++) {
+            for (int c : cells) {
+                if (seen.contains(c) || !solid(walk.x(c) + Blueprint.dx(d), y, walk.z(c) + Blueprint.dz(d))) {
+                    continue;
+                }
+                int side = d + 1 & 3;
+                int from = c;
+                while (part(room, seen, step(from, side + 2 & 3), d)) {
+                    from = step(from, side + 2 & 3);
+                }
+                List<Integer> run = new ArrayList<>();
+                for (int at = from; part(room, seen, at, d); at = step(at, side)) {
+                    run.add(at);
+                }
+                seen.addAll(run);
+                runs.add(run);
+                facing.add(d);
             }
         }
-        Collections.shuffle(free, rnd);
-        int beds = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 22)) : kind == Kind.GUARD ? Math.max(1, Math.min(6, cells.length / 18)) : 0;
-        int stands = kind == Kind.ARMORY ? Math.max(2, Math.min(6, cells.length / 12)) : kind == Kind.GUARD ? 1 : 0;
-        int room = free.size() * 6 / 10;
-        String[] things = switch (kind) {
-            case BEDROOM -> new String[] {"shelf", "barrel[facing=up]", "decorated_pot[facing=@]", "potted_fern", "shelf"};
-            case GUARD -> new String[] {"barrel[facing=up]", "fletching_table", "stack", "cauldron", "smoker[facing=@]", "crafting_table"};
-            case ARMORY -> new String[] {"target", "stack", "barrel[facing=up]", "fletching_table", "chiseled", "stack"};
-            case MEETING -> new String[] {"shelf", "cartography_table", "shelf", "decorated_pot[facing=@]", "lectern[facing=@]", "banner"};
-            case ORATORY -> new String[] {"shelf", "candles", "decorated_pot[facing=@]", "banner", "candles"};
-        };
-        int n = rnd.nextInt(things.length);
-        for (int c : free) {
-            int d = back(c);
-            if (room <= 0 || d < 0 || !usable(c)) {
-                continue;
+        int focus = -1;
+        for (int i = 0; i < runs.size(); i++) {
+            focus = runs.get(i).size() >= 5 && (focus < 0 || runs.get(i).size() > runs.get(focus).size()) ? i : focus;
+        }
+        if (focus >= 0 && !few) {
+            focal(runs.get(focus), facing.get(focus), y, kind);
+        }
+        String[] things = along(kind);
+        int beds = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 18)) : kind == Kind.GUARD || kind == Kind.INFIRMARY ? Math.max(2, Math.min(7, cells.length / 14)) : 0;
+        int[] left = {beds, kind == Kind.ARMORY ? 6 : kind == Kind.HALL ? 4 : 2};
+        for (int r = 0; r < runs.size(); r++) {
+            List<Integer> run = runs.get(r);
+            int shift = 0;
+            while (run.size() < 4 && things[shift].isEmpty()) {
+                shift++; // en los tramos cortos, como los de una torre redonda, sin huecos
             }
-            int x = walk.x(c);
-            int z = walk.z(c);
-            String wallward = Blueprint.DIRS[d];
-            String inward = Blueprint.DIRS[d + 2 & 3];
-            int fx = x + Blueprint.dx(d + 2 & 3);
-            int fz = z + Blueprint.dz(d + 2 & 3);
-            if (beds > 0) {
-                // la cabecera contra la pared
-                put(x, y, z, style.color() + "_bed[facing=" + wallward + ",part=head]");
-                if (bp.inside(fx, fz) && pass(fx, y, fz) && usable(walk.cell(fx, y, fz))) {
-                    put(fx, y, fz, style.color() + "_bed[facing=" + wallward + ",part=foot]");
-                    beds--;
-                    room--;
-                } else {
-                    put(x, y, z, "air");
+            for (int i = 0; i * 2 < run.size(); i++) {
+                String thing = things[(i + shift) % things.length];
+                if (!thing.isEmpty()) {
+                    place(run.get(i), facing.get(r), thing, left);
+                    if (run.size() - 1 - i != i) {
+                        place(run.get(run.size() - 1 - i), facing.get(r), thing, left);
+                    }
                 }
-                continue;
-            }
-            room--;
-            if (stands > 0 && bp.stands.size() < MOST_STANDS) {
-                bp.stands.add(new Blueprint.Stand(x, y, z, d + 2 & 3));
-                reserved.add(c);
-                walk.kinds[c] = Walk.THING;
-                stands--;
-                continue;
-            }
-            switch (things[n++ % things.length]) {
-                case "shelf" -> {
-                    put(x, y, z, "bookshelf");
-                    put(x, y + 1, z, "bookshelf");
-                }
-                case "stack" -> {
-                    put(x, y, z, "barrel[facing=" + inward + "]");
-                    put(x, y + 1, z, "barrel[facing=up]");
-                }
-                case "chiseled" -> {
-                    put(x, y, z, "chiseled_bookshelf[facing=" + inward + "]");
-                    put(x, y + 1, z, "lantern[hanging=false]");
-                }
-                case "banner" -> put(x, y, z, style.color() + "_banner[rotation=" + (d + 2 & 3) * 4 + "]");
-                case "candles" -> {
-                    put(x, y, z, style.wood() + "_planks");
-                    put(x, y + 1, z, style.color() + "_candle[candles=4,lit=true]");
-                }
-                default -> put(x, y, z, things[(n - 1) % things.length].replace("@", inward));
             }
         }
     }
 
-    private void people(int[] cells, int y, Kind kind) {
-        int guards = kind == Kind.GUARD ? 2 : kind == Kind.ARMORY || kind == Kind.MEETING ? 1 : 0;
-        int others = kind == Kind.MEETING || kind == Kind.ORATORY ? 2 : kind == Kind.BEDROOM ? rnd.nextInt(2) : 0;
-        for (int tries = 0; tries < 60 && guards + others > 0; tries++) {
-            int c = cells[rnd.nextInt(cells.length)];
-            if (walk.feet(walk.x(c), y, walk.z(c)) == (y - bp.minY) * 2 && reserved.add(c)) {
-                bp.people.add(new Blueprint.Spot(walk.x(c), y, walk.z(c), guards > 0, false));
-                if (guards > 0) {
-                    guards--;
-                } else {
-                    others--;
+    private int step(int c, int d) {
+        int x = walk.x(c) + Blueprint.dx(d);
+        int z = walk.z(c) + Blueprint.dz(d);
+        return bp.inside(x, z) ? walk.cell(x, walk.y(c), z) : -1;
+    }
+
+    private boolean part(Set<Integer> room, Set<Integer> seen, int c, int d) {
+        return c >= 0 && room.contains(c) && !seen.contains(c) && solid(walk.x(c) + Blueprint.dx(d), walk.y(c), walk.z(c) + Blueprint.dz(d));
+    }
+
+    /** La pieza principal, en el medio de la pared mas larga: cama con dosel, hogar o mostrador de pociones. */
+    private void focal(List<Integer> run, int d, int y, Kind kind) {
+        boolean bed = kind == Kind.SUITE;
+        boolean fire = kind == Kind.SALON || kind == Kind.BANQUET || kind == Kind.HOME || kind == Kind.KITCHEN || kind == Kind.LIBRARY;
+        int wide = bed ? 4 : 3;
+        int deep = bed ? 3 : 1;
+        if (!bed && !fire && kind != Kind.INFIRMARY) {
+            return;
+        }
+        int in = d + 2 & 3;
+        int start = (run.size() - wide) / 2;
+        for (int off : new int[] {0, 1, -1, 2, -2, 3, -3}) {
+            int s = start + off;
+            boolean ok = s >= 0 && s + wide <= run.size();
+            for (int a = 0; ok && a < wide; a++) {
+                int c = run.get(s + a);
+                for (int b = 0; ok && b <= deep; b++) {
+                    ok = c >= 0 && pass(walk.x(c), y, walk.z(c)) && height(walk.x(c), y, walk.z(c)) >= 3 && (b == deep || !busy(c));
+                    c = ok ? step(c, in) : c;
                 }
+            }
+            if (!ok) {
+                continue;
+            }
+            String wallward = Blueprint.DIRS[d];
+            String inward = Blueprint.DIRS[in];
+            for (int a = 0; a < wide; a++) {
+                int c = run.get(s + a);
+                int x = walk.x(c);
+                int z = walk.z(c);
+                boolean end = a == 0 || a == wide - 1;
+                if (bed) {
+                    for (int b = 0; b < deep; b++) {
+                        int bx = x + Blueprint.dx(in) * b;
+                        int bz = z + Blueprint.dz(in) * b;
+                        if (end && b != 1) {
+                            put(bx, y, bz, style.wood() + "_fence");
+                            put(bx, y + 1, bz, style.wood() + "_fence");
+                        } else if (!end && b < 2) {
+                            put(bx, y, bz, style.color() + "_bed[facing=" + wallward + ",part=" + (b == 0 ? "head]" : "foot]"));
+                        }
+                        put(bx, y + 2, bz, end || b == 2 ? style.accent() + "_wool" : style.color() + "_wool");
+                    }
+                } else if (fire) {
+                    String brick = style.hearth() + "s";
+                    put(x, y, z, end ? brick : "campfire[facing=" + inward + ",lit=true]");
+                    if (end) {
+                        put(x, y + 1, z, brick);
+                    }
+                    put(x, y + 2, z, end ? style.hearth() + "_stairs[facing=" + wallward + ",half=top]" : brick);
+                } else {
+                    put(x, y, z, end ? "water_cauldron[level=3]" : style.wood() + "_planks");
+                    if (!end) {
+                        put(x, y + 1, z, "brewing_stand");
+                    }
+                    put(x, y + 2, z, style.wood() + "_slab[type=top]");
+                }
+            }
+            return;
+        }
+    }
+
+    /** left: camas y armaduras que todavia pueden ir. */
+    private void place(int c, int d, String thing, int[] left) {
+        if (!usable(c)) {
+            return;
+        }
+        int x = walk.x(c);
+        int y = walk.y(c);
+        int z = walk.z(c);
+        String wallward = Blueprint.DIRS[d];
+        String inward = Blueprint.DIRS[d + 2 & 3];
+        int foot = step(c, d + 2 & 3);
+        switch (thing) {
+            case "bed", "cot" -> {
+                if (left[0]-- <= 0 || foot < 0) {
+                    return;
+                }
+                String bed = (thing.equals("cot") ? "white" : style.color()) + "_bed[facing=" + wallward + ",part=";
+                put(x, y, z, bed + "head]");
+                if (pass(walk.x(foot), y, walk.z(foot)) && usable(foot)) {
+                    put(walk.x(foot), y, walk.z(foot), bed + "foot]");
+                } else {
+                    put(x, y, z, "air");
+                    left[0]++;
+                }
+            }
+            case "stand" -> {
+                if (left[1]-- > 0 && bp.stands.size() < MOST_STANDS) {
+                    bp.stands.add(new Blueprint.Stand(x, y, z, d + 2 & 3));
+                    reserved.add(c);
+                    walk.kinds[c] = Walk.THING;
+                }
+            }
+            case "shelf" -> {
+                put(x, y, z, "bookshelf");
+                put(x, y + 1, z, "bookshelf");
+            }
+            case "wardrobe" -> {
+                put(x, y, z, "stripped_" + style.wood() + (style.wood().equals("crimson") ? "_stem" : "_log") + "[axis=y]");
+                put(x, y + 1, z, style.wood() + "_slab[type=bottom]");
+            }
+            case "stack" -> {
+                put(x, y, z, "barrel[facing=" + inward + "]");
+                put(x, y + 1, z, "barrel[facing=up]");
+            }
+            case "chiseled" -> {
+                put(x, y, z, "chiseled_bookshelf[facing=" + inward + "]");
+                put(x, y + 1, z, "lantern[hanging=false]");
+            }
+            case "plant", "herbs" -> {
+                put(x, y, z, thing.equals("herbs") ? "smooth_stone" : style.wood() + "_slab[type=top]");
+                put(x, y + 1, z, thing.equals("herbs") ? "potted_red_mushroom|potted_azure_bluet|potted_fern" : "potted_fern|potted_red_tulip|potted_cornflower|potted_allium");
+            }
+            case "banner" -> put(x, y, z, style.color() + "_banner[rotation=" + (d + 2 & 3) * 4 + "]");
+            case "candles" -> {
+                put(x, y, z, style.wood() + "_slab[type=top]");
+                put(x, y + 1, z, style.accent() + "_candle[candles=4,lit=true]");
+            }
+            case "pot" -> put(x, y, z, "decorated_pot[facing=" + inward + "]");
+            default -> put(x, y, z, thing.replace("@", inward));
+        }
+    }
+
+    // ------------------------------------------------------------------ gente
+
+    private void people(int[] cells, int y, Kind kind) {
+        List<Blueprint.Job> jobs = new ArrayList<>();
+        switch (kind) {
+            case GUARD -> jobs.addAll(List.of(Blueprint.Job.GUARD, Blueprint.Job.GUARD));
+            case ARMORY -> jobs.add(Blueprint.Job.GUARD);
+            case INFIRMARY -> jobs.addAll(List.of(Blueprint.Job.HEALER, Blueprint.Job.HEALER));
+            case MEETING, BANQUET -> jobs.addAll(List.of(Blueprint.Job.GUARD, Blueprint.Job.CITIZEN, Blueprint.Job.CITIZEN));
+            case SUITE, SALON, LIBRARY, KITCHEN, HOME, ORATORY -> jobs.add(Blueprint.Job.CITIZEN);
+            case STORE -> jobs.add(Blueprint.Job.BUILDER);
+            default -> {
+            }
+        }
+        for (int tries = 0; tries < 60 && !jobs.isEmpty(); tries++) {
+            int c = cells[rnd.nextInt(cells.length)];
+            if (walk.at(walk.x(c), y, walk.z(c)) != Walk.WATER && pass(walk.x(c), y, walk.z(c)) && reserved.add(c)) {
+                bp.people.add(new Blueprint.Spot(walk.x(c), y, walk.z(c), jobs.remove(0)));
             }
         }
     }
 
     // ------------------------------------------------------------------ cofres privados
 
-    /** Uno por sala, primero en los dormitorios; si no hay salas, en las casas. */
-    private void coffers(List<Room> rooms, List<int[]> spare, int size) {
+    /** Uno por sala, primero en las de la gente importante. */
+    private void coffers(List<Room> rooms, int size) {
         Collections.shuffle(rooms, rnd);
         rooms.sort((a, b) -> a.kind().compareTo(b.kind()));
         int left = MOST_COFFERS[size];
         for (Room room : rooms) {
-            left -= left > 0 && coffer(room.cells()) ? 1 : 0;
-        }
-        int missing = LEAST_COFFERS[size] - (MOST_COFFERS[size] - left);
-        Collections.shuffle(spare, rnd);
-        for (int[] cells : spare) {
-            missing -= missing > 0 && coffer(cells) ? 1 : 0;
+            if (left > (room.kind() == Kind.GALLERY || room.kind() == Kind.HOME ? MOST_COFFERS[size] - LEAST_COFFERS[size] : 0) && coffer(room.cells())) {
+                left--;
+            }
         }
     }
 

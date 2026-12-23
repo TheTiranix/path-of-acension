@@ -11,8 +11,6 @@ final class CityPaterSky {
     private static final String BLUE = "blue_concrete*2|blue_wool";
     private static final String PAVE = "smooth_quartz*2|calcite*2|polished_diorite*3";
     private static final String ROCK = "calcite*7|polished_diorite*2|dripstone_block|moss_block";
-    private static final String[] STUFF = {"bookshelf", "barrel[facing=up]", "potted_azure_bluet", "potted_oxeye_daisy", "quartz_stairs[facing=@,half=bottom]",
-            "decorated_pot[facing=@]", "white_wool", "crafting_table", "loom[facing=@]"};
 
     private CityPaterSky() {
     }
@@ -327,6 +325,8 @@ final class CityPaterSky {
     }
 
     private static void acropolis(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -35, 0, -73, 35, 7, 1);
+        k.wing(Blueprint.Wing.SACRED, -35, 8, -73, 35, 45, 1);
         // terraza de 8 de alto con contrafuertes, escalinata y propileos
         k.box(-34, 0, -72, 34, 7, 0, MARBLE);
         k.box(-34, 8, -72, 34, 8, 0, "polished_diorite*2|smooth_quartz*2|calcite");
@@ -378,6 +378,7 @@ final class CityPaterSky {
 
     /** Templo circular con cupula azul. */
     private static void tholos(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -10, 0, -10, 10, 30, 10);
         for (int i = 0; i < 3; i++) {
             k.cyl(0, 0, 10 - i, 1 + i, 1 + i, "quartz_block");
         }
@@ -540,8 +541,6 @@ final class CityPaterSky {
         k.gableX(-half, -9, half, 0, 15, 1, 1, "dark_prismarine", BLUE, "smooth_quartz");
         k.steps(half - 9, half - 8, -1, 1, 7, "quartz", "smooth_quartz");
         k.air(half - 9, 7, -7, half - 8, 7, -2);
-        k.furnish(-half + 1, -8, half - 11, -5, 1, "barrel[facing=up]", "bookshelf", "lectern[facing=@]", "decorated_pot[facing=@]", "white_wool", "yellow_wool", "loom[facing=@]");
-        k.furnish(-half + 1, -8, half - 11, -5, 8, "bookshelf", "bookshelf", "lectern[facing=@]", "cartography_table");
         k.person(-half + 4, 1, -3, false);
         k.person(0, 1, -3, false);
         k.person(-6, 8, -3, false);
@@ -623,7 +622,6 @@ final class CityPaterSky {
             k.box(s * (h - 1), 2, 0, s * (h - 1), 3, 0, "light_blue_stained_glass_pane");
             k.box(s * h, 2, back / 2, s * h, 3, back / 2, "light_blue_stained_glass_pane");
         }
-        k.furnish(-h + 1, back + 1, h - 1, -1, 1, STUFF);
         k.bed(-h + 1, 1, back + 3, "light_blue");
         k.person(0, 1, back / 2, false);
         if (!two) {
@@ -647,7 +645,6 @@ final class CityPaterSky {
         for (int y = 1; y <= 5; y++) {
             k.b(h - 1, y, back + 1, "ladder[facing=south]");
         }
-        k.furnish(-h + 2, back + 1, h - 2, f - 1, 6, STUFF);
         double r = Math.min(h - 1, (d - 4) / 2.0) - 0.3;
         k.dome(1, back + (d - 3) / 2, r, 11, (int) Math.ceil(r + 0.5), k.rnd.nextInt(4) == 0 ? GOLD : BLUE);
         k.posts(-h + 1, -2, h - 1, -1, 6, 8, "stripped_birch_log[axis=y]");
@@ -690,7 +687,6 @@ final class CityPaterSky {
                 k.b(s * 8, 4, z, "end_rod[facing=" + (s < 0 ? "east" : "west") + "]");
             }
         }
-        k.furnish(-8, -18, 8, -16, 1, STUFF);
         k.bed(-7, 1, -17, "white");
         k.bed(7, 1, -17, "yellow");
         k.chest(0, 1, -18);

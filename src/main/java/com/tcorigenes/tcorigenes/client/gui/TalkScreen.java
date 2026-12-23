@@ -96,7 +96,12 @@ public class TalkScreen extends Screen {
             int x = left + 96;
             g.drawString(font, npc.getName(), x, top + 9, GOLD);
             Component people = Component.translatable("pa.pueblo." + npc.getPeople().name().toLowerCase(Locale.ROOT));
-            g.drawString(font, Component.translatable(npc.isGuard() ? "pa.habla.guardia" : "pa.habla.vecino", people, npc.getKingdom().getDisplayName()), x, top + 21, DIM);
+            g.drawString(font, Component.translatable("pa.habla." + switch (npc.job()) {
+                case GUARD, ARCHER -> "guardia";
+                case HEALER -> "medico";
+                case BUILDER -> "constructor";
+                default -> "vecino";
+            }, people, npc.getKingdom().getDisplayName()), x, top + 21, DIM);
             Personality personality = Personality.values()[talk.personality()];
             g.drawString(font, Component.translatable("pa.habla.caracter", Component.translatable("pa.caracter." + personality.id())), x, top + 32, DIM);
             bar(g, x, top + 46, "pa.habla.vinculo", talk.bond(), 0xFFB3263A, talk.friendAt());

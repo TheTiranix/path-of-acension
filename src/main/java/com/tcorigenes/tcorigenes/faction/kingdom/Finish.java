@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -29,6 +30,10 @@ final class Finish {
             Map.entry("white_concrete", "smooth_quartz"), Map.entry("smooth_stone", "stone"), Map.entry("packed_mud", "mud_brick"), Map.entry("smooth_basalt", "polished_blackstone"),
             Map.entry("polished_basalt", "polished_blackstone"), Map.entry("gravel", "cobblestone"), Map.entry("dirt_path", "spruce"), Map.entry("coarse_dirt", "spruce"),
             Map.entry("purpur_block", "purpur"), Map.entry("moss_block", "mossy_cobblestone"), Map.entry("terracotta", "brick"), Map.entry("orange_terracotta", "brick"));
+    private static final Set<String> WALLS = Set.of("cobblestone", "mossy_cobblestone", "stone_brick", "mossy_stone_brick", "granite", "diorite", "andesite", "cobbled_deepslate",
+            "polished_deepslate", "deepslate_brick", "deepslate_tile", "brick", "mud_brick", "sandstone", "red_sandstone", "prismarine", "nether_brick", "red_nether_brick",
+            "blackstone", "polished_blackstone", "polished_blackstone_brick", "end_stone_brick");
+    private static final Set<String> WOODS = Set.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped");
     private static final int[] SIDES = {0, 1, 2, 3};
     /** Hasta donde cuelga una cadena y hasta donde baja un poste. */
     private static final int CHAIN = 14, POST = 7;
@@ -37,33 +42,93 @@ final class Finish {
 
     private final Blueprint bp;
     private final String wood;
+    private final String pane;
     private Walk walk;
     private int[] parent;
+    /** Celdas donde se para alguien. */
+    private final Set<Integer> people = new HashSet<>();
 
-    private Finish(Blueprint bp, String wood) {
+    private Finish(Blueprint bp, String wood, Interiors.Style style) {
         this.bp = bp;
         this.wood = wood;
+        this.pane = style.pane();
         support();
-        // dos veces: la salida de un cuarto puede quedar tapada por lo que se agrego para otro
-        for (int pass = 0; pass < 2; pass++) {
-            look();
-            rooms();
-        }
         look();
+        Hollow.carve(bp, walk, style.floor());
+        // mas de una vez: la salida de un cuarto puede quedar tapada por lo que se agrego para otro
+        for (int pass = 0; pass < 4; pass++) {
+            look();
+            if (!rooms()) {
+                break;
+            }
+        }
+        for (int pass = 0; pass < 3; pass++) {
+            look();
+            if (!terraces()) {
+                break;
+            }
+        }
+        Flights.build(this, bp, walk);
+        pieces(FACES, this::prune); // lo que se vacio pudo dejar algo tocando solo por una arista
+        pieces(FACES, this::bridge);
+        look();
+        windows();
+    }
+
+    private String log() {
+        return wood + (wood.equals("crimson") ? "_stem" : "_log");
+    }
+
+    String wood() {
+        return wood;
     }
 
     private void look() {
-        walk = new Walk(bp);
+        walk = walk == null ? new Walk(bp) : new Walk(walk);
+        people.clear();
+        for (Blueprint.Spot s : bp.people) {
+            people.add(walk.cell(s.x(), s.y(), s.z()));
+        }
         parent = new int[walk.zones + 1];
         Arrays.setAll(parent, i -> i);
     }
 
     /** wood: madera de las puertas y los postes que haya que agregar; lantern: el farol de la ciudad. */
     static void apply(Blueprint bp, String wood, String lantern, Interiors.Style style, java.util.Random rnd, int size) {
-        Finish f = new Finish(bp, wood);
+        Finish f = new Finish(bp, wood, style);
         Interiors.furnish(bp, f.walk, rnd, style, size);
-        f.trim();
+        f.adorn();
         f.lightRooms(lantern);
+        f.settle();
+    }
+
+    /** El que quedo adentro de un adorno, en el aire o sobre una tapa pasa al lugar libre mas cercano; si no hay, no va nadie. */
+    private void settle() {
+        List<Blueprint.Spot> all = new ArrayList<>(bp.people);
+        bp.people.clear();
+        Set<Integer> used = new HashSet<>();
+        for (Blueprint.Spot s : all) {
+            Blueprint.Spot best = null;
+            int least = Integer.MAX_VALUE;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dz = -3; dz <= 3; dz++) {
+                        int far = Math.abs(dx) + Math.abs(dz) + Math.abs(dy) * 3;
+                        int x = s.x() + dx;
+                        int y = s.y() + dy;
+                        int z = s.z() + dz;
+                        if (far < least && (far == 0 || !s.archer()) && bp.inside(x, z) && walk.feet(x, y, z) == (y - bp.minY) * 2 && Walk.solid(walk.at(x, y - 1, z)) && !used.contains(walk.cell(x, y, z))) {
+                            least = far;
+                            best = new Blueprint.Spot(x, y, z, s.job());
+                        }
+                    }
+                }
+            }
+            if (best != null) {
+                used.add(walk.cell(best.x(), best.y(), best.z()));
+                bp.people.add(best);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ losas de remate
@@ -83,6 +148,52 @@ final class Finish {
 
     private static boolean window(String base) {
         return base.endsWith("_pane") || base.equals("iron_bars") || base.endsWith("_fence") || base.endsWith("glass");
+    }
+
+    /** Los adornos de afuera; despues saca los que le hayan cortado el paso a alguien. */
+    private void adorn() {
+        look();
+        Walk before = walk;
+        Map<Integer, String> under = new HashMap<>();
+        short[] old = new short[walk.kinds.length];
+        for (int c = 0; c < old.length; c++) {
+            old[c] = bp.get(walk.x(c), walk.y(c), walk.z(c));
+        }
+        trim();
+        for (int c = 0; c < old.length; c++) {
+            if (old[c] != bp.get(walk.x(c), walk.y(c), walk.z(c))) {
+                under.put(c, bp.name(old[c]));
+            }
+        }
+        for (int pass = 0; pass < 4; pass++) {
+            look();
+            Set<Integer> cut = new HashSet<>();
+            for (int c = 0; c < old.length; c++) {
+                if (before.zone[c] == before.street && walk.zone[c] != 0 && walk.zone[c] != walk.street) {
+                    cut.add(c);
+                }
+            }
+            int reach = 2 + pass;
+            under.entrySet().removeIf(e -> {
+                int x = walk.x(e.getKey());
+                int y = walk.y(e.getKey());
+                int z = walk.z(e.getKey());
+                for (int i = 0; !cut.isEmpty() && i < (reach * 2 + 1) * (reach * 2 + 1) * 5; i++) {
+                    int nx = x + i % (reach * 2 + 1) - reach;
+                    int nz = z + i / (reach * 2 + 1) % (reach * 2 + 1) - reach;
+                    int ny = y + i / (reach * 2 + 1) / (reach * 2 + 1) - 3;
+                    if (bp.inside(nx, nz) && ny >= bp.minY && ny <= bp.maxY && cut.contains(walk.cell(nx, ny, nz))) {
+                        put(x, y, z, e.getValue());
+                        return true;
+                    }
+                }
+                return false;
+            });
+            if (cut.isEmpty()) {
+                return;
+            }
+        }
+        look();
     }
 
     /** Alfeizar abajo de cada ventana, tapa sobre las cumbreras y un borde de losa en las azoteas. */
@@ -130,7 +241,8 @@ final class Finish {
                                 && !near(x, y + 1, z, 1, Walk.FULL);
                         if (ridge || edge) {
                             put.add(new int[] {x, y + 1, z});
-                            what.add(cap + "_slab[type=bottom]");
+                            boolean walked = !ridge && root(walk.zone[walk.cell(x, y + 1, z)]) == root(walk.street);
+                            what.add(!walked ? cap + "_slab[type=bottom]" : WALLS.contains(cap) ? cap + "_wall" : WOODS.contains(cap) ? cap + "_fence" : cap + "_slab[type=bottom]");
                         }
                     }
                 }
@@ -138,6 +250,179 @@ final class Finish {
         }
         for (int i = 0; i < put.size(); i++) {
             put(put.get(i)[0], put.get(i)[1], put.get(i)[2], what.get(i));
+        }
+        put.clear();
+        what.clear();
+        for (int y = 1; y < bp.maxY - 3; y++) {
+            for (int x = -bp.radius + 2; x < bp.radius - 1; x++) {
+                for (int z = -bp.radius + 2; z < bp.radius - 1; z++) {
+                    byte here = walk.at(x, y, z);
+                    if (here == Walk.FENCE && base(x, y, z).equals(pane)) {
+                        shutters(x, y, z, put, what);
+                    } else if (here == Walk.DOOR && base(x, y, z).endsWith("_door") && bp.name(bp.get(x, y, z)).contains("half=lower")) {
+                        awning(x, y, z, put, what);
+                    } else if (y > 3 && (here == Walk.FULL || here == Walk.TOP)) {
+                        corbel(x, y, z, put, what);
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < put.size(); i++) {
+            if (walk.at(put.get(i)[0], put.get(i)[1], put.get(i)[2]) == Walk.AIR) {
+                put(put.get(i)[0], put.get(i)[1], put.get(i)[2], what.get(i));
+            }
+        }
+    }
+
+    /** Ventanas en las paredes largas y ciegas de los cuartos que dan afuera, repartidas desde el medio de cada tramo. */
+    private void windows() {
+        List<int[]> put = new ArrayList<>();
+        for (int c = 0; c < walk.cells; c++) {
+            int x = walk.x(c);
+            int y = walk.y(c);
+            int z = walk.z(c);
+            if (walk.zone[c] != walk.street || y < 1 || walk.kinds[c] != Walk.AIR || !walk.indoors(x, y, z)) {
+                continue;
+            }
+            for (int d : SIDES) {
+                if (!blind(x, y, z, d)) {
+                    continue;
+                }
+                int sx = Blueprint.dx(d + 1 & 3);
+                int sz = Blueprint.dz(d + 1 & 3);
+                int left = 0;
+                int right = 0;
+                while (left < 16 && blind(x - sx * (left + 1), y, z - sz * (left + 1), d)) {
+                    left++;
+                }
+                while (right < 16 && blind(x + sx * (right + 1), y, z + sz * (right + 1), d)) {
+                    right++;
+                }
+                // de una en los tramos impares y de a dos en los pares: siempre queda una justo en el medio
+                int far = Math.abs(left - right);
+                boolean here = far % 8 <= (left + right & 1) && Math.min(left, right) >= 1;
+                String base = base(x + Blueprint.dx(d), y + 1, z + Blueprint.dz(d));
+                if (here && !base.endsWith("_log") && !base.endsWith("_wood") && !base.endsWith("_pillar") && bp.wing(x, y, z) != Blueprint.Wing.MILITARY) {
+                    put.add(new int[] {x + Blueprint.dx(d), y + 1, z + Blueprint.dz(d)});
+                    if (walk.at(x, y + 3, z) == Walk.AIR && walk.at(x + Blueprint.dx(d), y + 3, z + Blueprint.dz(d)) == Walk.FULL && outside(x + Blueprint.dx(d) * 2, y + 2, z + Blueprint.dz(d) * 2)) {
+                        put.add(new int[] {x + Blueprint.dx(d), y + 2, z + Blueprint.dz(d)});
+                    }
+                }
+            }
+        }
+        for (int[] p : put) {
+            put(p[0], p[1], p[2], pane);
+        }
+    }
+
+    /** Desde ese lugar del piso, hacia d hay una pared de un bloque de grueso y despues el aire libre. */
+    private boolean blind(int x, int y, int z, int d) {
+        int wx = x + Blueprint.dx(d);
+        int wz = z + Blueprint.dz(d);
+        if (walk.feet(x, y, z) != (y - bp.minY) * 2 || walk.at(x, y + 1, z) != Walk.AIR || !bp.inside(wx + Blueprint.dx(d), wz + Blueprint.dz(d))) {
+            return false;
+        }
+        for (int k = 0; k < 3; k++) {
+            if (walk.at(wx, y + k, wz) != Walk.FULL) {
+                return false;
+            }
+        }
+        return outside(wx + Blueprint.dx(d), y + 1, wz + Blueprint.dz(d));
+    }
+
+    private boolean outside(int x, int y, int z) {
+        return walk.at(x, y, z) == Walk.AIR && !walk.indoors(x, y, z);
+    }
+
+    /** Postigos a los dos lados de una ventana de casa y macetas en el alfeizar. */
+    private void shutters(int x, int y, int z, List<int[]> put, List<String> what) {
+        if (base(x, y - 1, z).equals(pane) || base(x, y + 2, z).equals(pane)) {
+            return; // desde la hilera de abajo, y solo en ventanas de hasta dos de alto
+        }
+        int tall = base(x, y + 1, z).equals(pane) ? 2 : 1;
+        for (int d : SIDES) {
+            int ax = Blueprint.dx(d + 1 & 3);
+            int az = Blueprint.dz(d + 1 & 3);
+            if (!outside(x + Blueprint.dx(d), y, z + Blueprint.dz(d)) || walk.at(x - ax, y, z - az) != Walk.FULL) {
+                continue; // afuera es hacia d, y esta es la primera de la hilera
+            }
+            int wide = 1;
+            while (wide < 4 && base(x + ax * wide, y, z + az * wide).equals(pane)) {
+                wide++;
+            }
+            if (wide > 3 || walk.at(x + ax * wide, y, z + az * wide) != Walk.FULL) {
+                continue;
+            }
+            boolean free = true;
+            for (int i : new int[] {-1, wide}) {
+                for (int k = 0; k < tall; k++) {
+                    int wx = x + ax * i;
+                    int wz = z + az * i;
+                    free &= walk.at(wx, y + k, wz) == Walk.FULL && outside(wx + Blueprint.dx(d), y + k, wz + Blueprint.dz(d));
+                }
+            }
+            for (int i : new int[] {-1, wide}) {
+                for (int k = 0; free && k < tall; k++) {
+                    put.add(new int[] {x + ax * i + Blueprint.dx(d), y + k, z + az * i + Blueprint.dz(d)});
+                    what.add(wood + "_trapdoor[facing=" + Blueprint.DIRS[d] + ",half=bottom,open=true]");
+                }
+            }
+            for (int i = 0; i < wide; i++) {
+                int px = x + ax * i + Blueprint.dx(d);
+                int pz = z + az * i + Blueprint.dz(d);
+                if (walk.at(px, y - 1, pz) == Walk.TOP && (i == 0 || i == wide - 1) && Math.floorMod(x * 31 + y * 17 + z * 7, 3) != 0) {
+                    put.add(new int[] {px, y, pz});
+                    what.add(new String[] {"potted_red_tulip", "potted_dandelion", "potted_cornflower", "potted_azure_bluet"}[Math.floorMod(x + z * 3 + y, 4)]);
+                }
+            }
+        }
+    }
+
+    /** Tejadillo con un farol de cada lado sobre las puertas que dan a la calle. */
+    private void awning(int x, int y, int z, List<int[]> put, List<String> what) {
+        for (int d : SIDES) {
+            int ox = x + Blueprint.dx(d);
+            int oz = z + Blueprint.dz(d);
+            int ax = Blueprint.dx(d + 1 & 3);
+            int az = Blueprint.dz(d + 1 & 3);
+            boolean free = outside(ox, y, oz) && walk.at(x, y + 2, z) == Walk.FULL;
+            for (int i = -1; free && i <= 1; i++) {
+                free = walk.at(ox + ax * i, y + 2, oz + az * i) == Walk.AIR && walk.at(ox + ax * i, y + 3, oz + az * i) == Walk.AIR
+                        && walk.at(ox + ax * i, y + 1, oz + az * i) == Walk.AIR && walk.at(x + ax * i, y + 2, z + az * i) == Walk.FULL
+                        && walk.at(ox + ax * i + Blueprint.dx(d), y + 2, oz + az * i + Blueprint.dz(d)) == Walk.AIR;
+            }
+            for (int i = -1; free && i <= 1; i++) {
+                put.add(new int[] {ox + ax * i, y + 2, oz + az * i});
+                what.add(wood + "_stairs[facing=" + Blueprint.DIRS[d + 2 & 3] + ",half=bottom]");
+                if (i != 0 && walk.at(x + ax * i, y + 1, z + az * i) == Walk.FULL) {
+                    put.add(new int[] {ox + ax * i, y + 1, oz + az * i});
+                    what.add("lantern[hanging=true]");
+                }
+            }
+        }
+    }
+
+    /** Mensulas: una escalera invertida bajo cada bloque que vuela un paso por afuera de la pared (pisos salientes, coronas de torre). */
+    private void corbel(int x, int y, int z, List<int[]> put, List<String> what) {
+        if (walk.at(x, y - 1, z) != Walk.AIR || walk.at(x, y - 2, z) != Walk.AIR) {
+            return;
+        }
+        int wall = -1;
+        for (int d : SIDES) {
+            if (walk.at(x + Blueprint.dx(d), y - 1, z + Blueprint.dz(d)) == Walk.FULL) {
+                if (wall >= 0) {
+                    return;
+                }
+                wall = d;
+            }
+        }
+        String kind = wall < 0 ? null : stem(base(x, y, z));
+        int bx = wall < 0 ? 0 : x + Blueprint.dx(wall);
+        int bz = wall < 0 ? 0 : z + Blueprint.dz(wall);
+        if (kind != null && walk.at(bx, y - 2, bz) == Walk.FULL && walk.at(bx, y, bz) == Walk.FULL && walk.at(x - Blueprint.dx(wall), y, z - Blueprint.dz(wall)) == Walk.AIR
+                && outside(x, y - 1, z)) {
+            put.add(new int[] {x, y - 1, z});
+            what.add(kind + "_stairs[facing=" + Blueprint.DIRS[wall] + ",half=top]");
         }
     }
 
@@ -216,7 +501,7 @@ final class Finish {
             int bestRoom = -1;
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    if (walk.feet(x + dx, y, z + dz) < 0 || light[walk.cell(x + dx, y, z + dz)] >= enough) {
+                    if (walk.feet(x + dx, y, z + dz) < 0 || light[walk.cell(x + dx, y, z + dz)] >= enough || near(x + dx, y, z + dz, 1, Walk.STAIR)) {
                         continue;
                     }
                     int top = ceiling(x + dx, y, z + dz);
@@ -262,7 +547,7 @@ final class Finish {
 
     // ------------------------------------------------------------------ materiales
 
-    private static String stem(String base) {
+    static String stem(String base) {
         if (ALIKE.containsKey(base)) {
             return ALIKE.get(base);
         }
@@ -291,7 +576,7 @@ final class Finish {
         return wood;
     }
 
-    private void put(int x, int y, int z, String state) {
+    void put(int x, int y, int z, String state) {
         short id = bp.id(state);
         bp.set(x, y, z, id);
         if (walk != null && bp.inside(x, z) && y >= bp.minY && y <= bp.maxY) {
@@ -312,9 +597,22 @@ final class Finish {
 
     /** Cuelga o apoya los pedazos sueltos; despues, a los chiquitos que solo se tocan por una arista les agrega el bloque que falta. */
     private void support() {
-        pieces(EDGES, (part, mark) -> hold(part, mark));
-        pieces(FACES, (part, mark) -> bridge(part, mark));
+        pieces(EDGES, this::hold);
+        pieces(FACES, this::bridge);
         attachments();
+    }
+
+    private int highest() {
+        int y = bp.maxY;
+        for (boolean empty = true; empty && y > bp.minY; ) {
+            for (int x = -bp.radius; empty && x <= bp.radius; x++) {
+                for (int z = -bp.radius; empty && z <= bp.radius; z++) {
+                    empty = bp.get(x, y, z) <= Blueprint.AIR;
+                }
+            }
+            y -= empty ? 1 : 0;
+        }
+        return y;
     }
 
     /** Separa el plano en pedazos que se tocan segun touch y entrega los que no llegan al suelo. */
@@ -322,11 +620,12 @@ final class Finish {
         int n = bp.radius * 2 + 1;
         int area = n * n;
         int[] mark = new int[area * (bp.maxY - bp.minY + 1)];
-        int[] queue = new int[mark.length];
+        int cells = area * Math.min(bp.maxY - bp.minY + 1, highest() - bp.minY + 3);
+        int[] queue = new int[cells];
         List<int[]> parts = new ArrayList<>();
         int biggest = 0;
         for (int pass = 0; pass < 2; pass++) {
-            for (int s = 0; s < mark.length; s++) {
+            for (int s = 0; s < cells; s++) {
                 int y = s / area + bp.minY;
                 if (mark[s] != 0 || pass == 0 && y > 0 || !there(s % n - bp.radius, y, s % area / n - bp.radius)) {
                     continue;
@@ -430,31 +729,76 @@ final class Finish {
         }
     }
 
+    /** Las hojas sueltas al borde de una copa se sacan, antes de que otro pedazo se apoye en ellas. */
+    private void prune(int[] part, int[] mark) {
+        int n = bp.radius * 2 + 1;
+        int area = n * n;
+        if (part.length <= 3 && base(part[0] % n - bp.radius, part[0] / area + bp.minY, part[0] % area / n - bp.radius).endsWith("_leaves")) {
+            for (int c : part) {
+                put(c % n - bp.radius, c / area + bp.minY, c % area / n - bp.radius, "air");
+            }
+        }
+    }
+
+    /** Un pedazo que solo toca al resto por aristas: se rellena la esquina que falta, en mas de un lugar si es grande. Un faldon de techo se deja. */
     private void bridge(int[] part, int[] mark) {
         int n = bp.radius * 2 + 1;
         int area = n * n;
-        for (int i = 0; part.length <= 6 && i < part.length; i++) {
-            int x = part[i] % n - bp.radius;
-            int y = part[i] / area + bp.minY;
-            int z = part[i] % area / n - bp.radius;
+        List<int[]> spots = new ArrayList<>();
+        for (int c : part) {
+            int x = c % n - bp.radius;
+            int y = c / area + bp.minY;
+            int z = c % area / n - bp.radius;
             short id = bp.get(x, y, z);
-            if (id <= Blueprint.NATURAL || !bp.isFull(id) || soft(base(x, y, z))) {
+            String base = base(x, y, z);
+            if (leans(x, y, z, mark, mark[c])) {
+                return;
+            }
+            if (id <= Blueprint.NATURAL || !base.endsWith("_leaves") && (soft(base) || !bp.isFull(id) && !base.endsWith("_slab") && !base.endsWith("_fence") && !base.endsWith("_wall"))) {
                 continue;
             }
             for (int[] d : EDGES) {
-                if (!there(x + d[0], y + d[1], z + d[2]) || Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 1) {
+                if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 1 || !there(x + d[0], y + d[1], z + d[2]) || y + d[1] < bp.minY || y + d[1] > bp.maxY
+                        || !bp.inside(x + d[0], z + d[2]) || mark[(y + d[1] - bp.minY) * area + (z + d[2] + bp.radius) * n + x + d[0] + bp.radius] == mark[c]) {
                     continue;
                 }
                 // las dos celdas que comparten: primero la de abajo o la del costado
                 int[][] shared = d[1] == 0 ? new int[][] {{d[0], 0, 0}, {0, 0, d[2]}} : d[1] < 0 ? new int[][] {{0, d[1], 0}, {d[0], 0, d[2]}} : new int[][] {{d[0], 0, d[2]}, {0, d[1], 0}};
+                boolean open = true;
                 for (int[] s : shared) {
-                    if (bp.get(x + s[0], y + s[1], z + s[2]) <= Blueprint.AIR) {
-                        put(x + s[0], y + s[1], z + s[2], bp.name(id));
-                        return;
-                    }
+                    open &= bp.get(x + s[0], y + s[1], z + s[2]) <= Blueprint.AIR;
+                }
+                if (open) {
+                    int[] s = d[1] == 0 && there(x + shared[1][0], y - 1, z + shared[1][2]) && !there(x + shared[0][0], y - 1, z + shared[0][2]) ? shared[1] : shared[0];
+                    spots.add(new int[] {x + s[0], y + s[1], z + s[2], d[1] == 0 ? 0 : 1, id});
+                    break;
                 }
             }
         }
+        for (int[] p : spread(spots, part.length > 60 ? 4 : part.length > 12 ? 2 : 1)) {
+            put(p[0], p[1], p[2], bp.name((short) p[4]));
+        }
+    }
+
+    /** Una escalera de techo que sigue en diagonal a la de otro pedazo. */
+    private boolean leans(int x, int y, int z, int[] mark, int id) {
+        short here = bp.get(x, y, z);
+        String state = here <= Blueprint.NATURAL ? "" : bp.name(here);
+        if (!state.contains("_stairs[facing=")) {
+            return false;
+        }
+        int n = bp.radius * 2 + 1;
+        int d = Blueprint.dir(state.substring(state.indexOf("facing=") + 7).split("[,\\]]")[0]);
+        for (int k : new int[] {1, -1}) {
+            int nx = x + Blueprint.dx(d) * k;
+            int ny = y + (state.contains("half=top") ? -k : k);
+            int nz = z + Blueprint.dz(d) * k;
+            if (bp.inside(nx, nz) && ny >= bp.minY && ny <= bp.maxY && there(nx, ny, nz) && mark[(ny - bp.minY) * n * n + (nz + bp.radius) * n + nx + bp.radius] != id
+                    && (bp.isFull(bp.get(nx, ny, nz)) || base(nx, ny, nz).endsWith("_stairs"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Las mas cortas, lejos unas de otras. */
@@ -506,7 +850,7 @@ final class Finish {
             }
         }
         for (int k = 1; best != null && k < best[4]; k++) {
-            put(best[0] + Blueprint.dx(best[3]) * k, best[1], best[2] + Blueprint.dz(best[3]) * k, wood + "_log[axis=" + ((best[3] & 1) == 0 ? "z" : "x") + "]");
+            put(best[0] + Blueprint.dx(best[3]) * k, best[1], best[2] + Blueprint.dz(best[3]) * k, log() + "[axis=" + ((best[3] & 1) == 0 ? "z" : "x") + "]");
         }
         return best != null;
     }
@@ -562,14 +906,14 @@ final class Finish {
         return z;
     }
 
-    private void rooms() {
+    private boolean rooms() {
         int[] count = new int[parent.length];
         int[] roofed = new int[parent.length];
         int[] used = new int[parent.length];
         int[] first = new int[parent.length];
         int[] tall = new int[parent.length];
         int[] walled = new int[parent.length];
-        for (int c = 0; c < walk.zone.length; c++) {
+        for (int c = 0; c < walk.cells; c++) {
             int id = walk.zone[c];
             if (id == 0 || id == walk.street) {
                 continue;
@@ -581,6 +925,7 @@ final class Finish {
             tall[id] += Walk.open(walk.at(x, y + 2, z)) && Walk.open(walk.at(x, y + 3, z)) ? 1 : 0;
             roofed[id] += roof(x, y, z) ? 1 : 0;
             walled[id] += walk.indoors(x, y, z) ? 1 : 0;
+            used[id] += bp.carved.get(c) ? 1000 : 0;
             for (int d : SIDES) {
                 used[id] += furniture(x + Blueprint.dx(d), y, z + Blueprint.dz(d)) ? 1 : 0;
             }
@@ -600,17 +945,74 @@ final class Finish {
         for (int id : todo) {
             cells[id] = new int[count[id]];
         }
-        for (int c = 0; c < walk.zone.length; c++) {
+        for (int c = 0; c < walk.cells; c++) {
             int id = walk.zone[c];
             if (id < cells.length && cells[id] != null) {
                 cells[id][--count[id]] = c;
             }
         }
+        boolean some = false;
         for (int id : todo) {
-            if (root(id) != root(walk.street)) {
-                open(cells[id]);
+            some |= root(id) != root(walk.street) && open(cells[id]);
+        }
+        return some;
+    }
+
+    /** Tarimas, plazoletas y desniveles de un bloque: un escalon al medio de cada lado por donde se llega caminando. */
+    private boolean terraces() {
+        Map<Long, List<int[]>> contacts = new HashMap<>();
+        for (int c = 0; c < walk.cells; c++) {
+            int from = walk.zone[c];
+            if (from == 0) {
+                continue;
+            }
+            int x = walk.x(c);
+            int y = walk.y(c);
+            int z = walk.z(c);
+            int feet = walk.feet(x, y, z);
+            for (int d : SIDES) {
+                int nx = x + Blueprint.dx(d);
+                int nz = z + Blueprint.dz(d);
+                for (int ny = y; ny <= y + 1; ny++) {
+                    int to = bp.inside(nx, nz) && ny <= bp.maxY ? walk.zone[walk.cell(nx, ny, nz)] : 0;
+                    if (to != 0 && to != from && walk.feet(nx, ny, nz) - feet == 2 && steppable(x, y, z, feet, nx, ny, nz, feet + 2, d) && floor(x, y, z) && floor(nx, ny, nz)) {
+                        contacts.computeIfAbsent((long) from << 32 | to, k -> new ArrayList<>()).add(new int[] {x, y, z, nx, ny, nz, d});
+                    }
+                }
             }
         }
+        boolean some = false;
+        Set<Integer> known = new HashSet<>(Set.of(walk.street));
+        for (boolean more = true; more; ) {
+            more = false;
+            for (Map.Entry<Long, List<int[]>> e : contacts.entrySet()) {
+                int a = (int) (e.getKey() >> 32);
+                int b = (int) (long) e.getKey();
+                int fresh = known.contains(a) ? b : a;
+                if (known.contains(a) == known.contains(b) || walk.sizes[fresh] < 6) {
+                    continue;
+                }
+                known.add(fresh);
+                more = true;
+                some = true;
+                for (int d : SIDES) {
+                    List<int[]> side = e.getValue().stream().filter(p -> p[6] == d).toList();
+                    if (!side.isEmpty()) {
+                        boolean alongX = (d & 1) == 0;
+                        double middle = side.stream().mapToInt(p -> alongX ? p[0] : p[2]).average().orElse(0);
+                        int[] p = side.stream().min((u, v) -> Double.compare(Math.abs((alongX ? u[0] : u[2]) - middle), Math.abs((alongX ? v[0] : v[2]) - middle))).get();
+                        step(p[0], p[1], p[2], p[3], p[4], p[5], p[6], side.size() > 11 ? 3 : 8);
+                    }
+                }
+            }
+        }
+        return some;
+    }
+
+    /** Un piso de verdad, no la copa de un arbol, un cantero ni un mueble. */
+    private boolean floor(int x, int y, int z) {
+        String base = base(x, y - 1, z);
+        return !base.endsWith("_leaves") && !base.equals("farmland") && !base.endsWith("ice") && !base.equals("bee_nest") && !furniture(x, y - 1, z);
     }
 
     private int root(int zone) {
@@ -629,9 +1031,11 @@ final class Finish {
         return false;
     }
 
+    private final Map<Short, Boolean> furniture = new HashMap<>();
+
     private boolean furniture(int x, int y, int z) {
-        return base(x, y, z).matches("chest|tcorigenes:private_chest|barrel|crafting_table|loom|furnace|smoker|.*_bed|.*bookshelf|lectern|.*anvil|cauldron|smithing_table|brewing_stand|enchanting_table"
-                + "|composter|cartography_table|fletching_table|stonecutter|grindstone|decorated_pot|.*wall_torch|.*lantern|.*candle.*|.*campfire");
+        return furniture.computeIfAbsent(bp.get(x, y, z), id -> id > Blueprint.NATURAL && Blueprint.base(bp.name(id)).matches("chest|tcorigenes:private_chest|barrel|crafting_table|loom|furnace|smoker|.*_bed|.*bookshelf|lectern|.*anvil|cauldron|smithing_table|brewing_stand|enchanting_table"
+                + "|composter|cartography_table|fletching_table|stonecutter|grindstone|decorated_pot|.*wall_torch|.*lantern|.*candle.*|.*campfire"));
     }
 
     private enum Fix { WALK, STEP, DOOR, LADDER, POST }
@@ -641,7 +1045,7 @@ final class Finish {
     }
 
     /** Busca desde el cuarto el camino mas barato hasta la calle y construye lo que falte. */
-    private void open(int[] room) {
+    private boolean open(int[] room) {
         Map<Integer, Integer> cost = new HashMap<>();
         Map<Integer, Move> came = new HashMap<>();
         PriorityQueue<long[]> queue = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
@@ -667,7 +1071,7 @@ final class Finish {
                     parent[root(walk.zone[m.from])] = street;
                     parent[root(walk.zone[m.to])] = street;
                 }
-                return;
+                return true;
             }
             moves.clear();
             moves(c, moves);
@@ -676,7 +1080,8 @@ final class Finish {
                     case WALK -> 0;
                     case STEP -> 3;
                     case DOOR -> 8 + m.length * 4;
-                    case LADDER, POST -> 10 + m.length;
+                    case LADDER -> 10 + m.length;
+                    case POST -> 10 + m.length + (m.length > 6 ? 18 : 0); // un palo largo por afuera queda feo
                 };
                 if (next <= BUDGET && next < cost.getOrDefault(m.to, Integer.MAX_VALUE)) {
                     cost.put(m.to, next);
@@ -685,6 +1090,7 @@ final class Finish {
                 }
             }
         }
+        return false;
     }
 
     private void moves(int c, List<Move> out) {
@@ -748,20 +1154,20 @@ final class Finish {
 
     /** Para no abrirle un pozo abajo de los pies a nadie. */
     private boolean someone(int x, int y, int z) {
-        return bp.people.stream().anyMatch(s -> s.x() == x && s.z() == z && Math.abs(s.y() - y) <= 1);
+        return people.contains(walk.cell(x, y, z)) || people.contains(walk.cell(x, y - 1, z)) || people.contains(walk.cell(x, y + 1, z));
     }
 
     /** Un pozo vertical con escalera de mano, pegado a una pared que llegue de punta a punta. */
     private void ladder(int c, int x, int y, int z, int s, List<Move> out) {
         int solid = 0;
-        for (int k = 1; k <= 24; k++) {
+        for (int k = 1; k <= 34; k++) {
             int ty = y + s * k;
             if (ty <= bp.minY + 1 || ty >= bp.maxY - 1 || someone(x, y, z) || someone(x, ty, z)) {
                 return;
             }
             byte kind = walk.at(x, s > 0 ? ty + 1 : ty, z);
             if (!Walk.open(kind)) {
-                if (kind == Walk.THING || kind == Walk.LAVA || kind == Walk.WATER || ++solid > 3) {
+                if (kind == Walk.THING || kind == Walk.LAVA || kind == Walk.WATER || ++solid > 5) {
                     return;
                 }
             } else if (kind == Walk.WATER) {
@@ -804,7 +1210,7 @@ final class Finish {
     private void back(int x, int y0, int y1, int z) {
         for (int y = y0; y <= y1; y++) {
             if (walk.at(x, y, z) != Walk.FULL || base(x, y, z).endsWith("_leaves")) {
-                put(x, y, z, wood + "_log[axis=y]");
+                put(x, y, z, log() + "[axis=y]");
             }
         }
     }
@@ -858,9 +1264,9 @@ final class Finish {
             case STEP -> {
                 boolean up = walk.feet(tx, ty, tz) > walk.feet(x, y, z);
                 if (up) {
-                    step(x, y, z, tx, ty, tz, m.dir);
+                    step(x, y, z, tx, ty, tz, m.dir, 8);
                 } else {
-                    step(tx, ty, tz, x, y, z, m.dir + 2 & 3);
+                    step(tx, ty, tz, x, y, z, m.dir + 2 & 3, 8);
                 }
             }
             case DOOR -> {
@@ -903,11 +1309,11 @@ final class Finish {
         }
     }
 
-    /** Escalon entre la celda de abajo y la de arriba (d = hacia donde se sube). Si la subida es ancha, a todo lo ancho. */
-    private void step(int x, int y, int z, int ux, int uy, int uz, int d) {
+    /** Escalon entre la celda de abajo y la de arriba (d = hacia donde se sube). Si la subida es ancha, hasta wide celdas a cada lado. */
+    private void step(int x, int y, int z, int ux, int uy, int uz, int d, int wide) {
         int side = d + 1 & 3;
         for (int s : new int[] {1, -1}) {
-            for (int i = s > 0 ? 0 : 1; i <= 8; i++) {
+            for (int i = s > 0 ? 0 : 1; i <= wide; i++) {
                 int ox = Blueprint.dx(side) * i * s;
                 int oz = Blueprint.dz(side) * i * s;
                 int low = walk.feet(x + ox, y, z + oz);

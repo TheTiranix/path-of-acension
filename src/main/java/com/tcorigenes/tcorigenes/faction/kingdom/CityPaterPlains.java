@@ -11,8 +11,6 @@ final class CityPaterPlains {
     private static final String SLATE = "blue_concrete*3|blue_wool*2";
     private static final String STREET = "cobblestone*5|polished_andesite*2|gravel*2|mossy_cobblestone";
     private static final String PLASTER = "calcite*4|white_concrete";
-    private static final String[] STUFF = {"crafting_table", "barrel[facing=up]", "bookshelf", "furnace[facing=@]", "smoker[facing=@]",
-            "loom[facing=@]", "cauldron", "composter", "potted_poppy", "spruce_stairs[facing=@,half=bottom]", "hay_block"};
 
     private CityPaterPlains() {
     }
@@ -114,6 +112,7 @@ final class CityPaterPlains {
         if (cone > 0) {
             k.ring(x, z, r, 1, h + 1, h + 3, wall);
             k.cone(x, z, r + 1.6, h + 4, cone, roof);
+            k.cyl(x, z, r - 1, h + 4, h + 4, "spruce_planks");
             k.b(x, h + 4 + cone, z, "lightning_rod[facing=up]");
         }
         // escalera de mano por dentro
@@ -197,15 +196,53 @@ final class CityPaterPlains {
             for (int z = -1; z <= 5; z++) {
                 s.box(-6, 4 + (z + 1) / 3, z, 6, 4 + (z + 1) / 3, z, "spruce_slab[type=" + (z % 3 == 2 ? "bottom" : z % 3 == 0 ? "bottom" : "top") + "]");
             }
-            s.furnish(-4, 0, 4, 3, 1, "hay_block", "barrel[facing=up]", "anvil[facing=north]", "grindstone[face=floor,facing=north]", "target", "smithing_table");
         }
-        well(k.at(-13, 0, -9, 0));
+        yard(k);
         k.person(0, 1, -10, true);
         k.person(8, 1, -9, true);
         k.person(-8, 1, -12, false);
     }
 
+    /** Patio de armas: el pozo, los muñecos de practica, canteros y la carga de las caballerizas. */
+    private static void yard(Kit k) {
+        well(k.at(-13, 0, -9, 0));
+        k.box(9, 0, -14, 17, 0, -8, "coarse_dirt*3|gravel");
+        k.walls(9, 1, -14, 17, 1, -8, "spruce_fence");
+        k.b(13, 1, -8, "spruce_fence_gate[facing=south]");
+        for (int x : new int[] {11, 13, 15}) {
+            k.b(x, 1, -13, "hay_block[axis=y]");
+            k.b(x, 2, -13, "target");
+        }
+        for (int s : new int[] {-1, 1}) {
+            // cantero con un arbol y un banco a cada lado de la torre
+            Kit bed = k.at(s * 18, 0, -31, 0);
+            bed.walls(-2, 1, -2, 2, 1, 2, "stone_brick_slab[type=bottom]");
+            bed.box(-1, 1, -1, 1, 1, 1, "grass_block[snowy=false]");
+            bed.b(-1, 2, 1, "poppy");
+            bed.b(1, 2, 1, "cornflower");
+            bed.b(-1, 2, -1, "cornflower");
+            bed.b(1, 2, -1, "poppy");
+            bed.box(0, 2, 0, 0, 5, 0, "oak_log[axis=y]");
+            bed.blob(0, 6, 0, 2.6, 1.9, "oak_leaves[persistent=true]");
+            for (int x = -1; x <= 1; x++) {
+                bed.b(x, 1, 4, "spruce_stairs[facing=north,half=bottom]");
+            }
+            // pesebres y herramientas bajo los aleros
+            Kit stable = k.at(s * 23, 0, -16, s < 0 ? 3 : 1);
+            for (int x : new int[] {-4, -1, 1, 4}) {
+                stable.b(x, 1, 3, "hay_block[axis=x]");
+            }
+            stable.b(-3, 1, 3, "water_cauldron[level=3]");
+            stable.b(3, 1, 3, "water_cauldron[level=3]");
+            stable.b(-2, 1, 3, "barrel[facing=up]");
+            stable.b(2, 1, 3, "barrel[facing=up]");
+            stable.b(-2, 2, 3, "lantern[hanging=false]");
+            stable.b(2, 2, 3, "lantern[hanging=false]");
+        }
+    }
+
     private static void keep(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -12, 0, -19, 12, 27, 1);
         int h = 27;
         k.box(-11, 0, -18, 11, 0, 0, "polished_andesite*2|stone_bricks");
         k.walls(-12, 1, -19, 12, 3, 1, STONE);
@@ -248,9 +285,9 @@ final class CityPaterPlains {
         }
         k.arch(0, 2, 1, 6, -1, 1, "air");
         k.doubleDoor(0, 1, 0, "dark_oak");
-        k.box(-1, 1, 0, -1, 4, 0, "dark_oak_planks");
+        k.box(-2, 1, 0, -2, 4, 0, "dark_oak_planks");
         k.box(2, 1, 0, 2, 4, 0, "dark_oak_planks");
-        k.box(0, 3, 0, 1, 4, 0, "dark_oak_planks");
+        k.box(-1, 3, 0, 1, 4, 0, "dark_oak_planks");
         // salon del trono
         k.box(-1, 1, -13, 1, 1, -2, "blue_carpet");
         k.box(-4, 1, -16, 4, 1, -14, "polished_andesite");
@@ -277,8 +314,6 @@ final class CityPaterPlains {
         for (int y = 1; y < h; y++) {
             k.b(9, y, -16, "ladder[facing=south]");
         }
-        k.furnish(-9, -16, 8, -2, 13, "bookshelf", "bookshelf", "chiseled_stone_bricks", "lectern[facing=@]", "barrel[facing=up]", "cartography_table");
-        k.furnish(-9, -16, 8, -2, 20, "bookshelf", "barrel[facing=up]", "crafting_table", "blue_wool");
         k.bed(-3, 20, -14, "blue");
         k.chest(5, 20, -12);
         k.hang(0, 19, -9, 1, "lantern");
@@ -288,6 +323,7 @@ final class CityPaterPlains {
 
     /** Torre fortificada de la villa. */
     private static void keepTower(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -7, 0, -15, 7, 22, -1);
         k.box(-6, 0, -14, 6, 0, -2, "stone_bricks");
         k.walls(-7, 1, -15, 7, 3, -1, STONE);
         k.walls(-6, 1, -14, 6, 22, -2, STONE);
@@ -311,9 +347,6 @@ final class CityPaterPlains {
         for (int y = 1; y <= 21; y++) {
             k.b(5, y, -13, "ladder[facing=south]");
         }
-        k.furnish(-5, -13, 4, -3, 1, STUFF);
-        k.furnish(-5, -13, 4, -3, 8, "bookshelf", "barrel[facing=up]", "smithing_table");
-        k.furnish(-5, -13, 4, -3, 15, "bookshelf", "blue_wool");
         k.bed(0, 15, -11, "blue");
         k.chest(-3, 15, -11);
         // troneras en las cuatro esquinas de los pisos altos
@@ -334,6 +367,7 @@ final class CityPaterPlains {
     // ------------------------------------------------------------------ catedral
 
     private static void cathedral(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -18, 0, -53, 18, 42, 1);
         k.box(-10, 0, -50, 10, 0, 0, "polished_andesite|polished_diorite|smooth_stone");
         k.box(-17, 0, -38, 17, 0, -28, "polished_andesite|polished_diorite|smooth_stone");
         // naves laterales, nave central y crucero
@@ -472,6 +506,7 @@ final class CityPaterPlains {
 
     /** Iglesia de la villa. */
     private static void church(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -7, 0, -31, 7, 26, 1);
         k.box(-6, 0, -30, 6, 0, 0, "polished_andesite|smooth_stone");
         k.walls(-6, 1, -30, 6, 10, -5, PALE);
         k.posts(-6, -30, 6, -5, 1, 10, "stone_bricks");
@@ -564,7 +599,6 @@ final class CityPaterPlains {
                 k.b(x, y + 2, back, "glass_pane");
                 k.b(x, y + 1, 2, "spruce_trapdoor[facing=south,half=top,open=true]");
             }
-            k.furnish(-h + 1, back + 1, h - 2, 0, y + 1, "bookshelf", "barrel[facing=up]", "loom[facing=@]", "crafting_table", "red_wool", "potted_dandelion");
             k.b(0, y + 3, back / 2, "lantern[hanging=true]");
         }
         int y = floors * 4;
@@ -587,7 +621,6 @@ final class CityPaterPlains {
         k.box(-h, 1, back + 2, -h, y + h + 3, back + 2, "bricks");
         k.b(-h + 1, 1, back + 2, "campfire[facing=east,lit=true]");
         k.b(-h, y + h + 4, back + 2, "brick_wall");
-        k.furnish(-h + 1, back + 1, h - 2, -1, 1, STUFF);
         k.b(0, 3, back / 2, "lantern[hanging=true]");
         int top = (floors - 1) * 4 + 1;
         k.bed(h - 2, top, back + 3, new String[] {"red", "blue", "white", "yellow"}[k.rnd.nextInt(4)]);
@@ -632,10 +665,14 @@ final class CityPaterPlains {
         k.cyl(0, 0, 2, -3, 0, "stone_bricks");
         k.box(-1, -2, -1, 1, 0, 1, "water[level=0]");
         k.walls(-2, 1, -2, 2, 1, 2, "stone_brick_wall");
-        k.posts(-2, -2, 2, 2, 2, 4, "spruce_fence");
+        k.posts(-2, -2, 2, 2, 2, 5, "spruce_fence");
         k.hip(-2, -2, 2, 2, 5, 1, 5, "spruce", "spruce_planks");
-        k.b(0, 4, 0, "lantern[hanging=true]");
-        k.b(0, 5, 0, "spruce_planks");
+        // travesaño con la polea y el balde
+        k.box(-1, 5, 0, 1, 5, 0, "spruce_log[axis=x]");
+        k.box(-2, 5, -1, -2, 5, 1, "spruce_log[axis=z]");
+        k.box(2, 5, -1, 2, 5, 1, "spruce_log[axis=z]");
+        k.b(0, 4, 0, "chain[axis=y]");
+        k.b(0, 3, 0, "lantern[hanging=true]");
     }
 
     private static void windmill(Kit k) {

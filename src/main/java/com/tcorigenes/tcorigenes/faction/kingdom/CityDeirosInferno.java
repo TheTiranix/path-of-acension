@@ -13,8 +13,6 @@ final class CityDeirosInferno {
     private static final String SCORCH = "smooth_basalt*5|soul_soil*3|cobbled_deepslate*2|coarse_dirt";
     private static final String STREET = "polished_blackstone_bricks*3|cracked_polished_blackstone_bricks*2|gilded_blackstone|deepslate_bricks*3";
     private static final String GLOW = "magma_block*3|shroomlight";
-    private static final String[] STUFF = {"blast_furnace[facing=@]", "barrel[facing=up]", "smithing_table", "cauldron", "grindstone[face=floor,facing=north]",
-            "crimson_stairs[facing=@,half=bottom]", "decorated_pot[facing=@]", "bone_block[axis=y]", "anvil[facing=north]"};
 
     private CityDeirosInferno() {
     }
@@ -199,6 +197,7 @@ final class CityDeirosInferno {
     // ------------------------------------------------------------------ ciudadela
 
     private static void citadel(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -38, 0, -38, 38, 60, 38);
         k.cyl(0, 0, 38, 0, 0, STREET);
         for (int i = 0; i < 4; i++) {
             k.cyl(0, 0, 33 - i, 1 + i, 1 + i, BLACK);
@@ -490,7 +489,6 @@ final class CityDeirosInferno {
             k.b(s * 2, 3, 1, "soul_wall_torch[facing=south]");
             k.box(s * h, 2, back / 2, s * h, 3, back / 2, "red_stained_glass_pane");
         }
-        k.furnish(-h + 1, back + 1, h - 1, -1, 1, STUFF);
         k.bed(-h + 1, 1, back + 3, "black");
         for (int y = 1; y <= 5; y++) {
             k.b(h - 1, y, back + 1, "ladder[facing=south]");
@@ -504,6 +502,7 @@ final class CityDeirosInferno {
     }
 
     private static void barracks(Kit k) {
+        k.wing(Blueprint.Wing.MILITARY, -12, 0, -26, 12, 16, 4);
         k.box(-7, 0, -23, 7, 0, 0, "polished_blackstone_bricks|deepslate_bricks");
         k.walls(-7, 1, -23, 7, 7, 0, BLACK);
         k.walls(-7, 4, -23, 7, 4, 0, BLOOD);

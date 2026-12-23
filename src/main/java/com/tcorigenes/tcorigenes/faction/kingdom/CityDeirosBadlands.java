@@ -11,8 +11,6 @@ final class CityDeirosBadlands {
     private static final String JADE = "warped_planks|cyan_terracotta|waxed_oxidized_cut_copper*2";
     private static final String SACBE = "smooth_sandstone*4|calcite*2|cut_sandstone";
     private static final String THATCH = "hay_block[axis=x]";
-    private static final String[] STUFF = {"decorated_pot[facing=@]", "barrel[facing=up]", "crafting_table", "loom[facing=@]", "hay_block",
-            "orange_wool", "potted_cactus", "composter", "furnace[facing=@]", "acacia_stairs[facing=@,half=bottom]"};
 
     private CityDeirosBadlands() {
     }
@@ -154,6 +152,7 @@ final class CityDeirosBadlands {
     }
 
     private static void pyramid(Kit k, int half, int terraces) {
+        k.wing(Blueprint.Wing.SACRED, -half, 0, -half, half, 60, half);
         int h = terraces * 3;
         int top = half - terraces * 3;
         for (int t = 0; t < terraces; t++) {
@@ -239,6 +238,7 @@ final class CityDeirosBadlands {
 
     /** Templo empinado al estilo de Tikal: frente en z=0, una sola escalinata y cresteria alta. */
     private static void steepTemple(Kit k, int bodies) {
+        k.wing(Blueprint.Wing.SACRED, -18, 0, -58, 18, 80, 2);
         int h = bodies * 4;
         int cz = -h - 10;
         for (int t = 0; t < bodies; t++) {
@@ -275,6 +275,7 @@ final class CityDeirosBadlands {
 
     /** Palacio sobre plataforma: cuatro galerias alrededor de un patio y torre de cuatro pisos. */
     private static void palace(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -24, 0, -44, 24, 40, 3);
         terrace(k.at(0, 0, -21, 0), 22, 19, 1, 4);
         stairway(k, 6, 1, 4);
         k.box(-6, 4, -2, 6, 4, -1, "smooth_sandstone");
@@ -332,7 +333,6 @@ final class CityDeirosBadlands {
         for (int x = -half + 2; x <= half - 2; x += 4) {
             k.box(x, 9, back + 3, x + 1, 11, back + 3, x % 8 == 0 ? JADE : CREAM);
         }
-        k.furnish(-half + 1, back + 1, half - 1, -1, 1, STUFF);
         k.person(half / 2, 1, back / 2, false);
     }
 
@@ -382,6 +382,7 @@ final class CityDeirosBadlands {
 
     /** Templo de los guerreros: escalinata, atlantes gigantes y sala de las mil columnas. */
     private static void warriors(Kit k) {
+        k.wing(Blueprint.Wing.MILITARY, -23, 0, -38, 23, 20, 2);
         k.box(-22, 0, -37, 22, 0, 0, SACBE);
         for (int x = -20; x <= 20; x += 5) {
             for (int z = -2; z >= -12; z -= 5) {
@@ -537,7 +538,6 @@ final class CityDeirosBadlands {
         for (int s : new int[] {-1, 1}) {
             k.b(s * (h - 1), y + 1, back / 2, "air");
         }
-        k.furnish(-h + 2, back + 2, h - 2, front - 1, y, STUFF);
         k.bed(-h + 2, y, back + 3, "orange");
         k.b(0, y + 3, back / 2, "lantern[hanging=true]");
         k.b(0, y + 4, back / 2, "stripped_acacia_log[axis=x]");
@@ -570,7 +570,6 @@ final class CityDeirosBadlands {
         for (int x = -h + 1; x < h; x += 3) {
             k.b(x, 6, 0, JADE);
         }
-        k.furnish(-h + 1, -3, h - 1, -1, 1, STUFF);
         k.b(h - 1, 4, -2, "lantern[hanging=true]");
         if (h > 4) {
             k.bed(-3, 1, -2, "red");

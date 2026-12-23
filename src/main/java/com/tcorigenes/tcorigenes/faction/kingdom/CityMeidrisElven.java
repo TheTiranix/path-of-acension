@@ -180,6 +180,7 @@ final class CityMeidrisElven {
 
     /** Palacio de cinco torres de loto sobre tres terrazas, rodeado de agua con puentes. */
     private static void palace(Kit k) {
+        k.wing(Blueprint.Wing.ROYAL, -27, 0, -27, 27, 40, 27);
         k.ring(0, 0, 53, 17, -3, -3, "clay|mud|moss_block");
         k.ring(0, 0, 53, 16, -2, 0, "water[level=0]");
         k.ring(0, 0, 54, 1.4, -3, 0, "mossy_cobblestone|mossy_stone_bricks|end_stone_bricks*2");
@@ -296,6 +297,7 @@ final class CityMeidrisElven {
 
     /** Santuario de la villa: una torre de loto en un estanque. */
     private static void lotusShrine(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -12, 0, -12, 12, 40, 12);
         k.ring(0, 0, 24, 10, -3, -3, "clay|mud");
         k.ring(0, 0, 24, 9, -2, 0, "water[level=0]");
         k.ring(0, 0, 25, 1.4, -3, 0, "mossy_cobblestone|end_stone_bricks*2");
@@ -374,7 +376,7 @@ final class CityMeidrisElven {
         k.b(-4, y + 4, -2, "lantern[hanging=true]");
         k.b(-4, y + 5, -2, "birch_planks");
         if (k.rnd.nextBoolean()) {
-            k.b(4, y + 1, 1, "chest[facing=south]");
+            k.b(-4, y + 1, -1, "chest[facing=west]"); // del otro lado del hueco de la escalera
         }
         k.person(0, y + 1, 5, false);
         k.person(1, y + 1, -8, true);
@@ -497,7 +499,6 @@ final class CityMeidrisElven {
         for (int z = -6; z >= back + 5; z -= 6) {
             k.hang(0, 13, z, 3, "lantern");
         }
-        k.furnish(-h + 2, back + 3, h - 2, -4, 2, STUFF);
         k.box(-1, 2, -12, 1, 2, -8, "birch_slab[type=top]");
         k.b(0, 3, -10, "potted_flowering_azalea_bush");
         k.bed(-h + 3, 2, back + 6, "lime");

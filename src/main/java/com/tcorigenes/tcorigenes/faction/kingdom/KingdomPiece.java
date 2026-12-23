@@ -65,9 +65,11 @@ public class KingdomPiece extends StructurePiece {
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
     /** Cuanta gente nace en la calle, adentro de los edificios y en las torres, segun el tamaño. */
-    private static final int[] PEOPLE = {38, 78, 120};
+    private static final int[] PEOPLE = {34, 68, 106};
     private static final int[] INDOORS = {9, 20, 36};
     private static final int[] ARCHERS = {8, 18, 30};
+    private static final int[] BUILDERS = {3, 7, 12};
+    private static final int[] HEALERS = {2, 4, 7};
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -578,9 +580,12 @@ public class KingdomPiece extends StructurePiece {
     // ------------------------------------------------------------------ gente
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
-        people(level, plan, plan.bp.people.stream().filter(s -> !s.archer() && plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
-        people(level, plan, plan.bp.people.stream().filter(s -> !s.archer() && plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
+        List<Blueprint.Spot> usual = plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.CITIZEN || s.job() == Blueprint.Job.GUARD).toList();
+        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) < s.y()).toList(), PEOPLE[size], box, random);
+        people(level, plan, usual.stream().filter(s -> plan.bp.top(s.x(), s.z()) >= s.y()).toList(), INDOORS[size], box, random);
         people(level, plan, plan.bp.people.stream().filter(Blueprint.Spot::archer).toList(), ARCHERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[size], box, random);
+        people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[size], box, random);
         for (Blueprint.Stand spot : plan.bp.stands) {
             BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
             ArmorStand stand = box.isInside(at) ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
@@ -601,7 +606,7 @@ public class KingdomPiece extends StructurePiece {
     /** Uno de cada cinco de los que estan en la calle anda montado. */
     @Nullable
     private Mob mount(WorldGenLevel level, Blueprint bp, Blueprint.Spot spot, RandomSource random) {
-        if (spot.archer() || random.nextInt(5) != 0) {
+        if (spot.job() != Blueprint.Job.CITIZEN && spot.job() != Blueprint.Job.GUARD || random.nextInt(5) != 0) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {
@@ -624,7 +629,7 @@ public class KingdomPiece extends StructurePiece {
             }
             FactionNpcEntity npc = ModEntityTypes.FACTION_NPC.get().create(level.getLevel());
             if (npc != null) {
-                npc.settle(Kingdom.byId(kingdom), spot.guard(), random);
+                npc.settle(Kingdom.byId(kingdom), spot.job(), random);
                 if (spot.archer()) {
                     npc.arm();
                 }

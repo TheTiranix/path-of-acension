@@ -28,14 +28,17 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
   ventanas y cumbreras, y faroles donde falta luz. `tools/kingdom_preview/audit.sh <reino|todas> <tamaño|todos> <semillas>` cuenta lo que queda.
 - Las torres de los castillos y de las murallas tienen puestos de tiro: troneras, mesa de flechas, blanco de práctica y arqueros que defienden sin bajar
   de su lugar (`Kit.archers`, `ShootFromPostGoal.java`).
-- `Interiors.java` divide y amuebla los interiores vacíos: dormitorios, salas de reuniones, oratorios, armerías y cuartos de guardia. `Kit.suite` excava
-  salas con pasillo dentro de una base maciza (pirámides, acrópolis, tenshu, ciudadela).
+- `Hollow.java` ahueca lo macizo y deja pisos de salas. `Flights.java` cambia las escaleras de mano por escaleras de verdad donde entran, y deshace la obra si corta un
+  paso. `Finish.terraces` pone un escalón donde había que saltar. `Sewers.java` cava las alcantarillas de villas y capitales.
+- `Interiors.java` parte y amuebla los interiores. Qué sala toca lo decide el ala (`Kit.wing`: real, sagrada o militar; sin ala, civil u hogar). Cada mueble o tabique
+  se prueba y se deshace si deja algún lugar sin acceso.
 - **Cofres privados** (`PrivateChestBlock`): en esas salas; botín en `loot_tables/chests/kingdom_private.json`. Abrirlos o romperlos es robar.
 - Cada habitante tiene los números de su raza (`NpcRaces.java`; los elfos usan los del humano). Uno de cada cinco de los que están en la calle va montado
   (`Mounts.java`): caballo, moa, camello, caballo esqueleto, oso, hipogrifo o tusklin según el reino.
-- **Reconstrucción** (`Repairs.java`, `RebuildGoal.java`): cada bloque que desaparece se compara con el plano de la ciudad; si era del reino, los vecinos y
-  guardias libres corren a reponerlo. El suelo cuenta hasta 3 bloques de profundidad; más abajo, y lo que construyó un jugador, no. Lo repuesto no suelta nada si
+- **Reconstrucción** (`Repairs.java`, `RebuildGoal.java`): cada bloque que desaparece se compara con el plano de la ciudad; si era del reino, los constructores corren a reponerlo. El suelo cuenta hasta 3 bloques de profundidad; más abajo, y lo que construyó un jugador, no. Lo repuesto no suelta nada si
   se vuelve a romper, y los cofres vuelven vacíos.
+- **Oficios** (`Blueprint.Job`): vecino, guardia, arquero, médico (`HealGoal.java`) y constructor (`RebuildGoal.java`, los únicos que reparan). La ropa la dibuja
+  `JobLayer.java` y la pinta `tools/gen_job_outfits.py`.
 - Población: `PEOPLE`, `INDOORS` y `ARCHERS` en `KingdomPiece.java`, y `Kit.crowd` (tres guardias cada dos vecinos en la calle).
 - Una ciudad ya generada no cambia: hay que buscar una nueva.
 - Planos: `faction/kingdom/City*.java`; para verlos sin abrir el juego, `tools/kingdom_preview`. Habitantes: `tools/npc_models` (con los `.bbmodel` de Blockbench).

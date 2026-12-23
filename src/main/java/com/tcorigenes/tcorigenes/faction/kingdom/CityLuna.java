@@ -14,8 +14,6 @@ final class CityLuna {
     private static final String PAVE = "smooth_sandstone*3|cut_sandstone*2|light_gray_terracotta|white_terracotta";
     private static final String DUST = "packed_mud*4|smooth_sandstone*2|gravel*2|mud_bricks";
     private static final String STREET = "cut_sandstone*3|smooth_sandstone*3|light_gray_terracotta*2";
-    private static final String[] STUFF = {"bookshelf", "barrel[facing=up]", "purple_wool", "loom[facing=@]", "cartography_table", "decorated_pot[facing=@]",
-            "lectern[facing=@]", "brewing_stand", "cyan_wool", "cauldron"};
 
     private CityLuna() {
     }
@@ -257,6 +255,9 @@ final class CityLuna {
     private static void academy(Kit k, int half, boolean grand) {
         int d = 48;
         int h = grand ? 28 : 24;
+        if (grand) {
+            k.wing(Blueprint.Wing.ROYAL, -half, 0, -d, half, h, 2);
+        }
         k.box(-half, 0, 1 - d, half, 0, 0, PAVE);
         k.box(-half, 1, 1 - d, half, 10, -2, BRICK);
         int in = half - 8;
@@ -374,6 +375,7 @@ final class CityLuna {
 
     /** Mausoleo octogonal con gran cupula acanalada. */
     private static void tomb(Kit k) {
+        k.wing(Blueprint.Wing.SACRED, -16, 0, -16, 16, 60, 16);
         k.cyl(0, 0, 15, 0, 1, "cut_sandstone*3|smooth_sandstone");
         for (int y = 2; y <= 16; y++) {
             for (int x = -12; x <= 12; x++) {
@@ -485,7 +487,6 @@ final class CityLuna {
             k.b(-3, y, -11, "cut_sandstone");
         }
         for (int d = 1; d < 4; d++) {
-            k.at(0, 0, 0, d).furnish(-8, -13, 8, -10, 2, STUFF);
         }
         // cupula nocturna abierta con telescopio, y luna creciente arriba
         for (int i = 0; i < 12; i++) {
@@ -698,7 +699,6 @@ final class CityLuna {
             k.box(s * h, 2, back / 2, s * h, 3, back / 2, "purple_stained_glass_pane");
         }
         k.b(0, 4, back / 2, "soul_lantern[hanging=true]");
-        k.furnish(-h + 1, back + 1, h - 1, -1, 1, STUFF);
         k.bed(-h + 1, 1, back + 3, k.rnd.nextBoolean() ? "purple" : "cyan");
         for (int y = 1; y <= 5; y++) {
             k.b(h - 1, y, back + 1, "ladder[facing=south]");
@@ -715,7 +715,6 @@ final class CityLuna {
             k.b(h, 8, (back + f) / 2, "purple_stained_glass_pane");
             k.b(-h, 8, (back + f) / 2, "purple_stained_glass_pane");
             k.b(0, 9, (back + f) / 2, "soul_lantern[hanging=true]");
-            k.furnish(-h + 1, back + 1, h - 2, f - 1, 6, STUFF);
             k.box(-h + 1, 6, -2, -h + 2, 6, -2, "purple_wool|cyan_wool");
             if (k.rnd.nextInt(4) == 0) {
                 k.chest(0, 6, back + 1);

@@ -249,7 +249,7 @@ public final class Preview {
         for (String b : new TreeSet<>(bad)) System.out.println("  MAL " + b);
         if (top >= bp.maxY) System.out.println("  MAL: toca el techo del plano");
         if (a.length < 6) return;
-        int W = 1280, H = 800;
+        int W = Integer.parseInt(System.getenv().getOrDefault("KP_ANCHO", "1280")), H = W * 5 / 8;
         for (int shot = 5; shot + 5 < a.length; shot += 6) {
             double yaw = Math.toRadians(Double.parseDouble(a[shot])), pitch = Math.toRadians(Double.parseDouble(a[shot + 1])), dist = Double.parseDouble(a[shot + 2]);
             double gx = Double.parseDouble(a[shot + 3]), gy = Double.parseDouble(a[shot + 4]), gz = Double.parseDouble(a[shot + 5]);

@@ -15,6 +15,8 @@ UI = {
     'pa.habla.titulo': ('Talk', 'Charla'),
     'pa.habla.guardia': ('Guard of %2$s · %1$s', 'Guardia de %2$s · %1$s'),
     'pa.habla.vecino': ('Villager of %2$s · %1$s', 'Habitante de %2$s · %1$s'),
+    'pa.habla.medico': ('Healer of %2$s · %1$s', 'Médico de %2$s · %1$s'),
+    'pa.habla.constructor': ('Builder of %2$s · %1$s', 'Constructor de %2$s · %1$s'),
     'pa.habla.caracter': ('Personality: %s', 'Carácter: %s'),
     'pa.habla.vinculo': ('Bond: %s', 'Vínculo: %s'),
     'pa.habla.fama': ('Reputation: %s', 'Reputación: %s'),

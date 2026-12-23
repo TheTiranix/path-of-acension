@@ -203,6 +203,16 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         root.render(pose, buffer, light, overlay, red, green, blue, alpha);
     }
 
+    /** Para la ropa del oficio, que cuelga del torso y de la cabeza (ver JobLayer). Se llaman en ese orden. */
+    void toTorso(PoseStack pose) {
+        root.translateAndRotate(pose);
+        torso.translateAndRotate(pose);
+    }
+
+    void toHead(PoseStack pose) {
+        head.translateAndRotate(pose);
+    }
+
     @Override
     public void translateToHand(HumanoidArm side, PoseStack pose) {
         boolean right = side == HumanoidArm.RIGHT;

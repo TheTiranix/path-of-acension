@@ -19,6 +19,10 @@ final class Walk {
     final int area;
     final int height;
     final byte[] kinds;
+    /** Lo mas alto que tapa el cielo en cada columna. */
+    private final int[] roof;
+    /** Cuantas celdas hay hasta un poco mas arriba del techo mas alto: de ahi para arriba es todo aire. */
+    final int cells;
     /** Zona de cada celda, 0 si ahi no se puede estar. */
     final int[] zone;
     /** Celdas de cada zona. */
@@ -34,6 +38,8 @@ final class Walk {
         this.height = bp.maxY - bp.minY + 1;
         this.kinds = new byte[area * height];
         this.zone = new int[area * height];
+        this.roof = new int[area];
+        Arrays.fill(roof, bp.minY - 1);
         byte[] known = new byte[bp.paletteSize()];
         Arrays.fill(known, (byte) -1);
         for (int y = bp.minY; y <= bp.maxY; y++) {
@@ -42,9 +48,37 @@ final class Walk {
                     short id = bp.get(x, y, z);
                     byte kind = known[id] >= 0 ? known[id] : (known[id] = kind(bp, id));
                     kinds[cell(x, y, z)] = id == Blueprint.EMPTY && y <= 0 && bp.stair == null ? FULL : kind;
+                    if (!open(kind)) {
+                        roof[(z + bp.radius) * size + x + bp.radius] = y;
+                    }
                 }
             }
         }
+        this.cells = used();
+        flood();
+    }
+
+    private int used() {
+        return area * Math.min(height, Arrays.stream(roof).max().orElse(0) - bp.minY + 5);
+    }
+
+    /** El mismo plano despues de algunas obras: aprovecha los tipos de bloque, que Finish.put mantiene al dia, y vuelve a recorrerlo. */
+    Walk(Walk old) {
+        this.bp = old.bp;
+        this.size = old.size;
+        this.area = old.area;
+        this.height = old.height;
+        this.kinds = old.kinds;
+        this.zone = new int[area * height];
+        this.roof = new int[area];
+        for (int c = 0; c < area; c++) {
+            int y = height - 1;
+            while (y >= 0 && open(kinds[y * area + c])) {
+                y--;
+            }
+            roof[c] = y + bp.minY;
+        }
+        this.cells = used();
         flood();
     }
 
@@ -116,8 +150,11 @@ final class Walk {
 
     /** Altura de los pies en medios bloques, o -1 si en esa celda no se puede estar parado. */
     int feet(int x, int y, int z) {
-        byte here = at(x, y, z);
-        if (!bp.inside(x, z) || y <= bp.minY || !open(at(x, y + 1, z))) {
+        if (!bp.inside(x, z) || y <= bp.minY || y > bp.maxY) {
+            return -1;
+        }
+        byte here = kinds[cell(x, y, z)];
+        if (here == FULL || !open(at(x, y + 1, z))) {
             return -1;
         }
         int up = (y - bp.minY) * 2;
@@ -125,7 +162,7 @@ final class Walk {
             return open(at(x, y + 2, z)) ? up + 1 : -1;
         }
         byte below = at(x, y - 1, z); // arriba de todo de una escalera de mano tambien se hace pie, para salir al costado
-        return open(here) && (here == LADDER || here == WATER || solid(below) || below == LADDER) ? up : -1;
+        return open(here) && (here == LADDER || here == WATER || solid(below) || below == LADDER || below == DOOR && hatch(x, y - 1, z)) ? up : -1;
     }
 
     /** Si de una celda se pasa caminando a la de al lado (d = hacia donde queda la segunda). Vale en los dos sentidos. */
@@ -153,8 +190,8 @@ final class Walk {
     private void flood() {
         int[] queue = new int[zone.length / 4];
         int best = 0;
-        for (int start = 0; start < zone.length; start++) {
-            if (zone[start] != 0 || feet(x(start), y(start), z(start)) < 0) {
+        for (int start = area; start < cells; start++) {
+            if (kinds[start] == FULL || zone[start] != 0 || feet(x(start), y(start), z(start)) < 0) {
                 continue;
             }
             int id = ++zones;
@@ -197,10 +234,15 @@ final class Walk {
         }
     }
 
+    /** Tapa sobre una escalera de mano: cerrada se pisa, abierta se sube por ella. */
+    private boolean hatch(int x, int y, int z) {
+        return at(x, y, z) == DOOR && at(x, y - 1, z) == LADDER;
+    }
+
     /** De la celda y a la de arriba: por una escalera de mano, por el agua, o de la mitad baja de una escalera a la alta. */
-    private boolean climbs(int x, int y, int z) {
+    boolean climbs(int x, int y, int z) {
         byte low = at(x, y, z);
-        return (low == LADDER || low == WATER || low == STAIR) && feet(x, y, z) >= 0 && feet(x, y + 1, z) >= 0;
+        return (low == LADDER || low == WATER || low == STAIR || hatch(x, y, z)) && feet(x, y, z) >= 0 && feet(x, y + 1, z) >= 0;
     }
 
     /** Adentro de algo: para ningun lado se sale a cielo abierto antes de chocar con una pared. Un alero tiene techo pero no es un cuarto. */
@@ -212,11 +254,7 @@ final class Walk {
                 if (!open(at(nx, y + 1, nz))) {
                     break;
                 }
-                int up = y + 2;
-                while (up < y + 16 && open(at(nx, up, nz))) {
-                    up++;
-                }
-                if (up == y + 16) {
+                if (!bp.inside(nx, nz) || roof[(nz + bp.radius) * size + nx + bp.radius] < y + 2) {
                     return false;
                 }
             }
