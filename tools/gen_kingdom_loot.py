@@ -3,7 +3,7 @@
 Reglas de alejandr0: la comida escasea y la buena casi no se ve, nada que se pueda plantar, el prohibido es bueno pero sin locura y el secreto es lejos el
 mejor. Lo de los barriles esta en faction/kingdom/Pantry.java.
 Lo que hay en prohibidos y secretos depende de la distancia al spawn (faction/kingdom/Riches.java): nunca algo mejor que lo que lleva el guardia mejor equipado
-de ese lugar (GuardGear.java), asi que black steel, arcane, netherite y gravitite recien desde 15000 bloques; los encantamientos tambien suben.
+de ese lugar (GuardGear.java), asi que black steel, arcane, fiery, wintry, netherite y gravitite recien desde 15000 bloques; los encantamientos tambien suben.
 """
 import json, os
 
@@ -86,11 +86,12 @@ TABLES['kingdom_secret'] = [
         pool(3, 5, item('diamond', 6, 5, 10), item('diamond_block', 3, 1, 2), item('emerald_block', 4, 2, 4), item('netherite_ingot', 3, 1, 2), item('cataclysm:black_steel_ingot', 3, 2, 4),
              item('irons_spellbooks:arcane_salvage', 3, 1, 3), item('aether:enchanted_gravitite', 2, 1, 3), item('testamentodelacarne:gravitite_ingot', 2, 1, 2)),
         pool(1, 2, *gear('diamond', 2, 48, 60), item('bow', 2, levels=(48, 60)), item('crossbow', 2, levels=(48, 60)), item('netherite_sword', 1, levels=(40, 55)),
-             item('cataclysm:black_steel_sword', 1, levels=(40, 55)), item('testamentodelacarne:arcane_sword', 1, levels=(40, 55))),
+             item('cataclysm:black_steel_sword', 1, levels=(40, 55)), item('testamentodelacarne:arcane_sword', 1, levels=(40, 55)),
+             item('twilightforest:fiery_sword', 1, levels=(40, 55)), item('testamentodelacarne:wintry_sword', 1, levels=(40, 55))),
         pool(1, 1, book(5, 60, 80), item('totem_of_undying', 2), item('enchanted_golden_apple', 3)),
         pool(2, 3, item('experience_bottle', 5, 12, 24), item('ender_pearl', 4, 6, 12), book(5, 45, 60))),
 ]
-BEST = ('netherite', 'black_steel', 'arcane', 'gravitite')
+BEST = ('netherite', 'black_steel', 'arcane', 'gravitite', 'fiery', 'wintry')
 
 for name, pools in TABLES.items():
     for step, entry in ((p.get('conditions', [{'min': 0}])[0]['min'], e) for p in pools for e in p['entries']):

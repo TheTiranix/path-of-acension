@@ -1,6 +1,16 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.networking.Networking;
+import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.Rotations;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraftforge.event.TickEvent;
+import org.jetbrains.annotations.Nullable;
 import com.tcorigenes.tcorigenes.coinflip.CoinflipManager;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
@@ -22,16 +32,40 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
- * Los soportes con armadura de los reinos se pueden robar, pero tocarlos o pegarles tira la moneda, y casi siempre sale en contra: ese soporte queda trabado
- * para ese jugador. Si gana se lleva todo, marcado como robado. Gane o pierda, algunos tienen alarma.
+ * Los soportes con armadura de los reinos se pueden robar de a una pieza: hay que tironear un rato, y despues tirar la moneda, que esta cargada en contra.
+ * Se puede probar todas las veces que haga falta, pero cada intento puede activar la alarma, y si ya suena la alarga. Lo que sale queda marcado como robado.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Stands {
-    public static final double WIN = 0.15;
+    public static final double WIN = 0.30;
     private static final double ALARM = 0.3;
     /** Con esto los puso la ciudad (KingdomPiece): ninguna mano les saca nada. */
     private static final int LOCKED = 0x3F3F3F;
-    private static final String LOST = "pa_soporte_";
+    /** Cuanto hay que tironear. */
+    private static final int PULL = 36;
+    private static final double ARM = 4.5;
+    /** De arriba para abajo: desde que altura empieza cada pieza. */
+    private static final EquipmentSlot[] PARTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+    private static final double[] FROM = {1.5, 0.85, 0.35, 0.0};
+    private static final Map<UUID, Tug> TUGS = new HashMap<>();
+
+    /** Alguien tironeando de una pieza. pose: como estaba parado el soporte. */
+    private static final class Tug {
+        private final ArmorStand stand;
+        private final EquipmentSlot slot;
+        private final Kingdom kingdom;
+        private final CompoundTag pose;
+        private int ticks;
+
+        private Tug(ArmorStand stand, EquipmentSlot slot, Kingdom kingdom) {
+            this.stand = stand;
+            this.slot = slot;
+            this.kingdom = kingdom;
+            CompoundTag tag = new CompoundTag();
+            stand.addAdditionalSaveData(tag);
+            pose = tag.getCompound("Pose");
+        }
+    }
 
     private Stands() {
     }
@@ -59,18 +93,86 @@ public final class Stands {
         if (city == null) {
             return false;
         }
-        String lost = LOST + player.getUUID();
-        if (stand.getPersistentData().getBoolean(lost)) {
-            player.displayClientMessage(Component.translatable("pa.soporte.trabado").withStyle(ChatFormatting.DARK_RED), true);
-            return true;
+        EquipmentSlot slot = aimed(player, stand);
+        if (slot != null && !TUGS.containsKey(player.getUUID()) && !CoinflipManager.isTossing(player)) {
+            TUGS.put(player.getUUID(), new Tug(stand, slot, city.kingdom()));
+            show(player, true);
         }
-        UUID id = stand.getUUID();
-        CoinflipManager.toss(player, WIN, won -> {
-            if (player.serverLevel().getEntity(id) instanceof ArmorStand still && still.isAlive() && isLocked(still) && player.distanceTo(still) < 12.0F) {
-                finish(player, still, city.kingdom(), won);
-            }
-        });
         return true;
+    }
+
+    /** La pieza a la que apunta; si ahi no queda nada, la primera que haya. */
+    @Nullable
+    private static EquipmentSlot aimed(ServerPlayer player, ArmorStand stand) {
+        double high = stand.getBoundingBox().inflate(0.3).clip(player.getEyePosition(), player.getEyePosition().add(player.getLookAngle().scale(6.0)))
+                .map(at -> at.y - stand.getY()).orElse(1.0) / stand.getScale();
+        for (int i = 0; i < FROM.length; i++) {
+            if (high >= FROM[i] && stand.hasItemInSlot(PARTS[i])) {
+                return PARTS[i];
+            }
+        }
+        for (EquipmentSlot slot : PARTS) {
+            if (stand.hasItemInSlot(slot)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    private static void show(ServerPlayer player, boolean pulling) {
+        Networking.sendToTrackingAndSelf(player, new RacialStateSyncPacket(player.getId(), RacialStateSyncPacket.KIND_PULLING, pulling ? 1 : 0));
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        Tug tug = event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer ? TUGS.get(event.player.getUUID()) : null;
+        if (tug == null) {
+            return;
+        }
+        ServerPlayer player = (ServerPlayer) event.player;
+        ArmorStand stand = tug.stand;
+        boolean held = player.isAlive() && stand.isAlive() && isLocked(stand) && stand.hasItemInSlot(tug.slot) && player.level() == stand.level() && player.distanceTo(stand) < ARM;
+        if (held && ++tug.ticks < PULL) {
+            shake(tug);
+            if (tug.ticks % 9 == 1) {
+                player.level().playSound(null, stand.blockPosition(), tug.ticks % 18 == 1 ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.7F,
+                        0.6F + 0.012F * tug.ticks);
+            }
+            return;
+        }
+        TUGS.remove(player.getUUID());
+        CompoundTag tag = new CompoundTag();
+        stand.addAdditionalSaveData(tag);
+        tag.put("Pose", tug.pose);
+        stand.readAdditionalSaveData(tag);
+        show(player, false);
+        if (held) {
+            CoinflipManager.toss(player, WIN, won -> {
+                if (stand.isAlive() && isLocked(stand) && player.distanceTo(stand) < 12.0F) {
+                    finish(player, stand, tug.slot, tug.kingdom, won);
+                }
+            });
+        }
+    }
+
+    /** Se zamarrea la parte del cuerpo de donde tiran, cada vez mas fuerte. */
+    private static void shake(Tug tug) {
+        float swing = (tug.ticks % 6 < 3 ? 1.0F : -1.0F) * (3.0F + 7.0F * tug.ticks / PULL);
+        ArmorStand stand = tug.stand;
+        switch (tug.slot) {
+            case HEAD -> stand.setHeadPose(new Rotations(-Math.abs(swing), swing, swing));
+            case CHEST -> {
+                stand.setBodyPose(new Rotations(0.0F, swing, swing * 0.5F));
+                stand.setLeftArmPose(new Rotations(-10.0F - swing, 0.0F, -10.0F));
+                stand.setRightArmPose(new Rotations(-15.0F + swing, 0.0F, 10.0F));
+            }
+            case LEGS, FEET -> {
+                stand.setLeftLegPose(new Rotations(swing, 0.0F, -1.0F));
+                stand.setRightLegPose(new Rotations(-swing, 0.0F, 1.0F));
+            }
+            case MAINHAND -> stand.setRightArmPose(new Rotations(-15.0F + swing * 2.0F, 0.0F, 10.0F));
+            case OFFHAND -> stand.setLeftArmPose(new Rotations(-10.0F + swing * 2.0F, 0.0F, -10.0F));
+        }
     }
 
     /** Es de los que puso la ciudad y nadie robo. */
@@ -80,29 +182,24 @@ public final class Stands {
         return stand.isInvulnerable() && tag.getInt("DisabledSlots") == LOCKED;
     }
 
-    private static void finish(ServerPlayer player, ArmorStand stand, Kingdom kingdom, boolean won) {
+    private static void finish(ServerPlayer player, ArmorStand stand, EquipmentSlot slot, Kingdom kingdom, boolean won) {
         if (won) {
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                ItemStack piece = stand.getItemBySlot(slot).copy();
-                stand.setItemSlot(slot, ItemStack.EMPTY);
-                if (!piece.isEmpty()) {
-                    Stolen.mark(piece, kingdom);
-                    ItemHandlerHelper.giveItemToPlayer(player, piece);
-                }
+            ItemStack piece = stand.getItemBySlot(slot).copy();
+            stand.setItemSlot(slot, ItemStack.EMPTY);
+            Stolen.mark(piece, kingdom);
+            ItemHandlerHelper.giveItemToPlayer(player, piece);
+            if (Arrays.stream(PARTS).noneMatch(stand::hasItemInSlot)) {
+                // vacio ya es un soporte comun: se puede romper
+                CompoundTag tag = new CompoundTag();
+                stand.addAdditionalSaveData(tag);
+                tag.putInt("DisabledSlots", 0);
+                stand.readAdditionalSaveData(tag);
+                stand.setInvulnerable(false);
             }
-            // vacio ya es un soporte comun: se puede romper
-            CompoundTag tag = new CompoundTag();
-            stand.addAdditionalSaveData(tag);
-            tag.putInt("DisabledSlots", 0);
-            stand.readAdditionalSaveData(tag);
-            stand.setInvulnerable(false);
-            player.displayClientMessage(Component.translatable("pa.soporte.robado").withStyle(ChatFormatting.GOLD), true);
-        } else {
-            stand.getPersistentData().putBoolean(LOST + player.getUUID(), true);
-            player.displayClientMessage(Component.translatable("pa.soporte.perdido").withStyle(ChatFormatting.DARK_RED), true);
         }
+        player.displayClientMessage(Component.translatable(won ? "pa.soporte.robado" : "pa.soporte.perdido").withStyle(won ? ChatFormatting.GOLD : ChatFormatting.DARK_RED), true);
         Crimes.steal(player, kingdom);
-        if (player.getRandom().nextDouble() < ALARM) {
+        if (!Alarm.prolong(player, stand.blockPosition()) && player.getRandom().nextDouble() < ALARM) {
             Alarm.ring(player, stand.blockPosition(), kingdom);
         }
     }

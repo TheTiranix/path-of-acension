@@ -164,6 +164,8 @@ public class TCOrigenes {
             event.accept(ModBlocks.PLAYER_RESPAWN_BLOCK_ITEM);
             event.accept(ModBlocks.PRIVATE_CHEST_ITEM);
             ModBlocks.HEAVY_CROSSBOW_ITEMS.forEach(event::accept);
+            event.accept(ModBlocks.DEEPSLATE_SAPPHIRE_ORE_ITEM);
+            event.accept(ModBlocks.END_DARK_METAL_ORE_ITEM);
         }
     }
 }

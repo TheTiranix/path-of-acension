@@ -2,6 +2,7 @@
 package com.tudominio.testamentodelacarne.mixin;
 
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -15,16 +16,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Pedido de alejandr0: las habilidades de la Keres cuestan mucha mas sangre. Mientras la canalizas, el sacrificio original era 1 de
  * vida cada 30 ticks (cada 15 pasados los 10 segundos). Ahora: 5 de vida por segundo antes de los 10 segundos (un tick cada 20) y,
- * pasados los 10 segundos, 7.5 de vida cada 15 ticks = 10 por segundo (100 de vida cada 10 segundos).
+ * pasados los 10 segundos, 7.5 de vida cada 15 ticks = 10 por segundo (100 de vida cada 10 segundos). Con la carga completa hay 5 segundos
+ * para soltarla; si no, sale sola y se la cobra (ver KeresOvercharge).
  */
 @Mixin(targets = "com.aqutheseal.celestisynth.common.item.weapons.KeresItem", remap = false)
 public abstract class KeresItemMixin {
     private static float testamentodelacarne$cost = 1.0F;
 
-    @Inject(method = "m_5929_", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "m_5929_", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void testamentodelacarne$costStart(Level level, LivingEntity entity, ItemStack stack, int remaining, CallbackInfo ci) {
         int elapsed = ((Item) (Object) this).getUseDuration(stack) - remaining;
         testamentodelacarne$cost = elapsed >= 200 ? 7.5F : 5.0F;
+        if (entity instanceof Player player && com.tcorigenes.tcorigenes.core.KeresOvercharge.hold(player, elapsed)) {
+            ci.cancel();
+        }
     }
 
     /** Cada cuanto se cobra: 30 ticks pasan a 20 (5 de vida por segundo). */

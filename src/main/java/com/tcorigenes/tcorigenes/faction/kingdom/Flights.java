@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Cambia las escaleras de mano por escaleras de verdad donde entran: rectas contra una pared o en caracol, con su hueco en el piso de arriba y su
- * baranda. Prueba cada obra y la deshace si por ella algun lugar quedara sin acceso; donde no entra ninguna queda la de mano.
+ * baranda. Prueba cada obra y la deshace si por ella algun lugar quedara sin acceso; donde no entra ninguna queda la de mano. Entre las columnas de
+ * una galeria abierta tambien queda la de mano: la otra es una caja que tapa el paso y rompe la simetria.
  */
 final class Flights {
     private static final int REACH = 7, TURNS = 4, LOWEST = 3, HIGHEST = 9, TRIES = 24;
@@ -106,10 +107,39 @@ final class Flights {
             // los mejores se parecen mucho entre si: despues de los primeros, probar mas espaciado
             Plan p = plans.get(i < 8 ? i : Math.min(plans.size() - 1, i * i / 6));
             if (works(p, before, inside)) {
+                if (!inside && isGallery()) {
+                    clear();
+                    return false;
+                }
                 return true;
             }
         }
         return false;
+    }
+
+    /** La escalera de mano sale de un lugar abierto a los costados pero con techo. Se mira con la obra ya hecha: el techo de al lado sigue estando. */
+    private boolean isGallery() {
+        for (int d = 0; d < 4; d++) {
+            for (int y = low + 2; y < high + 2; y++) {
+                if (walk.at(lx + Blueprint.dx(d) * 2, y, lz + Blueprint.dz(d) * 2) == Walk.FULL && walk.at(lx + Blueprint.dx(d) * 2, low, lz + Blueprint.dz(d) * 2) == Walk.AIR) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Deshace la obra, y anota el lugar para que en las ciudades ya hechas tambien se saque. */
+    private void clear() {
+        int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (int[] u : undo) {
+            for (int i = 0; i < 3; i++) {
+                box[i] = Math.min(box[i], u[i]);
+                box[i + 3] = Math.max(box[i + 3], u[i]);
+            }
+        }
+        back(0);
+        bp.redone.add(box);
     }
 
     private void search(int px, int pz, List<Step> path, int x, int z, int d, int turns, int open) {

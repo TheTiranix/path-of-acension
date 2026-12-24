@@ -1,0 +1,37 @@
+{
+  "type": "testamentodelacarne:tier3_shaped",
+  "category": "misc",
+  "pattern": [
+    "SAAAL",
+    "BNNNB",
+    " OTO ",
+    " OOO ",
+    "OO OO"
+  ],
+  "key": {
+    "S": {
+      "item": "celestisynth:solar_crystal"
+    },
+    "L": {
+      "item": "celestisynth:lunar_stone"
+    },
+    "A": {
+      "item": "irons_spellbooks:arcane_ingot"
+    },
+    "B": {
+      "item": "cataclysm:black_steel_ingot"
+    },
+    "N": {
+      "item": "celestisynth:supernal_netherite_ingot"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "T": {
+      "item": "testamentodelacarne:tier2_crafting_table"
+    }
+  },
+  "result": {
+    "item": "celestisynth:celestial_crafting_table"
+  }
+}

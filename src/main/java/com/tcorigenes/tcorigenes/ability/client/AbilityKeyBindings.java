@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability.client;
 
+import com.tcorigenes.tcorigenes.client.HudConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.tcorigenes.tcorigenes.ability.network.ActivateAbilityPacket;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
@@ -24,9 +25,13 @@ public class AbilityKeyBindings {
     public static final KeyMapping ACTIVATE_RACIAL = new KeyMapping(
             "key.tcorigenes.activate_racial", InputConstants.Type.KEYSYM, InputConstants.KEY_J, "key.categories.tcorigenes");
 
-    /** Apaga o prende las lanzas negras aereas de la Keres (ver KeresShadowControl). */
+    /** Segun el arma en la mano: las lanzas negras de la Keres (ver KeresShadowControl) o el rayo que cae al golpear. */
     public static final KeyMapping TOGGLE_KERES_SHADOWS = new KeyMapping(
             "key.tcorigenes.toggle_keres_shadows", InputConstants.Type.KEYSYM, InputConstants.KEY_K, "key.categories.tcorigenes");
+
+    /** El golpe barre a todos o le pega solo al que se apunta. */
+    public static final KeyMapping TOGGLE_SWEEP = new KeyMapping(
+            "key.tcorigenes.toggle_sweep", InputConstants.Type.KEYSYM, InputConstants.KEY_COMMA, "key.categories.tcorigenes");
 
     /** Abre la pantalla de perfil del personaje (raza, clase, progresion, favor y opciones de interfaz). */
     public static final KeyMapping OPEN_PROFILE = new KeyMapping(
@@ -38,6 +43,7 @@ public class AbilityKeyBindings {
         event.register(OPEN_ABILITY_TREE);
         event.register(ACTIVATE_RACIAL);
         event.register(TOGGLE_KERES_SHADOWS);
+        event.register(TOGGLE_SWEEP);
         event.register(OPEN_PROFILE);
     }
 
@@ -57,6 +63,10 @@ public class AbilityKeyBindings {
         }
         while (OPEN_ABILITY_TREE.consumeClick()) {
             SkillTreeScreen.open();
+        }
+        while (TOGGLE_SWEEP.consumeClick()) {
+            HudConfig.toggle(HudConfig.SWEEP);
+            net.minecraft.client.Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable(HudConfig.SWEEP.get() ? "pa.barrido.si" : "pa.barrido.no"), false);
         }
         while (TOGGLE_KERES_SHADOWS.consumeClick()) {
             Networking.sendToServer(new com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket(true));

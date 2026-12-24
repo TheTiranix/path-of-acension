@@ -9,6 +9,10 @@
   ],
   "mixins": [
     "CSArmorItemMixin",
+    "CelestialCraftingTableMixin",
+    "SolarisAttackMixin",
+    "SolarisFullRoundAttackMixin",
+    "SolarisSoulDashAttackMixin",
     "KingdomDecorationMixin",
     "KingdomBlocksMixin",
     "KingdomIntrudersMixin",
@@ -41,6 +45,9 @@
   ],
   "client": [
     "CelestisynthParticleEngineMixin",
+    "KjPlantFogMixin",
+    "TargetFinderMixin",
+    "PauseScreenMixin",
     "PanoramaRendererMixin",
     "PlayerRacialPoseMixin",
     "BarcaHandsMixin",

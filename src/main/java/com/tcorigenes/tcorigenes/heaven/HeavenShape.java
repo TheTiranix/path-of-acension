@@ -44,7 +44,17 @@ public final class HeavenShape {
     private static final short PILLAR_X = id("quartz_pillar[axis=x]");
     private static final short PILLAR_Z = id("quartz_pillar[axis=z]");
     private static final short SLAB = id("smooth_quartz_slab[type=bottom]");
+    private static final short SLAB_TOP = id("smooth_quartz_slab[type=top]");
     private static final short CALCITE = id("calcite");
+    static final short RAIL = id("diorite_wall");
+    static final short FENCE = id("birch_fence");
+    private static final short BARS = id("iron_bars");
+    static final short CHAIN = id("chain[axis=y]");
+    static final short LANTERN = id("lantern[hanging=true]");
+    /** Escaleras de cuarzo por lado al que da la parte alta (norte, este, sur, oeste); las cuatro de atras, dadas vuelta. */
+    private static final short[] STEPS = steps("smooth_quartz_stairs");
+    private static final short[] ROUGH_STEPS = steps("diorite_stairs");
+    private static final int NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3;
     private static final short DIORITE = id("diorite");
     private static final short POLISHED = id("polished_diorite");
     private static final short GOLD = id("gold_block");
@@ -81,6 +91,15 @@ public final class HeavenShape {
     private static final short[] FLOWERS = {id("white_tulip"), id("oxeye_daisy"), id("lily_of_the_valley"), id("azure_bluet")};
 
     final HeavenCanvas c;
+
+    private static short[] steps(String block) {
+        short[] out = new short[8];
+        String[] sides = {"north", "east", "south", "west"};
+        for (int i = 0; i < 8; i++) {
+            out[i] = id(block + "[facing=" + sides[i & 3] + ",half=" + (i < 4 ? "bottom" : "top") + "]");
+        }
+        return out;
+    }
 
     private HeavenShape(HeavenCanvas canvas) {
         this.c = canvas;
@@ -322,15 +341,31 @@ public final class HeavenShape {
             c.set(x, GROUND - i, z, i % 4 == 0 || i == down ? BRICKS : CALCITE);
         }
         top(x, z, v <= 4 ? v == 0 ? POLISHED : QUARTZ : BRICKS);
+        double arc = Math.atan2(v, u) * 496;
+        if (v > 6 && (r >= 492 && r < 493 || r > 500 && r <= 501)) { // zocalo, cornisa y contrafuertes de los dos lados
+            int out = Math.abs(x) >= Math.abs(z) ? x > 0 ? EAST : WEST : z > 0 ? SOUTH : NORTH;
+            int side = r < 493 ? out : out + 2 & 3;
+            boolean rib = (int) (arc / 3) % 4 == 0;
+            c.set(x, GROUND + 1, z, rib ? QUARTZ : STEPS[side]);
+            if (rib) {
+                box(x, GROUND + 2, z, x, GROUND + 4, z, PILLAR);
+                c.set(x, GROUND + 5, z, STEPS[side]);
+            }
+            c.set(x, GROUND + 14, z, rib ? CHISELED : (int) arc % 2 == 0 ? STEPS[4 + side] : SLAB_TOP);
+            c.set(x, GROUND + 18, z, STEPS[4 + side]);
+        }
         if (v <= 6 || r < 493 || r > 500) {
             return;
         }
-        double arc = Math.atan2(v, u) * 496;
         boolean face = r < 494 || r > 499;
         boolean rib = (int) (arc / 3) % 4 == 0;
         for (int y = GROUND + 1; y <= GROUND + 18; y++) {
             boolean window = face && !rib && y > GROUND + 5 && y < GROUND + 12 && (int) (arc / 3) % 4 == 2;
             c.set(x, y, z, window ? GLASS : y == GROUND + 15 && face ? GOLD : rib && face ? PILLAR : y % 6 == 0 ? QUARTZ : BRICKS);
+        }
+        if (!face && r > 496 && r < 497.1 && (int) (arc / 3) % 8 == 0 && (int) arc % 3 == 1) { // faroles en el camino de ronda
+            box(x, GROUND + 19, z, x, GROUND + 20, z, FENCE);
+            c.set(x, GROUND + 21, z, LIGHT);
         }
         if (face && (int) (arc / 2) % 2 == 0) {
             c.set(x, GROUND + 19, z, BRICKS);
@@ -542,6 +577,7 @@ public final class HeavenShape {
         }
         templeColumn(BELL_R - 24, f, 7);
         templeColumn(BELL_R + 24, f, 7);
+        sanctuaryTrim(f);
         box(BELL_R - 1, f + 1, 0, BELL_R + 1, f + 1, 1, CHISELED);
         c.set(BELL_R, f + 2, 0, GOLD);
         c.set(BELL_R, BELL_Y, 0, BELL);
@@ -565,6 +601,86 @@ public final class HeavenShape {
         disk(x, z, 2.3, f + 1, f + 1, BRICKS);
         disk(x, z, 1.5, f + 2, f + 13, PILLAR);
         disk(x, z, 2.3, f + 14, f + 14, CHISELED);
+        collar(x, f + 2, z, 2, false, STEPS);
+        collar(x, f + 13, z, 2, true, STEPS);
+    }
+
+    /** Molduras, barandas, bancos y faroles del templo de la campana. */
+    private void sanctuaryTrim(int f) {
+        for (int p = -28; p <= 28; p++) { // cornisa colgada del alero, un modillon si y uno no
+            c.set(BELL_R + p, f + 16, 17, p % 2 == 0 ? STEPS[4 + NORTH] : SLAB_TOP);
+        }
+        for (int q = 0; q <= 16; q++) {
+            c.set(BELL_R - 28, f + 16, q, q % 2 == 0 ? STEPS[4 + EAST] : SLAB_TOP);
+            c.set(BELL_R + 28, f + 16, q, q % 2 == 0 ? STEPS[4 + WEST] : SLAB_TOP);
+        }
+        for (int p = -20; p <= 20; p++) { // entre columnas: una viga con mensulas arriba y una balaustrada abajo
+            int off = Math.floorMod(p + 4, 8) - 4;
+            if (Math.abs(off) == 3) {
+                c.set(BELL_R + p, f + 14, 13, STEPS[4 + (off < 0 ? EAST : WEST)]);
+            } else if (Math.abs(off) == 4) {
+                c.set(BELL_R + p, f + 14, 13, SLAB_TOP);
+            }
+            if (Math.abs(off) >= 3 && Math.abs(p) > 4) {
+                c.set(BELL_R + p, f + 1, 14, RAIL);
+                c.set(BELL_R + p, f + 2, 14, SLAB);
+            }
+        }
+        for (int s = -1; s <= 1; s += 2) { // bancos mirando a la calzada, con sus apoyabrazos
+            for (int p = 9; p <= 15; p++) {
+                c.set(BELL_R + s * p, f + 1, 10, p == 9 || p == 15 ? SLAB : STEPS[SOUTH]);
+            }
+            for (int p = 8; p <= 16; p += 8) {
+                box(BELL_R + s * p, f + 13, 6, BELL_R + s * p, f + 20, 6, CHAIN);
+                c.set(BELL_R + s * p, f + 12, 6, LANTERN);
+            }
+            // cerca baja alrededor de los cipreses del costado
+            for (int p = s * 24 - 2; p <= s * 24 + 2; p++) {
+                c.set(BELL_R + p, GROUND + 1, 23, FENCE);
+                c.set(BELL_R + p, GROUND + 1, 27, FENCE);
+            }
+            for (int q = 24; q <= 26; q++) {
+                c.set(BELL_R + s * 24 - 2, GROUND + 1, q, FENCE);
+                c.set(BELL_R + s * 24 + 2, GROUND + 1, q, FENCE);
+            }
+        }
+        collar(BELL_R, f + 1, 0, 2, false, STEPS); // el pie del altar
+    }
+
+    /** Escaleras alrededor de una columna cuadrada, con la parte alta contra ella; las esquinas quedan libres. at: a cuanto del centro. */
+    private void collar(int x, int y, int z, int at, boolean top, short[] steps) {
+        int up = top ? 4 : 0;
+        for (int i = 1 - at; i <= at - 1; i++) {
+            c.set(x - at, y, z + i, steps[up + EAST]);
+            c.set(x + at, y, z + i, steps[up + WEST]);
+            c.set(x + i, y, z - at, steps[up + SOUTH]);
+            c.set(x + i, y, z + at, steps[up + NORTH]);
+        }
+    }
+
+    /** Un anillo de escaleras con la parte alta hacia el centro, o hacia afuera. */
+    void stepRing(double cx, double cz, double r0, double r1, int y, boolean top, boolean outward) {
+        for (int x = (int) Math.floor(cx - r1); x <= Math.ceil(cx + r1); x++) {
+            for (int z = (int) Math.floor(cz - r1); z <= Math.ceil(cz + r1); z++) {
+                double d = Math.hypot(x - cx, z - cz);
+                if (d > r0 && d <= r1) {
+                    int side = Math.abs(x - cx) >= Math.abs(z - cz) ? x < cx ? EAST : WEST : z < cz ? SOUTH : NORTH;
+                    c.set(x, y, z, STEPS[(top ? 4 : 0) + (outward ? side + 2 & 3 : side)]);
+                }
+            }
+        }
+    }
+
+    /** Lo mismo con un bloque cualquiera. */
+    void ring(double cx, double cz, double r0, double r1, int y, short block) {
+        for (int x = (int) Math.floor(cx - r1); x <= Math.ceil(cx + r1); x++) {
+            for (int z = (int) Math.floor(cz - r1); z <= Math.ceil(cz + r1); z++) {
+                double d = Math.hypot(x - cx, z - cz);
+                if (d > r0 && d <= r1) {
+                    c.set(x, y, z, block);
+                }
+            }
+        }
     }
 
     private void cypress(int x, int y, int z, int h) {
@@ -589,6 +705,22 @@ public final class HeavenShape {
             ball(x, y + 22 + k % 2 * 3, z, 6, 4.2, 6, LEAVES);
         }
         ball(212, y + 28, 212, 8, 6, 8, LEAVES);
+        stepRing(212, 212, 5.3, 6.3, y, false, false); // banco alrededor del tronco
+        ring(212, 212, 8.4, 9.4, y, FENCE);
+        for (int k = 0; k < 4; k++) { // se entra por los cuatro lados
+            int dx = k == 0 ? 9 : k == 1 ? -9 : 0;
+            int dz = k == 2 ? 9 : k == 3 ? -9 : 0;
+            for (int i = -1; i <= 1; i++) {
+                c.set(212 + dx + (dx == 0 ? i : 0), y, 212 + dz + (dz == 0 ? i : 0), HeavenCanvas.AIR);
+            }
+        }
+        for (int k = 0; k < 8; k++) {
+            double a = Math.PI * (k + 0.5) / 4;
+            int lx = (int) Math.round(212 + 7 * Math.cos(a));
+            int lz = (int) Math.round(212 + 7 * Math.sin(a));
+            box(lx, y + 13, lz, lx, y + 19, lz, CHAIN);
+            c.set(lx, y + 12, lz, LANTERN);
+        }
         c.set(218, y, 212, CHEST);
         lamp(224, GROUND, 212);
     }
@@ -604,6 +736,19 @@ public final class HeavenShape {
             int px = (int) Math.round(x + 6.6 * Math.cos(a));
             int pz = (int) Math.round(z + 6.6 * Math.sin(a));
             box(px, f + 1, pz, px, f + 9, pz, PILLAR);
+            collar(px, f + 1, pz, 1, false, STEPS);
+            collar(px, f + 9, pz, 1, true, STEPS);
+        }
+        for (int k = 0; k < 8; k += 1) { // baranda entre columnas, menos en las cuatro entradas, y un banco adentro
+            if (k % 2 == 1) {
+                for (double t = -0.28; t <= 0.281; t += 0.07) {
+                    double a = Math.PI * k / 4 + t;
+                    c.set((int) Math.round(x + 6.9 * Math.cos(a)), f + 1, (int) Math.round(z + 6.9 * Math.sin(a)), FENCE);
+                    int bx = (int) Math.round(x + 5.2 * Math.cos(a));
+                    int bz = (int) Math.round(z + 5.2 * Math.sin(a));
+                    c.set(bx, f + 1, bz, STEPS[Math.abs(bx - x) >= Math.abs(bz - z) ? bx > x ? EAST : WEST : bz > z ? SOUTH : NORTH]);
+                }
+            }
         }
         for (int dx = -9; dx <= 9; dx++) {
             for (int dz = -9; dz <= 9; dz++) {
@@ -615,8 +760,12 @@ public final class HeavenShape {
                 }
             }
         }
+        stepRing(x, z, 8.4, 9.4, f + 10, true, false);
         box(x, f + 18, z, x, f + 20, z, GOLD);
+        box(x, f + 12, z, x, f + 16, z, CHAIN);
+        c.set(x, f + 11, z, LANTERN);
         lampStatue(x, f + 1, z);
+        collar(x, f + 1, z, 2, false, STEPS);
         for (int k = 0; k < 8; k++) {
             double a = Math.PI * k / 4;
             cypress((int) Math.round(x + 16 * Math.cos(a)), GROUND + 1, (int) Math.round(z + 16 * Math.sin(a)), 7);
@@ -632,7 +781,7 @@ public final class HeavenShape {
     private void roadLamps() {
         for (int u = 162; u < 484; u += 12) {
             if (Math.abs(u - BELL_R) > 62) {
-                lamp(u, GROUND + 1, 4);
+                roadLamp(u, GROUND + 1, 4);
             }
         }
         for (int k = 0; k < 24; k++) {
@@ -640,9 +789,21 @@ public final class HeavenShape {
             double x = Math.cos(a);
             double z = Math.sin(a);
             if (k % 2 == 0 && Math.hypot(303 * x - BELL_R, 303 * z) > 64 && Math.hypot(303 * x - 212, 303 * z - 212) > 68) {
-                lamp((int) Math.round(302.6 * x), GROUND + 1, (int) Math.round(302.6 * z));
-                lamp((int) Math.round(297.4 * x), GROUND + 1, (int) Math.round(297.4 * z));
+                roadLamp((int) Math.round(302.6 * x), GROUND + 1, (int) Math.round(302.6 * z));
+                roadLamp((int) Math.round(297.4 * x), GROUND + 1, (int) Math.round(297.4 * z));
             }
+        }
+    }
+
+    /** Farol de poste fino, con pie y capitel de escaleras. */
+    private void roadLamp(int x, int y, int z) {
+        c.set(x, y, z, CHISELED);
+        c.set(x, y + 1, z, RAIL);
+        c.set(x, y + 2, z, RAIL);
+        c.set(x, y + 3, z, LIGHT);
+        c.set(x, y + 4, z, SLAB);
+        for (int i = 0; i < 4; i++) {
+            c.set(x + (i == 0 ? -1 : i == 1 ? 1 : 0), y + 3, z + (i == 2 ? -1 : i == 3 ? 1 : 0), STEPS[4 + (i == 0 ? EAST : i == 1 ? WEST : i == 2 ? SOUTH : NORTH)]);
         }
     }
 
@@ -657,6 +818,13 @@ public final class HeavenShape {
                 c.set(x, GROUND + 19, z, x == 492 || x == 500 ? GOLD : BRICKS);
                 if (x == 492 || x == 500) {
                     c.set(x, GROUND + 23, z, z % 2 == 0 ? BRICKS : HeavenCanvas.AIR);
+                    int out = x == 492 ? -1 : 1;
+                    c.set(x + out, GROUND + 18, z, STEPS[4 + (out < 0 ? EAST : WEST)]); // cornisa por abajo y por arriba de la faja de oro
+                    c.set(x + out, GROUND + 20, z, STEPS[out < 0 ? EAST : WEST]);
+                }
+                if (x == 496 && z < 7) { // el rastrillo, levantado
+                    box(x, spring - 2, z, x, spring - 1, z, z % 2 == 0 ? BARS : HeavenCanvas.AIR);
+                    c.set(x, spring - 1, z, BARS);
                 }
             }
         }
@@ -667,8 +835,21 @@ public final class HeavenShape {
             disk(x, z, 6.6 * Math.sqrt(1 - i / 20.0), GROUND - i, GROUND - i, i % 5 == 0 ? BRICKS : CALCITE);
         }
         disk(x, z, 6.6, GROUND + 1, GROUND + h, BRICKS);
+        stepRing(x, z, 6.6, 7.6, GROUND + 1, false, false);
         disk(x, z, 7.2, GROUND + h - 8, GROUND + h - 8, GOLD);
-        disk(x, z, 7.6, GROUND + h + 1, GROUND + h + 1, QUARTZ);
+        stepRing(x, z, 6.6, 7.6, GROUND + h - 9, true, false);
+        stepRing(x, z, 6.6, 7.6, GROUND + h - 7, false, false);
+        for (int k = 0; k < 8; k++) { // saeteras enrejadas
+            double a = Math.PI * k / 4;
+            int wx = (int) Math.round(x + 6.4 * Math.cos(a));
+            int wz = (int) Math.round(z + 6.4 * Math.sin(a));
+            for (int y = GROUND + 9; y < GROUND + h - 9; y += 7) {
+                box(wx, y, wz, wx, y + 2, wz, BARS);
+            }
+        }
+        stepRing(x, z, 6.6, 8.6, GROUND + h, true, false);
+        disk(x, z, 8.6, GROUND + h + 1, GROUND + h + 1, QUARTZ);
+        ring(x, z, 7.6, 8.6, GROUND + h + 2, RAIL);
         for (int i = 0; i < 14; i++) {
             disk(x, z, 7 * (1 - i / 14.0), GROUND + h + 2 + i, GROUND + h + 2 + i, i % 4 == 3 ? QUARTZ : GOLD);
         }
@@ -866,15 +1047,55 @@ public final class HeavenShape {
         }
     }
 
+    /** Una escalera gastada: algunas ya no estan, y otras son de otra piedra. */
+    private void wornStep(int x, int y, int z, int side, boolean top) {
+        int n = hash(x, y + 90, z) & 7;
+        if (n > 0) {
+            c.set(x, y, z, (n < 6 ? STEPS : ROUGH_STEPS)[(top ? 4 : 0) + side]);
+        }
+    }
+
+    /** Escalones gastados alrededor de un rectangulo, con la parte alta hacia adentro. */
+    private void wornSteps(int x0, int z0, int x1, int z1, int y, boolean top) {
+        for (int x = x0; x <= x1; x++) {
+            wornStep(x, y, z0, SOUTH, top);
+            wornStep(x, y, z1, NORTH, top);
+        }
+        for (int z = z0 + 1; z < z1; z++) {
+            wornStep(x0, y, z, EAST, top);
+            wornStep(x1, y, z, WEST, top);
+        }
+    }
+
+    /** Cascotes: losas y escaleras sueltas por el piso. */
+    private void rubble(int cx, int y, int cz, int radius, int count, Random rnd) {
+        for (int i = 0; i < count; i++) {
+            int x = cx + rnd.nextInt(radius * 2 + 1) - radius;
+            int z = cz + rnd.nextInt(radius * 2 + 1) - radius;
+            short piece = i % 3 == 0 ? (rnd.nextBoolean() ? STEPS : ROUGH_STEPS)[rnd.nextInt(4)] : i % 3 == 1 ? SLAB : RAIL;
+            if (isInside(x, z) && c.get(x, y, z) == HeavenCanvas.AIR && c.get(x, y - 1, z) != HeavenCanvas.AIR) {
+                c.set(x, y, z, piece);
+            }
+        }
+    }
+
+    private boolean isInside(int x, int z) {
+        return x >= c.x0 && x < c.x0 + 16 && z >= c.z0 && z < c.z0 + 16;
+    }
+
     private void brokenTemple(int cx, int y, int cz, Random rnd) {
         wornBox(cx - 14, y - 3, cz - 9, cx + 14, y, cz + 9);
+        wornSteps(cx - 15, cz - 10, cx + 15, cz + 10, y, false);
+        wornSteps(cx - 14, cz - 9, cx + 14, cz + 9, y + 1, false);
         wornBox(cx - 13, y + 1, cz - 8, cx + 13, y + 1, cz + 8);
         for (int p = -12; p <= 12; p += 6) {
             for (int q = -7; q <= 7; q += 14) {
                 int h = rnd.nextInt(4) == 0 ? 11 : 2 + rnd.nextInt(9);
                 disk(cx + p, cz + q, 1.5, y + 2, y + 1 + h, PILLAR);
+                collar(cx + p, y + 2, cz + q, 2, false, p % 12 == 0 ? STEPS : ROUGH_STEPS);
                 if (h == 11) {
                     disk(cx + p, cz + q, 2.3, y + 13, y + 13, CHISELED);
+                    collar(cx + p, y + 12, cz + q, 2, true, STEPS);
                 } else if (rnd.nextBoolean()) { // el pedazo que se cayo
                     int from = cx + p + 2;
                     for (int i = 0; i < 4; i++) {
@@ -891,8 +1112,22 @@ public final class HeavenShape {
                 }
             }
         }
-        disk(cx + 12, cz - 7, 1.5, y + 2, y + 13, PILLAR);
-        disk(cx + 6, cz - 7, 1.5, y + 2, y + 13, PILLAR);
+        for (int p = 12; p >= 6; p -= 6) {
+            disk(cx + p, cz - 7, 1.5, y + 2, y + 13, PILLAR);
+            collar(cx + p, y + 13, cz - 7, 2, true, STEPS);
+        }
+        for (int p = 4; p <= 14; p++) { // la cornisa de ese pedazo, y lo que cuelga
+            wornStep(cx + p, y + 14, cz - 10, SOUTH, true);
+        }
+        box(cx + 9, y + 11, cz - 7, cx + 9, y + 13, cz - 7, CHAIN);
+        c.set(cx + 9, y + 10, cz - 7, LANTERN);
+        for (int p = -10; p <= 2; p++) { // un tramo de baranda
+            if (Math.floorMod(p, 6) > 1 && Math.floorMod(p, 6) < 5 && (hash(p, 12, 3) & 3) != 0) {
+                c.set(cx + p, y + 2, cz - 7, RAIL);
+                c.set(cx + p, y + 3, cz - 7, SLAB);
+            }
+        }
+        rubble(cx, y + 2, cz, 11, 26, new Random(cx * 31L + cz));
         box(cx + 8, y + 2, cz - 1, cx + 9, y + 2, cz + 1, CHISELED);
         c.set(cx + 8, y + 3, cz, CHEST);
         c.set(cx + 9, y + 3, cz + 1, id("candle[candles=3,lit=true]"));
@@ -916,11 +1151,22 @@ public final class HeavenShape {
             wornBox(x - 3, y - 4, z - 3, x + 3, y + 2, z + 3);
             wornBox(x - 2, y + 3, z - 2, x + 2, y + 8, z + 2);
             box(x - 2, y + 5, z - 2, x + 2, y + 5, z + 2, GOLD);
+            wornSteps(x - 4, z - 4, x + 4, z + 4, y, false);
+            wornSteps(x - 3, z - 3, x + 3, z + 3, y + 3, false);
+            wornSteps(x - 3, z - 3, x + 3, z + 3, y + 7, true);
+            for (int i = -3; i <= 3; i++) {
+                for (int j = -3; j <= 3; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) == 3) {
+                        c.set(x + i, y + 8, z + j, SLAB);
+                    }
+                }
+            }
         }
         int bx = cx + (alongX ? (int) (17 * Math.cos(Math.toRadians(gapAt))) : 5);
         int bz = cz + (alongX ? 5 : (int) (17 * Math.cos(Math.toRadians(gapAt))));
         wornBall(bx, y + 1, bz, 2.8);
         wornBall(bx + 4, y, bz + 2, 2);
+        rubble(cx, y + 1, cz, 9, 22, new Random(cx * 31L + cz));
     }
 
     private void wornBall(double cx, double cy, double cz, double r) {
@@ -1023,6 +1269,24 @@ public final class HeavenShape {
                 }
             }
         }
+        wornSteps(cx - 6, cz - 6, cx + 6, cz + 6, y, false); // zocalo (a la altura del pasto, si no no se puede entrar), fajas y alfeizares
+        for (int p = -1; p <= 1; p++) {
+            c.set(cx + p, y, cz + 6, SLAB);
+            c.set(cx + p, y + 5, cz + 6, SLAB_TOP);
+        }
+        for (int i = 8; i <= 16; i += 8) {
+            wornSteps(cx - 6, cz - 6, cx + 6, cz + 6, y + i - 1, true);
+            for (int p = -1; p <= 1; p++) {
+                for (int s = -6; s <= 6; s += 12) {
+                    c.set(cx + p, y + i + 2, cz + s, SLAB_TOP);
+                    c.set(cx + s, y + i + 2, cz + p, SLAB_TOP);
+                }
+            }
+            for (int s = -5; s <= 5; s += 10) {
+                box(cx, y + i + 3, cz + s, cx, y + i + 4, cz + s, FENCE);
+                box(cx + s, y + i + 3, cz, cx + s, y + i + 4, cz, FENCE);
+            }
+        }
         // escalera caracol de medio bloque pegada a la pared
         int[][] turn = {{-3, -3}, {-2, -3}, {-1, -3}, {0, -3}, {1, -3}, {2, -3}, {3, -3}, {3, -2}, {3, -1}, {3, 0}, {3, 1}, {3, 2}, {3, 3}, {2, 3}, {1, 3},
                 {0, 3}, {-1, 3}, {-2, 3}, {-3, 3}, {-3, 2}, {-3, 1}, {-3, 0}, {-3, -1}, {-3, -2}};
@@ -1109,10 +1373,23 @@ public final class HeavenShape {
             int z = (int) Math.round(cz + 12 * Math.sin(a));
             int h = rnd.nextInt(3) == 0 ? 2 : 6 + rnd.nextInt(6);
             wornBox(x - 1, y - 2, z - 1, x + 1, y + h, z + 1);
+            wornSteps(x - 2, z - 2, x + 2, z + 2, y, false);
             if (h > 5) {
                 c.set(x, y + h + 1, z, LIGHT);
+                c.set(x, y + h + 2, z, SLAB);
+                collar(x, y + h + 1, z, 1, false, ROUGH_STEPS);
+                collar(x, y + h, z, 2, true, STEPS);
             }
         }
+        stepRing(cx, cz, 5.3, 6.3, y, false, true); // gradas alrededor del altar
+        for (int k = 0; k < 4; k++) {
+            int dx = k == 0 ? 6 : k == 1 ? -6 : 0;
+            int dz = k == 2 ? 6 : k == 3 ? -6 : 0;
+            for (int i = -1; i <= 1; i++) {
+                c.set(cx + dx + (dx == 0 ? i : 0), y, cz + dz + (dz == 0 ? i : 0), HeavenCanvas.AIR);
+            }
+        }
+        collar(cx, y, cz, 2, false, STEPS);
         box(cx - 1, y, cz - 1, cx + 1, y, cz + 1, CHISELED);
         c.set(cx, y + 1, cz, CHEST);
     }
@@ -1138,13 +1415,26 @@ public final class HeavenShape {
                 box(dx, f - 2, z, dx, f, z, Math.abs(dx) == 4 ? BRICKS : dx == 0 ? POLISHED : QUARTZ);
                 box(dx, f + 1, z, dx, f + 5, z, HeavenCanvas.AIR);
             }
+            for (int s = -4; s <= 4; s += 8) { // balaustrada, rota de a tramos
+                if (z % 5 == 0) {
+                    c.set(s, f + 1, z, CHISELED);
+                    c.set(s, f + 2, z, FENCE);
+                    c.set(s, f + 3, z, LIGHT);
+                } else if ((hash(s, 9, z) & 7) > 1) {
+                    c.set(s, f + 1, z, RAIL);
+                    c.set(s, f + 2, z, SLAB);
+                }
+            }
         }
         for (int s = -1; s <= 1; s += 2) { // la puerta
             int h = s < 0 ? 26 : 17;
             wornBox(s * 9 - 3, f - 2, ARRIVAL_Z - 23, s * 9 + 3, f + 3, ARRIVAL_Z - 17);
+            wornSteps(s * 9 - 4, ARRIVAL_Z - 24, s * 9 + 4, ARRIVAL_Z - 16, f + 1, false);
+            stepRing(s * 9, ARRIVAL_Z - 20, 2.4, 3.4, f + 4, false, false);
             disk(s * 9, ARRIVAL_Z - 20, 2.4, f + 4, f + h, PILLAR);
             if (s < 0) {
                 disk(-9, ARRIVAL_Z - 20, 3.3, f + h, f + h + 1, GOLD);
+                stepRing(-9, ARRIVAL_Z - 20, 2.4, 3.4, f + h - 1, true, false);
                 for (int i = 0; i < 9; i++) { // el dintel se quebro a mitad de camino
                     wornBox(-9 + i, f + h + 2, ARRIVAL_Z - 22, -9 + i, f + h + 4 - i / 4, ARRIVAL_Z - 18);
                 }
@@ -1159,6 +1449,7 @@ public final class HeavenShape {
             }
             int h = 2 + (hash(k, 8, 1) & 7);
             disk(x, z, 1.5, f - 2, f + h, PILLAR);
+            collar(x, f + 1, z, 2, false, k % 3 == 0 ? ROUGH_STEPS : STEPS);
         }
         for (int dx = -7; dx <= 7; dx++) { // el brocal: obsidiana que llora y luz
             for (int dz = -7; dz <= 7; dz++) {

@@ -6,9 +6,15 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -16,6 +22,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Nivel de mesa que pide cada receta de crafteo (pedido de alejandr0):
+ * - nivel 4 (mesa celestial, la mas avanzada): todo lo de Celestisynth; ademas hace, sin esperar, lo de su starlit factory;
  * - nivel 3 (mesa de 5x5): las recetas propias de ese tipo (Tier3ShapedRecipe) y cualquiera que fabrique armas, herramientas o
  *   armaduras de arcane, black steel, dragonsteel, fiery o wintry (las recetas viejas de 3x3 de esos items se sacan con KubeJS);
  * - nivel 2: todo crafteo que use dark metal, gravitite, zanite o netherite como ingrediente (un ingrediente cuenta solo si TODOS
@@ -74,6 +81,14 @@ public final class CraftingGate {
         return false;
     }
 
+    /** Las recetas de la starlit factory como recetas sin forma, para la mesa celestial (vacio si no esta Celestisynth). */
+    @SuppressWarnings("unchecked")
+    public static List<CraftingRecipe> starlit(RecipeManager manager, RegistryAccess access) {
+        var type = (RecipeType<Recipe<Container>>) ForgeRegistries.RECIPE_TYPES.getValue(ResourceLocation.fromNamespaceAndPath("celestisynth", "starlit_factory_type"));
+        return type == null ? List.of() : manager.getAllRecipesFor(type).stream().map(recipe -> (CraftingRecipe) new ShapelessRecipe(recipe.getId(), "",
+                CraftingBookCategory.EQUIPMENT, recipe.getResultItem(access), recipe.getIngredients())).toList();
+    }
+
     public static int requiredTier(CraftingRecipe recipe, RegistryAccess access) {
         if (recipe instanceof Tier3ShapedRecipe) {
             return 3;
@@ -90,7 +105,9 @@ public final class CraftingGate {
             result = ItemStack.EMPTY; // recetas especiales que no saben decir su resultado sin contexto
         }
         ResourceLocation resultId = result.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(result.getItem());
-        if (resultId != null && isTier3Gear(resultId)) {
+        if (resultId != null && resultId.getNamespace().equals("celestisynth")) {
+            tier = 4;
+        } else if (resultId != null && isTier3Gear(resultId)) {
             tier = 3;
         } else {
             for (Ingredient ingredient : recipe.getIngredients()) {

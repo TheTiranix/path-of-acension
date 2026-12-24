@@ -303,6 +303,11 @@ public final class Mind {
         abandon(player.getUUID());
     }
 
+    /** La alarma suena mas tiempo. */
+    void keepAlarmed(int ticks) {
+        alarmed = Math.max(alarmed, now() + ticks);
+    }
+
     public boolean isAlarmed() {
         return now() < alarmed;
     }

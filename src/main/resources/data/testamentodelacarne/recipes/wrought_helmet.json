@@ -2,9 +2,9 @@
   "type": "testamentodelacarne:tier3_shaped",
   "category": "equipment",
   "pattern": [
-    "S",
+    " S ",
     "SXS",
-    "S"
+    " S "
   ],
   "key": {
     "S": {

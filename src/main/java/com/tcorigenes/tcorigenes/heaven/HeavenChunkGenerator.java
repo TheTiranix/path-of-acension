@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -150,6 +153,9 @@ public class HeavenChunkGenerator extends ChunkGenerator {
                     }
                     BlockState state = state(id);
                     chunk.setBlockState(pos.set(x, y, z), state, false);
+                    if (state.getBlock() instanceof StairBlock || state.getBlock() instanceof CrossCollisionBlock || state.getBlock() instanceof WallBlock) {
+                        chunk.markPosForPostprocessing(pos); // las esquinas de las escaleras y las uniones de las vallas se arman cuando ya estan los vecinos
+                    }
                     if (state.hasBlockEntity()) {
                         chunk.setBlockEntityNbt(blockEntity(state, x, y, z));
                     }

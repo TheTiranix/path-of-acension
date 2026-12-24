@@ -1,6 +1,7 @@
 # Arma el modelo de Cerbero: el cuerpo flaco y las tres cabezas distintas de Blake, las viboras en el lomo y los cuellos de los vasos griegos,
 # las garras de leon y la cola de serpiente de Apolodoro, y los collares rotos con los que se lo llevo Heracles.
 # Uso: python tools/hell_models/cerbero.py
+import math
 import os
 from PIL import Image, ImageDraw
 from taller import *
@@ -13,6 +14,11 @@ def boss():
     m.bone('cuerpo', 'raiz', (0, 38, 10))
     m.cube(-14, 27, -24, 28, 25, 27, 'fur', faces={'down': 'fur_l'}); m.cube(-11, 22, -22, 22, 7, 24, 'fur_l'); m.cube(-12, 49, -22, 24, 7, 24, 'fur', rot=(-6, 0, 0));
     m.cube(-10, 24, -27.4, 20, 21, 5, 'fur_l', rot=(-7, 0, 0)); m.cube(-8.4, 26, -29.2, 16.8, 16.8, 4, 'wound', faces={'north': 'eye'}, rot=(-7, 0, 0))  # el ojo de Deiros en el pecho abierto
+    lid = dict(rot=(-7, 0, 0), pivot=(0, 34.4, -27.2))                                  # y sus parpados: cerrados hasta la mitad de la pelea, con pestañas de hueso
+    m.bone('parpado_sup', 'cuerpo', (0, 43.6, -29)); m.cube(-9.4, 33.6, -31, 18.8, 10, 2.6, 'fur_d', faces={'down': 'flesh'}, **lid); m.cube(-8.8, 33.2, -31.7, 17.6, 1.5, 2, 'flesh', **lid)
+    for t in range(6): m.cube(-7.9 + t * 2.9, 30.4 + abs(t - 2.5) * 0.5, -31.9, 1.1, 3.6, 1.1, 'bone', **lid)
+    m.bone('parpado_inf', 'cuerpo', (0, 25.2, -29)); m.cube(-9.4, 25.2, -30.6, 18.8, 8.6, 2.4, 'fur_d', faces={'up': 'flesh'}, **lid); m.cube(-8.8, 32.4, -31.2, 17.6, 1.4, 2, 'wound', **lid)
+    m.to('cuerpo')
     for s in (-1, 1):
         for k in range(4): m.cube(s * 9.4 - 2.6, 26.4 + k * 4.6, -31.4 + k * 0.3, 5.2, 1.7, 5, 'bone', rot=(-7, s * 30, s * (12 - k * 9)))
     m.cube(-9, 33, 1, 18, 18, 24, 'fur_d', faces={'down': 'fur_l'}, rot=(5, 0, 0)); m.cube(-7, 30, 2, 14, 5, 21, 'fur_l', rot=(9, 0, 0))
@@ -94,6 +100,11 @@ def neck(m, id, path, r, turn, gape):
         for t, (dx, h) in enumerate(((-2.6, 7), (0.4, 11), (2.8, 5))): m.cube(x + dx - 0.6, y - 7 - h, z - 18 + t, 1.2, h, 1.2, 'ember')
 
 
+def front_step(R, t, side='der'):
+    """La mano que se adelanta con la mordida."""
+    return {'del_' + side: R((t - .2, -30, 0, 0), (t, -12, 0, 0), (t + .3, 0, 0, 0)), 'del_' + side + '_b': R((t - .2, 26, 0, 0), (t, 0, 0, 0))}
+
+
 def animations():
     zero = (0, 0, 0)
     def sway(L, k=1.0):            # todo lo que cuelga: cola, viboras, cadenas y quijadas
@@ -123,27 +134,115 @@ def animations():
             out['cuello_' + id + '1'] = f((at * .6, bx, by * .4, 0), (at, 34, -by, 0), (at + .2, 30, -by, 0), end(at + .7)); out['cabeza_' + id] = f((at * .6, -16, 0, 0), (at, -22, 0, 0), (at + .2, 6, 0, 14), end(at + .7))
             out['quijada_' + id] = f((at * .6, 28, 0, 0), (at - .05, 34, 0, 0), (at + .1, -18, 0, 0), end(at + .7))
         return out
+    def merge(length, *parts):     # varias pistas del mismo golpe en una sola: empiezan y terminan en la pose base
+        out = {}
+        for part in parts:
+            for bone, kinds in part.items():
+                for kind, frames in kinds.items(): out.setdefault(bone, {}).setdefault(kind, []).extend(frames)
+        def clean(frames):
+            frames = sorted(q for q in frames if 0 < q[0] < length); keep = [(0, *zero)]
+            for q in frames:
+                if q[0] - keep[-1][0] < .035: keep[-1] = q if any(q[1:]) else keep[-1]
+                else: keep.append(q)
+            return keys(*keep, end(length))
+        return {bone: {kind: clean(frames) for kind, frames in kinds.items()} for bone, kinds in out.items()}
+    R = lambda *frames: {'rotation': list(frames)}
+    P = lambda *frames: {'position': list(frames)}
+    def snap(id, t, deep=1.0, back=.26, out=.34):     # la cabeza se echa atras con la boca abierta, latiguea hacia adelante, cierra y tironea
+        bx, by, _ = bite[id]
+        return {'cuello_' + id + '1': R((t - back, bx * 1.5, by * .6, 0), (t - .07, 4, -by * .3, 0), (t, 42 * deep, -by * 1.1, 0), (t + .1, 36 * deep, -by, 0), (t + out, 0, 0, 0)),
+                'cuello_' + id + '2': R((t - back, bx * .6, 0, 0), (t, 14 * deep, -by * .4, 0), (t + out, 0, 0, 0)),
+                'cabeza_' + id: R((t - back, -14, 0, 0), (t - .05, -34, 0, 0), (t + .07, 12, 0, 10), (t + .17, 6, 0, -14), (t + out, 0, 0, 0)),
+                'quijada_' + id: R((t - back, 26, 0, 0), (t - .05, 38, 0, 0), (t + .06, -20, 0, 0), (t + out, 0, 0, 0)), 'melena_' + id: R((t - back, 14, 0, 0), (t + .05, -22, 0, 0), (t + out, 0, 0, 0))}
+    def claw(side, t, back=.3, out=.34):              # el zarpazo sale del hombro y todo el cuerpo gira con el
+        k = 1 if side == 'der' else -1
+        return {'del_' + side: R((t - back, -108, 0, 36 * k), (t - back * .35, -92, 0, 30 * k), (t, -24, 0, -24 * k), (t + .1, -10, 0, -30 * k), (t + out, 0, 0, 0)),
+                'del_' + side + '_b': R((t - back, 62, 0, 0), (t, -18, 0, 0), (t + out, 0, 0, 0)), 'del_' + side + '_pie': R((t - back, 34, 0, 0), (t, -30, 0, 0), (t + out, 0, 0, 0)),
+                'cuerpo': R((t - back, -15, 16 * k, 7 * k), (t, 9, -16 * k, -8 * k), (t + out, 0, 0, 0)), 'cola1': R((t - back, 0, -26 * k, 0), (t + .05, 0, 34 * k, 0), (t + out, 0, 0, 0))}
+    def step(t, far=9, low=3):                        # el cuerpo carga atras y se tira adelante
+        return {'cuerpo': P((t - .28, 0, 2, 6), (t, 0, -low, -far), (t + .34, 0, 0, 0))}
+    def gallop(t0, t1, cycle, k=1.0):
+        out = {}; n = round((t1 - t0) / (cycle / 6))
+        for name, ph in (('del_der', 0), ('del_izq', .12), ('tra_der', .5), ('tra_izq', .62)):
+            T = [(t0 + (t1 - t0) * q / n, math.tau * (((t1 - t0) * q / n) / cycle + ph)) for q in range(n + 1)]
+            out[name] = R(*[(t, 54 * k * math.sin(a), 0, 0) for t, a in T]); out[name + '_b'] = R(*[(t, 22 * k + 30 * k * math.sin(a + 1.6), 0, 0) for t, a in T])
+        T = [t0 + (t1 - t0) * q / n for q in range(n + 1)]
+        out['cuerpo'] = {**R(*[(t, 4 + 9 * k * math.sin(math.tau * (t - t0) / cycle), 0, 0) for t in T]), **P(*[(t, 0, 5 * k * abs(math.sin(math.pi * (t - t0) / cycle)), 0) for t in T])}
+        return out
+    def shiver(bones, t0, t1, much, gap=.07):         # tiembla entero
+        n = round((t1 - t0) / gap); return {b: R(*[(t0 + gap * q, x + much * (1 if (q + h) % 2 else -1) * .5, y, z + much * (1 if (q + h * 2) % 3 else -1)) for q in range(n + 1)]) for h, (b, (x, y, z)) in enumerate(bones.items())}
     roar = {}
     for id in 'cdi':
-        roar['cuello_' + id + '1'] = f((.5, 16, 0, 0), (.9, -26, 0, 0), (2.2, -26, 0, 0), end(2.8)); roar['cabeza_' + id] = f((.5, 12, 0, 0), (.9, -24, 0, 0), (1.5, -24, 8, 0), (2.2, -24, -8, 0), end(2.8)); roar['quijada_' + id] = f((.5, -20, 0, 0), (.9, 30, 0, 0), (2.2, 30, 0, 0), end(2.8))
+        side = {'c': 0, 'd': 18, 'i': -18}[id]
+        roar.update({'cuello_' + id + '1': f((.42, 24, -side * .5, 0), (.7, -30, side, 0), (1.1, -24, side * 1.3, 0), (1.7, -30, side, 0), end(2.3)), 'cabeza_' + id: f((.42, 18, 0, 0), (.7, -28, 0, 0), (1.0, -22, 12, 6), (1.3, -26, -12, -6), (1.6, -22, 10, 5), end(2.3)),
+                     'quijada_' + id: f((.42, -20, 0, 0), (.7, 36, 0, 0), (1.1, 30, 0, 0), (1.7, 36, 0, 0), end(2.3))})
     front = lambda *frames: {k: f(*frames) for k in ('del_der', 'del_izq')}
     back = lambda *frames: {k: f(*frames) for k in ('tra_der', 'tra_izq')}
+    legs = (('del_der', 0), ('del_izq', .1), ('tra_der', .5), ('tra_izq', .6))
+    tail = lambda *frames: {f'cola{q + 1}': R(*[(t + q * .025, x * .4, y * .5, 0) for t, x, y in frames]) for q in range(5)}   # se suma en cada tramo
+    def lids(open_):                                  # escala de los parpados: se recogen contra su borde
+        return {str(t): [1, y, 1] for t, y in open_}
     return {
         # dormido sobre las patas, como la esfinge de Blake; se levanta al empezar la pelea
         'animation.cerbero.dormir': anim(5, True, **mix(sway(5, 0.35), cuerpo={'position': wave(5, y=0.5)}, **{b: hold(5, *r) for b, r in {
             'del_der': (-80, 0, 8), 'del_izq': (-84, 0, -8), 'del_der_b': (-4, 0, 0), 'tra_der': (-78, 0, 10), 'tra_izq': (-78, 0, -10), 'tra_der_b': (96, 0, 0), 'tra_izq_b': (96, 0, 0), 'tra_der_pie': (-18, 0, 0), 'tra_izq_pie': (-18, 0, 0),
             'cuello_c1': (30, 0, 0), 'cabeza_c': (14, 0, 0), 'quijada_c': (-40, 0, 0), 'cuello_d1': (14, 0, 0), 'cuello_i1': (18, 0, 0), 'quijada_d': (-18, 0, 0), 'quijada_i': (-28, 0, 0)}.items()})),
-        'animation.cerbero.quieto': anim(4, True, cuerpo={'rotation': wave(4, x=0.8), 'position': wave(4, y=0.6)}, **sway(4)),
-        'animation.cerbero.caminar': anim(1.6, True, cuerpo={'rotation': wave(1.6, x=1.5, z=2.2), 'position': wave(0.8 * 2, y=0.9, phase=.1)}, **gait(1.6, 0.8), **sway(1.6)),
-        'animation.cerbero.correr': anim(0.8, True, cuerpo={'rotation': wave(0.8, x=9), 'position': wave(0.8, y=4, phase=.2)}, **{n: {'rotation': wave(0.8, x=46, phase=ph)} for n, ph in (('del_der', 0), ('del_izq', .1), ('tra_der', .5), ('tra_izq', .6))},
-                                         **{n + '_b': {'rotation': wave(0.8, x=26, phase=ph + .25, base=(16, 0, 0))} for n, ph in (('del_der', 0), ('del_izq', .1), ('tra_der', .5), ('tra_izq', .6))}, **sway(0.8, 1.5)),
-        'animation.cerbero.mordida': anim(1.3, False, cuerpo=f((.35, -8, 0, 0), (.6, 9, 0, 0), end(1.3)) | p((.35, 0, 0, 5), (.6, 0, -2, -9), end(1.3)), **bites('cdi', .6)),
-        'animation.cerbero.zarpazo': anim(1.2, False, cuerpo=f((.45, -16, 12, 0), (.65, 8, -8, 0), end(1.2)), del_der=f((.45, -96, 0, 30), (.65, -22, 0, -16), (.85, -22, 0, -16), end(1.2)), del_der_b=f((.45, 50, 0, 0), (.65, -10, 0, 0), end(1.2)), **bites('d', .7)),
-        'animation.cerbero.salto': anim(1.8, False, raiz=p((.45, 0, -9, 4), (.8, 0, 16, 0), (1.2, 0, 10, 0), (1.35, 0, -8, 0), end(1.8)), cuerpo=f((.45, 10, 0, 0), (.8, -28, 0, 0), (1.2, 16, 0, 0), (1.35, 6, 0, 0), end(1.8)),
-                                        **front((.45, -22, 0, 0), (.8, -62, 0, 0), (1.2, -40, 0, 0), (1.35, -8, 0, 0), end(1.8)), **back((.45, -20, 0, 0), (.8, 52, 0, 0), (1.2, -30, 0, 0), end(1.8)), **bites('cdi', 1.25)),
-        'animation.cerbero.fuego': anim(3, False, cuerpo=f((.6, -8, 0, 0), (2.5, -6, 0, 0), end(3)), **{'cuello_' + i + '1': f((.6, -22, 0, 0), (.95, 14, s * 22, 0), (1.7, 16, -s * 22, 0), (2.4, 14, s * 18, 0), end(3)) for i, s in (('c', 1), ('d', 1), ('i', 1))},
-                                        **{'quijada_' + i: f((.6, -14, 0, 0), (.95, 28, 0, 0), (2.4, 28, 0, 0), end(3)) for i in 'cdi'}, **{'cabeza_' + i: f((.6, -8, 0, 0), (.95, 10, 0, 0), (2.4, 10, 0, 0), end(3)) for i in 'cdi'}),
-        'animation.cerbero.rugido': anim(2.8, False, cuerpo=f((.5, 8, 0, 0), (.9, -10, 0, 0), (2.2, -10, 0, 0), end(2.8)), **roar),
+        # el ojo va aparte, con su propio controlador: cerrado se mueve abajo del parpado; abierto pestañea cada tanto
+        'animation.cerbero.ojo_cerrado': anim(3, True, parpado_sup={'rotation': wave(3, x=1.6, cycles=2), 'scale': lids(((0, 1), (3, 1)))}, parpado_inf={'rotation': wave(3, x=1.2, phase=.3, cycles=2), 'scale': lids(((0, 1), (3, 1)))}),
+        'animation.cerbero.ojo_abierto': anim(6, True, parpado_sup={'rotation': wave(6, x=2, cycles=5), 'scale': lids(((0, .16), (4.6, .16), (4.7, 1), (4.78, 1), (4.92, .10), (5.2, .16), (6, .16)))},
+                                              parpado_inf={'rotation': wave(6, x=2, phase=.5, cycles=5), 'scale': lids(((0, .20), (4.6, .20), (4.7, 1), (4.78, 1), (4.92, .14), (5.2, .20), (6, .20)))}),
+        'animation.cerbero.quieto': anim(2.6, True, cuerpo={'rotation': wave(2.6, x=1.2, y=1.4), 'position': wave(2.6, y=0.9)}, **sway(2.6, 1.15)),
+        'animation.cerbero.quieto_loco': anim(1.2, True, cuerpo={'rotation': wave(1.2, x=2.4, z=1.4), 'position': wave(1.2, y=1.6, base=(0, -1.5, 0))}, **mix(sway(1.2, 1.7), **{'quijada_' + q: {'rotation': wave(1.2, x=9, phase=h * .3, base=(12, 0, 0), cycles=2)} for h, q in enumerate('cdi')},
+                                                                                         **{'cabeza_' + q: {'rotation': wave(1.2, x=5, y=9, z=6, phase=h * .37, snap=.8)} for h, q in enumerate('cdi')})),
+        'animation.cerbero.jadear': anim(0.9, True, cuerpo={'rotation': wave(0.9, x=1.6, base=(5, 0, 0)), 'position': wave(0.9, y=1.4, base=(0, -3.5, 0))}, **mix(sway(0.9, 0.6), **{'cuello_' + q + '1': {'rotation': wave(0.9, x=3, phase=h * .2, base=(24, 0, 0))} for h, q in enumerate('cdi')},
+                                                                                    **{'quijada_' + q: {'rotation': wave(0.9, x=7, phase=h * .25, base=(16, 0, 0))} for h, q in enumerate('cdi')})),
+        'animation.cerbero.caminar': anim(1.1, True, cuerpo={'rotation': wave(1.1, x=2, y=3, z=3), 'position': wave(1.1, y=1.2, phase=.1, cycles=2)}, **gait(1.1, 1.0), **sway(1.1, 1.1)),
+        'animation.cerbero.correr': anim(0.6, True, cuerpo={'rotation': wave(0.6, x=11), 'position': wave(0.6, y=5, phase=.2)}, **{n: {'rotation': wave(0.6, x=52, phase=ph)} for n, ph in legs}, **{n + '_b': {'rotation': wave(0.6, x=30, phase=ph + .25, base=(18, 0, 0))} for n, ph in legs},
+                                         **mix(sway(0.6, 1.5), **{'cuello_' + q + '1': {'rotation': wave(0.6, x=8, phase=.5 + h * .06, base=(8, 0, 0))} for h, q in enumerate('cdi')})),
+        # la segunda fase corre estirado, como un galgo, con las bocas abiertas
+        'animation.cerbero.correr_loco': anim(0.44, True, cuerpo={'rotation': wave(0.44, x=16, z=2), 'position': wave(0.44, y=8, phase=.2)}, **{n: {'rotation': wave(0.44, x=68, phase=ph)} for n, ph in legs}, **{n + '_b': {'rotation': wave(0.44, x=40, phase=ph + .25, base=(22, 0, 0))} for n, ph in legs},
+                                              **mix(sway(0.44, 2.0), **{'cuello_' + q + '1': {'rotation': wave(0.44, x=13, phase=.5 + h * .08, base=(16, 0, 0))} for h, q in enumerate('cdi')}, **{'quijada_' + q: {'rotation': wave(0.44, x=8, phase=h * .3, base=(22, 0, 0))} for h, q in enumerate('cdi')})),
+        'animation.cerbero.mordida': anim(1.0, False, **merge(1.0, snap('d', .40), snap('i', .44), snap('c', .52, 1.1), step(.5, 12), {'cuerpo': R((.22, -9, 0, 0), (.52, 11, 0, 0), (.86, 0, 0, 0))}, front_step(R, .5))),
+        'animation.cerbero.triple': anim(1.8, False, **merge(1.8, snap('d', .42), snap('i', .82), snap('c', 1.24, 1.25, .34), step(.42, 7), step(.82, 9), step(1.24, 14, 5),
+                                         {'cuerpo': R((.2, -6, 12, 0), (.42, 8, -12, -4), (.62, -6, -12, 0), (.82, 8, 12, 4), (.98, -14, 0, 0), (1.24, 14, 0, 0), (1.6, 0, 0, 0))}, front_step(R, .42), front_step(R, .82, 'izq'), front_step(R, 1.24))),
+        'animation.cerbero.zarpazo': anim(0.95, False, **merge(0.95, claw('der', .5), snap('d', .56, .6))),
+        'animation.cerbero.zarpazos': anim(1.75, False, **merge(1.75, claw('der', .44), claw('izq', .86, .28), {'del_der': R((1.12, -120, 0, 16), (1.38, -20, 0, 0), (1.62, 0, 0, 0)), 'del_izq': R((1.16, -120, 0, -16), (1.38, -20, 0, 0), (1.62, 0, 0, 0)),
+                                           'del_der_b': R((1.12, 50, 0, 0), (1.38, -12, 0, 0)), 'del_izq_b': R((1.16, 50, 0, 0), (1.38, -12, 0, 0)), 'cuerpo': {**R((1.14, -30, 0, 0), (1.38, 13, 0, 0), (1.62, 0, 0, 0)), **P((1.14, 0, 4, 4), (1.38, 0, -5, -8), (1.62, 0, 0, 0))},
+                                           'tra_der': R((1.14, 28, 0, 0), (1.38, -8, 0, 0)), 'tra_izq': R((1.14, 28, 0, 0), (1.38, -8, 0, 0))}, snap('c', 1.42, .9))),
+        'animation.cerbero.salto': anim(1.5, False, raiz=p((.36, 0, -10, 5), (.62, 0, 15, 0), (.95, 0, 11, 0), (1.12, 0, -9, 0), end(1.5)), cuerpo=f((.36, 13, 0, 0), (.62, -32, 0, 0), (.95, 20, 0, 0), (1.12, 9, 0, 0), end(1.5)),
+                                        **front((.36, -26, 0, 0), (.62, -74, 0, 0), (.95, -52, 0, 0), (1.12, -8, 0, 0), end(1.5)), **back((.36, -26, 0, 0), (.62, 62, 0, 0), (.95, -34, 0, 0), end(1.5)), **merge(1.5, *(snap(q, 1.06, 1.0) for q in 'cdi'), tail((.36, 20, 0), (.7, -26, 0), (1.12, 24, 0), (1.35, 0, 0)))),
+        # agacha las tres cabezas, corre en linea recta y clava las patas para frenar
+        'animation.cerbero.embestida': anim(2.0, False, **merge(2.0, gallop(.42, 1.42, .26), {'cuerpo': {**R((.3, 10, 0, 0), (1.52, -16, 0, 0), (1.72, 5, 0, 0)), **P((.3, 0, -7, 8), (1.52, 0, -4, 5), (1.72, 0, -2, 0))}, 'del_der': R((.3, -34, 0, 0), (1.52, -46, 0, 6), (1.75, 0, 0, 0)), 'del_izq': R((.3, -34, 0, 0), (1.52, -46, 0, -6), (1.75, 0, 0, 0)),
+                                            'tra_der': R((.3, -26, 0, 0), (1.52, -30, 0, 0)), 'tra_izq': R((.3, -26, 0, 0), (1.52, -30, 0, 0))}, *({'cuello_' + q + '1': R((.3, -14, 0, 0), (.5, 30, 0, 0), (1.4, 34, 0, 0), (1.6, -14, 0, 0), (1.85, 0, 0, 0)), 'quijada_' + q: R((.3, -8, 0, 0), (.6, 26, 0, 0), (1.4, 32, 0, 0), (1.52, -16, 0, 0))} for q in 'cdi'),
+                                            tail((.4, -12, 0), (1.4, -16, 0), (1.55, 30, 0), (1.8, 0, 0)))),
+        # el latigazo de cola: la vuelta entera la da el servidor
+        'animation.cerbero.giro': anim(1.3, False, **merge(1.3, {'cuerpo': {**R((.3, 4, 26, 10), (.45, 6, -8, -18), (.85, 4, -14, -16), (1.05, 0, 4, 4)), **P((.3, 0, -6, 3), (.6, 0, -4, 0), (1.05, 0, 0, 0))}}, tail((.3, 6, -34), (.45, -6, 26), (.85, -6, 24), (1.05, 0, -8), (1.2, 0, 0)),
+                                       {n: R((.3, -14, 0, 14 * k), (.6, 22, 0, 26 * k), (.85, -20, 0, 20 * k), (1.05, 0, 0, 0)) for n, k in (('del_der', 1), ('del_izq', -1), ('tra_der', 1), ('tra_izq', -1))}, *({'cuello_' + q + '1': R((.3, 8, 30, 0), (.5, 4, -36, 0), (.85, 4, -30, 0), (1.05, 0, 0, 0))} for q in 'cdi'))),
+        **{'animation.cerbero.esquiva_' + n: anim(0.65, False, raiz=p((.12, 0, -7, 0), (.28, 0, 11, 0), (.44, 0, -7, 0), end(.65)), **merge(0.65, {'cuerpo': R((.12, 4, -6 * k, 6 * k), (.28, -8, 10 * k, -22 * k), (.44, 5, 0, 7 * k)), 'del_der': R((.12, -14, 0, 0), (.28, -48, 0, 16 * k), (.44, -8, 0, 0)),
+                                           'del_izq': R((.12, -14, 0, 0), (.28, -48, 0, 16 * k), (.44, -8, 0, 0)), 'tra_der': R((.12, -14, 0, 0), (.28, 30, 0, 16 * k)), 'tra_izq': R((.12, -14, 0, 0), (.28, 30, 0, 16 * k))}, *({'cuello_' + q + '1': R((.28, -14, -18 * k, 0), (.48, 6, 0, 0))} for q in 'cdi'),
+                                           tail((.12, 0, 16 * k), (.32, -12, -30 * k), (.52, 0, 0)))) for n, k in (('der', 1), ('izq', -1))},
+        'animation.cerbero.fuego': anim(2.6, False, cuerpo=f((.45, -13, 0, 0), (.75, 4, 8, 0), (1.4, 2, -8, 0), (2.1, 3, 6, 0), end(2.6)) | p((.45, 0, 2, 5), (.75, 0, -3, -4), (2.1, 0, -3, -4), end(2.6)),
+                                        **{'cuello_' + q + '1': f((.45, -30, 0, 0), (.75, 18, 24, 0), (1.4, 20, -24, 0), (2.1, 18, 20, 0), end(2.6)) for q in 'cdi'}, **{'quijada_' + q: f((.45, -16, 0, 0), (.75, 34, 0, 0), (2.1, 34, 0, 0), end(2.6)) for q in 'cdi'},
+                                        **{'cabeza_' + q: f((.45, -14, 0, 0), (.75, 12, 0, 0), (2.1, 12, 0, 0), end(2.6)) for q in 'cdi'}),
+        'animation.cerbero.rugido': anim(2.3, False, cuerpo=f((.42, 12, 0, 0), (.7, -15, 0, 0), (1.7, -13, 0, 0), end(2.3)) | p((.42, 0, -6, 4), (.7, 0, 2, -4), end(2.3)), **roar),
+        # las seis de la segunda fase: cabezas y garras sin parar, siempre avanzando
+        'animation.cerbero.frenesi': anim(2.7, False, **merge(2.7, snap('d', .36, .9, .2, .24), claw('der', .72, .24, .24), snap('i', 1.02, .9, .2, .24), claw('izq', 1.36, .24, .24), snap('c', 1.7, 1.2, .24, .24), *(snap(q, 2.12, 1.25, .28) for q in 'cdi'), step(.36, 7), step(1.02, 7), step(1.7, 10), step(2.12, 15, 5),
+                                          {'cuerpo': R((1.86, -20, 0, 0), (2.12, 16, 0, 0), (2.45, 0, 0, 0))})),
+        # se para de manos, aparta las cabezas y mira con el ojo del pecho
+        'animation.cerbero.mirada': anim(3.4, False, **merge(3.4, shiver({'cuerpo': (-27, 0, 0)}, .75, 2.75, 1.5), {'cuerpo': {**R((.4, 10, 0, 0), (.62, -24, 0, 0), (3.0, 0, 0, 0)), **P((.4, 0, -6, 4), (.7, 0, 3, 0), (2.75, 0, 3, 0), (3.0, 0, -3, 0))}, **{n: R((.4, -10, 0, 0), (.65, 27, 0, 0), (2.75, 27, 0, 0), (3.0, 0, 0, 0)) for n in ('tra_der', 'tra_izq')},
+                                         'del_der': R((.4, -20, 0, 0), (.7, -44, 0, 26), (2.75, -40, 0, 24), (3.0, 0, 0, 0)), 'del_izq': R((.4, -20, 0, 0), (.7, -44, 0, -26), (2.75, -40, 0, -24), (3.0, 0, 0, 0)), 'del_der_b': R((.7, 46, 0, 0), (2.75, 42, 0, 0), (3.0, 0, 0, 0)), 'del_izq_b': R((.7, 46, 0, 0), (2.75, 42, 0, 0), (3.0, 0, 0, 0)),
+                                         'cuello_c1': R((.7, -40, 0, 0), (2.75, -44, 0, 0), (3.05, 0, 0, 0)), 'cuello_d1': R((.7, -20, 40, 0), (2.75, -22, 44, 0), (3.05, 0, 0, 0)), 'cuello_i1': R((.7, -20, -40, 0), (2.75, -22, -44, 0), (3.05, 0, 0, 0)),
+                                         **{'quijada_' + q: R((.7, 34, 0, 0), (2.75, 36, 0, 0), (3.05, 0, 0, 0)) for q in 'cdi'}}, tail((.4, 8, 0), (.66, 24, 0), (2.75, 24, 0), (3.05, 0, 0)))),
+        # el cambio de fase: se le doblan las patas, el pecho le late, el ojo se abre y el poder lo levanta; cae, revienta el piso y ruge
+        'animation.cerbero.poder': anim(5.2, False, **merge(5.2, shiver({'cuerpo': (4, 0, 0), 'cuello_c1': (36, 0, 0), 'cuello_d1': (30, 10, 0), 'cuello_i1': (30, -10, 0)}, .55, 1.6, 4), shiver({'cuerpo': (-38, 0, 0), 'cuello_c1': (-38, 0, 0), 'cuello_d1': (-30, 24, 0), 'cuello_i1': (-30, -24, 0)}, 1.95, 3.1, 3),
+                                        shiver({'cuello_c1': (-20, 0, 0), 'cuello_d1': (-12, 26, 0), 'cuello_i1': (-12, -26, 0)}, 3.6, 4.7, 3.5),
+                                        {'cuerpo': {**R((.4, 3, 0, 4), (1.75, -26, 0, 0), (3.2, -42, 0, 0), (3.36, 17, 0, 0), (3.6, -8, 0, 0), (4.7, -8, 0, 0)), **P((.4, 0, -7, 2), (1.5, 0, -10, 4), (1.95, 0, 6, 0), (3.2, 0, 9, 0), (3.36, 0, -9, -6), (3.6, 0, -2, 0), (4.7, 0, -2, 0))},
+                                         'del_der': R((.4, -16, 0, 10), (1.6, -30, 0, 16), (1.95, -66, 0, 22), (3.2, -84, 0, 26), (3.36, -14, 0, 0), (3.8, 0, 0, 0)), 'del_izq': R((.4, -10, 0, -10), (1.6, -26, 0, -16), (1.95, -60, 0, -22), (3.2, -78, 0, -26), (3.36, -14, 0, 0), (3.8, 0, 0, 0)),
+                                         'del_der_b': R((.4, 26, 0, 0), (1.6, 40, 0, 0), (1.95, 60, 0, 0), (3.2, 50, 0, 0), (3.36, -10, 0, 0)), 'del_izq_b': R((.4, 26, 0, 0), (1.6, 40, 0, 0), (1.95, 60, 0, 0), (3.2, 50, 0, 0), (3.36, -10, 0, 0)),
+                                         **{n: R((.4, -14, 0, 0), (1.6, -20, 0, 0), (1.95, 38, 0, 0), (3.2, 42, 0, 0), (3.36, -14, 0, 0), (3.7, 0, 0, 0)) for n in ('tra_der', 'tra_izq')}, **{n: R((.4, 18, 0, 0), (1.6, 26, 0, 0), (1.95, 0, 0, 0), (3.36, 14, 0, 0), (3.7, 0, 0, 0)) for n in ('tra_der_b', 'tra_izq_b')},
+                                         **{'cabeza_' + q: R((.5, 22, 0, 0), (1.6, 28, 0, 0), (1.95, -34, 0, 0), (3.15, -38, 0, 0), (3.36, 16, 0, 0), (3.6, -26, 14, 0), (4.0, -24, -14, 0), (4.4, -26, 12, 0), (4.9, 0, 0, 0)) for q in 'cdi'},
+                                         **{'quijada_' + q: R((.5, -20, 0, 0), (1.6, -22, 0, 0), (1.9, 40, 0, 0), (3.15, 42, 0, 0), (3.36, -14, 0, 0), (3.6, 40, 0, 0), (4.6, 38, 0, 0), (4.95, 0, 0, 0)) for q in 'cdi'}},
+                                        tail((.4, 10, 0), (1.6, 14, 0), (1.95, 30, 0), (3.15, 34, 0), (3.4, 14, 0), (3.8, 0, 0)))),
         'animation.cerbero.muerte': anim(3.6, 'hold_on_last_frame', cuerpo=f((.8, -18, 0, 0), (1.8, 8, 0, 10), (2.6, 4, 0, 16), (3.6, 4, 0, 16)),
                                          del_der=f((.8, -40, 0, 0), (1.8, 30, 0, 0), (2.6, 72, 0, 20), (3.6, 72, 0, 20)), del_izq=f((1.8, -50, 0, 0), (2.6, -80, 0, 0), (3.6, -80, 0, 0)), tra_der=f((1.8, -20, 0, 0), (2.6, -70, 0, 10), (3.6, -70, 0, 10)), tra_izq=f((1.8, 20, 0, 0), (2.6, 80, 0, -10), (3.6, 80, 0, -10)),
                                          **{'cuello_' + i + '1': f((.8, -30, 0, 0), (1.8, 6, 0, 0), (d, x, 0, z), (3.6, x, 0, z)) for i, d, x, z in (('c', 3.2, 48, 0), ('d', 2.6, 46, 16), ('i', 2.9, 2, -14))}, **{'quijada_' + i: f((.8, 24, 0, 0), (3.6, 4, 0, 0)) for i in 'cdi'},
@@ -168,5 +267,6 @@ def icon():
 if __name__ == '__main__':
     tex = use(*MATERIALS)
     model = boss()
-    save('cerbero', model, tex, grounded(model, alive(animations(), 'animation.cerbero.quieto'), 'dormir', 'quieto', 'caminar', 'correr', 'mordida', 'zarpazo', 'fuego', 'rugido', 'muerte', air=('salto',)), 48, 22)
+    save('cerbero', model, tex, grounded(model, alive(animations(), 'animation.cerbero.quieto'), 'dormir', 'quieto', 'quieto_loco', 'jadear', 'caminar', 'mordida', 'triple', 'zarpazo', 'zarpazos', 'giro', 'fuego', 'rugido', 'frenesi', 'mirada', 'poder', 'muerte',
+                                        air=('salto', 'correr', 'correr_loco', 'embestida', 'esquiva_der', 'esquiva_izq')), 48, 22)
     icon().save(os.path.join(A, 'textures/item/colmillo_de_cerbero.png'))

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.TCOrigenes;
@@ -468,15 +469,23 @@ public class KingdomPiece extends StructurePiece {
         }
     }
 
+    /** Un barril o un cofre de la ciudad que nadie abrio todavia: se puede sacar sin que nadie pierda nada. */
+    private static boolean isUntouched(@Nullable BlockEntity thing) {
+        return thing instanceof RandomizableContainerBlockEntity && thing.saveWithoutMetadata().contains("LootTable");
+    }
+
     /** Deja ese lugar como va en el plano de hoy, salvo que haya un cofre o algo asi. Un estandarte colgado, solo donde hay lugar y pared. */
     void redo(ServerLevel level, Plan plan, BlockPos pos) {
         int dy = pos.getY() - center.getY();
         short id = plan.bp.get(pos.getX() - center.getX(), dy, pos.getZ() - center.getZ());
         BlockState wanted = id == Blueprint.EMPTY && dy > 0 ? Blocks.AIR.defaultBlockState() : id == Blueprint.EMPTY || id == Blueprint.NATURAL ? null : plan.states[id];
         BlockState now = level.getBlockState(pos);
-        if (wanted != null && wanted != now && (level.getBlockEntity(pos) == null || now.getBlock() instanceof AbstractBannerBlock)
+        if (wanted != null && wanted != now && (level.getBlockEntity(pos) == null || now.getBlock() instanceof AbstractBannerBlock || isUntouched(level.getBlockEntity(pos)))
                 && !(wanted.getBlock() instanceof WallBannerBlock && !(now.isAir() && wanted.canSurvive(level, pos)))
                 && !(wanted.getBlock() instanceof BedBlock && !fitsBed(level, pos, wanted))) {
+            if (isUntouched(level.getBlockEntity(pos))) {
+                level.removeBlockEntity(pos); // si no, tira al piso lo que tendria adentro
+            }
             level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             loot(level, plan, pos, wanted, level.random);
         }

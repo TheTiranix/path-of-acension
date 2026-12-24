@@ -770,6 +770,7 @@ final class Kit {
             }
         }
         List<Lot> missing = new ArrayList<>();
+        int smiths = Smithy.many(bp);
         for (Lot lot : lots) {
             Collections.shuffle(cells, rnd);
             int left = lot.max;
@@ -781,7 +782,12 @@ final class Kit {
                 if (corner(k, lot, maxRadius) && k.fits(lot, gap, setback)) {
                     k.take(-lot.half - gap, 1 - lot.depth - gap, lot.half + gap, setback);
                     k.box(0, 0, 1, 0, 0, setback, pathSpec);
-                    lot.build.accept(k);
+                    if (smiths > 0 && Smithy.fits(lot) && lot.max > 2 && left < lot.max) {
+                        Smithy.instead(k, lot);
+                        smiths--;
+                    } else {
+                        lot.build.accept(k);
+                    }
                     left--;
                 }
             }

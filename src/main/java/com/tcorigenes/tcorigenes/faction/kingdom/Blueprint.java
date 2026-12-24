@@ -79,6 +79,8 @@ public final class Blueprint {
     private final boolean[] taken;
     /** Columnas reservadas dos veces; solo lo mira el visor para avisar de edificios encimados. */
     int overlaps;
+    /** Cuantas salas hay de cada uso; solo lo mira la auditoria. */
+    final java.util.Map<String, Integer> rooms = new java.util.TreeMap<>();
     /** Columnas reservadas fuera del contorno; tambien es solo para el visor. */
     int outside;
     private final boolean[] road;
@@ -92,6 +94,8 @@ public final class Blueprint {
     /** A cuanto del centro esta la muralla (medido como far), o 0 si no hay; y donde cae la puerta de cada lado: x, z, y 1 si esta hecha o 0 si ese lado quedo abierto. */
     double wall;
     final List<int[]> gates = new ArrayList<>();
+    /** Con que se construyen las herrerias, o null si aca no van. */
+    Interiors.Style smithy;
     /** Cuantos barriles hay: la comida se reparte entre todos (ver Pantry). */
     int barrels;
     public final List<Stand> stands = new ArrayList<>();

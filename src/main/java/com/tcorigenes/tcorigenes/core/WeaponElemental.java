@@ -108,7 +108,7 @@ public final class WeaponElemental {
             applyGlove(attacker, event.getEntity(), spec);
         }
         if (direct == attacker || direct instanceof net.minecraft.world.entity.projectile.AbstractArrow) {
-            applySetBonus(attacker, event.getEntity(), spec);
+            applySetBonus(attacker, event.getEntity(), spec, event.getAmount());
         }
         if (spec == null || (spec.ranged && !shot)) {
             return; // un arco solo cuenta por el impacto de su proyectil
@@ -155,14 +155,17 @@ public final class WeaponElemental {
         }
     }
 
-    /** Set completo de Valkyrie / Phoenix / Neptune: daño elemental fijo por golpe (sujeto a la restriccion de elemento). */
-    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec) {
-        List<WeaponBalance.Extra> extras = com.tcorigenes.tcorigenes.weapon.ArmorSetBonus.flatExtras(attacker);
+    /** Set completo de Valkyrie, Phoenix, Neptune, arcane o black steel: daño elemental por golpe (sujeto a la restriccion de elemento). */
+    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec, float hit) {
+        List<WeaponBalance.Extra> extras = com.tcorigenes.tcorigenes.weapon.ArmorSetBonus.extras(attacker, hit);
         if (extras.isEmpty()) {
             return;
         }
         ResourceKey<DamageType> converted = ElementalRestriction.converterElement(attacker);
         ResourceKey<DamageType> active = ElementalRestriction.activeElement(attacker, weaponSpec);
+        if (active == null) {
+            active = extras.get(0).element(); // ni la raza ni el arma tienen elemento: vale el del set
+        }
         ResourceKey<DamageType> absorb = converted == null ? ElementalRestriction.skillAbsorbElement(attacker, weaponSpec) : null;
         for (WeaponBalance.Extra extra : extras) {
             if (converted != null) {

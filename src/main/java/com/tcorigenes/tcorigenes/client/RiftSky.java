@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 /**
  * Los cielos rotos de Heaven (noche con via lactea) y de Hell (tormenta roja con manchas cian): una herida de luz y tentaculos que cuelgan (texturas de
  * tools/gen_heaven_sky.py). Es un cubo alrededor de la camara; los tentaculos van en otro mas cerca que se mece apenas, y la luz de la herida late. En Hell,
- * ademas, caen rayos.
+ * ademas, caen rayos; en Heaven titilan las estrellas, giran las galaxias, pasan fugaces y se corren las pocas nubes (HeavenLights).
  */
 @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RiftSky extends DimensionSpecialEffects {
@@ -37,10 +37,15 @@ public final class RiftSky extends DimensionSpecialEffects {
     /** Medio pixel hacia adentro de cada cara, para que no se vea la costura con la de al lado. */
     private static final float INSET = 0.5F / 256.0F;
 
+    private static final ResourceLocation CLOUDS = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/heaven_clouds.png");
+
     private final ResourceLocation sky;
     private final ResourceLocation strands;
     @Nullable
     private final ResourceLocation bolts;
+    /** Solo en Heaven. */
+    @Nullable
+    private final HeavenLights lights;
     /** Ticks entre un rayo y otro. */
     private static final float BEAT = 90.0F;
 
@@ -50,6 +55,7 @@ public final class RiftSky extends DimensionSpecialEffects {
         sky = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_sky.png");
         strands = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_strands.png");
         bolts = name.equals("hell") ? ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/hell_bolts.png") : null;
+        lights = name.equals("heaven") ? new HeavenLights() : null;
     }
 
     @SubscribeEvent
@@ -82,6 +88,14 @@ public final class RiftSky extends DimensionSpecialEffects {
         RenderSystem.defaultBlendFunc();
         if (bolts != null) {
             lightning(pose, time);
+        }
+        if (lights != null) {
+            lights.draw(pose, time);
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(time * 0.0007F) * 14.0F)); // van y vienen: si dieran la vuelta, taparian la herida
+            cube(pose.last().pose(), CLOUDS, 92.0F);
+            pose.popPose();
         }
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.011F) * 0.9F));

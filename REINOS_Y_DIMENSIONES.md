@@ -57,7 +57,7 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 ### Entradas, soportes y estandartes (v0.4.143)
 
 - **Puertas de la muralla:** oficio `WATCH` (`Kit.watch`): dos por puerta, siempre; `Repairs.relieve` repone al que falta. Son los primeros a los que `Customs` llama para revisar.
-- **Soportes de armadura:** solo en unas pocas armerias (`Interiors.MOST_STANDS`). Tocarlos o pegarles tira la moneda (`faction/social/Stands`): 15 % de ganar, y 30 % de que suene la alarma salga lo que salga. Perder lo traba para ese jugador.
+- **Soportes de armadura:** solo en unas pocas armerias (`Interiors.MOST_STANDS`). Tocarlos o pegarles tira la moneda (`faction/social/Stands`; desde la v0.4.146 de a una pieza y con 30 %): 15 % de ganar, y 30 % de que suene la alarma salga lo que salga. Perder lo traba para ese jugador.
 - **Estandartes:** `Interiors.banners`: un par por sala (dos en los salones altos), colgados contra el techo y nunca de pie. En las ciudades viejas `Repairs.renew` saca los de pie que no tienen dibujo.
 - **Barriles:** `Pantry`: 12 % con comida y 7 % con bebida como minimo.
 
@@ -72,6 +72,20 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Ahorro de ticks (`FactionNpcEntity.tick`):** los que están lejos y quietos corren 1 de cada 4 ticks. La cuenta tiene que ser la del servidor (`getTickCount() + getId()`), la misma que usa `Mob.serverAiStep`: con `tickCount`, a la mitad le tocaban siempre los ticks en los que no se empieza ninguna tarea.
 - **Grito (`compat/AgonyScream`):** solo por golpes que en 3 ticks sacan el 20 % de la vida o más; el fuego ya no lo dispara.
 - **Cielos:** `tools/gen_heaven_sky.py` pinta las caras, los tentáculos y los rayos (`hell_bolts.png`); `RiftSky.lightning` los hace destellar. La niebla de cada bioma va con el color del horizonte que imprime el script.
+
+## Constructores, robos de a una pieza, Cerbero y Cielo (v0.4.146)
+
+- **Constructores (`RebuildGoal`, `Repairs`):** se enteran a los 15 s de lo que se rompe cerca (24 bloques) y al minuto de lo demás. Brazo de 3,6 bloques desde los ojos, un bloque cada 14 a 22 ticks, siempre caminando. Si el camino no llega: columna de tablones (`Repairs.scaffold`, se desarma al bajar o se cae sola a los 60 s) o abren un paso en lo que sea de la ciudad (`Repairs.open`) y lo cierran al salir. Cargan 24 bloques y van a buscar más al lugar `deposito` del plano (o a la plaza).
+- **Soportes (`Stands`):** se tironea 36 ticks de la pieza a la que se apunta y después la moneda (30 %). Sale de a una. Cada intento puede activar la alarma (30 %) o la alarga 15 s si ya suena.
+- **Alarma (`Alarm`):** antes de sonar abre `SkillCheckScreen` (`SkillCheckPacket`, ida y vuelta): tres aciertos seguidos la frenan. `steadiness` la hace más fácil con la clase arquero, la suerte y la probabilidad de crítico. Si suena, el primer guardia sale a los 7 s y después uno cada medio segundo.
+- **Salas (`Interiors.WALLED`):** con muralla, por lo menos dos salas de armas en los edificios principales y dos de curaciones. `tools/kingdom_preview/audit.sh salas 1` las cuenta.
+- **Herrería (`Smithy`):** ocupa el terreno de una casa de `Kit.fillStreets`, así no se mueve nada más de la ciudad. Hay una por ciudad y dos en las capitales.
+- **Escaleras (`Flights.isGallery`):** entre las columnas de una galería abierta queda la escalera de mano.
+- **Cerbero (`CerberoEntity`):** los golpes van con un reloj propio (`clock`, en ticks de animación, desde -4 por la transición) y la animación al mismo paso (`tempo`). A mitad de vida `awaken`: se abre el ojo (controlador `ojo`, aparte) y suma `frenesi` y `mirada`. El modelo y las animaciones salen de `tools/hell_models/cerbero.py`.
+- **Cielo:** `HeavenLights` dibuja las estrellas que titilan, las galaxias y las fugaces; `RiftMotes`, las partículas propias de cada bioma (no dependen del ajuste de partículas del juego, solo cambia la cantidad). `HeavenChunkGenerator` marca escaleras, vallas y muros para que se unan con sus vecinos.
+- **Mesa celestial (`CraftingGate`):** nivel 4. Lo de Celestisynth solo sale ahí o en la starlit factory.
+- **Armadura wintry (`WintryArmorItem`):** modelo de `tools/armor_models/wintry.py` (con un nombre de archivo al final dibuja una vista). `ArmorGlowLayer` es el brillo de todas las armaduras con modelo propio. Los íconos de arcane y black steel salen de `tools/gen_set_icons.py`.
+- **Minerales (`tools/gen_ores.py`):** zafiro en pizarra profunda y dark metal en piedra del End.
 
 ## FPS en las ciudades
 - `client/Sight` (con `EntitySightMixin` y `BannerSightMixin`): seres vivos de hasta 1,5 × 2,8 bloques y estandartes tapados por paredes no se dibujan. Doce rayos cada 4

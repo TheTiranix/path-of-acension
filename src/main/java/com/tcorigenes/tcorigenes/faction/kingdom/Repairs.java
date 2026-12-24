@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.SoundType;
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -76,6 +78,14 @@ public final class Repairs extends SavedData {
     private static final long FIRST = 200;
     /** Cuantos reparan a la vez: con mas, tantos caminos juntos traban el juego. */
     private static final int WORKERS = 14;
+    /** Cuanto tardan los constructores en enterarse de algo roto: si paso cerca suyo, y si paso lejos. Lo que no pudieron reponer lo dejan un rato. */
+    private static final long SEEN = 300;
+    private static final long HEARD = 1200;
+    private static final double SIGHT = 24.0;
+    private static final long LATER = 600;
+    /** El tablon de un andamio que nadie desarmo se cae solo. */
+    private static final long SCAFFOLD = 1200;
+    private static final Block PLANK = Blocks.SPRUCE_PLANKS;
     private static final Map<Level, Repairs> LEVELS = new IdentityHashMap<>();
 
     /** Una parte de una ciudad: el casco o un barrio (ver Town). Cada una arma y suelta su plano por separado. */
@@ -127,6 +137,12 @@ public final class Repairs extends SavedData {
     private final LongOpenHashSet posted = new LongOpenHashSet();
     /** Los que ya tienen quien los reponga, y hasta cuando se le guarda el lugar: puede morirse en el camino. */
     private final Long2LongOpenHashMap claimed = new Long2LongOpenHashMap();
+    /** Lo que sacaron los constructores para pasar: lo cierra el mismo que lo abrio. */
+    private final Long2LongOpenHashMap opened = new Long2LongOpenHashMap();
+    /** Desde cuando se pueden enterar los que estan lejos. */
+    private final Long2LongOpenHashMap news = new Long2LongOpenHashMap();
+    /** Los tablones de los andamios, y hasta cuando duran. */
+    private final Long2LongOpenHashMap scaffold = new Long2LongOpenHashMap();
     /** Como era el suelo que se rompio: el plano solo dice "suelo del lugar". */
     private final Long2ObjectOpenHashMap<BlockState> earth = new Long2ObjectOpenHashMap<>();
     private final List<City> cities = new ArrayList<>();
@@ -153,6 +169,9 @@ public final class Repairs extends SavedData {
             for (long post : tag.getLongArray("Posted")) {
                 out.posted.add(post);
             }
+            for (long plank : tag.getLongArray("Scaffold")) {
+                out.scaffold.put(plank, 0L);
+            }
             return out;
         }, () -> new Repairs(level), NAME));
     }
@@ -163,6 +182,7 @@ public final class Repairs extends SavedData {
         tag.putLongArray("Rebuilt", rebuilt.toLongArray());
         tag.putLongArray("Renewed", renewed.toLongArray());
         tag.putLongArray("Posted", posted.toLongArray());
+        tag.putLongArray("Scaffold", scaffold.keySet().toLongArray());
         return tag;
     }
 
@@ -231,6 +251,14 @@ public final class Repairs extends SavedData {
         }
         if (level.getGameTime() % 100 == 0) {
             claimed.values().removeIf(until -> until < level.getGameTime());
+            opened.values().removeIf(until -> until < level.getGameTime());
+            news.keySet().removeIf((long pos) -> !broken.contains(pos));
+            for (long plank : scaffold.keySet().toLongArray()) {
+                BlockPos pos = BlockPos.of(plank);
+                if (scaffold.get(plank) < level.getGameTime() && level.isLoaded(pos) && level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above())).isEmpty()) {
+                    dismantle(level, pos);
+                }
+            }
             if (broken.removeIf((long pos) -> isWhole(BlockPos.of(pos)))) {
                 setDirty();
             }
@@ -378,17 +406,23 @@ public final class Repairs extends SavedData {
      */
     @Nullable
     public static Path route(ServerLevel level, Entity target, BlockPos from) {
+        return route(level, target.getUUID(), target.blockPosition(), from);
+    }
+
+    /** who: de quien es el mapa de pasos hacia ese lugar; se guarda mientras lo siga pidiendo. */
+    @Nullable
+    public static Path route(ServerLevel level, java.util.UUID who, BlockPos to, BlockPos from) {
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(from);
-        City there = city == null ? null : repairs.at(target.blockPosition());
+        City there = city == null ? null : repairs.at(to);
         if (there == null || city.plan == null || city.routes == null || !city.isSame(there)) {
             return null;
         }
         Routes.Beyond beyond = there == city ? null : city.plan::beyond;
         BlockPos center = city.piece.center();
-        BlockPos at = target.blockPosition().subtract(center);
+        BlockPos at = to.subtract(center);
         BlockPos own = from.subtract(center);
-        List<int[]> steps = city.routes.toward(target.getUUID(), new int[] {at.getX(), at.getY(), at.getZ()}, new int[] {own.getX(), own.getY(), own.getZ()},
+        List<int[]> steps = city.routes.toward(who, new int[] {at.getX(), at.getY(), at.getZ()}, new int[] {own.getX(), own.getY(), own.getZ()},
                 AHEAD, level.getGameTime(), beyond, there.piece.part());
         if (steps == null) {
             return null;
@@ -410,7 +444,7 @@ public final class Repairs extends SavedData {
             node.type = BlockPathTypes.WALKABLE;
             nodes.add(node);
         }
-        return new Path(nodes, target.blockPosition(), true);
+        return new Path(nodes, to, true);
     }
 
     /** Ahi se pasa: los pies y la cabeza libres o como los dejo el reino, y el piso en su lugar. */
@@ -533,6 +567,7 @@ public final class Repairs extends SavedData {
             return; // el hielo y la nieve se derriten solos, y un cultivo repuesto maduro seria comida gratis
         }
         broken.add(pos.asLong());
+        news.put(pos.asLong(), level.getGameTime() + HEARD);
         setDirty();
     }
 
@@ -621,24 +656,31 @@ public final class Repairs extends SavedData {
     /** Hay algo roto sin nadie que lo reponga, y lugar para uno mas trabajando. */
     public static boolean hasWork(FactionNpcEntity npc) {
         Repairs repairs = LEVELS.get(npc.level());
-        return repairs != null && repairs.broken.size() > repairs.claimed.size() && repairs.claimed.size() < WORKERS;
+        return repairs != null && repairs.broken.size() > repairs.claimed.size() + repairs.opened.size() && repairs.claimed.size() < WORKERS;
     }
 
-    /** El bloque roto que le conviene reponer a ese, de abajo hacia arriba, o null. Queda reservado hasta que lo ponga o lo suelte. */
+    /**
+     * El bloque roto que le conviene reponer a ese, de abajo hacia arriba, o null. Queda reservado hasta que lo ponga o lo suelte.
+     * arm: reach se mide desde los ojos, y no cuenta lo que tarda en enterarse: lo tiene enfrente.
+     */
     @Nullable
-    public static BlockPos claim(FactionNpcEntity npc, double reach) {
+    public static BlockPos claim(FactionNpcEntity npc, double reach, boolean arm) {
         Repairs repairs = LEVELS.get(npc.level());
         if (repairs == null || !hasWork(npc)) {
             return null;
         }
+        long now = npc.level().getGameTime();
         long best = 0;
         double least = Double.MAX_VALUE;
         for (LongIterator it = repairs.broken.iterator(); it.hasNext(); ) {
             long pos = it.nextLong();
             double dx = BlockPos.getX(pos) + 0.5 - npc.getX();
+            double dy = arm ? BlockPos.getY(pos) + 0.5 - npc.getEyeY() : 0.0;
             double dz = BlockPos.getZ(pos) + 0.5 - npc.getZ();
-            double cost = Math.sqrt(dx * dx + dz * dz) + BlockPos.getY(pos) * 3.0;
-            if (cost < least && dx * dx + dz * dz < reach * reach && !repairs.claimed.containsKey(pos) && repairs.canFix(BlockPos.of(pos))) {
+            double far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double cost = far + BlockPos.getY(pos) * 3.0;
+            if (cost < least && far < reach && (arm || now >= repairs.news.get(pos) - (far < SIGHT ? HEARD - SEEN : 0)) && !repairs.claimed.containsKey(pos) && !repairs.opened.containsKey(pos)
+                    && repairs.canFix(BlockPos.of(pos))) {
                 best = pos;
                 least = cost;
             }
@@ -646,7 +688,7 @@ public final class Repairs extends SavedData {
         if (least == Double.MAX_VALUE) {
             return null;
         }
-        repairs.claimed.put(best, npc.level().getGameTime() + 400);
+        repairs.claimed.put(best, now + 800);
         return BlockPos.of(best);
     }
 
@@ -654,7 +696,58 @@ public final class Repairs extends SavedData {
         Repairs repairs = LEVELS.get(npc.level());
         if (repairs != null) {
             repairs.claimed.remove(pos.asLong());
+            repairs.opened.remove(pos.asLong());
         }
+    }
+
+    /** No pudo llegar: nadie lo intenta de nuevo por un rato. */
+    public static void giveUp(FactionNpcEntity npc, BlockPos pos) {
+        Repairs repairs = LEVELS.get(npc.level());
+        if (repairs != null) {
+            repairs.claimed.remove(pos.asLong());
+            repairs.news.put(pos.asLong(), npc.level().getGameTime() + LATER + HEARD - SEEN); // LATER para el que esta cerca
+        }
+    }
+
+    /** Saca un bloque de la ciudad para pasar; queda anotado como roto y reservado para el que lo saco. false si no es de la ciudad o guarda algo. */
+    public static boolean open(FactionNpcEntity npc, BlockPos pos) {
+        Repairs repairs = LEVELS.get(npc.level());
+        BlockState state = npc.level().getBlockState(pos);
+        if (repairs == null || state.hasBlockEntity() || state.getDestroySpeed(npc.level(), pos) < 0.0F || !isOwn(repairs.level, pos) || !repairs.level.destroyBlock(pos, false, npc)) {
+            return false;
+        }
+        repairs.opened.put(pos.asLong(), npc.level().getGameTime() + 6000);
+        return true;
+    }
+
+    /** Un tablon para subir. */
+    public static boolean scaffold(FactionNpcEntity npc, BlockPos pos) {
+        Repairs repairs = LEVELS.get(npc.level());
+        if (repairs == null || !repairs.level.getBlockState(pos).canBeReplaced()) {
+            return false;
+        }
+        repairs.scaffold.put(pos.asLong(), npc.level().getGameTime() + SCAFFOLD);
+        repairs.setDirty();
+        repairs.level.playSound(null, pos, SoundType.WOOD.getPlaceSound(), SoundSource.BLOCKS, 0.9F, 0.8F);
+        return repairs.level.setBlockAndUpdate(pos, PLANK.defaultBlockState());
+    }
+
+    public static void dismantle(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        if (repairs != null && repairs.scaffold.containsKey(pos.asLong())) {
+            repairs.scaffold.remove(pos.asLong());
+            repairs.setDirty();
+            if (level.getBlockState(pos).is(PLANK)) {
+                level.destroyBlock(pos, false);
+            }
+        }
+    }
+
+    /** Donde guarda la ciudad los materiales: el deposito mas cercano, o el centro si no tiene ninguno. */
+    @Nullable
+    public static BlockPos depot(ServerLevel level, BlockPos pos) {
+        Map<String, BlockPos> places = places(level, pos);
+        return places.getOrDefault("deposito", places.get("plaza"));
     }
 
     /** Hay lugar: nadie parado ahi ni un bloque que haya puesto un jugador. */
@@ -673,7 +766,7 @@ public final class Repairs extends SavedData {
         if (repairs == null) {
             return;
         }
-        repairs.claimed.remove(pos.asLong());
+        release(npc, pos);
         if (!repairs.canFix(pos)) {
             return;
         }

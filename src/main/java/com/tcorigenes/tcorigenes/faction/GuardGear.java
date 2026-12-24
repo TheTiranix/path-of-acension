@@ -41,7 +41,19 @@ public final class GuardGear {
     private static final Suit ARCANE = suit("testamentodelacarne:arcane_%s", "testamentodelacarne:arcane_sword", "testamentodelacarne:arcane_halberd",
             "testamentodelacarne:arcane_longsword");
 
+    private static final Suit FIERY = suit("twilightforest:fiery_%s", "twilightforest:fiery_sword", "testamentodelacarne:fiery_halberd", "testamentodelacarne:fiery_longsword");
+    private static final Suit WINTRY = suit("testamentodelacarne:wintry_%s", "testamentodelacarne:wintry_sword", "testamentodelacarne:wintry_halberd",
+            "testamentodelacarne:wintry_battleaxe");
+
     private GuardGear() {
+    }
+
+    /** Lo otro que hay a la par de lo mejor: segun el reino, de fuego o de hielo. */
+    private static Suit rare(Kingdom kingdom) {
+        return switch (kingdom) {
+            case PATER_1, FILIS, DEIROS_1, DEIROS_2, TEMPO -> FIERY;
+            case PATER_2, LUNA, MEIDRIS_1, MEIDRIS_2, HEREJE -> WINTRY;
+        };
     }
 
     private static Suit suit(String armor, String... weapons) {
@@ -116,7 +128,7 @@ public final class GuardGear {
         Armory armory = armory(kingdom);
         int roll = random.nextInt(12);
         Suit suit = roll < PLAIN[riches] ? armory.plain : roll < PLAIN[riches] + GOOD[riches] ? armory.good
-                : riches == Riches.TOP ? armory.best : riches == 0 ? CHIEF : VETERAN;
+                : riches == Riches.TOP ? (random.nextBoolean() ? armory.best : rare(kingdom)) : riches == 0 ? CHIEF : VETERAN;
         for (int i = 0; i < SLOTS.length; i++) {
             String piece = i == 0 && suit.armor.startsWith("valoria:samurai") ? "kabuto" : PIECES[i];
             put(guard, SLOTS[i], String.format(suit.armor, piece), "minecraft:iron_" + PIECES[i]);

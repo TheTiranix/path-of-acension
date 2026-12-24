@@ -39,6 +39,8 @@ final class Interiors {
     private static final int[] MOST_COFFERS = {2, 5, 9, 1, 2, 3};
     private static final int[] LEAST_COFFERS = {1, 3, 5, 0, 1, 1};
     private static final int[] INFIRMARIES = {1, 2, 3, 0, 0, 1};
+    /** En una ciudad amurallada hay por lo menos estas salas de armas en los edificios principales, y estas de curaciones. */
+    private static final int WALLED = 2;
     /** Cofres con lo mejor de la ciudad y con alarma, y cofres que cualquiera puede abrir. */
     private static final int[] SECRETS = {1, 2, 4, 0, 0, 0};
     private static final int[] FREE = {1, 2, 3, 1, 1, 1};
@@ -58,6 +60,8 @@ final class Interiors {
     /** Contra que pared puede colgar un estandarte, por celda del piso; abajo no va ningun mueble. */
     private final Map<Integer, Integer> banners = new HashMap<>();
     private final List<int[]> undo = new ArrayList<>();
+    /** Las salas de curaciones de siempre. */
+    private final Set<int[]> first = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final int[] turn = new int[Blueprint.Wing.values().length + 1];
 
     private Interiors(Blueprint bp, Walk walk, Random rnd, Style style) {
@@ -82,10 +86,12 @@ final class Interiors {
         // los mas grandes eligen primero: al ala real le tocan ahi el banquete y la alcoba principal
         parts.sort((a, b) -> b.length - a.length);
         Set<int[]> healers = in.infirmaries(parts, size);
+        Set<int[]> arms = in.armories(parts, healers);
         List<Room> rooms = new ArrayList<>();
         for (int[] part : parts) {
-            rooms.add(new Room(part, in.dress(part, healers.contains(part))));
+            rooms.add(new Room(part, in.dress(part, healers.contains(part) ? Kind.INFIRMARY : arms.contains(part) ? Kind.ARMORY : null)));
         }
+        rooms.forEach(room -> bp.rooms.merge(room.kind() + (in.wing(room.cells()) == null ? "" : "*"), 1, Integer::sum));
         in.coffers(rooms, size);
         in.batteries(size);
     }
@@ -325,10 +331,55 @@ final class Interiors {
     /** Las de curaciones: las mas cercanas al centro de tamaño comodo, sin quitarle salas al palacio ni usar un puesto de arqueros. */
     private Set<int[]> infirmaries(List<int[]> parts, int size) {
         Set<int[]> out = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        parts.stream().filter(p -> p.length >= 24 && p.length <= 180 && deep(p) >= 2 && wing(p) != Blueprint.Wing.ROYAL && wing(p) != Blueprint.Wing.MILITARY)
-                .sorted(java.util.Comparator.comparingDouble(p -> Math.hypot(walk.x(p[0]), walk.z(p[0])) + Math.abs(walk.y(p[0]) - 1) * 6 + Math.abs(p.length - 60) * 0.4))
-                .limit(INFIRMARIES[size]).forEach(out::add);
+        java.util.Comparator<int[]> near = java.util.Comparator.comparingDouble(p -> Math.hypot(walk.x(p[0]), walk.z(p[0])) + Math.abs(walk.y(p[0]) - 1) * 6 + Math.abs(p.length - 60) * 0.4);
+        parts.stream().filter(p -> p.length >= 24 && p.length <= 180 && deep(p) >= 2 && wing(p) != Blueprint.Wing.ROYAL && wing(p) != Blueprint.Wing.MILITARY).sorted(near)
+                .limit(bp.wall > 0 ? Math.max(WALLED, INFIRMARIES[size]) : INFIRMARIES[size]).forEach(out::add);
+        // las que ya habia no gastaban turno; la que se suma, si: las demas salas quedan como estaban
+        out.stream().sorted(near).limit(INFIRMARIES[size]).forEach(first::add);
+        out.stream().filter(p -> !first.contains(p)).forEach(this::redo);
         return out;
+    }
+
+    /** Las salas de armas que tiene que haber si o si: en los edificios principales (o en los mas centricos si no hay), de tamaño comodo y separadas. */
+    private Set<int[]> armories(List<int[]> parts, Set<int[]> healers) {
+        Set<int[]> out = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (bp.wall <= 0) {
+            return out;
+        }
+        List<int[]> all = parts.stream().filter(p -> p.length >= 20 && p.length <= 220 && deep(p) >= 2 && !healers.contains(p) && !isFull(p) && tall(p) <= TALLEST)
+                .sorted(java.util.Comparator.comparingDouble(p -> (wing(p) == null ? 1000 + Math.hypot(walk.x(p[0]), walk.z(p[0])) * 2 : wing(p) == Blueprint.Wing.MILITARY ? 0 : 40) + Math.abs(p.length - 60))).toList();
+        for (int apart : new int[] {14, 0}) {
+            for (int[] p : all) {
+                if (out.size() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
+                    out.add(p);
+                }
+            }
+        }
+        out.forEach(this::redo);
+        return out;
+    }
+
+    /** Para que una ciudad ya hecha tambien tenga esa sala. */
+    private void redo(int[] cells) {
+        int[] b = bounds(cells);
+        int y = walk.y(cells[0]);
+        bp.redone.add(new int[] {b[0], y, b[2], b[1], y + 2, b[3]});
+    }
+
+    private double tall(int[] cells) {
+        return Arrays.stream(cells).map(c -> height(walk.x(c), walk.y(c), walk.z(c))).average().orElse(0);
+    }
+
+    /** Ya lo amueblo a mano quien dibujo el edificio. */
+    private boolean isFull(int[] cells) {
+        int things = 0;
+        for (int c : cells) {
+            for (int d = 0; d < 4; d++) {
+                byte kind = walk.at(walk.x(c) + Blueprint.dx(d), walk.y(c), walk.z(c) + Blueprint.dz(d));
+                things += kind == Walk.THING || kind == Walk.STAIR || kind == Walk.LOW || kind == Walk.TOP ? 1 : 0;
+            }
+        }
+        return things * 3 > cells.length;
     }
 
     /** Medio ancho del cuadrado mas grande que entra. */
@@ -353,25 +404,19 @@ final class Interiors {
         return out;
     }
 
-    private Kind dress(int[] cells, boolean healing) {
+    /** forced: para que se tiene que usar, o null si se decide aca. */
+    private Kind dress(int[] cells, Kind forced) {
         int y = walk.y(cells[0]);
         Set<Integer> room = set(cells);
         int deep = deep(cells);
-        int things = 0;
-        for (int c : cells) {
-            for (int d = 0; d < 4; d++) {
-                byte kind = walk.at(walk.x(c) + Blueprint.dx(d), y, walk.z(c) + Blueprint.dz(d));
-                things += kind == Walk.THING || kind == Walk.STAIR || kind == Walk.LOW || kind == Walk.TOP ? 1 : 0;
-            }
-        }
         Blueprint.Wing wing = wing(cells);
-        boolean full = things * 3 > cells.length; // ya lo amueblo a mano quien dibujo el edificio
+        boolean full = isFull(cells);
         Kind kind;
-        if (healing) {
+        if (first.contains(cells)) {
             kind = Kind.INFIRMARY;
         } else if (full || deep <= 2 && cells.length > 28 || cells.length < 12) {
             kind = Kind.GALLERY;
-        } else if (Arrays.stream(cells).map(c -> height(walk.x(c), y, walk.z(c))).average().orElse(0) > TALLEST) {
+        } else if (tall(cells) > TALLEST) {
             kind = Kind.HALL;
         } else if (wing == null && cells.length < 64 && !bp.carved.get(cells[0])) {
             kind = y <= 2 ? Kind.HOME : Kind.BEDROOM;
@@ -379,6 +424,7 @@ final class Interiors {
             Kind[] all = wing == null ? CIVIL : wing == Blueprint.Wing.ROYAL ? ROYAL : wing == Blueprint.Wing.SACRED ? SACRED : MILITARY;
             kind = all[turn[wing == null ? turn.length - 1 : wing.ordinal()]++ % all.length];
         }
+        kind = forced == null ? kind : forced;
         boolean royal = wing == Blueprint.Wing.ROYAL;
         if (royal || kind == Kind.INFIRMARY || kind == Kind.ORATORY || kind == Kind.HALL) {
             attempt(cells, () -> finery(cells, room, y, royal));

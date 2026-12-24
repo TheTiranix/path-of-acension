@@ -133,7 +133,13 @@ public abstract class Guardian extends Monster implements GeoEntity {
         for (String name : moves()) {
             body.triggerableAnim(name, RawAnimation.begin().thenPlay("animation." + post.name() + "." + name));
         }
+        body.setAnimationSpeedHandler(guardian -> guardian.isDeadOrDying() ? 1.0 : guardian.tempo());
         controllers.add(body.triggerableAnim("muerte", RawAnimation.begin().thenPlayAndHold("animation." + post.name() + ".muerte")));
+    }
+
+    /** A que velocidad van sus animaciones. */
+    protected double tempo() {
+        return 1.0;
     }
 
     @Override

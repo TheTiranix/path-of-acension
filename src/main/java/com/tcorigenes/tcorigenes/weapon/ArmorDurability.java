@@ -50,11 +50,12 @@ public final class ArmorDurability {
                             ? durability : Math.max(item.getMaxDamage(), durability));
                 }
             }
-            // Todas las armas y armaduras de Celestisynth son irrompibles
+            // Todas las armas y armaduras de Celestisynth son irrompibles, tambien tiradas en el fuego o la lava (las explosiones: CelestisynthDrops)
             for (var entry : ForgeRegistries.ITEMS.getEntries()) {
                 Item item = entry.getValue();
-                if (entry.getKey().location().getNamespace().equals("celestisynth") && item.getMaxDamage() > 0) {
+                if (CelestisynthDrops.isGear(item)) {
                     setMaxDamage(item, entry.getKey().location(), 0);
+                    ObfuscationReflectionHelper.setPrivateValue(Item.class, item, true, "f_41372_"); // isFireResistant
                 }
             }
             for (var entry : WeaponBalance.TOOL_DURABILITY.entrySet()) {

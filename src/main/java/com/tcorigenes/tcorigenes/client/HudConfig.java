@@ -16,6 +16,8 @@ public final class HudConfig {
     public static final ForgeConfigSpec.BooleanValue CUSTOM_HUD;
     public static final ForgeConfigSpec.BooleanValue HEALTH_TEXT;
     public static final ForgeConfigSpec.ConfigValue<String> HEALTH_COLOR;
+    /** Cada golpe alcanza a todos los que toca el arma; apagado, solo al que se apunta (TargetFinderMixin). */
+    public static final ForgeConfigSpec.BooleanValue SWEEP;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -25,6 +27,8 @@ public final class HudConfig {
                 .define("healthText", true);
         HEALTH_COLOR = builder.comment("Color de la barra de vida: gradient, red, green, blue, gold o purple")
                 .define("healthColor", "gradient", value -> value instanceof String s && HEALTH_COLORS.contains(s));
+        SWEEP = builder.comment("El golpe barre a todos los que alcanza el arma (false = solo al que apuntas). Se cambia con una tecla")
+                .define("sweep", true);
         SPEC = builder.build();
     }
 

@@ -393,7 +393,7 @@ class Model:
                         p = p(look)
                     for q in p if isinstance(p, (list, tuple)) else (p,):
                         q(v)
-                Y, X = (t + y) * D, (u + x) * D
+                Y, X = int((t + y) * D), int((u + x) * D)
                 img[Y:Y + v.H, X:X + v.W] = v.a
         return np.clip(img, 0, 255).astype(np.uint8)
 

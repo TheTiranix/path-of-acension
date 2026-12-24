@@ -7,10 +7,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent.Context;
 
-/** Servidor -> clientes que ven al jugador: estado visual de una habilidad racial (rezando, o que bloque lleva el Gigante Rocoso). */
+/** Servidor -> clientes que ven al jugador: estado visual: rezando, que bloque lleva el Gigante Rocoso, o tironeando de un soporte de armadura. */
 public class RacialStateSyncPacket {
     public static final int KIND_PRAYING = 0;
     public static final int KIND_HELD_BLOCK = 1;
+    public static final int KIND_PULLING = 2;
 
     private final int entityId;
     private final int kind;

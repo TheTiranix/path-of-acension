@@ -1,4 +1,4 @@
-// Revisa las ciudades sin abrir el juego: cuartos a los que no se llega caminando y bloques que flotan. Uso: ver audit.sh
+// Revisa las ciudades sin abrir el juego: cuartos a los que no se llega caminando y bloques que flotan. Uso: ver audit.sh; "salas <semillas>" cuenta las salas
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import java.util.*;
@@ -14,6 +14,13 @@ public final class Audit {
 
     public static void main(String[] args) {
         if (args[0].equals("corte")) { cut(args); return; }
+        if (args[0].equals("salas")) { // cuantas salas de cada uso; * en un edificio principal
+            for (String city : args.length > 2 ? args[2].split(",") : ALL) for (int size = 0; size < 3; size++) for (long seed = 1; seed <= Long.parseLong(args[1]); seed++) { Blueprint bp = plan(city, size, seed);
+                int arms = bp.rooms.getOrDefault("ARMORY", 0) + bp.rooms.getOrDefault("ARMORY*", 0), heal = bp.rooms.getOrDefault("INFIRMARY", 0) + bp.rooms.getOrDefault("INFIRMARY*", 0);
+                System.out.printf("%-10s %d s%d muralla=%.0f armas=%d (principales %d) curaciones=%d herrerias=%d soportes=%d %s%n", city, size, seed, bp.wall, arms, bp.rooms.getOrDefault("ARMORY*", 0), heal, bp.rooms.getOrDefault("HERRERIA", 0), bp.stands.size(),
+                        bp.wall > 0 && (arms < 2 || heal < 2 || bp.rooms.getOrDefault("HERRERIA", 0) < 1) ? "<<< FALTA " + bp.rooms : ""); if (args.length > 2) { Walk w = new Walk(bp); for (int c = 0; c < w.kinds.length; c++) if (bp.name(bp.get(w.x(c), w.y(c), w.z(c))).contains("lava_cauldron")) System.out.println("   fragua en " + w.x(c) + " " + w.y(c) + " " + w.z(c)); } }
+            return;
+        }
         boolean detail = args.length > 3;
         for (String city : args[0].equals("todas") ? ALL : args[0].split(",")) {
             for (int size : args[1].equals("todos") ? new int[] {0, 1, 2} : new int[] {Integer.parseInt(args[1])}) {

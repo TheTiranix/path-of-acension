@@ -155,6 +155,13 @@ public class Networking {
                 .consumerMainThread(OpenCoinflipPacket::handle)
                 .add();
 
+        // va y vuelve: sin direccion fija
+        net.messageBuilder(com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket.class, id())
+                .decoder(com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket::new)
+                .encoder(com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket::toBytes)
+                .consumerMainThread(com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket::handle)
+                .add();
+
         net.messageBuilder(ChooseCoinflipPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
                 .decoder(ChooseCoinflipPacket::new)
                 .encoder(ChooseCoinflipPacket::toBytes)

@@ -129,6 +129,10 @@ public final class CoinflipManager {
         Networking.sendToPlayer(player, new OpenCoinflipPacket(false));
     }
 
+    public static boolean isTossing(ServerPlayer player) {
+        return PENDING.containsKey(player.getUUID());
+    }
+
     /** La moneda por algo que no es un cofre. odds: la chance de ganar. after recibe el resultado cuando termina la animacion. */
     public static void toss(ServerPlayer player, double odds, Consumer<Boolean> after) {
         if (PENDING.containsKey(player.getUUID())) {

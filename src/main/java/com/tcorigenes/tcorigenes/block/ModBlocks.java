@@ -4,9 +4,12 @@ package com.tcorigenes.tcorigenes.block;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -66,6 +69,14 @@ public class ModBlocks {
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
             "private_chest", () -> BlockEntityType.Builder.of(
                     com.tcorigenes.tcorigenes.compat.LootrCompat.LOADED ? com.tcorigenes.tcorigenes.compat.LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
+
+    /** Minerales propios de otros mods, en la piedra que les faltaba (tools/gen_ores.py). */
+    public static final RegistryObject<Block> DEEPSLATE_SAPPHIRE_ORE = BLOCKS.register("deepslate_sapphire_ore",
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE), UniformInt.of(3, 7)));
+    public static final RegistryObject<Block> END_DARK_METAL_ORE = BLOCKS.register("end_dark_metal_ore",
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.END_STONE).strength(4.5F, 9.0F), UniformInt.of(2, 5)));
+    public static final RegistryObject<Item> DEEPSLATE_SAPPHIRE_ORE_ITEM = ITEMS.register("deepslate_sapphire_ore", () -> new BlockItem(DEEPSLATE_SAPPHIRE_ORE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> END_DARK_METAL_ORE_ITEM = ITEMS.register("end_dark_metal_ore", () -> new BlockItem(END_DARK_METAL_ORE.get(), new Item.Properties()));
 
     /** Ballestas pesadas fijas, una por material (faction.siege). */
     public static final java.util.Map<HeavyCrossbowBlock.Tier, RegistryObject<Block>> HEAVY_CROSSBOWS = new java.util.EnumMap<>(HeavyCrossbowBlock.Tier.class);

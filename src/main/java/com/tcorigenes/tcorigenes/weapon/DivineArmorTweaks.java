@@ -17,12 +17,15 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Divine Solar Armor (Solar Crystal) y Divine Lunar Armor (Lunar Stone), de Celestisynth (pedidos de alejandr0):
  * 750 de tenacidad de armadura por pieza; ninguna tiene spell resistance ni resistencia magica al fuego; la solar suma
  * 2.5% de poder de hechizos de fuego por pieza y la lunar 2.5% de poder de hechizos lunares por pieza (atributo propio);
- * la lunar no da resistencia al retroceso.
+ * la lunar no da resistencia al retroceso. Las dos dan 12, 32, 24 y 12 de vida (casco, pechera, pantalones y botas) y ninguna reduce el daño de las armas
+ * celestiales. Tambien los de arcane (magia de luz) y black steel (magia lunar): por pieza, 5% de poder y 5% de resistencia de esa escuela.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class DivineArmorTweaks {
     private static final double TOUGHNESS = 750.0;
     private static final double SPELL_POWER = 0.025;
+    private static final double[] HEALTH = {12.0, 32.0, 24.0, 12.0};
+    private static final double SCHOOL = 0.05;
     private static final UUID[] TOUGHNESS_IDS = {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000001"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000002"),
@@ -33,6 +36,12 @@ public final class DivineArmorTweaks {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000012"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000013"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000014")};
+
+    private static final UUID[] HEALTH_IDS = {
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000041"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000042"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000043"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000044")};
 
     private static final UUID[] YETI_IDS = {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000021"),
@@ -59,6 +68,16 @@ public final class DivineArmorTweaks {
             case LEGS -> 2;
             default -> 3;
         };
+    }
+
+    /** Poder y resistencia de una escuela de magia. */
+    private static void school(ItemAttributeModifierEvent event, String name, String... attributes) {
+        for (String id : attributes) {
+            Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation(id));
+            if (attribute != null) {
+                event.addModifier(attribute, new AttributeModifier(POWER_IDS[index(event.getSlotType())], name, SCHOOL, AttributeModifier.Operation.MULTIPLY_BASE));
+            }
+        }
     }
 
     @SubscribeEvent
@@ -89,6 +108,13 @@ public final class DivineArmorTweaks {
                 }
             }
         }
+        if (id != null && id.getNamespace().equals("testamentodelacarne") && event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem) {
+            if (id.getPath().startsWith("arcane_")) {
+                school(event, "Magia de luz", "irons_spellbooks:holy_spell_power", "irons_spellbooks:holy_magic_resist");
+            } else if (id.getPath().startsWith("black_steel_")) {
+                school(event, "Magia lunar", "irons_spellbooks:eldritch_spell_power", "irons_spellbooks:eldritch_magic_resist");
+            }
+        }
         if (id == null || !id.getNamespace().equals("celestisynth")) {
             return;
         }
@@ -104,6 +130,11 @@ public final class DivineArmorTweaks {
                 event.removeAttribute(attribute);
             }
         }
+        Attribute reduction = ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.fromNamespaceAndPath("celestisynth", "celestial_damage_reduction"));
+        if (reduction != null) {
+            event.removeAttribute(reduction);
+        }
+        event.addModifier(Attributes.MAX_HEALTH, new AttributeModifier(HEALTH_IDS[slot], "Armadura divina", HEALTH[slot], AttributeModifier.Operation.ADDITION));
         event.removeAttribute(Attributes.ARMOR_TOUGHNESS);
         event.addModifier(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(
                 TOUGHNESS_IDS[slot], "Armadura divina", TOUGHNESS, AttributeModifier.Operation.ADDITION));

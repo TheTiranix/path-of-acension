@@ -72,12 +72,29 @@ UI = {
     'pa.cofre.raro': ('The lock hums. This one seems to have an alarm.', 'La cerradura zumba. Este parece tener una alarma.'),
     'pa.soporte.apuesta': ('Taking royal armor demands a bet, and the coin is loaded.', 'Llevarse una armadura del reino exige una apuesta, y la moneda está cargada.'),
     'pa.soporte.nada': ('The lock did not give.', 'El seguro no cedió.'),
-    'pa.soporte.robado': ('The coin fell your way: the armor is yours. Do not let them see it on you.', 'La moneda cayó de tu lado: la armadura es tuya. Que no te la vean.'),
-    'pa.soporte.perdido': ('The coin fell against you: the stand is locked.', 'La moneda cayó en tu contra: el soporte se trabó.'),
-    'pa.soporte.trabado': ('This stand is locked for you.', 'Este soporte está trabado para {ti|vos}.'),
+    'pa.soporte.robado': ('The coin fell your way: the piece is yours. Do not let them see it on you.', 'La moneda cayó de tu lado: la pieza es tuya. Que no te la vean.'),
+    'pa.soporte.perdido': ('The coin fell against you: it did not come off. You can try again.', 'La moneda cayó en tu contra: no salió. {Puedes|Podés} volver a intentar.'),
     'pa.cofre.apagar': ('[Do not show this warning again]', '[No volver a mostrar esta advertencia]'),
     'pa.cofre.apagado': ('You will not see the forbidden chest warning again. To turn it back on: /cofres aviso si', 'No vas a ver más el aviso de los cofres prohibidos. Para volver a prenderlo: /cofres aviso si'),
     'pa.cofre.prendido': ('The forbidden chest warning is on again.', 'El aviso de los cofres prohibidos está prendido de nuevo.'),
+    'pa.alarma.frenada': ('You stopped the mechanism: the alarm stays silent.', 'Frenaste el mecanismo: la alarma no suena.'),
+    'pa.alarma.pulso': ('The alarm is about to go off!', '¡La alarma está por sonar!'),
+    'pa.alarma.pulso.como': ('Click or press space when the needle crosses the mark', '{Haz|Hacé} clic o {aprieta|apretá} espacio cuando la aguja pase por la marca'),
+    'pa.alarma.pulso.bien': ('Stopped', 'Frenada'),
+    'pa.alarma.pulso.mal': ('It rings!', '¡Suena!'),
+    'pa.barrido.si': ('Sweeping: on (you hit everyone in reach)', 'Barrido: activado (le {pegas|pegás} a todos los que {alcanzas|alcanzás})'),
+    'pa.barrido.no': ('Sweeping: off (you only hit your target)', 'Barrido: desactivado (le {pegas|pegás} solo al que {apuntas|apuntás})'),
+    'pa.keres.soltala': ('Release it! %s', '¡{Suéltala|Soltala}! %s'),
+    'pa.salir.titulo': ('You have not saved', 'No guardaste'),
+    'pa.salir.texto': ('Your last bed save was %s minutes ago. When you come back you will load a save, and everything done since then will be lost.', 'Tu último guardado en una cama fue hace %s minutos. Al volver a entrar vas a cargar un guardado, y todo lo que hiciste desde entonces se pierde.'),
+    'pa.salir.si': ('Leave without saving', 'Salir sin guardar'),
+    'pa.salir.no': ('Go back', 'Volver'),
+    'key.tcorigenes.toggle_keres_shadows': ('Toggle weapon lightning (or Keres spears)', 'Activar/desactivar el rayo del arma (o las lanzas de la Keres)'),
+    'key.tcorigenes.toggle_sweep': ('Toggle sweeping attacks', 'Activar/desactivar el barrido'),
+    'block.tcorigenes.heavy_crossbow_netherite': ('Heavy Netherite Crossbow', 'Ballesta pesada de netherite'),
+    'block.tcorigenes.heavy_crossbow_gravitite': ('Heavy Gravitite Crossbow', 'Ballesta pesada de gravitite'),
+    'block.tcorigenes.deepslate_sapphire_ore': ('Deepslate Sapphire Ore', 'Mineral de zafiro de pizarra profunda'),
+    'block.tcorigenes.end_dark_metal_ore': ('End Dark Metal Ore', 'Mineral de dark metal del End'),
     'pa.alarma.suena': ('THE ALARM! The whole city knows what you did.', '¡LA ALARMA! Toda la ciudad sabe lo que hiciste.'),
     'pa.hechizo.ata': ('A spell of the kingdom binds you to this place', 'Un hechizo del reino te ata a este lugar'),
     'pa.crimen.guardia': ('%s saw what you did!', '¡%s vio lo que hiciste!'),
@@ -299,7 +316,7 @@ for name in os.listdir(LANG):
     path = os.path.join(LANG, name)
     raw = open(path, encoding='utf8', newline='').read()
     nl = '\r\n' if '\r\n' in raw else '\n'
-    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo|cofre|alarma|hechizo|ballesta|robado|revision)\.[^"]*|block\.tcorigenes\.heavy_crossbow_\w+|entity\.tcorigenes\.(heavy|spell)_bolt)":')
+    ours = re.compile(r'^\s*"(pa\.(habla|crimen|robo|fama|caracter|pueblo|animo|cofre|alarma|hechizo|ballesta|robado|revision|soporte|barrido|keres|salir)\.[^"]*|block\.tcorigenes\.heavy_crossbow_\w+|entity\.tcorigenes\.(heavy|spell)_bolt|key\.tcorigenes\.toggle_\w+|block\.tcorigenes\.(deepslate_sapphire|end_dark_metal)_ore)":')
     rows = [row.rstrip().rstrip(',') for row in raw.split(nl) if row.strip() not in ('', '{', '}') and not ours.match(row)]
     for key, (en, es) in texts.items():
         value = en if name == 'en_us.json' else spanish(es, name[:5] in VOSEO)

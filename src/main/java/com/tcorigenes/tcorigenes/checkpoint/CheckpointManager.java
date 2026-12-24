@@ -321,6 +321,11 @@ public final class CheckpointManager {
         }
     }
 
+    /** Cuanto se perderia al volver a entrar: lo jugado desde el ultimo save. 0 si no hay ninguno, que el mundo sigue donde quedo. */
+    public static long unsavedTicks(MinecraftServer server) {
+        return active(server).isEmpty() ? 0 : server.overworld().getGameTime() - CheckpointSavedData.get(server).lastSaveTick;
+    }
+
     /** Todos los puntos activos ahora mismo, mas nuevo primero. */
     public static List<Checkpoint> active(MinecraftServer server) {
         long now = server.overworld().getGameTime();

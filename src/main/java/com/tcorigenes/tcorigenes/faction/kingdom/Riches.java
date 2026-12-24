@@ -24,7 +24,7 @@ import net.minecraftforge.registries.RegisterEvent;
  * de los cofres (gen_kingdom_loot.py): en un cofre nunca hay algo mejor que lo que lleva puesto el guardia mejor equipado del lugar.
  */
 public final class Riches {
-    /** 0 = hierro, 1 y 2 = diamante y parecidos, 3 = lo mejor: black steel, arcane, netherite y gravitite, que en este pack valen lo mismo. */
+    /** 0 = hierro, 1 y 2 = diamante y parecidos, 3 = lo mejor: black steel, arcane, fiery, wintry, netherite y gravitite, que en este pack valen lo mismo. */
     public static final int TOP = 3;
     /** A cuantos bloques del spawn empieza cada escalon. */
     private static final int[] FROM = {2500, 7500, 15000};

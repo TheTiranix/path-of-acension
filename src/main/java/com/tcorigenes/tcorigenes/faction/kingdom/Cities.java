@@ -56,6 +56,7 @@ public final class Cities {
     private static void draw(Blueprint bp, String id, int size, long seed) {
         // cada ciudad cae girada distinto; con semillas chicas (el visor) queda mirando al sur
         Kit k = new Kit(bp, new Random(seed)).at(0, 0, 0, (int) (seed >>> 33) & 3);
+        bp.smithy = style(id);
         switch (id) {
             case "pater_1" -> CityPaterPlains.build(k, size);
             case "pater_2" -> CityPaterSky.build(k, size);

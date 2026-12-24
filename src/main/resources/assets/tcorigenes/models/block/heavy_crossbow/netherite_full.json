@@ -1,0 +1,8 @@
+{
+  "parent": "tcorigenes:block/heavy_crossbow/full",
+  "textures": {
+    "stock": "tcorigenes:block/heavy_crossbow/netherite_stock",
+    "metal": "tcorigenes:block/heavy_crossbow/netherite_metal",
+    "cord": "tcorigenes:block/heavy_crossbow/cord"
+  }
+}

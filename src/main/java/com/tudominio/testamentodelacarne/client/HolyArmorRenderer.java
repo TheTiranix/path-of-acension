@@ -1,19 +1,14 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tcorigenes.tcorigenes.client.hell.GlowLayer;
 import com.tudominio.testamentodelacarne.HolyArmorItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.util.RenderUtils;
@@ -40,17 +35,7 @@ public class HolyArmorRenderer extends GeoArmorRenderer<HolyArmorItem> {
                 return null; // no tiene animaciones de archivo
             }
         });
-        addRenderLayer(new GlowLayer<>(this) {
-            /** Las armaduras se dibujan un pelo mas cerca de la camara (VIEW_OFFSET_Z_LAYERING): sin el mismo corrimiento el brillo queda tapado. */
-            @Override
-            public void render(PoseStack pose, HolyArmorItem item, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer buffer,
-                               float partialTick, int light, int overlay) {
-                pose.pushPose();
-                pose.last().pose().scaleLocal(0.99975586F);
-                super.render(pose, item, model, type, buffers, buffer, partialTick, light, overlay);
-                pose.popPose();
-            }
-        });
+        addRenderLayer(new ArmorGlowLayer<>(this));
     }
 
     @Override

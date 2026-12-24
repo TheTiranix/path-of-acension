@@ -301,7 +301,20 @@ public final class HeavenIsles {
             double a = Math.PI * 2 * i / 10, px = x + (r - 0.8) * Math.cos(a), pz = z + (r - 0.8) * Math.sin(a);
             h.disk(px, pz, 1.2, y + 2, y + 11, PILLAR);
             h.disk(px, pz, 1.8, y + 12, y + 12, GOLD);
+            h.stepRing(Math.round(px), Math.round(pz), 1.2, 2.2, y + 2, false, false);
+            h.stepRing(Math.round(px), Math.round(pz), 1.2, 2.2, y + 11, true, false);
+            double b = a + Math.PI / 10;
+            int lx = (int) Math.round(x + (r - 3) * Math.cos(b)), lz = (int) Math.round(z + (r - 3) * Math.sin(b));
+            h.box(lx, y + 9, lz, lx, y + 12, lz, HeavenShape.CHAIN);
+            c.set(lx, y + 8, lz, HeavenShape.LANTERN);
+            for (double t = -0.16; i % 5 != 0 && t <= 0.161; t += 0.04) { // baranda entre columna y columna, menos en dos entradas
+                int bx = (int) Math.round(x + (r - 0.8) * Math.cos(b + t)), bz = (int) Math.round(z + (r - 0.8) * Math.sin(b + t));
+                c.set(bx, y + 2, bz, HeavenShape.RAIL);
+                c.set(bx, y + 3, bz, id("smooth_quartz_slab[type=bottom]"));
+            }
         }
+        h.stepRing(x, z, r + 0.6, r + 1.6, y + 1, false, false);
+        h.stepRing(x, z, r + 0.6, r + 1.6, y + 12, true, false);
         h.disk(x, z, r + 1.4, y + 13, y + 13, QUARTZ);
         for (int i = 0; i <= 8; i++) {
             double out = (r + 0.6) * Math.sqrt(1 - i * i / 72.0);
@@ -328,6 +341,10 @@ public final class HeavenIsles {
         }
         h.disk(isle.x, isle.z, 5.4, isle.y - 4, isle.y, BRICKS);
         h.disk(isle.x, isle.z, 3.4, isle.y + 1, isle.y + 1, GOLD);
+        h.stepRing(isle.x, isle.z, 3.4, 4.4, isle.y + 1, false, false);
+        h.ring(isle.x, isle.z, 5.4, 6.4, isle.y + 1, HeavenShape.FENCE);
+        h.box(isle.x - 1, isle.y + 1, isle.z - 6, isle.x + 1, isle.y + 1, isle.z - 5, HeavenCanvas.AIR);
+        h.box(isle.x - 1, isle.y + 1, isle.z + 5, isle.x + 1, isle.y + 1, isle.z + 6, HeavenCanvas.AIR);
         c.set(isle.x, isle.y + 2, isle.z, CHEST);
     }
 }

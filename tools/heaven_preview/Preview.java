@@ -16,8 +16,8 @@ public final class Preview {
     record Element(float[] from, float[] to, Face[] faces) {}
     record Part(List<Element> elements, int rx, int ry) {}
     static ZipFile jar, aether;
-    static final Map<String, JsonObject> jsons = new HashMap<>();
-    static final Map<String, BufferedImage> textures = new HashMap<>();
+    static final Map<String, JsonObject> jsons = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, BufferedImage> textures = new java.util.concurrent.ConcurrentHashMap<>();
     static final List<String> bad = new ArrayList<>();
     static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
 

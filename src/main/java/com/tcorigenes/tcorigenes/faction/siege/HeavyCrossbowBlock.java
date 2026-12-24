@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public class HeavyCrossbowBlock extends BaseEntityBlock {
     /** De que es, y con eso cuanto pega. */
     public enum Tier {
-        WOOD(12.0F), STONE(14.0F), BRONZE(17.0F), IRON(18.0F), STEEL(21.0F), DARK_METAL(23.0F), ARCANE(26.0F), BLACK_STEEL(26.0F);
+        WOOD(12.0F), STONE(14.0F), BRONZE(17.0F), IRON(18.0F), STEEL(21.0F), DARK_METAL(23.0F), ARCANE(26.0F), BLACK_STEEL(26.0F), NETHERITE(26.0F), GRAVITITE(26.0F);
 
         public final float damage;
 
@@ -45,11 +45,11 @@ public class HeavyCrossbowBlock extends BaseEntityBlock {
         /** El de las torres de ese reino en cada escalon de Riches, parejo con el equipo de sus guardias (GuardGear). size: una aldea o una villa no llega a lo mejor. */
         public static Tier of(Kingdom kingdom, int riches, int size) {
             Tier[] all = switch (kingdom) {
-                case PATER_1 -> new Tier[] {WOOD, IRON, STEEL, ARCANE};
+                case PATER_1 -> new Tier[] {WOOD, IRON, STEEL, GRAVITITE};
                 case PATER_2, TEMPO -> new Tier[] {STONE, BRONZE, STEEL, ARCANE};
                 case FILIS -> new Tier[] {WOOD, IRON, STEEL, BLACK_STEEL};
                 case DEIROS_1 -> new Tier[] {STONE, BRONZE, STEEL, BLACK_STEEL};
-                case DEIROS_2 -> new Tier[] {STONE, IRON, DARK_METAL, BLACK_STEEL};
+                case DEIROS_2 -> new Tier[] {STONE, IRON, DARK_METAL, NETHERITE};
                 case LUNA -> new Tier[] {STONE, IRON, STEEL, ARCANE};
                 case MEIDRIS_1 -> new Tier[] {WOOD, BRONZE, DARK_METAL, BLACK_STEEL};
                 case MEIDRIS_2 -> new Tier[] {WOOD, BRONZE, STEEL, ARCANE};

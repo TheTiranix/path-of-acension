@@ -31,7 +31,7 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Mesas de crafteo con nivel (pedido de alejandr0): tier 2 (3x3, detalles de metal oscuro; dark metal, gravitite, zanite y
  * netherite solo se craftean aca o en una mayor) y tier 3 (5x5, detalles dorados; arcane, black steel y dragonsteel). Ver
- * CraftingGate para las reglas y CraftingMenuMixin para como se aplican.
+ * CraftingGate para las reglas y CraftingMenuMixin para como se aplican. La de nivel 4 es la mesa celestial de Celestisynth.
  */
 public final class ModCrafting {
     private static final String MODID = "testamentodelacarne";
@@ -93,10 +93,14 @@ public final class ModCrafting {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS;
             }
-            player.openMenu(new SimpleMenuProvider((id, inventory, p) ->
-                    new Tier3CraftingMenu(id, inventory, ContainerLevelAccess.create(level, pos), this),
-                    Component.translatable("container.testamentodelacarne.tier3_crafting")));
+            openGrid(level, pos, player, this, 3, "container.testamentodelacarne.tier3_crafting");
             return InteractionResult.CONSUME;
         }
+    }
+
+    /** Abre la grilla de 5x5 de esa mesa. */
+    public static void openGrid(Level level, BlockPos pos, Player player, Block table, int tier, String title) {
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) ->
+                new Tier3CraftingMenu(id, inventory, ContainerLevelAccess.create(level, pos), table, tier), Component.translatable(title)));
     }
 }

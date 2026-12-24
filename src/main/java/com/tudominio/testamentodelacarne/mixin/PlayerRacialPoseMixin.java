@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Poses de habilidades raciales: el Devoto que reza junta las manos frente al pecho (con el cuerpo agachado por la pose del jugador) y el
- * Gigante Rocoso que lleva un bloque lo sostiene con los dos brazos hacia adelante. Se aplica al terminar setupAnim para que otras
+ * Gigante Rocoso que lleva un bloque lo sostiene con los dos brazos hacia adelante; el que roba un soporte de armadura tironea con las dos manos. Se aplica al terminar setupAnim para que otras
  * animaciones no lo pisen.
  */
 @Mixin(PlayerModel.class)
@@ -34,6 +34,14 @@ public abstract class PlayerRacialPoseMixin {
             model.leftArm.xRot = -0.9F;
             model.rightArm.yRot = -0.25F;
             model.leftArm.yRot = 0.25F;
+        } else if (com.tcorigenes.tcorigenes.client.ClientRacialState.isPulling(id)) {
+            float pull = com.tcorigenes.tcorigenes.client.ClientRacialState.pull(ageInTicks);
+            model.rightArm.xRot = -1.65F + 0.55F * pull;
+            model.leftArm.xRot = -1.65F + 0.55F * pull;
+            model.rightArm.yRot = -0.28F;
+            model.leftArm.yRot = 0.28F;
+            model.rightArm.zRot = 0.10F * pull;
+            model.leftArm.zRot = -0.10F * pull;
         } else {
             return;
         }

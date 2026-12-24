@@ -319,8 +319,7 @@ public class ModItems {
             "wintry_ingot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
 
     private static RegistryObject<Item> wintryArmor(String piece, net.minecraft.world.item.ArmorItem.Type type) {
-        return ITEMS.register("wintry_" + piece, () -> new net.minecraft.world.item.ArmorItem(
-                com.tudominio.testamentodelacarne.util.WintryArmorMaterial.INSTANCE, type, new Item.Properties()));
+        return ITEMS.register("wintry_" + piece, () -> new WintryArmorItem(type));
     }
 
     public static final RegistryObject<Item> WINTRY_HELMET = wintryArmor("helmet", net.minecraft.world.item.ArmorItem.Type.HELMET);

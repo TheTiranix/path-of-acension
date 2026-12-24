@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Cache cliente del estado visual de las habilidades raciales de los jugadores cercanos (ver RacialStateSyncPacket). */
 public final class ClientRacialState {
     private static final Set<Integer> PRAYING = new HashSet<>();
+    private static final Set<Integer> PULLING = new HashSet<>();
     private static final Map<Integer, BlockState> HELD = new HashMap<>();
 
     private ClientRacialState() {
@@ -24,6 +25,12 @@ public final class ClientRacialState {
             } else {
                 PRAYING.remove(entityId);
             }
+        } else if (kind == RacialStateSyncPacket.KIND_PULLING) {
+            if (value != 0) {
+                PULLING.add(entityId);
+            } else {
+                PULLING.remove(entityId);
+            }
         } else if (kind == RacialStateSyncPacket.KIND_HELD_BLOCK) {
             if (value == 0) {
                 HELD.remove(entityId);
@@ -35,6 +42,17 @@ public final class ClientRacialState {
 
     public static boolean isPraying(int entityId) {
         return PRAYING.contains(entityId);
+    }
+
+    /** Tironeando de un soporte de armadura (Stands). */
+    public static boolean isPulling(int entityId) {
+        return PULLING.contains(entityId);
+    }
+
+    /** De 0 a 1 y vuelta: cuanto va del tiron. */
+    public static float pull(float time) {
+        float wave = net.minecraft.util.Mth.sin(time * 0.62F);
+        return 0.5F + 0.5F * wave * Math.abs(wave);
     }
 
     public static BlockState heldBlock(int entityId) {
