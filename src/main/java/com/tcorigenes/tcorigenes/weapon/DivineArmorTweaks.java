@@ -95,8 +95,7 @@ public final class DivineArmorTweaks {
             return;
         }
         // el tooltip pide los atributos de TODAS las ranuras: solo se tocan los de la ranura propia de la pieza
-        if (event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem armorItem
-                && armorItem.getEquipmentSlot() != event.getSlotType()) {
+        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem armorItem) || armorItem.getEquipmentSlot() != event.getSlotType()) {
             return;
         }
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
@@ -107,7 +106,7 @@ public final class DivineArmorTweaks {
                     YETI_IDS[index(event.getSlotType())], "Armadura de yeti", 0.10, AttributeModifier.Operation.ADDITION));
             return;
         }
-        if (id != null && event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem) {
+        if (id != null) {
             for (String prefix : KNOCKBACK_SETS) {
                 if (id.toString().startsWith(prefix)) {
                     event.removeAttribute(Attributes.KNOCKBACK_RESISTANCE);
@@ -117,7 +116,7 @@ public final class DivineArmorTweaks {
                 }
             }
         }
-        if (id != null && id.getNamespace().equals("testamentodelacarne") && event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem) {
+        if (id != null && id.getNamespace().equals("testamentodelacarne")) {
             if (id.getPath().startsWith("arcane_")) {
                 school(event, "Magia de luz", "irons_spellbooks:holy_spell_power", "irons_spellbooks:holy_magic_resist");
             } else if (id.getPath().startsWith("black_steel_")) {
@@ -125,7 +124,7 @@ public final class DivineArmorTweaks {
             }
         }
         String power = id == null ? null : POWERS.entrySet().stream().filter(e -> id.toString().startsWith(e.getKey())).map(Map.Entry::getValue).findFirst().orElse(null);
-        if (power == null || !(event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem)) {
+        if (power == null) {
             return;
         }
         int slot = index(event.getSlotType());

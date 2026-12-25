@@ -264,6 +264,13 @@ public abstract class Guardian extends Monster implements GeoEntity {
         }
     }
 
+    /** Al irse lejos o a otra dimension el jefe se descarga sin pasar por remove, y la barra quedaba pegada en la pantalla. */
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bar.removePlayer(player);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         bar.removeAllPlayers();
