@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/server_rack",
+    "end": "tcorigenes:block/realm/server_rack",
+    "glow": "tcorigenes:block/realm/server_rack_glow",
+    "glow_end": "tcorigenes:block/realm/server_rack_glow"
+  }
+}

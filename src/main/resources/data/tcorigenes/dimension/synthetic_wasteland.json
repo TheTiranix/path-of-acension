@@ -1,0 +1,13 @@
+{
+  "type": "tcorigenes:synthetic_wasteland",
+  "generator": {
+    "type": "tcorigenes:realm",
+    "realm": "synthetic_wasteland",
+    "biomes": [
+      "tcorigenes:synthetic_wasteland",
+      "tcorigenes:synthetic_grid",
+      "tcorigenes:synthetic_foundry",
+      "tcorigenes:synthetic_storm"
+    ]
+  }
+}

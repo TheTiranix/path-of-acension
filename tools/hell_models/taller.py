@@ -229,6 +229,7 @@ def glowmask(im):                  # lo que brilla en la oscuridad
     out = Image.new('RGBA', im.size)
     for name in set(GLOW) & set(MATS):
         i = MATS.index(name); box = (i % N * T, i // N * T, i % N * T + T, i // N * T + T); out.paste(im.crop(box), box)
+    if 'eye' not in MATS: return out
     i = MATS.index('eye'); src, dst = im.load(), out.load()
     for y in range(T):
         for x in range(T):

@@ -130,7 +130,7 @@ public final class RiftSky extends DimensionSpecialEffects {
         return true;
     }
 
-    private static void cube(Matrix4f matrix, ResourceLocation texture, float size) {
+    static void cube(Matrix4f matrix, ResourceLocation texture, float size) {
         RenderSystem.setShaderTexture(0, texture);
         BufferBuilder buffer = Tesselator.getInstance().getBuilder();
         buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);

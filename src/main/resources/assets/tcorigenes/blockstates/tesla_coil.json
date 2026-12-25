@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "tcorigenes:block/tesla_coil"
+    },
+    "axis=x": {
+      "model": "tcorigenes:block/tesla_coil",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "tcorigenes:block/tesla_coil",
+      "x": 90
+    }
+  }
+}

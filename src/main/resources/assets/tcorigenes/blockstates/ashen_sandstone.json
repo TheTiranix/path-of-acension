@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "tcorigenes:block/ashen_sandstone"
+    },
+    "axis=x": {
+      "model": "tcorigenes:block/ashen_sandstone",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "tcorigenes:block/ashen_sandstone",
+      "x": 90
+    }
+  }
+}

@@ -99,6 +99,7 @@ public class ModBlocks {
     }
 
     public static void register(IEventBus eventBus) {
+        com.tcorigenes.tcorigenes.realm.RealmBlocks.register();
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
         BLOCK_ENTITIES.register(eventBus);

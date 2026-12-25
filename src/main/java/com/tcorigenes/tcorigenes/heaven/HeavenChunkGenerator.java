@@ -77,6 +77,11 @@ public class HeavenChunkGenerator extends ChunkGenerator {
         return HeavenCanvas.MAX_Y;
     }
 
+    /** Si ademas del dibujo pone las estructuras del juego que acepten sus biomas. */
+    protected boolean hasStructures() {
+        return false;
+    }
+
     protected String loot(int x, int z) {
         return HeavenShape.isPerfect(x, z) ? "tcorigenes:chests/heaven_gardens" : "tcorigenes:chests/heaven_ruins";
     }
@@ -186,11 +191,14 @@ public class HeavenChunkGenerator extends ChunkGenerator {
 
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> sets, RandomState randomState, long seed) {
-        return ChunkGeneratorStructureState.createForFlat(randomState, seed, this.biomeSource, Stream.empty());
+        return hasStructures() ? super.createState(sets, randomState, seed) : ChunkGeneratorStructureState.createForFlat(randomState, seed, this.biomeSource, Stream.empty());
     }
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        if (hasStructures()) {
+            super.applyBiomeDecoration(level, chunk, structures);
+        }
     }
 
     @Override

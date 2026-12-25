@@ -171,6 +171,24 @@ Faltan los elfos oscuros, los orcos y la ciudad de la dimensión Luna, porque es
 - **Nivel 2: Nether (infierno superficial) y Aether (cielo superficial).** Netherite o gravitite para mejorar (upgradear) los ítems de dark metal.
 - **Nivel 3: Twilight Forest (dimensión de humanoides y magia de Meidris) y Alex's Caves (dimensión primitiva y de carne de Meidris).** Fiery o wintry para mejorar los ítems de netherite o gravitite.
 - **Nivel 4: End, exploración más avanzada del Overworld y dragones.** Al matar al Ender Dragon se adquiere el conocimiento sobre los dragones: se descubre cómo extraer sangre y escamas para crafteos (dragon scale y dragonmetal) y se puede domesticarlos.
-- Después: dimensión Luna; faltan idear 5 dimensiones más; al final de todo, Heaven y Hell, donde residen los dioses. Heaven ya está hecho: ver `CIELO_DE_PATER.md`. Hell tiene el lugar y el primer guardián: ver `INFIERNO_DE_DEIROS.md`.
+- **Nivel 5: Macabre y Valoria.**
+- **Nivel 6: Tidal Ossuary y Synthetic Wasteland.** Sus criaturas arrancan en nivel 50.
+- **Nivel 7: Luna y Ashen Realm.** Sus criaturas arrancan en nivel 100.
+- **Nivel 8: Heaven y Hell**, donde residen los dioses. Arrancan en nivel 150. Ver `CIELO_DE_PATER.md` e `INFIERNO_DE_DEIROS.md`.
+
+### Las cuatro dimensiones sin fin
+Por ahora está hecho el aspecto: terreno, bloques, cielo, sonido y criaturas. Falta la jugabilidad (cómo se llega, jefes, recompensas); hoy se entra con `/tidal_ossuary`, `/synthetic_wasteland`, `/luna` y `/ashen_realm` (operador).
+
+| Dimensión | Cómo es | Criaturas |
+|---|---|---|
+| Tidal Ossuary | Mar negro casi sin islas, arrecifes que brillan, fosas y una ciudad hundida. Cada tanto se abre un ojo en el cielo | Rape abisal, pez pelícano, medusa corona |
+| Synthetic Wasteland | Placas de circuito, torres con núcleo, bobinas, fábricas y chatarra | Centinela, chatarrero |
+| Luna | Cráteres, mares de basalto y lo que dejaron los que se fueron. Black steel: 11,6 bloques por chunk contra 14,6 de diamante en el Overworld | Traje vacío, tardígrado gigante |
+| Ashen Realm | Arena blanca y roja, pirámides, cristales y cactus. El día y la noche duran el triple; de día quema, de noche hiela; dos lunas | Escorpión solar, manta de arena |
+
+- **Código:** `realm/`. Cada dimensión se dibuja en su `*Shape.java`; el cielo y la luz están en `client/RealmSky.java`; las criaturas, en `RealmCreature.java`.
+- **Se generan con** `tools/gen_realm_blocks.py`, `tools/gen_realm_sky.py`, `tools/gen_dimension_sounds.py` y `tools/realm_models/criaturas.py`.
+- **Para verlas sin abrir el juego:** `REINO=luna SEMILLA=0 bash tools/heaven_preview/render.sh salida.png -256 -256 256 256 30 25 160 0 100 0`.
+- **Un mundo que abrió estas dimensiones no abre con una versión del mod anterior a ellas.** `tools/quitar_dimensiones.py` se las saca del `level.dat`.
 
 Estado de implementación: ya existen los lingotes de Phoenix/Valkyrie (mejora de netherite/gravitite en la mesa de herrería), el set wintry y la nueva receta del fiery ingot. Pendiente: mejora de dark metal con netherite/gravitite, mejora de netherite/gravitite con fiery/wintry, y el "conocimiento de dragones" tras el Ender Dragon (extracción de sangre y escamas, y domesticación).

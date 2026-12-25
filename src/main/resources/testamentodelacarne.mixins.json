@@ -17,6 +17,7 @@
     "KingdomBlocksMixin",
     "KingdomIntrudersMixin",
     "WardMixin",
+    "LongDaysMixin",
     "LevelRandomMixin",
     "MobTargetHelperMixin",
     "WeaponRegistryMixin",

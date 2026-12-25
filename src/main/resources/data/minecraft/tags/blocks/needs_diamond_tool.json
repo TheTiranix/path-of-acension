@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "tcorigenes:end_dark_metal_ore"
+    "tcorigenes:end_dark_metal_ore",
+    "tcorigenes:black_steel_ore"
   ]
 }

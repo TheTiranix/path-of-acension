@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/cyclopean_glyph",
+    "end": "tcorigenes:block/realm/cyclopean_glyph",
+    "glow": "tcorigenes:block/realm/cyclopean_glyph_glow",
+    "glow_end": "tcorigenes:block/realm/cyclopean_glyph_glow"
+  }
+}

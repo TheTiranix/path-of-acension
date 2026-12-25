@@ -1,0 +1,57 @@
+{
+  "temperature": 0.8,
+  "downfall": 0.0,
+  "has_precipitation": false,
+  "effects": {
+    "sky_color": 1577503,
+    "fog_color": 3021880,
+    "water_color": 2058848,
+    "water_fog_color": 666152,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "ambient_sound": "tcorigenes:synthetic.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:synthetic.additions",
+      "tick_chance": 0.004
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "tcorigenes:chatarrero",
+        "weight": 20,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "tcorigenes:centinela",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {
+    "tcorigenes:chatarrero": {
+      "charge": 1.0,
+      "energy_budget": 0.18
+    },
+    "tcorigenes:centinela": {
+      "charge": 1.0,
+      "energy_budget": 0.12
+    }
+  },
+  "carvers": {},
+  "features": []
+}

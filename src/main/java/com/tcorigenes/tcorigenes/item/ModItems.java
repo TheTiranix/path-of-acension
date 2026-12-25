@@ -33,6 +33,8 @@ public class ModItems {
     public static final RegistryObject<Item> BARCA_DE_CARONTE = ITEMS.register("barca_de_caronte", com.tcorigenes.tcorigenes.hell.BarcaItem::new);
     public static final RegistryObject<Item> COLMILLO_DE_CERBERO = ITEMS.register("colmillo_de_cerbero", com.tcorigenes.tcorigenes.hell.ColmilloItem::new);
     public static final RegistryObject<Item> MAZO_DE_MINOS = ITEMS.register("mazo_de_minos", com.tcorigenes.tcorigenes.hell.MazoItem::new);
+    /** Lo que suelta el mineral de acero negro de la Luna. */
+    public static final RegistryObject<Item> RAW_BLACK_STEEL = ITEMS.register("raw_black_steel", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> PLUMA_DE_ALECTO = ITEMS.register("pluma_de_alecto", com.tcorigenes.tcorigenes.hell.PlumaItem::new);
 
     public static final RegistryObject<Item> BRAZALETE_CUERO = ITEMS.register(

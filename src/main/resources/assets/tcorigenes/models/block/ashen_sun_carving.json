@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/ashen_sun_carving",
+    "end": "tcorigenes:block/realm/ashen_sun_carving",
+    "glow": "tcorigenes:block/realm/ashen_sun_carving_glow",
+    "glow_end": "tcorigenes:block/realm/ashen_sun_carving_glow"
+  }
+}

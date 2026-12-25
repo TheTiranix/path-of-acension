@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/ashen_cactus",
+    "end": "tcorigenes:block/realm/ashen_cactus_top",
+    "glow": "tcorigenes:block/realm/ashen_cactus_glow",
+    "glow_end": "tcorigenes:block/realm/nothing"
+  }
+}

@@ -1,0 +1,300 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (humo, la ciudad contra el horizonte y rayos), la Luna (estrellas, la
+ * Tierra y un sol chico) y Ashen Realm (de dia, un sol enorme sobre un cielo quemado; de noche, estrellas y dos lunas), y el color de la luz en cada una.
+ * Texturas de tools/gen_realm_sky.py.
+ */
+@EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class RealmSky extends DimensionSpecialEffects {
+    private enum Kind {
+        TIDAL_OSSUARY, SYNTHETIC_WASTELAND, LUNA, ASHEN_REALM;
+
+        final String id = name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static final ResourceLocation BOLTS = texture("hell_bolts");
+    /** El cielo del desierto de arriba hacia el horizonte: al mediodia y con el sol bajo. */
+    private static final float[][] NOON = {{0.36F, 0.56F, 0.74F}, {0.62F, 0.74F, 0.78F}, {0.93F, 0.89F, 0.76F}, {1.0F, 0.95F, 0.82F}}, DUSK = {{0.17F, 0.15F, 0.34F}, {0.46F, 0.24F, 0.40F}, {0.93F, 0.46F, 0.24F}, {1.0F, 0.66F, 0.30F}};
+
+    private final Kind kind;
+    private final ResourceLocation sky;
+    private final ResourceLocation lights;
+
+    private RealmSky(Kind kind) {
+        super(Float.NaN, true, SkyType.NORMAL, false, false);
+        this.kind = kind;
+        this.sky = texture(kind.id + "_sky");
+        this.lights = texture(kind.id + "_lights");
+    }
+
+    private static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + ".png");
+    }
+
+    @SubscribeEvent
+    public static void onRegister(RegisterDimensionSpecialEffectsEvent event) {
+        for (Kind kind : Kind.values()) {
+            event.register(ResourceLocation.fromNamespaceAndPath("tcorigenes", kind.id), new RealmSky(kind));
+        }
+    }
+
+    /** 1 de dia, 0 de noche, con un rato largo en el medio. */
+    private static float day(ClientLevel level, float partialTick) {
+        return Mth.clamp(Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI) * 2.2F + 0.35F, 0.0F, 1.0F);
+    }
+
+    /** Cuanto falta o hace que salio el sol: 1 con el sol en el horizonte. */
+    private static float dusk(ClientLevel level, float partialTick) {
+        float high = Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI);
+        return Mth.clamp(1.0F - Math.abs(high) / 0.42F, 0.0F, 1.0F);
+    }
+
+    @Override
+    public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
+        ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (kind != Kind.ASHEN_REALM || level == null) {
+            return color;
+        }
+        float day = day(level, 1.0F), dusk = dusk(level, 1.0F) * 0.75F;
+        return new Vec3(0.13, 0.12, 0.22).lerp(color, day).lerp(new Vec3(DUSK[3][0], DUSK[3][1], DUSK[3][2]), dusk * day);
+    }
+
+    @Override
+    public boolean isFoggyAt(int x, int z) {
+        return false; // con true Embeddium no dibuja el cielo; la niebla del mar la pone Depths
+    }
+
+    /** La niebla del mar negro: arriba se cierra pronto, y abajo es mas oscura cuanto mas hondo. */
+    @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
+    static final class Depths {
+        private static boolean here() {
+            ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            return level != null && level.effects() instanceof RealmSky realm && realm.kind == Kind.TIDAL_OSSUARY;
+        }
+
+        /** Vanilla lleva el color del agua al brillo maximo cuando los ojos se acostumbran: aca nunca se acostumbran. */
+        @SubscribeEvent
+        public static void onColor(ViewportEvent.ComputeFogColor event) {
+            if (event.getCamera().getFluidInCamera() != FogType.WATER || !here()) {
+                return;
+            }
+            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / 150.0, 0.0, 1.0);
+            float dim = Math.min(1.0F, Mth.lerp(depth, 0.05F, 0.24F) / Math.max(most, 0.001F));
+            event.setRed(event.getRed() * dim);
+            event.setGreen(event.getGreen() * dim);
+            event.setBlue(event.getBlue() * dim);
+        }
+
+        @SubscribeEvent
+        public static void onFog(ViewportEvent.RenderFog event) {
+            if (event.getMode() == FogRenderer.FogMode.FOG_TERRAIN && event.getType() == FogType.NONE && here()) {
+                event.setNearPlaneDistance(6.0F);
+                event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 130.0F));
+                event.setCanceled(true); // asi se aplica lo de arriba
+            }
+        }
+    }
+
+    @Override
+    public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack pose, double camX, double camY, double camZ, Matrix4f projection) {
+        return true;
+    }
+
+    @Override
+    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, net.minecraft.client.renderer.LightTexture lightTexture, double camX, double camY, double camZ) {
+        return true;
+    }
+
+    /** block y sky: de 0 a 15, la luz de cada casillero de la tabla. */
+    @Override
+    public void adjustLightmapColors(ClientLevel level, float partialTick, float skyDarken, float skyLight, float blockLight, int block, int sky, Vector3f colors) {
+        float lit = block / 15.0F, open = sky / 15.0F;
+        switch (kind) {
+            case TIDAL_OSSUARY -> { // la luz de lo que vive, fria; donde no llega, casi nada
+                colors.mul(0.62F, 0.92F, 1.06F);
+                colors.add(0.022F, 0.046F, 0.075F);
+            }
+            case SYNTHETIC_WASTELAND -> {
+                colors.mul(1.0F, 0.94F, 1.08F);
+                colors.add(0.055F * open + 0.02F, 0.035F * open + 0.02F, 0.085F * open + 0.03F);
+            }
+            case LUNA -> { // sin aire no hay luz que rebote: o da el sol o esta negro
+                float hard = open * open * open * 0.98F;
+                colors.set(Math.max(colors.x * lit, hard), Math.max(colors.y * lit, hard * 0.985F), Math.max(colors.z * lit, hard * 0.97F));
+                colors.add(0.012F, 0.012F, 0.016F);
+            }
+            case ASHEN_REALM -> {
+                float day = day(level, partialTick) * open, night = (1.0F - day(level, partialTick)) * open;
+                colors.mul(1.0F + 0.42F * day, 1.0F + 0.33F * day, 1.0F + 0.16F * day);
+                colors.add(0.10F * day + 0.02F * night, 0.085F * day + 0.035F * night, 0.05F * day + 0.09F * night);
+            }
+        }
+        colors.set(Mth.clamp(colors.x, 0.0F, 1.0F), Mth.clamp(colors.y, 0.0F, 1.0F), Mth.clamp(colors.z, 0.0F, 1.0F));
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack pose, Camera camera, Matrix4f projection, boolean isFoggy, Runnable setupFog) {
+        float time = ticks + partialTick;
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        if (kind == Kind.ASHEN_REALM) {
+            desert(level, partialTick, pose, time);
+        } else {
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RiftSky.cube(pose.last().pose(), sky, 100.0F);
+            switch (kind) {
+                case TIDAL_OSSUARY -> watcher(pose, time);
+                case SYNTHETIC_WASTELAND -> storm(pose, time);
+                default -> {
+                    sprite(pose, 0, 2, -38.0F, 34.0F, 30.0F, 1.0F, false);
+                    sprite(pose, 1, 2, 128.0F, 47.0F, 26.0F, 1.0F, true);
+                }
+            }
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        return true;
+    }
+
+    /** Algo que se despierta detras de las nubes, mira un rato y se vuelve a dormir. Cada vez en otro lado. */
+    private void watcher(PoseStack pose, float time) {
+        float span = 3600.0F, since = time % span, open = Mth.clamp(Math.min(since - 2500.0F, 3400.0F - since) / 160.0F, 0.0F, 1.0F);
+        if (open <= 0.0F) {
+            return;
+        }
+        long roll = Mth.floor(time / span) * 341873128712L ^ 0x5DEECE66DL;
+        sprite(pose, 0, 1, Math.floorMod(roll >>> 9, 360), 26.0F + Math.floorMod(roll >>> 19, 16), 44.0F * (0.25F + 0.75F * open), open * (0.40F + 0.05F * Mth.sin(time * 0.07F)), true);
+    }
+
+    /** Los rayos de Hell, en cian, contra el humo. */
+    private void storm(PoseStack pose, float time) {
+        float beat = 70.0F;
+        long roll = Mth.floor(time / beat) * 132897987541L ^ 0x5DEECE66DL;
+        float since = time % beat - Math.floorMod(roll >>> 9, 40), light = since < 0.0F ? 0.0F : (float) Math.exp(-since * 0.26F);
+        if (light < 0.02F) {
+            return;
+        }
+        RenderSystem.setShaderColor(0.45F, 0.9F, 1.0F, light);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(Math.floorMod(roll >>> 21, 360)));
+        RiftSky.cube(pose.last().pose(), BOLTS, 95.0F);
+        pose.popPose();
+    }
+
+    private void desert(ClientLevel level, float partialTick, PoseStack pose, float time) {
+        float turn = level.getTimeOfDay(partialTick) * 360.0F, day = day(level, partialTick), dusk = dusk(level, partialTick);
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        if (day < 1.0F) {
+            pose.pushPose();
+            pose.mulPose(Axis.of(new Vector3f(0.3F, 0.2F, 1.0F).normalize()).rotationDegrees(turn * 0.5F)); // las estrellas tambien giran
+            RiftSky.cube(pose.last().pose(), sky, 100.0F);
+            pose.popPose();
+        }
+        if (day > 0.0F) {
+            dome(pose.last().pose(), day, dusk);
+        }
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        orbit(pose, 1, turn + 166.0F, 24.0F, 25.0F, 1.0F - 0.72F * day, false); // la luna grande
+        orbit(pose, 2, turn + 205.0F, -21.0F, 12.0F, 1.0F - 0.72F * day, false); // la chica, colorada, va atras
+        float haze = 1.0F + 0.03F * Mth.sin(time * 0.09F) + 0.02F * Mth.sin(time * 0.23F);
+        orbit(pose, 0, turn, 4.0F, 52.0F * haze, 0.85F, true);
+        orbit(pose, 0, turn, 4.0F, 46.0F, 1.0F, false);
+    }
+
+    /** Un astro que sale por el este; tilt lo corre hacia el costado. */
+    private void orbit(PoseStack pose, int tile, float turn, float tilt, float size, float alpha, boolean add) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-90.0F));
+        pose.mulPose(Axis.ZP.rotationDegrees(tilt));
+        pose.mulPose(Axis.XP.rotationDegrees(turn + 90.0F));
+        quad(pose.last().pose(), tile, 3, size, alpha, add);
+        pose.popPose();
+    }
+
+    private void sprite(PoseStack pose, int tile, int tiles, float yaw, float pitch, float size, float alpha, boolean add) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        quad(pose.last().pose(), tile, tiles, size, alpha, add);
+        pose.popPose();
+    }
+
+    /** Un cuadrado de frente a la camara, a 90 bloques. */
+    private void quad(Matrix4f matrix, int tile, int tiles, float size, float alpha, boolean add) {
+        if (add) {
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        } else {
+            RenderSystem.defaultBlendFunc();
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+        RenderSystem.setShaderTexture(0, lights);
+        float u0 = (float) tile / tiles, u1 = (tile + 1.0F) / tiles;
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.vertex(matrix, -size, -size, -90.0F).uv(u0, 1.0F).endVertex();
+        buffer.vertex(matrix, size, -size, -90.0F).uv(u1, 1.0F).endVertex();
+        buffer.vertex(matrix, size, size, -90.0F).uv(u1, 0.0F).endVertex();
+        buffer.vertex(matrix, -size, size, -90.0F).uv(u0, 0.0F).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
+    }
+
+    /** El cielo de dia: cuatro franjas de color. */
+    private void dome(Matrix4f matrix, float day, float dusk) {
+        float[] heights = {1.0F, 0.62F, 0.20F, 0.0F, -0.35F};
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int sides = 24;
+        for (int ring = 0; ring < 4; ring++) {
+            for (int i = 0; i < sides; i++) {
+                float a = i * Mth.TWO_PI / sides, b = (i + 1) * Mth.TWO_PI / sides;
+                dot(buffer, matrix, a, heights[ring], ring, day, dusk);
+                dot(buffer, matrix, b, heights[ring], ring, day, dusk);
+                dot(buffer, matrix, b, heights[ring + 1], ring + 1, day, dusk);
+                dot(buffer, matrix, a, heights[ring + 1], ring + 1, day, dusk);
+            }
+        }
+        BufferUploader.drawWithShader(buffer.end());
+    }
+
+    private static void dot(BufferBuilder buffer, Matrix4f matrix, float angle, float high, int ring, float day, float dusk) {
+        float wide = Mth.sqrt(Math.max(0.0F, 1.0F - high * high));
+        float[] noon = NOON[Math.min(3, ring)], low = DUSK[Math.min(3, ring)];
+        float k = dusk * (0.55F + 0.45F * Math.abs(Mth.cos(angle))); // el rojo, mas del lado del sol
+        buffer.vertex(matrix, Mth.cos(angle) * wide * 95.0F, high * 95.0F, Mth.sin(angle) * wide * 95.0F)
+                .color(Mth.lerp(k, noon[0], low[0]), Mth.lerp(k, noon[1], low[1]), Mth.lerp(k, noon[2], low[2]), day).endVertex();
+    }
+}

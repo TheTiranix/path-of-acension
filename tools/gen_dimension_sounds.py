@@ -1,4 +1,4 @@
-"""Genera los sonidos del Infierno y del Cielo. Todo se sintetiza por codigo (voces por formantes, ruido filtrado, campanas), sin muestras de nadie.
+"""Genera los sonidos del Infierno, del Cielo y de las cuatro dimensiones sin fin. Todo se sintetiza por codigo (voces por formantes, ruido filtrado, campanas), sin muestras de nadie.
 
 Requiere `pip install soundfile scipy`. Uso:  python tools/gen_dimension_sounds.py [nombre...]
 Salida: src/main/resources/assets/tcorigenes/sounds/dim/*.ogg
@@ -356,6 +356,82 @@ for i in range(2):
 SOUNDS["demon_death"] = lambda: close(beast(2.4, 96, ((0, 0), (0.05, 1), (0.5, 0.8), (1, 0)), ((0, "a"), (0.5, "a"), (1, "u"))))
 SOUNDS["demon_whip"] = lambda: mono(np.concatenate([band(rng.normal(0, 1, int(FS * 0.22)), 500, 3000) * np.linspace(0, 1, int(FS * 0.22)) ** 3 * 0.4, rng.normal(0, 1, int(FS * 0.35)) * np.exp(-np.linspace(0, 26, int(FS * 0.35)))]))
 SOUNDS["soul_free"] = lambda: mono(far(voice(2.2, [(0, 330), (0.5, 440), (1, 494)], [(0, "u"), (0.4, "a"), (1, "a")], [(0, 0), (0.3, 1), (1, 0)], breath=0.12), 2.5, 5000, dry=0.4) + 0.25 * far(bell(987.8, 2.2), 2.5, 6000), 0.7)
+
+
+# ------------------------------------------------------------------ las cuatro dimensiones sin fin
+
+def whale(low_note, seconds=6.0):
+    """Un canto de algo muy grande, muy abajo."""
+    n = int(seconds * FS)
+    f = curve([(0, low_note), (0.25, low_note * 1.5), (0.45, low_note * 1.1), (0.7, low_note * 1.9), (1, low_note * 0.7)], n) * (1 + 0.012 * np.sin(2 * np.pi * 4.3 * np.arange(n) / FS))
+    phase = 2 * np.pi * np.cumsum(f) / FS
+    return sum(np.sin(phase * k) / k ** 1.4 for k in (1, 2, 3, 5)) * curve([(0, 0), (0.15, 1), (0.7, 0.8), (1, 0)], n)
+
+
+def arc(seconds=0.5):
+    """Un chispazo: zumbido de linea cortado a los saltos."""
+    n = int(seconds * FS)
+    t = np.arange(n) / FS
+    hum = np.sign(np.sin(2 * np.pi * 100 * t)) * 0.5 + np.sin(2 * np.pi * 200 * t) * 0.4
+    return band(hum * 0.4 + rng.normal(0, 1, n), 700, 8000) * (np.repeat(rng.random(n // 160 + 1), 160)[:n] > 0.42) * np.exp(-t * 5)
+
+
+def tidal_loop():
+    s = 48
+    n = (s + 4) * FS
+    bed = unison(drone(n, ((27.5, 1), (41.2, 0.6), (43.7, 0.4), (65.4, 0.25)), 0.008)) * 0.6 + unison(wind(n, 40, 210, 0.15)) * 0.7
+    for i in range(5):
+        place(bed, far(fit(whale((58, 44, 73, 49, 65)[i], 7), 1), 7, 700, seed=300 + i, pan=rng.uniform(-0.8, 0.8)), 3 + 9 * i + rng.uniform(0, 4), 2.2)
+    for _ in range(60):  # burbujas que suben
+        d = rng.uniform(0.05, 0.13)
+        t = t_of(d)
+        place(bed, np.outer(np.sin(2 * np.pi * np.cumsum(rng.uniform(260, 620) * (1 + 1.2 * t / d)) / FS) * np.sin(np.pi * t / d), [rng.uniform(0.2, 1), rng.uniform(0.2, 1)]), rng.uniform(0, s + 3), 0.30)
+    return level(loop(bed), -21)
+
+
+def synthetic_loop():
+    s = 40
+    n = (s + 4) * FS
+    t = np.arange(n) / FS
+    hum = np.stack([sum(np.sin(2 * np.pi * 50 * k * t + p * k) / k for k in (1, 2, 3, 4, 6, 9)) * (0.8 + 0.2 * slow(n, 0.5)) for p in (0.0, 0.7)], axis=1)
+    bed = unison(hum) * 0.42 + unison(wind(n, 80, 420, 0.3)) * 0.5 + unison(drone(n, ((36.7, 1), (73.4, 0.5), (77.8, 0.3)))) * 0.45
+    for i in range(16):
+        place(bed, far(fit(arc(rng.uniform(0.2, 0.7)), 1), 2.5, 5200, dry=0.2, seed=320 + i, pan=rng.uniform(-0.9, 0.9)), rng.uniform(0, s), rng.uniform(0.3, 1.0))
+    for i in range(10):  # martillazos de una fabrica que sigue
+        place(bed, far(clank(0.42, 0.8) + 1.4 * boom(0.8), 5, 1500, seed=340 + i % 2, pan=0.4), i * 4.4, 0.75)
+    beeps = np.zeros(n)
+    for i in range(22):
+        f = (880, 1174.7, 1318.5, 1760)[rng.integers(4)]
+        place(beeps, np.sin(2 * np.pi * f * t_of(0.07)) * 0.5, rng.uniform(0, s), rng.uniform(0.2, 0.7))
+    bed += far(beeps, 3, 4200, seed=350)[:n] * 0.5
+    return level(loop(bed), -21)
+
+
+def moon_loop():
+    s = 48
+    n = (s + 4) * FS
+    bed = unison(drone(n, ((32.7, 1), (49.0, 0.5), (98.0, 0.12), (123.5, 0.07)), 0.002)) * 0.8 + unison(wind(n, 30, 120, 0.08)) * 0.25
+    for i, f in enumerate((523.3, 392.0, 587.3, 440.0)):  # algo que titila, lejisimo
+        m = int(8 * FS)
+        place(bed, far(np.sin(2 * np.pi * f * np.arange(m) / FS) * curve([(0, 0), (0.5, 1), (1, 0)], m) * 0.5, 8, 3000, seed=360 + i, pan=rng.uniform(-0.6, 0.6)), 2 + 11 * i, 0.30)
+    return level(loop(bed), -29)
+
+
+def ashen_loop():
+    s = 40
+    n = (s + 4) * FS
+    bed = unison(wind(n, 160, 900, 0.3)) * 0.8 + unison(wind(n, 1200, 5200, 0.5)) * 0.30 + unison(drone(n, ((55.0, 1), (82.4, 0.6), (110.0, 0.2)))) * 0.22
+    t = np.arange(n) / FS
+    sing = sum(np.sin(2 * np.pi * f * t + 3 * slow(n, 0.5)) for f in (92.0, 93.1, 138.4)) * np.clip(slow(n, 0.09), 0, 1) ** 2  # las dunas que cantan
+    bed += unison(np.stack([sing, np.roll(sing, 400)], axis=1)) * 0.38
+    return level(loop(bed), -21)
+
+
+SOUNDS.update({"tidal_loop": tidal_loop, "synthetic_loop": synthetic_loop, "moon_loop": moon_loop, "ashen_loop": ashen_loop})
+for i in range(3):
+    SOUNDS[f"tidal_far{i + 1}"] = lambda i=i: fit(far(whale((36, 52, 82)[i], 8), 8, 900, dry=0.05, pan=(-0.5, 0.5, 0)[i], seed=380 + i), 0.7)
+    SOUNDS[f"synthetic_far{i + 1}"] = lambda i=i: fit(far(np.concatenate([arc(0.7), arc(0.5)]) if i < 2 else clank(0.3, 1.4) + 2 * boom(1.4), 4.5, (6000, 3500, 1400)[i], dry=0.15, pan=(-0.6, 0.6, 0.1)[i], seed=390 + i), 0.6)
+    SOUNDS[f"ashen_far{i + 1}"] = lambda i=i: fit(far(beast(2.6, 34 + 8 * i) if i < 2 else boom(3), 6, 800, dry=0.05, pan=(0.6, -0.6, 0)[i], seed=400 + i), 0.55)
 
 
 def main():

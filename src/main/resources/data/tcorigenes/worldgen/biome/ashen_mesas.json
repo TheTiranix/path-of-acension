@@ -1,0 +1,54 @@
+{
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "has_precipitation": false,
+  "effects": {
+    "sky_color": 10469323,
+    "fog_color": 15917248,
+    "water_color": 3130552,
+    "water_fog_color": 1204314,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "ambient_sound": "tcorigenes:ashen.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:ashen.additions",
+      "tick_chance": 0.004
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "tcorigenes:escorpion_solar",
+        "weight": 14,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [],
+    "ambient": [
+      {
+        "type": "tcorigenes:manta_de_arena",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {
+    "tcorigenes:escorpion_solar": {
+      "charge": 1.0,
+      "energy_budget": 0.14
+    }
+  },
+  "carvers": {},
+  "features": []
+}

@@ -226,5 +226,72 @@
         "name": "tcorigenes:dim/demon_whip"
       }
     ]
+  },
+  "tidal.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/tidal_loop"
+      }
+    ]
+  },
+  "tidal.additions": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/tidal_far1"
+      },
+      {
+        "name": "tcorigenes:dim/tidal_far2"
+      },
+      {
+        "name": "tcorigenes:dim/tidal_far3"
+      }
+    ]
+  },
+  "synthetic.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/synthetic_loop"
+      }
+    ]
+  },
+  "synthetic.additions": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/synthetic_far1"
+      },
+      {
+        "name": "tcorigenes:dim/synthetic_far2"
+      },
+      {
+        "name": "tcorigenes:dim/synthetic_far3"
+      }
+    ]
+  },
+  "moon.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/moon_loop"
+      }
+    ]
+  },
+  "ashen.loop": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/ashen_loop"
+      }
+    ]
+  },
+  "ashen.additions": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/ashen_far1"
+      },
+      {
+        "name": "tcorigenes:dim/ashen_far2"
+      },
+      {
+        "name": "tcorigenes:dim/ashen_far3"
+      }
+    ]
   }
 }

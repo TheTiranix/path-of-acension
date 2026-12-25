@@ -34,7 +34,7 @@ public final class MapUpdate {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         long seed = event.getServer().getWorldData().worldGenOptions().seed();
-        HellWastes.seed = HeavenIsles.seed = Long.hashCode(seed) & 0xFFFFFF;
+        HellWastes.seed = HeavenIsles.seed = com.tcorigenes.tcorigenes.realm.Realm.seed = Long.hashCode(seed) & 0xFFFFFF;
         Path root = event.getServer().getWorldPath(LevelResource.ROOT);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HELL, root), HELL, region -> true);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, MapUpdate::beyond);

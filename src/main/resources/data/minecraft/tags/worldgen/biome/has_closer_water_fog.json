@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "tcorigenes:tidal_ossuary",
+    "tcorigenes:tidal_reef",
+    "tcorigenes:tidal_trench",
+    "tcorigenes:tidal_city"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "temperature": 0.5,
+  "downfall": 0.0,
+  "has_precipitation": false,
+  "effects": {
+    "sky_color": 1189439,
+    "fog_color": 1189439,
+    "water_color": 731712,
+    "water_fog_color": 266784,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "ambient_sound": "tcorigenes:tidal.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:tidal.additions",
+      "tick_chance": 0.004
+    },
+    "music": {
+      "sound": "minecraft:music.under_water",
+      "min_delay": 12000,
+      "max_delay": 24000,
+      "replace_current_music": false
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "tcorigenes:rape_abisal",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [
+      {
+        "type": "tcorigenes:medusa_corona",
+        "weight": 20,
+        "minCount": 3,
+        "maxCount": 6
+      }
+    ],
+    "misc": []
+  },
+  "spawn_costs": {
+    "tcorigenes:rape_abisal": {
+      "charge": 1.0,
+      "energy_budget": 0.06
+    }
+  },
+  "carvers": {},
+  "features": []
+}
