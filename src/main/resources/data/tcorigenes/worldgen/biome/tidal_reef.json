@@ -53,6 +53,10 @@
     "tcorigenes:rape_abisal": {
       "charge": 1.0,
       "energy_budget": 0.06
+    },
+    "tcorigenes:pez_pelicano": {
+      "charge": 1.0,
+      "energy_budget": 0.05
     }
   },
   "carvers": {},
