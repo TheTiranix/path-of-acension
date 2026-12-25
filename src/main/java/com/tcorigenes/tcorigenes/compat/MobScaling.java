@@ -5,6 +5,7 @@ import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.hell.AlmaEntity;
 import com.tcorigenes.tcorigenes.hell.DiablilloEntity;
 import com.tcorigenes.tcorigenes.hell.MalebrancheEntity;
+import com.tcorigenes.tcorigenes.realm.RealmCreature;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +38,8 @@ public final class MobScaling {
     private static final int LEVEL_SPREAD = 4;
     private static final int NETHER_LEVELS = 8;
     private static final int END_LEVELS = 15;
+    /** Los cuatro reinos sin fin van entre el End y el Cielo: primero el mar y el paramo, despues la Luna y el desierto. */
+    private static final java.util.Map<String, Integer> REALM_LEVELS = java.util.Map.of("tcorigenes:tidal_ossuary", 49, "tcorigenes:synthetic_wasteland", 49, "tcorigenes:luna", 99, "tcorigenes:ashen_realm", 99);
     private static final int LAST_LEVELS = 149; // el Cielo y el Infierno estan al final de todo: ahi se arranca en 150
     private static final UUID MP_HEALTH_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a03");
     private static final UUID MP_DAMAGE_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a04");
@@ -114,7 +117,7 @@ public final class MobScaling {
         // Zona segun la distancia al spawn: zona 0 = niveles 1-5, zona 1 = 2-6, ... (tope zona MAX_LEVEL).
         int zone = (int) Math.min(MAX_LEVEL, Math.sqrt(dx * dx + dz * dz) / BLOCKS_PER_LEVEL);
         int dimensionLevels = event.getLevel().dimension() == Level.NETHER ? NETHER_LEVELS
-                : event.getLevel().dimension() == Level.END ? END_LEVELS : last ? LAST_LEVELS : 0;
+                : event.getLevel().dimension() == Level.END ? END_LEVELS : last ? LAST_LEVELS : REALM_LEVELS.getOrDefault(event.getLevel().dimension().location().toString(), 0);
         int minLevel = 1 + zone + dimensionLevels;
         int level = minLevel + mob.getRandom().nextInt(LEVEL_SPREAD + 1);
         double bonus = (level - 1) * BONUS_PER_LEVEL;
@@ -136,7 +139,7 @@ public final class MobScaling {
     }
 
     private static boolean hasLevels(Mob mob) {
-        return mob instanceof FactionNpcEntity || mob instanceof AlmaEntity || mob instanceof MalebrancheEntity || mob instanceof DiablilloEntity;
+        return mob instanceof FactionNpcEntity || mob instanceof AlmaEntity || mob instanceof MalebrancheEntity || mob instanceof DiablilloEntity || mob instanceof RealmCreature;
     }
 
     private static void remove(AttributeInstance attribute, UUID id) {

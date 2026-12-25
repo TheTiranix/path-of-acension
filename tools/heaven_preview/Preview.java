@@ -372,7 +372,7 @@ public final class Preview {
             else if (shapes[i].stream().allMatch(p -> p.elements.isEmpty())) flat[i] = base.contains("chest") ? 0x9A6A2A : 0xFF00FF;
         }
         System.out.printf("%d chunks en %d ms (%.2f ms por chunk), alto maximo y=%d%n", cx * cz, ms, ms * 4.0 / (cx * cz), top);
-        for (short i = 1; i < n; i++) if (base(HeavenCanvas.name(i)).matches("chest|bell|beacon")) System.out.println("  " + HeavenCanvas.name(i) + " x" + count[i]);
+        for (short i = 1; i < n; i++) if (base(HeavenCanvas.name(i)).matches("chest|bell|beacon|.*_ore")) System.out.println("  " + HeavenCanvas.name(i) + " x" + count[i]);
         for (String b : new TreeSet<>(bad)) System.out.println("  MAL " + b);
         if (a.length == 7 && a[6].equals("prueba")) { if (HELL) { walk(false); System.out.println("con barca, colmillo, mazo y pluma, sin salirse del camino:"); walk(true); for (double[] p : HellShape.route()) System.out.printf(Locale.ROOT, "RUTA %.1f %.1f %.1f%n", p[0], p[1], p[2]); } else check(); pool.shutdown(); return; }
         if (!HELL && REALM == null) for (int i = Math.floorDiv(X0, HeavenShape.CELL); i * HeavenShape.CELL < X0 + NX; i++) for (int j = Math.floorDiv(Z0, HeavenShape.CELL); j * HeavenShape.CELL < Z0 + NZ; j++) {

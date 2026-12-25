@@ -380,9 +380,9 @@ facet = spread(noise(191, 3) + 0.5 * np.abs((XX - YY) % 7 / 7 - 0.5))
 save('impact_glass', panel(tones(hexes('0b1a16 12302a 1b4a40 2f7562 6fc0a4'), facet ** 1.4), hexes('5fae94')[0], hexes('081310')[0]))
 
 # ------------------------------------------------------------------ Ashen Realm: arena blanca, sol y cristales
-SAND = hexes('cfc6b4 dad2c2 e4ddd0 ece7dc f5f1e9')
+SAND = hexes('d6c4a0 e1d2b2 eaddc4 f1e8d5 f9f3e6')
 save('ashen_sand', rock(SAND, 201, 2, 8, 0.9, 1))
-STONE = hexes('b7ab95 c6bba6 d3c9b6 dfd6c6 e9e2d5')
+STONE = hexes('bfa980 cdb994 d9c8a7 e4d6ba ede3cd')
 layers = rock(STONE, 211, 8, 8, 0.3, 4)
 for y in (0, 5, 11):
     layers[y] = STONE[0] * 0.92

@@ -13,12 +13,15 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Matrix4f;
@@ -84,10 +87,40 @@ public final class RealmSky extends DimensionSpecialEffects {
         return new Vec3(0.13, 0.12, 0.22).lerp(color, day).lerp(new Vec3(DUSK[3][0], DUSK[3][1], DUSK[3][2]), dusk * day);
     }
 
-    /** En el mar negro la niebla se cierra encima. */
     @Override
     public boolean isFoggyAt(int x, int z) {
-        return kind == Kind.TIDAL_OSSUARY;
+        return false; // con true Embeddium no dibuja el cielo; la niebla del mar la pone Depths
+    }
+
+    /** La niebla del mar negro: arriba se cierra pronto, y abajo es mas oscura cuanto mas hondo. */
+    @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
+    static final class Depths {
+        private static boolean here() {
+            ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            return level != null && level.effects() instanceof RealmSky realm && realm.kind == Kind.TIDAL_OSSUARY;
+        }
+
+        /** Vanilla lleva el color del agua al brillo maximo cuando los ojos se acostumbran: aca nunca se acostumbran. */
+        @SubscribeEvent
+        public static void onColor(ViewportEvent.ComputeFogColor event) {
+            if (event.getCamera().getFluidInCamera() != FogType.WATER || !here()) {
+                return;
+            }
+            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / 150.0, 0.0, 1.0);
+            float dim = Math.min(1.0F, Mth.lerp(depth, 0.05F, 0.24F) / Math.max(most, 0.001F));
+            event.setRed(event.getRed() * dim);
+            event.setGreen(event.getGreen() * dim);
+            event.setBlue(event.getBlue() * dim);
+        }
+
+        @SubscribeEvent
+        public static void onFog(ViewportEvent.RenderFog event) {
+            if (event.getMode() == FogRenderer.FogMode.FOG_TERRAIN && event.getType() == FogType.NONE && here()) {
+                event.setNearPlaneDistance(6.0F);
+                event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 130.0F));
+                event.setCanceled(true); // asi se aplica lo de arriba
+            }
+        }
     }
 
     @Override
@@ -107,7 +140,7 @@ public final class RealmSky extends DimensionSpecialEffects {
         switch (kind) {
             case TIDAL_OSSUARY -> { // la luz de lo que vive, fria; donde no llega, casi nada
                 colors.mul(0.62F, 0.92F, 1.06F);
-                colors.add(0.006F, 0.014F, 0.026F);
+                colors.add(0.022F, 0.046F, 0.075F);
             }
             case SYNTHETIC_WASTELAND -> {
                 colors.mul(1.0F, 0.94F, 1.08F);
@@ -206,7 +239,7 @@ public final class RealmSky extends DimensionSpecialEffects {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(tilt));
-        pose.mulPose(Axis.XP.rotationDegrees(turn - 90.0F));
+        pose.mulPose(Axis.XP.rotationDegrees(turn + 90.0F));
         quad(pose.last().pose(), tile, 3, size, alpha, add);
         pose.popPose();
     }

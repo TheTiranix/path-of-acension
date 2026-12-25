@@ -79,6 +79,19 @@ public final class MoonShape extends Realm {
     }
 
     @Override
+    public java.util.List<String> sights() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int i = -2; i < 2; i++) {
+            for (int j = -2; j < 2; j++) {
+                int s = hash(i, seed + 351, j), x = (int) ((i + 0.15 + 0.7 * rand(s, 1)) * 430), z = (int) ((j + 0.15 + 0.7 * rand(s, 2)) * 430);
+                double pick = rand(s, 3);
+                out.add((pick < 0.16 ? "monolito " : pick < 0.36 ? "modulo " : pick < 0.66 ? "base " : pick < 0.86 ? "antena " : "nada ") + x + " " + Math.round(top(x, z)) + " " + z);
+            }
+        }
+        return out;
+    }
+
+    @Override
     public int biome(int x, int y, int z) {
         return mare(x, z) > 0.5 ? 1 : 0;
     }
@@ -121,7 +134,7 @@ public final class MoonShape extends Realm {
         return b.c;
     }
 
-    /** Vetas de acero negro: ocho de cada diez de las de diamante que tiene el overworld de este pack (ver RealmTest en las notas de la dimension). */
+    /** Vetas de acero negro: ocho de cada diez de las de diamante que tiene el overworld de este pack (14,6 bloques por chunk contra 11,7 de aca). */
     private void ores(Brush b) {
         int s = hash(b.c.x0 >> 4, seed + 345, b.c.z0 >> 4);
         for (int k = 0; k < 4; k++) {
@@ -135,7 +148,7 @@ public final class MoonShape extends Realm {
     }
 
     /** Cuantas veces aparece cada una de las cuatro vetas que puede tener un chunk. */
-    private static final double[] VEINS = {0.95, 0.6, 0.35, 0.15};
+    private static final double[] VEINS = {0.9, 0.54, 0.3, 0.12};
 
     /** El polvo claro que salpicaron los impactos nuevos. */
     private void rays(Brush b, int[] tops) {

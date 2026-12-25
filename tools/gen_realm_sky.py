@@ -37,8 +37,9 @@ def tidal(d, face):
     v = 0.24 + 0.30 * clouds + 0.20 * np.clip(folds, 0, 1) + 0.16 * np.exp(-((up - 0.05) / 0.22) ** 2) - 0.16 * g.smooth(0.2, 0.95, up)
     img = g.ramp(tone, v)
     veil = np.exp(-((g.fbm(d * np.array([1.5, 0.7, 1.5]) + 0.8 * warp + 380, 4) / 0.05) ** 2)) * g.smooth(0.12, 0.45, up)  # velos que alumbran apenas
-    img = g.screen(img, (22, 92, 96), veil * 0.55 * np.clip(0.4 + clouds, 0, 1))
-    return img
+    img = g.screen(img * 1.7, (22, 92, 96), veil * 0.55 * np.clip(0.4 + clouds, 0, 1))
+    haze = g.smooth(0.24, 0.0, up)[..., None]  # contra el horizonte, el color de la niebla (fog_color de los biomas)
+    return img * (1 - haze) + np.array([18, 38, 63.0]) * haze
 
 
 def synthetic(d, face):
