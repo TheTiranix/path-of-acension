@@ -1,0 +1,11 @@
+{
+  "type": "tcorigenes:luna",
+  "generator": {
+    "type": "tcorigenes:realm",
+    "realm": "luna",
+    "biomes": [
+      "tcorigenes:moon_highlands",
+      "tcorigenes:moon_mare"
+    ]
+  }
+}

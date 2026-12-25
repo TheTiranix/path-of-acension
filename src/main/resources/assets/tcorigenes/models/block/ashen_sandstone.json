@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "tcorigenes:block/realm/ashen_sandstone",
+    "end": "tcorigenes:block/realm/ashen_sandstone_top"
+  }
+}

@@ -51,11 +51,13 @@ public class TCOrigenes {
         ModStructureTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
         com.tcorigenes.tcorigenes.hell.HellChunkGenerator.register(modEventBus);
+        com.tcorigenes.tcorigenes.realm.RealmChunkGenerator.register(modEventBus);
         com.tcorigenes.tcorigenes.worldgen.OreLayers.register(modEventBus);
         AbilityRegistry.registerDefaults();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(TCOrigenes::registerAttributes);
+        modEventBus.addListener(com.tcorigenes.tcorigenes.realm.RealmCreature::placements);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(TCOrigenes::registerOverlays));
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings::onRegisterKeyMappings));
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(TCOrigenes::registerEntityRenderers));
@@ -89,6 +91,7 @@ public class TCOrigenes {
         event.put(ModEntityTypes.MINOS.get(), com.tcorigenes.tcorigenes.hell.MinosEntity.createAttributes().build());
         event.put(ModEntityTypes.ALMA.get(), com.tcorigenes.tcorigenes.hell.AlmaEntity.createAttributes().build());
         event.put(ModEntityTypes.MALEBRANCHE.get(), com.tcorigenes.tcorigenes.hell.MalebrancheEntity.createAttributes().build());
+        com.tcorigenes.tcorigenes.realm.RealmCreature.TYPES.forEach((species, type) -> event.put(type.get(), com.tcorigenes.tcorigenes.realm.RealmCreature.attributes(species)));
         event.put(ModEntityTypes.DIABLILLO.get(), com.tcorigenes.tcorigenes.hell.DiablilloEntity.createAttributes().build());
         event.put(ModEntityTypes.ALECTO.get(), com.tcorigenes.tcorigenes.hell.AlectoEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
@@ -113,6 +116,8 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.ALMA.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "alma", 1.0F));
         event.registerEntityRenderer(ModEntityTypes.MALEBRANCHE.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "malebranche", 1.15F));
         event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "diablillo", 1.1F));
+        com.tcorigenes.tcorigenes.realm.RealmCreature.TYPES.forEach((species, type) ->
+                event.registerEntityRenderer(type.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, species.id, species.scale)));
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
@@ -142,6 +147,9 @@ public class TCOrigenes {
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.ORBE_DE_ORIGENES);
+            com.tcorigenes.tcorigenes.realm.RealmBlocks.ITEMS.forEach(item -> event.accept(item));
+            event.accept(ModItems.RAW_BLACK_STEEL);
+            com.tcorigenes.tcorigenes.realm.RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));
             event.accept(ModItems.ANILLO_DE_PURIFICACION);

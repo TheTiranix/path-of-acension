@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "tcorigenes:block/realm/sky_crystal"
+  }
+}

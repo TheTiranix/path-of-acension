@@ -24,6 +24,10 @@ public final class TanCompat {
     public static void registerClimate() {
         TemperatureHelper.registerPlayerTemperatureModifier((player, level) -> {
             TemperatureLevel result = level;
+            if (player.level().dimension().location().toString().equals("tcorigenes:ashen_realm")) { // de dia quema y de noche hiela; a cubierto, un poco menos
+                boolean open = player.level().canSeeSky(player.blockPosition());
+                result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.ICY : TemperatureLevel.COLD;
+            }
             double exertion = com.tcorigenes.tcorigenes.core.ClimateTuning.exertion(player);
             if (exertion >= 0.09 && result.ordinal() < TemperatureLevel.HOT.ordinal()) {
                 result = result.increment(1); // el esfuerzo sostenido entra en calor

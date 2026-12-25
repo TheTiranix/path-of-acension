@@ -19,10 +19,17 @@ public final class Preview {
     static final Map<String, JsonObject> jsons = new java.util.concurrent.ConcurrentHashMap<>();
     static final Map<String, BufferedImage> textures = new java.util.concurrent.ConcurrentHashMap<>();
     static final List<String> bad = new ArrayList<>();
+    static final File ASSETS = new File(System.getProperty("propios", "src/main/resources/assets/tcorigenes"));
     static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
 
     static JsonObject json(String path) {
         return jsons.computeIfAbsent(path, p -> {
+            if (p.contains("tcorigenes:")) {
+                File own = new File(ASSETS, p.replace("tcorigenes:", ""));
+                if (!own.exists()) return null;
+                try (Reader r = new FileReader(own)) { return JsonParser.parseReader(r).getAsJsonObject(); }
+                catch (IOException ex) { throw new UncheckedIOException(ex); }
+            }
             ZipFile from = p.contains("aether:") ? aether : jar;
             ZipEntry e = from.getEntry((from == jar ? "assets/minecraft/" : "assets/aether/") + p.replace("aether:", ""));
             if (e == null) return null;
@@ -33,6 +40,13 @@ public final class Preview {
 
     static BufferedImage texture(String name) {
         return textures.computeIfAbsent(name.replace("minecraft:", ""), n -> {
+            if (n.contains("tcorigenes:")) {
+                try {
+                    BufferedImage in = ImageIO.read(new File(ASSETS, "textures/" + n.replace("tcorigenes:", "") + ".png")), out = new BufferedImage(in.getWidth(), in.getWidth(), BufferedImage.TYPE_INT_ARGB);
+                    out.getGraphics().drawImage(in, 0, 0, null);
+                    return out;
+                } catch (IOException ex) { throw new UncheckedIOException(ex); }
+            }
             ZipFile from = n.contains("aether:") ? aether : jar;
             ZipEntry e = from.getEntry((from == jar ? "assets/minecraft/" : "assets/aether/") + "textures/" + n.replace("aether:", "") + ".png");
             if (e == null) return null;
@@ -132,7 +146,10 @@ public final class Preview {
 
     static int X0, Z0, NX, NZ;
     static final boolean HELL = Boolean.getBoolean("infierno");
-    static final int Y0 = HELL ? HellShape.MIN_Y : HeavenCanvas.MIN_Y, NY = (HELL ? HellShape.MAX_Y : HeavenCanvas.MAX_Y) - Y0 + 1;
+    /** Una de las cuatro dimensiones sin fin: -Dreino=luna. Con -Dseco=true se le saca el agua. */
+    static final com.tcorigenes.tcorigenes.realm.Realm REALM = System.getProperty("reino") == null ? null : com.tcorigenes.tcorigenes.realm.Realm.of(System.getProperty("reino"));
+    static final boolean DRY = Boolean.getBoolean("seco");
+    static final int Y0 = REALM != null ? REALM.minY : HELL ? HellShape.MIN_Y : HeavenCanvas.MIN_Y, NY = (REALM != null ? REALM.maxY : HELL ? HellShape.MAX_Y : HeavenCanvas.MAX_Y) - Y0 + 1;
     static byte[][][] world; // por columna de chunk y seccion de 16 (null si es todo aire); entran 255 bloques distintos
     static List<Part>[] shapes;
     static int[] flat;
@@ -173,6 +190,7 @@ public final class Preview {
         return null;
     }
 
+    static final Map<String, int[]> SKY = Map.of("tidal_ossuary", new int[] {22, 40, 58, 6, 10, 20}, "synthetic_wasteland", new int[] {92, 58, 96, 24, 26, 44}, "luna", new int[] {4, 4, 6, 4, 4, 6}, "ashen_realm", new int[] {250, 232, 200, 176, 196, 212});
     static final double[] SHADE = {0.5, 1.0, 0.75, 0.82, 0.62, 0.68};
 
     static double[] hit(int id, double ox, double oy, double oz, double dx, double dy, double dz, double tin, int face) {
@@ -309,6 +327,15 @@ public final class Preview {
         String[] a = args.clone();
         jar = new ZipFile(a[0]); aether = new ZipFile(a[1]); a = Arrays.copyOfRange(a, 1, a.length);
         String out = a[1];
+        if (REALM != null) {
+            com.tcorigenes.tcorigenes.realm.Realm.seed = Integer.getInteger("semilla", 0); // la que saca MapUpdate de la del mundo
+            System.out.println(REALM.sights());
+            for (int k = 0; k < REALM.biomes.length; k++) search: for (int r = 0; r < 60; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j += Math.abs(i) == r ? 1 : Math.max(1, 2 * r)) { // donde hay de cada bioma
+                boolean all = true;
+                for (int q = 0; q < 9; q++) all &= REALM.biome(i * 64 + (q % 3 - 1) * 60, 64, j * 64 + (q / 3 - 1) * 60) == k;
+                if (all) { System.out.println("bioma " + REALM.biomes[k] + " " + i * 64 + " " + j * 64); break search; }
+            }
+        }
         X0 = Math.floorDiv(Integer.parseInt(a[2]), 16) * 16; Z0 = Math.floorDiv(Integer.parseInt(a[3]), 16) * 16;
         NX = Math.floorDiv(Integer.parseInt(a[4]) - X0 + 15, 16) * 16; NZ = Math.floorDiv(Integer.parseInt(a[5]) - Z0 + 15, 16) * 16;
         int cx = NX >> 4, cz = NZ >> 4;
@@ -316,11 +343,11 @@ public final class Preview {
         java.util.concurrent.ForkJoinPool pool = new java.util.concurrent.ForkJoinPool(3);
         long t0 = System.nanoTime();
         pool.submit(() -> IntStream.range(0, cx * cz).parallel().forEach(i -> {
-            HeavenCanvas c = HELL ? HellShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx) : HeavenShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx);
+            HeavenCanvas c = REALM != null ? REALM.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx) : HELL ? HellShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx) : HeavenShape.draw((X0 >> 4) + i % cx, (Z0 >> 4) + i / cx);
             byte[][] cells = new byte[NY + 15 >> 4][];
             for (int y = 0; y < NY; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                 short id = c.get(c.x0 + x, Y0 + y, c.z0 + z);
-                if (id == 0) continue;
+                if (id == 0 || DRY && HeavenCanvas.name(id).equals("water")) continue;
                 if (id > 255) throw new IllegalStateException("mas de 255 bloques");
                 if (cells[y >> 4] == null) cells[y >> 4] = new byte[4096];
                 cells[y >> 4][(y & 15) << 8 | z << 4 | x] = (byte) id;
@@ -339,7 +366,7 @@ public final class Preview {
             String name = HeavenCanvas.name(i), base = base(name);
             if (base.contains("aercloud")) { flat[i] = 0xF4F8FF; continue; }
             shapes[i] = parts(name);
-            if (base.matches("lava|magma_block|shroomlight|sea_lantern")) glow.set(i);
+            if (base.matches("lava|magma_block|shroomlight|sea_lantern|tcorigenes:(neon_.*|.*_coral|cyclopean_glyph|tesla_core|.*_crystal.*|lumen_fan|lure_stalk|ashen_sun_carving)")) glow.set(i);
             if (base.equals("lava")) flat[i] = 0xFF7A1C;
             else if (base.equals("water")) flat[i] = 0x3F9BE4;
             else if (shapes[i].stream().allMatch(p -> p.elements.isEmpty())) flat[i] = base.contains("chest") ? 0x9A6A2A : 0xFF00FF;
@@ -348,7 +375,7 @@ public final class Preview {
         for (short i = 1; i < n; i++) if (base(HeavenCanvas.name(i)).matches("chest|bell|beacon")) System.out.println("  " + HeavenCanvas.name(i) + " x" + count[i]);
         for (String b : new TreeSet<>(bad)) System.out.println("  MAL " + b);
         if (a.length == 7 && a[6].equals("prueba")) { if (HELL) { walk(false); System.out.println("con barca, colmillo, mazo y pluma, sin salirse del camino:"); walk(true); for (double[] p : HellShape.route()) System.out.printf(Locale.ROOT, "RUTA %.1f %.1f %.1f%n", p[0], p[1], p[2]); } else check(); pool.shutdown(); return; }
-        if (!HELL) for (int i = Math.floorDiv(X0, HeavenShape.CELL); i * HeavenShape.CELL < X0 + NX; i++) for (int j = Math.floorDiv(Z0, HeavenShape.CELL); j * HeavenShape.CELL < Z0 + NZ; j++) {
+        if (!HELL && REALM == null) for (int i = Math.floorDiv(X0, HeavenShape.CELL); i * HeavenShape.CELL < X0 + NX; i++) for (int j = Math.floorDiv(Z0, HeavenShape.CELL); j * HeavenShape.CELL < Z0 + NZ; j++) {
             HeavenShape.Ruin r = HeavenShape.ruinAt(i, j);
             if (r != null && a.length < 7) System.out.printf("  ruina tipo %d en %.0f %d %.0f, radio %.0f%n", r.kind(), r.x(), r.y(), r.z(), r.radius());
         }
@@ -371,6 +398,7 @@ public final class Preview {
                         double[] h = trace(eye[0], eye[1], eye[2], dx, dy, dz, 2500);
                         double k = Math.min(1, Math.max(0, dy * 1.2 + 0.35));
                         double sr = 236 - 116 * k, sg = 238 - 70 * k, sb = 246 - 6 * k;
+                        if (REALM != null) { int[] q = SKY.get(System.getProperty("reino")); sr = q[0] + (q[3] - q[0]) * k; sg = q[1] + (q[4] - q[1]) * k; sb = q[2] + (q[5] - q[2]) * k; }
                         if (HELL) { sr = 96 - 78 * k; sg = 30 - 24 * k; sb = 22 - 14 * k; }
                         if (h != null) {
                             double t = h[1] - 1e-4, sh = h[2];

@@ -22,7 +22,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> IMP_LAUGH = add("imp.laugh");
 
     static {
-        for (String bed : List.of("hell.loop", "hell.flesh.loop", "hell.frost.loop", "hell.fire.loop", "hell.additions", "heaven.loop", "heaven.ruins.loop", "heaven.additions")) {
+        for (String bed : List.of("hell.loop", "hell.flesh.loop", "hell.frost.loop", "hell.fire.loop", "hell.additions", "heaven.loop", "heaven.ruins.loop", "heaven.additions",
+                "tidal.loop", "tidal.additions", "synthetic.loop", "synthetic.additions", "moon.loop", "ashen.loop", "ashen.additions")) {
             add(bed);
         }
     }

@@ -148,6 +148,7 @@ public final class ModEntityTypes {
     }
 
     public static void register(IEventBus modEventBus) {
+        com.tcorigenes.tcorigenes.realm.RealmCreature.register();
         ENTITY_TYPES.register(modEventBus);
     }
 }

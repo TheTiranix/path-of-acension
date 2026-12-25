@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "tcorigenes:block/abyss_kelp"
+    },
+    "tip=true": {
+      "model": "tcorigenes:block/abyss_kelp_top"
+    }
+  }
+}

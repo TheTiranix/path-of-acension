@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/neon_magenta",
+    "end": "tcorigenes:block/realm/neon_magenta",
+    "glow": "tcorigenes:block/realm/neon_magenta_glow",
+    "glow_end": "tcorigenes:block/realm/neon_magenta_glow"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "tcorigenes:tidal_ossuary",
+  "generator": {
+    "type": "tcorigenes:realm",
+    "realm": "tidal_ossuary",
+    "biomes": [
+      "tcorigenes:tidal_ossuary",
+      "tcorigenes:tidal_reef",
+      "tcorigenes:tidal_trench",
+      "tcorigenes:tidal_city"
+    ]
+  }
+}

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
-/** /heaven y /hell: viajan a las dimensiones Heaven (la entrada del Cielo de Pater, ver HeavenGate) y Hell (la caida al Infierno, ver HellGate). */
+/** /tidal_ossuary, /synthetic_wasteland, /luna y /ashen_realm llevan a esas dimensiones. /heaven y /hell: viajan a las dimensiones Heaven (la entrada del Cielo de Pater, ver HeavenGate) y Hell (la caida al Infierno, ver HellGate). */
 public final class DimensionTravelCommand {
     public static final ResourceKey<Level> HEAVEN = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "heaven"));
     public static final ResourceKey<Level> HELL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "hell"));
@@ -40,6 +40,12 @@ public final class DimensionTravelCommand {
             int stop = HELL_STOPS.indexOf(StringArgumentType.getString(c, "lugar"));
             return player != null && stop >= 0 && HellEvents.visit(player, stop) ? 1 : missing(c.getSource());
         })));
+        for (String realm : List.of("tidal_ossuary", "synthetic_wasteland", "luna", "ashen_realm")) {
+            dispatcher.register(Commands.literal(realm).requires(s -> s.hasPermission(2)).executes(c -> {
+                ServerPlayer player = c.getSource().getPlayer();
+                return player != null && com.tcorigenes.tcorigenes.realm.RealmGate.arrive(player, realm) ? 1 : missing(c.getSource());
+            }));
+        }
     }
 
     private static int missing(CommandSourceStack source) {

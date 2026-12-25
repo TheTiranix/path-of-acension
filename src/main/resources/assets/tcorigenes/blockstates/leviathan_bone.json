@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "tcorigenes:block/leviathan_bone"
+    },
+    "axis=x": {
+      "model": "tcorigenes:block/leviathan_bone",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "tcorigenes:block/leviathan_bone",
+      "x": 90
+    }
+  }
+}

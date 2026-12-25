@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "tcorigenes:block/realm/leviathan_bone",
+    "end": "tcorigenes:block/realm/leviathan_bone_top"
+  }
+}

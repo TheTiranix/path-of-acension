@@ -1455,27 +1455,27 @@ public final class HellShape {
         return v * v;
     }
 
-    static double clamp(double v, double lo, double hi) {
+    public static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }
 
-    static double smooth(double t) {
+    public static double smooth(double t) {
         return t * t * (3 - 2 * t);
     }
 
-    static int hash(int x, int y, int z) {
+    public static int hash(int x, int y, int z) {
         int h = x * 0x1F1F1F1F ^ y * 0x27D4EB2D ^ z * 0x165667B1;
         h = (h ^ h >>> 15) * 0x2C1B3C6D;
         h = (h ^ h >>> 12) * 0x297A2D39;
         return h ^ h >>> 15;
     }
 
-    static double rand(int seed, int salt) {
+    public static double rand(int seed, int salt) {
         return (hash(seed, salt, 1234) >>> 1) / (double) Integer.MAX_VALUE;
     }
 
     /** Ruido suave entre -1 y 1. */
-    static double noise(double x, double z, int seed) {
+    public static double noise(double x, double z, int seed) {
         int x0 = (int) Math.floor(x), z0 = (int) Math.floor(z);
         double u = smooth(x - x0), v = smooth(z - z0);
         double a = corner(x0, z0, seed), b = corner(x0 + 1, z0, seed), e = corner(x0, z0 + 1, seed), f = corner(x0 + 1, z0 + 1, seed);

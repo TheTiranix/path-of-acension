@@ -1,0 +1,14 @@
+{
+  "type": "tcorigenes:ashen_realm",
+  "generator": {
+    "type": "tcorigenes:realm",
+    "realm": "ashen_realm",
+    "biomes": [
+      "tcorigenes:ashen_dunes",
+      "tcorigenes:ashen_salt_flats",
+      "tcorigenes:ashen_red_waste",
+      "tcorigenes:ashen_crystal_fields",
+      "tcorigenes:ashen_mesas"
+    ]
+  }
+}
