@@ -40,7 +40,7 @@ public class CerberoEntity extends Guardian {
     private static final EntityDataAccessor<Boolean> AWAKENED = SynchedEntityData.defineId(CerberoEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int PANT = 60, BURN = 90;
     /** Hasta donde llega la cadena, contado como parte de la arena. */
-    private static final double CHAINED = 0.6, LOOSE = 0.85;
+    private static final double CHAINED = 0.8, LOOSE = 0.88;
     /** Cuanto mas rapido que sus animaciones pelea en cada fase. */
     private static final double TEMPO = 1.1, WILD = 1.45;
     private static final DustParticleOptions GLARE = new DustParticleOptions(new Vector3f(1.0F, 0.16F, 0.08F), 2.6F);

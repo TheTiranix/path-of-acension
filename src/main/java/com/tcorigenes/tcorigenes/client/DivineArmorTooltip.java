@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.datafixers.util.Either;
-import java.lang.reflect.Method;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -17,17 +16,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/**
- * Pedido de alejandr0: la Divine Solar/Lunar Armor usan la misma tipografia que las armas de Celestisynth: nombre en
- * negrita con el color animado "celestial" (se le pide el color a la propia ExtraUtil de Celestisynth) y la linea
- * CELESTIAL GRADE en la descripcion.
- */
+/** Los cuatro sets divinos: el nombre y la linea CELESTIAL GRADE en letras de arcoiris que van cambiando de color. */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class DivineArmorTooltip {
-    private static Method colorMethod;
-    private static Method argbMethod;
-    private static boolean reflectionFailed;
-
     private DivineArmorTooltip() {
     }
 
@@ -38,31 +29,17 @@ public final class DivineArmorTooltip {
                 && !id.getPath().endsWith("_block");
     }
 
-    private static int celestialColor(int offset) {
-        int scroll = (int) (System.currentTimeMillis() / 50L) + offset;
-        if (!reflectionFailed) {
-            try {
-                if (colorMethod == null) {
-                    colorMethod = Class.forName("com.aqutheseal.celestisynth.util.ExtraUtil").getMethod("getCelestialColor", int.class);
-                }
-                Object color = colorMethod.invoke(null, scroll);
-                if (argbMethod == null) {
-                    argbMethod = color.getClass().getMethod("argbInt");
-                }
-                return ((Integer) argbMethod.invoke(color)) & 0xFFFFFF;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                reflectionFailed = true;
-            }
-        }
-        float hue = (scroll % 240) / 240.0F;
-        return java.awt.Color.HSBtoRGB(0.5F + hue * 0.2F, 0.45F, 1.0F) & 0xFFFFFF;
+    /** Una vuelta entera al arcoiris cada cuatro segundos; entre una letra y la siguiente hay un veinteavo de vuelta. */
+    private static int rainbow(int letter) {
+        float hue = (System.currentTimeMillis() % 4000L) / 4000.0F - letter / 20.0F;
+        return java.awt.Color.HSBtoRGB(hue, 0.75F, 1.0F) & 0xFFFFFF;
     }
 
-    /** Texto con un color por letra, de la paleta celestial en movimiento (cada letra va un poco adelantada a la anterior). */
+    /** Texto con un color por letra, del arcoiris en movimiento. */
     private static MutableComponent wave(String text, Style base) {
         MutableComponent result = Component.empty();
         for (int i = 0; i < text.length(); i++) {
-            result.append(Component.literal(String.valueOf(text.charAt(i))).withStyle(base.withColor(celestialColor(i * 6)).withBold(true)));
+            result.append(Component.literal(String.valueOf(text.charAt(i))).withStyle(base.withColor(rainbow(i)).withBold(true)));
         }
         return result;
     }
