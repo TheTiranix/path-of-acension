@@ -49,7 +49,12 @@
     ],
     "misc": []
   },
-  "spawn_costs": {},
+  "spawn_costs": {
+    "tcorigenes:rape_abisal": {
+      "charge": 1.0,
+      "energy_budget": 0.06
+    }
+  },
   "carvers": {},
   "features": []
 }

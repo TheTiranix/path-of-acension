@@ -219,6 +219,12 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
         return true;
     }
 
+    /** Un Mob cualquiera no puede nacer adentro del agua. */
+    @Override
+    public boolean checkSpawnObstruction(LevelReader level) {
+        return species.way == Way.SWIM ? level.isUnobstructed(this) : super.checkSpawnObstruction(level);
+    }
+
     @Override
     public boolean isPushedByFluid() {
         return species.way == Way.WALK;

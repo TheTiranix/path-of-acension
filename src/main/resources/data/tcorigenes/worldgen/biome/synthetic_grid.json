@@ -36,7 +36,12 @@
     "water_ambient": [],
     "misc": []
   },
-  "spawn_costs": {},
+  "spawn_costs": {
+    "tcorigenes:centinela": {
+      "charge": 1.0,
+      "energy_budget": 0.12
+    }
+  },
   "carvers": {},
   "features": []
 }

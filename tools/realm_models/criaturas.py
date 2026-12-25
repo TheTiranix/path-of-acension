@@ -317,7 +317,7 @@ def escorpion_solar():
     idle = dict(cuerpo={'position': wave(2.8, y=0.3)}, brazo_i={'rotation': wave(2.8, 3, 5, 0)}, brazo_d={'rotation': wave(2.8, 3, -5, 0, 0.2)}, pinza_i={'rotation': wave(2.8, 0, 7, 0, base=(0, -7, 0))}, pinza_d={'rotation': wave(2.8, 0, -7, 0, 0.3, (0, 7, 0))}, **tail(2.8, 2.4))
     walk = dict(idle and {k: v for k, v in idle.items() if not k.startswith(('cola', 'cuerpo', 'brazo', 'pinza'))}, cuerpo={'position': wave(0.7, y=0.5, cycles=2)}, brazo_i={'rotation': wave(0.7, 3, 6, 0)}, brazo_d={'rotation': wave(0.7, 3, 6, 0)}, **tail(0.7, 2))
     for i, k in enumerate(legs_): walk[k] = {'rotation': wave(0.7, 0, 16, 7, 0.5 * (i % 2) + 0.25 * (i // 2))}; walk[k + '_b'] = {'rotation': wave(0.7, 0, 0, 10, 0.5 * (i % 2) + 0.25 * (i // 2) + 0.2)}
-    sting = {f'cola{i}': {'rotation': keys((0, 0, 0, 0), (0.25, 9, 0, 0), (0.42, -15 if i > 2 else 4, 0, 0), (0.9, 0, 0, 0))} for i in range(1, 8)}
+    sting = {f'cola{i}': {'rotation': keys((0, 0, 0, 0), (0.25, -7, 0, 0), (0.42, 24 if i < 4 else -17, 0, 0), (0.9, 0, 0, 0))} for i in range(1, 8)}
     sting.update(brazo_i={'rotation': keys((0, 0, 0, 0), (0.25, 0, -26, 0), (0.45, 0, 16, 0), (0.9, 0, 0, 0))}, brazo_d={'rotation': keys((0, 0, 0, 0), (0.25, 0, 26, 0), (0.45, 0, -16, 0), (0.9, 0, 0, 0))}, cuerpo={'position': keys((0, 0, 0, 0), (0.25, 0, -1, 4), (0.42, 0, 0, -5), (0.9, 0, 0, 0))})
     save('escorpion_solar', m, im, t.alive({'quieto': anim(2.8, True, **idle), 'mover': anim(0.7, True, **walk), 'atacar': anim(0.9, False, **sting)}, 'quieto'), 4, 4)
 
