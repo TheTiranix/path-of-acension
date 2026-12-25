@@ -33,7 +33,7 @@ public final class DivineArmorTooltip {
 
     private static boolean isDivine(ItemStack stack) {
         ResourceLocation id = stack.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(stack.getItem());
-        return id != null && id.getNamespace().equals("celestisynth")
+        return id != null && id.toString().startsWith("testamentodelacarne:divine_") || id != null && id.getNamespace().equals("celestisynth")
                 && (id.getPath().startsWith("solar_crystal_") || id.getPath().startsWith("lunar_stone_"))
                 && !id.getPath().endsWith("_block");
     }

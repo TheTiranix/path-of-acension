@@ -13,6 +13,7 @@ copialos en esta carpeta con estos nombres exactos si queres compilar el mod:
 - celestisynth-1.20.1-1.3.1.jar
 - entomophobia-1.1.0_HOME_SWEET_HOME.jar
 - aether-1.20.1-1.5.2-neoforge.jar
+- irons_spellbooks-1.20.1-3.4.0.9.jar
 - burnt-1.9.0.4-forge-1.20.1.jar
 - iceandfire-2.1.13-1.20.1-beta-5.jar
 - citadel-2.6.2-1.20.1.jar

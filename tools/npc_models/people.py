@@ -75,11 +75,19 @@ def nose(k):
     return [cloth(mul(k['skin'], 1.04), 0, .3, 0)]
 
 
+@look
+def lid(k):
+    """Los parpados, que el juego muestra solo cuando duerme: tapan el ojo y terminan en la linea de las pestañas."""
+    s = k['skin']
+    return [cloth(mul(s, .93), 0, 0, 0), stamp('front', 0, 0, ['ssss', 'dkkd'], {'s': mul(s, .93), 'd': mul(s, .7), 'k': mixc(mul(s, .45), '#1d1512', .5)})]
+
+
 def person(name, woman=False, torso=None, sleeve=None, fore=None, thigh=None, shin=None, hands=True, facepaint=None):
     """Cuerpo base ya vestido: cada parte lleva sus capas de pintura; lo que no se pasa queda en piel."""
     m = Model(name)
     m.box('head', (-4, 24, -4), (8, 8, 8), face(woman, facepaint), name='cabeza')
     m.box('head', (-1, 26.2, -4.8), (2, 2, 1), nose, -.18, name='nariz')
+    m.sym('lids', (1, 27, -4), (2, 1, 1), lid, .03, name='parpado')
     m.box('torso', (-4, 12, -2), (8, 12, 4), torso or skin, name='torso')
     m.sym('arm', (4, 18, -2), (4, 6, 4), sleeve or skin, name='brazo')
     glove = [skin if hands else (fore or skin)[-1]]

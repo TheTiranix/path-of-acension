@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " C ",
+    "CHC",
+    "IPZ"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:leather_helmet"
+    },
+    "P": {
+      "item": "minecraft:carved_pumpkin"
+    },
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "Z": {
+      "item": "minecraft:lapis_lazuli"
+    }
+  },
+  "result": {
+    "item": "irons_spellbooks:pumpkin_helmet"
+  }
+}

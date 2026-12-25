@@ -51,6 +51,7 @@ public class TCOrigenes {
         ModStructureTypes.register(modEventBus);
         com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
         com.tcorigenes.tcorigenes.hell.HellChunkGenerator.register(modEventBus);
+        com.tcorigenes.tcorigenes.worldgen.OreLayers.register(modEventBus);
         AbilityRegistry.registerDefaults();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);

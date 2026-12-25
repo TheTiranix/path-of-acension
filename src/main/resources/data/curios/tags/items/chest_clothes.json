@@ -10,6 +10,14 @@
       "required": false
     },
     {
+      "id": "testamentodelacarne:divine_primal_chestplate",
+      "required": false
+    },
+    {
+      "id": "testamentodelacarne:divine_winter_chestplate",
+      "required": false
+    },
+    {
       "id": "cataclysm:ignitium_chestplate",
       "required": false
     },

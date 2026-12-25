@@ -62,6 +62,8 @@ final class Interiors {
     private final List<int[]> undo = new ArrayList<>();
     /** Las salas de curaciones de siempre. */
     private final Set<int[]> first = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Las salas de armas que tiene que haber si o si. */
+    private final Set<int[]> armed = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final int[] turn = new int[Blueprint.Wing.values().length + 1];
 
     private Interiors(Blueprint bp, Walk walk, Random rnd, Style style) {
@@ -86,12 +88,12 @@ final class Interiors {
         // los mas grandes eligen primero: al ala real le tocan ahi el banquete y la alcoba principal
         parts.sort((a, b) -> b.length - a.length);
         Set<int[]> healers = in.infirmaries(parts, size);
-        Set<int[]> arms = in.armories(parts, healers);
+        in.armories(parts, healers);
         List<Room> rooms = new ArrayList<>();
         for (int[] part : parts) {
-            rooms.add(new Room(part, in.dress(part, healers.contains(part) ? Kind.INFIRMARY : arms.contains(part) ? Kind.ARMORY : null)));
+            rooms.add(new Room(part, in.dress(part, healers.contains(part) ? Kind.INFIRMARY : in.armed.contains(part) ? Kind.ARMORY : null)));
         }
-        rooms.forEach(room -> bp.rooms.merge(room.kind() + (in.wing(room.cells()) == null ? "" : "*"), 1, Integer::sum));
+        rooms.forEach(room -> bp.rooms.merge(room.kind() + (in.isMain(room.cells()) ? "*" : ""), 1, Integer::sum));
         in.coffers(rooms, size);
         in.batteries(size);
     }
@@ -340,11 +342,14 @@ final class Interiors {
         return out;
     }
 
-    /** Las salas de armas que tiene que haber si o si: en los edificios principales (o en los mas centricos si no hay), de tamaño comodo y separadas. */
-    private Set<int[]> armories(List<int[]> parts, Set<int[]> healers) {
-        Set<int[]> out = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /**
+     * Las salas de armas que tiene que haber si o si, de tamaño comodo y separadas: dos en la muralla (o en lo mas centrico si no hay lugar) y, aparte, dos en
+     * los edificios principales, lo mas cerca de la calle que se pueda.
+     */
+    private void armories(List<int[]> parts, Set<int[]> healers) {
+        Set<int[]> out = armed;
         if (bp.wall <= 0) {
-            return out;
+            return;
         }
         List<int[]> all = parts.stream().filter(p -> p.length >= 20 && p.length <= 220 && deep(p) >= 2 && !healers.contains(p) && !isFull(p) && tall(p) <= TALLEST)
                 .sorted(java.util.Comparator.comparingDouble(p -> (wing(p) == null ? 1000 + Math.hypot(walk.x(p[0]), walk.z(p[0])) * 2 : wing(p) == Blueprint.Wing.MILITARY ? 0 : 40) + Math.abs(p.length - 60))).toList();
@@ -355,8 +360,19 @@ final class Interiors {
                 }
             }
         }
+        List<int[]> main = all.stream().filter(this::isMain).sorted(java.util.Comparator.comparingDouble(p -> Math.abs(walk.y(p[0]) - 1) * 3 + Math.abs(p.length - 60) * 0.5)).toList();
+        for (int apart : new int[] {10, 0}) {
+            for (int[] p : main) {
+                if (out.stream().filter(this::isMain).count() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
+                    out.add(p);
+                }
+            }
+        }
         out.forEach(this::redo);
-        return out;
+    }
+
+    private boolean isMain(int[] cells) {
+        return wing(cells) == Blueprint.Wing.ROYAL || wing(cells) == Blueprint.Wing.SACRED;
     }
 
     /** Para que una ciudad ya hecha tambien tenga esa sala. */
@@ -934,7 +950,7 @@ final class Interiors {
         }
         String[] things = along(kind);
         int beds = kind == Kind.BEDROOM ? Math.max(1, Math.min(6, cells.length / 18)) : kind == Kind.GUARD || kind == Kind.INFIRMARY ? Math.max(2, Math.min(7, cells.length / 14)) : 0;
-        int[] left = {Math.max(0, beds - heads(cells, y)), kind == Kind.ARMORY && bp.stands.size() < MOST_STANDS ? 3 : kind == Kind.GUARD && bp.stands.size() < 2 ? 1 : 0};
+        int[] left = {Math.max(0, beds - heads(cells, y)), kind == Kind.ARMORY && (bp.stands.size() < MOST_STANDS || armed.contains(cells)) ? 3 : kind == Kind.GUARD && bp.stands.size() < 2 ? 1 : 0};
         for (int r = 0; r < runs.size(); r++) {
             List<Integer> run = runs.get(r);
             int shift = 0;

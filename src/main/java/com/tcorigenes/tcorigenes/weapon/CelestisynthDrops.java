@@ -19,7 +19,7 @@ public final class CelestisynthDrops {
     /** Lo que se equipa: lo que no se apila y no es un bloque. */
     static boolean isGear(Item item) {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-        return id != null && id.getNamespace().equals("celestisynth") && item.getMaxStackSize() == 1 && !(item instanceof BlockItem);
+        return id != null && (id.getNamespace().equals("celestisynth") || id.toString().startsWith("testamentodelacarne:divine_")) && item.getMaxStackSize() == 1 && !(item instanceof BlockItem);
     }
 
     @SubscribeEvent

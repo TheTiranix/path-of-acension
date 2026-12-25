@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.weapon;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,8 +23,16 @@ import net.minecraftforge.registries.ForgeRegistries;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class RemovedItems {
     public static final Set<ResourceLocation> IDS = new HashSet<>();
+    /** Los que se cambian por otro en vez de perderse: el zafiro de Valoria por el de Ice and Fire. */
+    private static final Map<ResourceLocation, ResourceLocation> INSTEAD = Map.of(
+            ResourceLocation.parse("valoria:sapphire_gem"), ResourceLocation.parse("iceandfire:sapphire_gem"),
+            ResourceLocation.parse("valoria:sapphire_block"), ResourceLocation.parse("iceandfire:sapphire_block"),
+            ResourceLocation.parse("valoria:sapphire_ore"), ResourceLocation.parse("iceandfire:sapphire_ore"),
+            ResourceLocation.parse("valoria:deepslate_sapphire_ore"), ResourceLocation.parse("tcorigenes:deepslate_sapphire_ore"),
+            ResourceLocation.parse("valoria:sapphire_crystal"), ResourceLocation.parse("iceandfire:sapphire_gem"));
 
     static {
+        IDS.addAll(INSTEAD.keySet());
         String[] materials = {"wooden", "stone", "iron", "golden", "diamond", "netherite"};
         for (String piece : new String[] {"more_useful_copper:copper_axe", "more_useful_copper:copper_pickaxe", "more_useful_copper:copper_shovel", "more_useful_copper:copper_hoe", "more_useful_copper:copper_sword", "more_useful_copper:copper_helmet", "more_useful_copper:copper_chestplate", "more_useful_copper:copper_leggings", "more_useful_copper:copper_boots"}) {
             IDS.add(ResourceLocation.parse(piece));
@@ -52,7 +61,8 @@ public final class RemovedItems {
         for (List<ItemStack> list : List.of(player.getInventory().items, player.getInventory().offhand, player.getInventory().armor)) {
             for (int i = 0; i < list.size(); i++) {
                 if (!list.get(i).isEmpty() && isRemoved(list.get(i))) {
-                    list.set(i, ItemStack.EMPTY);
+                    ResourceLocation other = INSTEAD.get(ForgeRegistries.ITEMS.getKey(list.get(i).getItem()));
+                    list.set(i, other == null ? ItemStack.EMPTY : new ItemStack(ForgeRegistries.ITEMS.getValue(other), list.get(i).getCount()));
                 }
             }
         }

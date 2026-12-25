@@ -10,6 +10,14 @@
       "required": false
     },
     {
+      "id": "testamentodelacarne:divine_primal_leggings",
+      "required": false
+    },
+    {
+      "id": "testamentodelacarne:divine_winter_leggings",
+      "required": false
+    },
+    {
       "id": "cataclysm:ignitium_leggings",
       "required": false
     },

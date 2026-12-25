@@ -9,17 +9,22 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 
 /** Lo que hace en una pelea ademas de pegar: levantar el escudo entre golpe y golpe y, si le sale, correrse de costado cuando le van a pegar. */
 final class Reflexes {
     private static final double SWORD = 4.6;
+    private static final int SEES = 45;
     private final FactionNpcEntity npc;
     private int guard;
     private int rest;
     private int dodge;
     private int broken;
+    /** Cuanto le queda cubriendose de una flecha y para que lado mira. */
+    private int cover;
+    private float from;
 
     Reflexes(FactionNpcEntity npc) {
         this.npc = npc;
@@ -28,6 +33,15 @@ final class Reflexes {
     void tick() {
         dodge--;
         broken--;
+        cover--;
+        if (npc.isGuard() && !npc.isArcher() && broken <= 0 && (npc.isSoldier() || npc.getTarget() != null) && (npc.tickCount + npc.getId()) % 3 == 0
+                && npc.getOffhandItem().getItem() instanceof ShieldItem) {
+            cover();
+        }
+        if (cover > 0) { // tapandose de una flecha: sigue corriendo, pero con la cara y el escudo hacia ella
+            npc.setYHeadRot(from);
+            return;
+        }
         LivingEntity target = npc.getTarget();
         boolean shield = npc.getOffhandItem().getItem() instanceof ShieldItem;
         boolean raised = npc.isUsingItem() && npc.getUsedItemHand() == InteractionHand.OFF_HAND;
@@ -44,6 +58,24 @@ final class Reflexes {
             dodge = 14;
             if (npc.getRandom().nextFloat() < Talent.of(npc).dodge) {
                 sidestep(target);
+            }
+        }
+    }
+
+    /** De las flechas que le vienen de frente ve casi la mitad, con tiempo de levantar el escudo (tarda cinco ticks en servir). */
+    private void cover() {
+        for (AbstractArrow arrow : npc.level().getEntitiesOfClass(AbstractArrow.class, npc.getBoundingBox().inflate(22.0, 14.0, 22.0))) {
+            Vec3 way = arrow.getDeltaMovement();
+            Vec3 to = npc.getEyePosition().subtract(arrow.position());
+            if (way.lengthSqr() > 0.5 && Math.floorMod(arrow.getUUID().hashCode() ^ npc.getId() * 31, 100) < SEES
+                    && way.normalize().dot(to.normalize()) > 0.96 && !(arrow.getOwner() != null && npc.isAlliedTo(arrow.getOwner()))) {
+                from = (float) Math.toDegrees(Math.atan2(way.x, -way.z)); // hacia de donde viene
+                cover = 5 + (int) (to.length() / way.length());
+                if (!npc.isUsingItem()) {
+                    npc.startUsingItem(InteractionHand.OFF_HAND);
+                    guard = cover;
+                }
+                return;
             }
         }
     }

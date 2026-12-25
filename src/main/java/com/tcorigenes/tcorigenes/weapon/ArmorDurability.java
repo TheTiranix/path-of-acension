@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.weapon;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,6 +22,8 @@ public final class ArmorDurability {
     private static final Logger LOGGER = LogManager.getLogger();
     /** SRG de Item#maxDamage (1.20.1). */
     private static final String MAX_DAMAGE_FIELD = "f_41371_";
+    /** Los usos nuevos de cada item, para los mods que no miran ese campo (ver MekanismToolUsesMixin). */
+    public static final Map<Item, Integer> CHANGED = new ConcurrentHashMap<>();
 
     private ArmorDurability() {
     }
@@ -27,6 +31,7 @@ public final class ArmorDurability {
     private static void setMaxDamage(Item item, ResourceLocation id, int durability) {
         try {
             ObfuscationReflectionHelper.setPrivateValue(Item.class, item, durability, MAX_DAMAGE_FIELD);
+            CHANGED.put(item, durability);
         } catch (RuntimeException e) {
             LOGGER.warn("[tcorigenes] No se pudo cambiar la durabilidad de {}", id, e);
         }

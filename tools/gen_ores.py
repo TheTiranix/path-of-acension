@@ -49,7 +49,7 @@ if len(sys.argv) > 1:
     save('end_dark_metal_ore', np.where(shine[..., None], metal * 0.95, np.where(around[..., None], ground * 0.45 + np.array((18, 14, 26)), ground)))
 
 SILK = {'condition': 'minecraft:match_tool', 'predicate': {'enchantments': [{'enchantment': 'minecraft:silk_touch', 'levels': {'min': 1}}]}}
-for name, drop, mod in (('deepslate_sapphire_ore', 'iceandfire:sapphire_gem', 'iceandfire'), ('end_dark_metal_ore', 'born_in_chaos_v1:pieceofdarkmetal', 'born_in_chaos_v1')):
+for name, drop, tier in (('deepslate_sapphire_ore', 'iceandfire:sapphire_gem', 'iron'), ('end_dark_metal_ore', 'born_in_chaos_v1:pieceofdarkmetal', 'diamond')):
     own = 'tcorigenes:' + name
     write(f'assets/tcorigenes/blockstates/{name}.json', {'variants': {'': {'model': f'tcorigenes:block/{name}'}}})
     write(f'assets/tcorigenes/models/block/{name}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'tcorigenes:block/{name}'}})
@@ -59,13 +59,10 @@ for name, drop, mod in (('deepslate_sapphire_ore', 'iceandfire:sapphire_gem', 'i
         {'type': 'minecraft:item', 'name': drop, 'functions': [{'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                                                                {'function': 'minecraft:explosion_decay'}]}]}]}], })
     tag('data/minecraft/tags/blocks/mineable/pickaxe.json', own)
-    tag('data/minecraft/tags/blocks/needs_iron_tool.json', own)
+    tag(f'data/minecraft/tags/blocks/needs_{tier}_tool.json', own)
     for kind in ('blocks', 'items'):
         tag(f'data/forge/tags/{kind}/ores.json', own)
-# el zafiro ya salia en las capas del diamante (trapecio de 80 desde el fondo): en la pizarra profunda ahora sale este
-write('data/iceandfire/worldgen/configured_feature/sapphire_ore.json', {'type': 'minecraft:ore', 'config': {'discard_chance_on_air_exposure': 0.5, 'size': 4, 'targets': [
-    {'state': {'Name': 'iceandfire:sapphire_ore'}, 'target': {'predicate_type': 'minecraft:tag_match', 'tag': 'minecraft:stone_ore_replaceables'}},
-    {'state': {'Name': 'tcorigenes:deepslate_sapphire_ore'}, 'target': {'predicate_type': 'minecraft:tag_match', 'tag': 'minecraft:deepslate_ore_replaceables'}}]}})
+# donde y cuanto sale cada mineral del overworld esta en worldgen/OreLayers.java
 # el dark metal del End: vetas del tamaño y la cantidad de las de diamante, en la altura que ocupan las islas
 write('data/tcorigenes/worldgen/configured_feature/end_dark_metal_ore.json', {'type': 'minecraft:ore', 'config': {'discard_chance_on_air_exposure': 0.5, 'size': 4, 'targets': [
     {'state': {'Name': 'tcorigenes:end_dark_metal_ore'}, 'target': {'predicate_type': 'minecraft:block_match', 'block': 'minecraft:end_stone'}}]}})
@@ -74,4 +71,7 @@ write('data/tcorigenes/worldgen/placed_feature/end_dark_metal_ore.json', {'featu
     {'type': 'minecraft:height_range', 'height': {'type': 'minecraft:uniform', 'min_inclusive': {'absolute': 0}, 'max_inclusive': {'absolute': 72}}}, {'type': 'minecraft:biome'}]})
 write('data/tcorigenes/forge/biome_modifier/end_dark_metal_ore.json', {'type': 'forge:add_features', 'biomes': '#minecraft:is_end', 'features': 'tcorigenes:end_dark_metal_ore',
                                                                        'step': 'underground_ores'})
+for kind, ticks in (('smelting', 200), ('blasting', 100)):
+    write(f'data/tcorigenes/recipes/dark_metal_ingot_from_ore_{kind}.json', {'type': 'minecraft:' + kind, 'category': 'misc', 'experience': 2.0, 'cookingtime': ticks,
+                                                                              'ingredient': {'item': 'tcorigenes:end_dark_metal_ore'}, 'result': 'born_in_chaos_v1:dark_metal_ingot'})
 print('listo')

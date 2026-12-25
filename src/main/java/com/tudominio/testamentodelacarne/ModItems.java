@@ -327,6 +327,18 @@ public class ModItems {
     public static final RegistryObject<Item> WINTRY_LEGGINGS = wintryArmor("leggings", net.minecraft.world.item.ArmorItem.Type.LEGGINGS);
     public static final RegistryObject<Item> WINTRY_BOOTS = wintryArmor("boots", net.minecraft.world.item.ArmorItem.Type.BOOTS);
 
+    /** Divine Winter y Divine Primal, hermanas de la solar y la lunar de Celestisynth: de hielo y de tierra. */
+    public static final java.util.List<RegistryObject<Item>> DIVINE = new java.util.ArrayList<>();
+
+    static {
+        for (var type : net.minecraft.world.item.ArmorItem.Type.values()) {
+            DIVINE.add(ITEMS.register("divine_winter_" + type.getName(), () -> new DivineWinterArmorItem(type)));
+        }
+        for (var type : net.minecraft.world.item.ArmorItem.Type.values()) {
+            DIVINE.add(ITEMS.register("divine_primal_" + type.getName(), () -> new DivinePrimalArmorItem(type)));
+        }
+    }
+
     public static final RegistryObject<Item> WINTRY_SWORD = ITEMS.register(
             "wintry_sword", () -> new net.minecraft.world.item.SwordItem(
                     com.tudominio.testamentodelacarne.util.ModTiers.WINTRY_TIER, 3, -2.4F, new Item.Properties()));
@@ -465,6 +477,34 @@ public class ModItems {
     public static final RegistryObject<Item> DARK_METAL_PICKAXE = ITEMS.register(
             "dark_metal_pickaxe", () -> new net.minecraft.world.item.PickaxeItem(
                     com.tudominio.testamentodelacarne.util.ModTiers.DARK_METAL_TIER, 1, -2.8F, new Item.Properties()));
+
+    public static final RegistryObject<Item> DARK_METAL_AXE = ITEMS.register(
+            "dark_metal_axe", () -> new net.minecraft.world.item.AxeItem(
+                    com.tudominio.testamentodelacarne.util.ModTiers.DARK_METAL_TIER, 5.0F, -3.0F, new Item.Properties()));
+
+    public static final RegistryObject<Item> DARK_METAL_SHOVEL = ITEMS.register(
+            "dark_metal_shovel", () -> new net.minecraft.world.item.ShovelItem(
+                    com.tudominio.testamentodelacarne.util.ModTiers.DARK_METAL_TIER, 1.5F, -3.0F, new Item.Properties()));
+
+    public static final RegistryObject<Item> DARK_METAL_HOE = ITEMS.register(
+            "dark_metal_hoe", () -> new net.minecraft.world.item.HoeItem(
+                    com.tudominio.testamentodelacarne.util.ModTiers.DARK_METAL_TIER, -3, 0.0F, new Item.Properties()));
+
+    /** Battlemage de gravitite, la de netherite de Iron's Spellbooks con otra tela: solo existe si esta ese mod. */
+    public static final java.util.List<RegistryObject<Item>> GRAVITITE_MAGE = new java.util.ArrayList<>();
+
+    static {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("irons_spellbooks")) {
+            for (var type : net.minecraft.world.item.ArmorItem.Type.values()) {
+                GRAVITITE_MAGE.add(ITEMS.register("gravitite_mage_" + type.getName(), () -> GravititeMageArmorItem.of(type)));
+            }
+        }
+    }
+
+    /** Para mejorar la Netherite Battlemage a Shadow-Walker. */
+    public static final RegistryObject<Item> LUNAR_RUNE = ITEMS.register("lunar_rune", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    /** Todavia no se usa para nada; aparece muy de vez en cuando en los cofres de las mazmorras (ver RunicPlateLoot). */
+    public static final RegistryObject<Item> RUNIC_PLATE = ITEMS.register("runic_plate", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> PRISMA_CONVERTIDOR = ITEMS.register(
             "prisma_convertidor", () -> new ElementalConverterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));

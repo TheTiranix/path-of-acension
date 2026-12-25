@@ -57,6 +57,10 @@ public class CerberoEntity extends Guardian {
     private final List<Fire> fires = new ArrayList<>();
     private Vec3 leapFrom = Vec3.ZERO, leapTo = Vec3.ZERO, rush = Vec3.ZERO;
     /** El reloj del golpe, en ticks de su animacion, y como estaba en el tick anterior. Arranca antes de cero: lo que tarda en pasar de una pose a otra. */
+    /** Desde el centro del cuerpo: el hocico queda a unos 9, asi que la mordida llega a un bloque y medio de los dientes. */
+    private static final double BITE = 10.5, CLAW = 9.5;
+    /** Mas lejos que esto primero se acerca. */
+    private static final double NEAR = 11.0;
     private double clock, before;
     private String last = "";
     /** Golpes que le quedan de la seguidilla. */
@@ -231,7 +235,7 @@ public class CerberoEntity extends Guardian {
         Vec3 ahead = way(facing);
         Vec3 aside = new Vec3(-ahead.z, 0.0, ahead.x).scale(side);
         double speed = wild ? 0.70 : 0.40;
-        Vec3 step = far > 17.0 ? ahead.scale(speed).add(aside.scale(speed * 0.25)) : aside.scale(speed * 0.75).add(ahead.scale(far > 12.0 ? speed * 0.35 : far < 8.0 ? -speed * 0.6 : 0.0));
+        Vec3 step = far > NEAR ? ahead.scale(speed).add(aside.scale(speed * 0.2)) : aside.scale(speed * 0.75).add(ahead.scale(far > 9.0 ? speed * 0.35 : far < 7.5 ? -speed * 0.6 : 0.0));
         Vec3 next = keep(position().add(step), reach());
         setPos(next.x, ground(), next.z);
     }
@@ -240,6 +244,10 @@ public class CerberoEntity extends Guardian {
     private void choose(ServerPlayer target) {
         boolean wild = isAwakened();
         double far = flat(target.position());
+        if (far > NEAR && far < 26.0 && random.nextInt(3) > 0) {
+            cooldown = 6; // los dientes no llegan: se le viene encima corriendo
+            return;
+        }
         if (chain > 0) {
             chain--;
         } else {
@@ -254,10 +262,8 @@ public class CerberoEntity extends Guardian {
         List<String> options = new ArrayList<>();
         if (off(target.position()) > 100.0) {
             options.add("giro");
-        } else if (far > 30.0) {
+        } else if (far > NEAR) {
             options.addAll(List.of("salto", "embestida"));
-        } else if (far > 16.0) {
-            options.addAll(List.of("salto", "embestida", wild ? "frenesi" : "triple"));
         } else {
             options.addAll(List.of("mordida", "triple", "zarpazo", "zarpazos", "giro"));
             if (wild) {
@@ -294,14 +300,14 @@ public class CerberoEntity extends Guardian {
     private void bite(List<ServerPlayer> fighters, double when, double force) {
         if (at(when)) {
             sound(SoundEvents.EVOKER_FANGS_ATTACK, 3.0F, 0.55F + 0.15F * random.nextFloat());
-            sweep(fighters, position(), 15.5, 40.0, force, 0.7);
+            sweep(fighters, position(), BITE, 40.0, force, 0.7);
         }
     }
 
     private void claw(List<ServerPlayer> fighters, double when, double force) {
         if (at(when)) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.5F);
-            sweep(fighters, position(), 15.0, 80.0, force, 1.3);
+            sweep(fighters, position(), CLAW, 75.0, force, 1.3);
         }
     }
 
@@ -343,7 +349,7 @@ public class CerberoEntity extends Guardian {
                 claw(fighters, 17.2, 0.6);
                 lunge(target, 22.0, 27.5, 5.0);
                 if (at(27.6)) { // las dos manos contra el piso
-                    sweep(fighters, position(), 14.0, 70.0, 0.9, 1.0);
+                    sweep(fighters, position(), CLAW, 70.0, 0.9, 1.0);
                     wave(position().add(way(facing).scale(6.0)));
                 }
                 if (clock > 34.0) {
@@ -379,7 +385,7 @@ public class CerberoEntity extends Guardian {
                     }
                 }
                 if (at(10.0) || at(16.0)) {
-                    sweep(fighters, position(), 17.0, 180.0, 0.6, 2.1);
+                    sweep(fighters, position(), 11.0, 180.0, 0.6, 2.1);
                 }
                 if (clock > 25.0) {
                     rest();
@@ -441,11 +447,11 @@ public class CerberoEntity extends Guardian {
             double t = Mth.clamp((clock - 8.0) / 14.0, 0.0, 1.0);
             setPos(Mth.lerp(t, leapFrom.x, leapTo.x), ground() + 6.5 * Math.sin(Math.PI * t), Mth.lerp(t, leapFrom.z, leapTo.z));
             if (tickCount % 3 == 0) {
-                circle(level, leapTo.x, ground(), leapTo.z, 8.0);
+                circle(level, leapTo.x, ground(), leapTo.z, 6.0);
             }
             if (at(22.0)) {
                 setPos(leapTo.x, ground(), leapTo.z);
-                sweep(fighters, position(), 8.0, 180.0, 1.2, 1.2);
+                sweep(fighters, position(), 6.0, 180.0, 1.2, 1.2);
                 wave(position());
             }
         } else if (clock > 29.0) {
@@ -465,7 +471,7 @@ public class CerberoEntity extends Guardian {
             Vec3 next = keep(position().add(rush.scale((isAwakened() ? 1.45 : 1.25) * tempo())), reach());
             setPos(next.x, ground(), next.z);
             for (ServerPlayer player : fighters) {
-                if (isPlayerNear(player, position().add(rush.scale(4.0)), 7.0, 7.0) && lastHit.add(player.getUUID())) {
+                if (isPlayerNear(player, position().add(rush.scale(5.0)), 5.0, 7.0) && lastHit.add(player.getUUID())) {
                     strike(player, 1.0, rush.add(new Vec3(-rush.z, 0.0, rush.x).scale(random.nextBoolean() ? 0.6 : -0.6)), 1.9);
                 }
             }

@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Fuerza y armaduras pesadas (pedido de alejandr0). Las armaduras de metal, roca y gemas piden 80 de fuerza; las de cuero, escamas, piel, cota
+ * Fuerza y armaduras pesadas (pedido de alejandr0). Las armaduras de metal, roca, gemas y madera piden 80 de fuerza; las de cuero, escamas, piel, cota
  * de malla y tela no piden nada. Con menos de 80 de fuerza se pueden usar, pero con una penalizacion ABSOLUTA (igual que los debuff de raza,
  * ver OriginBonuses) a la velocidad de movimiento y de ataque: -100% con 0 de fuerza, bajando en linea recta hasta -35% con 79.
  * Fuerza base: Arquero 80; Ritualista Arcano 50, y hasta 79 una vez que consume el Matrimonio de Carne; el resto de las clases 100.
@@ -29,12 +29,12 @@ public final class HeavyArmor {
             "twilightforest:fiery_", "twilightforest:knightmetal_", "twilightforest:steeleaf_", "twilightforest:ironwood_", "twilightforest:phantom_",
             "iceandfire:dragonsteel_", "iceandfire:silver_metal_", "iceandfire:copper_metal_",
             "cataclysm:cursium_", "cataclysm:ignitium_", "mekanismtools:", "mekanism:mekasuit_",
-            "celestisynth:solar_crystal_", "celestisynth:lunar_stone_", "eeeabsmobs:ghost_warrior_",
+            "celestisynth:solar_crystal_", "celestisynth:lunar_stone_", "testamentodelacarne:divine_", "eeeabsmobs:ghost_warrior_",
             "alexscaves:diving_", "seadwellers:depth_", "mowziesmobs:wrought_", "create:netherite_diving_",
             "panascraftrpgmod:upgraded_armor_", "panascraftrpgmod:void_armor_", "panascraftrpgmod:the_king_of_the_abyss_armor_",
             "cataclysm:bone_reptile_",
             "iceandfire:armor_copper_metal_", "iceandfire:armor_silver_metal_", "more_useful_copper:copper_",
-            "born_in_chaos_v1:spiny_shell_armor_", "mutantmonsters:mutant_skeleton_", "holyhell:evangelist_"};
+            "timber_tales:wooden_", "born_in_chaos_v1:spiny_shell_armor_", "mutantmonsters:mutant_skeleton_", "holyhell:evangelist_"};
 
     private HeavyArmor() {
     }

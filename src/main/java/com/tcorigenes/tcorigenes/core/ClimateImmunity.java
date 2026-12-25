@@ -70,6 +70,11 @@ public final class ClimateImmunity {
         return wearsSet(player, "celestisynth", LUNAR);
     }
 
+    /** Divine Winter o Divine Primal: el clima no les hace nada, como a las otras dos divinas. */
+    public static boolean wearsWinterOrPrimalSet(Player player) {
+        return wearsSet(player, "testamentodelacarne", "divine_winter_") || wearsSet(player, "testamentodelacarne", "divine_primal_");
+    }
+
     public static boolean wearsYetiSet(Player player) {
         return wearsSet(player, "twilightforest", "yeti_");
     }
@@ -96,11 +101,11 @@ public final class ClimateImmunity {
 
     /** Inmunidad al frio: sets divinos (solar/lunar) y set completo de Yeti. */
     public static boolean isColdImmune(Player player) {
-        return wearsSolarSet(player) || wearsLunarSet(player) || wearsYetiSet(player);
+        return wearsImmunitySet(player) || wearsYetiSet(player);
     }
 
     public static boolean wearsImmunitySet(Player player) {
-        return wearsSolarSet(player) || wearsLunarSet(player);
+        return wearsSolarSet(player) || wearsLunarSet(player) || wearsWinterOrPrimalSet(player);
     }
 
     public static boolean isFireImmune(Player player) {
@@ -109,7 +114,7 @@ public final class ClimateImmunity {
     }
 
     public static boolean isHeatImmune(Player player) {
-        return isFireImmune(player) || wearsLunarSet(player);
+        return isFireImmune(player) || wearsImmunitySet(player);
     }
 
     private static void refresh(Player player, MobEffect effect) {
@@ -125,14 +130,13 @@ public final class ClimateImmunity {
         }
         Player player = event.player;
         boolean solar = wearsSolarSet(player);
-        boolean lunar = wearsLunarSet(player);
         if (isWitherImmune(player)) {
             player.removeEffect(MobEffects.WITHER);
         }
         if (wearsIgnitiumSet(player)) {
             refresh(player, MobEffects.FIRE_RESISTANCE);
         }
-        if (!solar && !lunar) {
+        if (!wearsImmunitySet(player)) {
             if (wearsYetiSet(player)) {
                 refresh(player, ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.fromNamespaceAndPath("toughasnails", "ice_resistance")));
             }

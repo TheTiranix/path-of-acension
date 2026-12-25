@@ -36,6 +36,7 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
     private final ModelPart horns;
     private final ModelPart ears;
     private final ModelPart halo;
+    private final ModelPart lids;
     private final ModelPart wingR;
     private final ModelPart wingL;
     private final ModelPart tail;
@@ -66,6 +67,7 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         horns = head.getChild("horns");
         ears = head.getChild("ears");
         halo = head.getChild("halo");
+        lids = head.getChild("lids");
         wingR = torso.getChild("wing_r");
         wingL = torso.getChild("wing_l");
         tail = torso.getChild("tail");
@@ -85,6 +87,7 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         horns.visible = tail.visible = people == Kingdom.People.DEMON;
         halo.visible = wingR.visible = wingL.visible = people == Kingdom.People.ANGEL;
         ears.visible = people == Kingdom.People.ELF;
+        lids.visible = npc.isSleeping();
         int bust = npc.getUUID().hashCode() >>> 11 & 3; // 3: ninguna
         for (int i = 0; i < busts.size(); i++) {
             busts.get(i).visible = i == bust;

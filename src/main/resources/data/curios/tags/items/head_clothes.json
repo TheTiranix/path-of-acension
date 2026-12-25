@@ -10,6 +10,14 @@
       "required": false
     },
     {
+      "id": "testamentodelacarne:divine_primal_helmet",
+      "required": false
+    },
+    {
+      "id": "testamentodelacarne:divine_winter_helmet",
+      "required": false
+    },
+    {
       "id": "cataclysm:ignitium_helmet",
       "required": false
     },

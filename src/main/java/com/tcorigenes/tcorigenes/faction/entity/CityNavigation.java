@@ -29,7 +29,10 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 class CityNavigation extends GroundPathNavigation {
     private static final double CLOSE = 10.0;
     private static final int SHUT = 40;
+    /** Ticks con el proximo paso justo arriba o abajo y sin escalera de mano: no va a llegar, y mientras tanto gira sobre si mismo. */
+    private static final int HOPELESS = 15;
     private final Map<BlockPos, Integer> opened = new HashMap<>();
+    private int over;
 
     CityNavigation(FactionNpcEntity npc, Level level) {
         super(npc, level);
@@ -70,6 +73,12 @@ class CityNavigation extends GroundPathNavigation {
             int next = path.getNextNodeIndex();
             Node to = path.getNode(next);
             BlockPos feet = to.asBlockPos();
+            over = feet.getX() == mob.getBlockX() && feet.getZ() == mob.getBlockZ() && Math.abs(feet.getY() - mob.getY()) >= 1.0 && mob.onGround() && !mob.onClimbable() ? over + 4 : 0;
+            if (over > HOPELESS) {
+                over = 0;
+                stop();
+                return;
+            }
             boolean vertical = feet.getX() == mob.getBlockX() && feet.getZ() == mob.getBlockZ() && feet.getY() != mob.getBlockY() || mob.onClimbable();
             for (int dy = vertical ? -1 : 0; dy <= (vertical ? 2 : 1); dy++) {
                 open(feet.above(dy), vertical);

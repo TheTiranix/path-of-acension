@@ -13,6 +13,7 @@ import com.tcorigenes.tcorigenes.faction.kingdom.Outposts.Outpost;
 import com.tcorigenes.tcorigenes.faction.kingdom.Territory;
 import com.tcorigenes.tcorigenes.faction.social.Reputation;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -55,10 +56,14 @@ public final class War {
     private static final int SIGHT = 110;
     private static final int GONE = 170;
     private static final double INSIDE = 24.0;
+    /** Mas cerca que esto del centro ya entro, y a esta otra distancia salen a recibirlo. */
+    private static final double STORMED = 17.0;
+    private static final double ALARM = 34.0;
     /** De a un segundo: cuanto hay que aguantar adentro sin defensores para tomarla, y cuanto dura como mucho un ataque. */
     private static final int HOLD = 8;
     private static final int MOST = 300;
-    private static final int GARRISON = 5;
+    private static final int GARRISON = 15;
+    private static final int TROOP = 24;
     private static final int FIRST = 700;
     private static final int REST = 26000;
     private static final int PATROL = 9000;
@@ -148,12 +153,13 @@ public final class War {
         }
         Battle battle = new Battle(level, outpost, holder, foe);
         int defenders = soldiers(level, outpost.center(), holder, INSIDE + 8.0).size();
-        int count = Math.max(3, Math.min(8, defenders - 2 + random.nextInt(4))); // con uno por defensor ganan casi siempre: llegan juntos y los de adentro salen de a uno
+        int count = Math.max(6, Math.min(TROOP, defenders - 3 + random.nextInt(7)));
+        List<BlockPos> gates = KingdomPiece.gates(outpost);
         for (int i = 0; i < count; i++) {
-            Job job = i == 1 && random.nextInt(5) < 2 ? Job.MAGE : i == 2 || i == 5 ? Job.ARCHER : Job.GUARD;
-            FactionNpcEntity one = enlist(level, foe, job, from, 5, i == 0 || i == 3 && random.nextBoolean());
+            Job job = i % 8 == 1 && random.nextInt(5) < 2 ? Job.MAGE : i % 8 == 2 || i % 8 == 5 ? Job.ARCHER : Job.GUARD;
+            FactionNpcEntity one = enlist(level, foe, job, from, 8, i == 0 || i % 8 == 3 && random.nextBoolean());
             if (one != null) {
-                one.setOrders(outpost.center());
+                one.fightAt(outpost.center(), gates, true);
                 battle.troops.add(one.getUUID());
                 if (one.getVehicle() != null) {
                     battle.mounts.add(one.getVehicle().getUUID());
@@ -273,6 +279,7 @@ public final class War {
         }
         if (watching.isEmpty()) { // nadie mira: se vuelven, y queda para otra vez
             troops.forEach(War::dismiss);
+            soldiers(level, center, battle.defender, SIGHT).forEach(FactionNpcEntity::stopFighting);
             battle.bar.removeAllPlayers();
             NEXT.put(center, level.getGameTime() + FIRST * 4L);
             return false;
@@ -282,12 +289,26 @@ public final class War {
         new HashSet<>(battle.bar.getPlayers()).stream().filter(p -> !watching.contains(p)).forEach(battle.bar::removePlayer);
         watching.stream().filter(p -> p.distanceToSqr(center.getCenter()) < SIGHT * SIGHT).forEach(battle.bar::addPlayer);
         for (FactionNpcEntity one : troops) { // el que ya no ve a nadie va por el que quede: siempre hay alguno arriba de la torre, y a caballo no se sube
-            if (one.getTarget() == null && !defenders.isEmpty() && one.distanceToSqr(center.getCenter()) < INSIDE * INSIDE) {
-                FactionNpcEntity foe = defenders.get(level.random.nextInt(defenders.size()));
+            FactionNpcEntity foe = one.getTarget() == null && one.distanceToSqr(center.getCenter()) < STORMED * STORMED ? nearest(one, defenders) : null;
+            if (foe != null) {
                 one.setTarget(foe);
-                if (foe.getY() > one.getY() + 3.0) {
+                if (foe.getY() > one.getY() + 2.0) {
                     one.stopRiding();
                 }
+            }
+        }
+        List<FactionNpcEntity> close = troops.stream().filter(n -> n.distanceToSqr(center.getCenter()) < ALARM * ALARM).toList();
+        List<BlockPos> gates = KingdomPiece.gates(battle.outpost);
+        for (FactionNpcEntity one : defenders) { // al que ya entro lo atacan; a los que vienen los esperan en el porton por donde van a pasar
+            one.fightAt(center, gates, false);
+            FactionNpcEntity foe = one.getTarget() == null && !one.isArcher() ? nearest(one, close) : null;
+            if (foe == null) {
+                one.guard(null);
+            } else if (one.isInFort(foe)) {
+                one.setTarget(foe);
+            } else {
+                BlockPos gate = gates.stream().min(Comparator.comparingDouble(g -> g.distToCenterSqr(foe.position()))).orElse(center);
+                one.guard(center.offset((gate.getX() - center.getX()) * 2 / 3, 1, (gate.getZ() - center.getZ()) * 2 / 3));
             }
         }
         boolean inside = troops.stream().anyMatch(n -> n.distanceToSqr(center.getCenter()) < INSIDE * INSIDE / 3.0);
@@ -304,6 +325,12 @@ public final class War {
         return true;
     }
 
+    /** El que tiene mas a mano, contando que subir o bajar lleva mucho mas que caminar. */
+    @Nullable
+    private static FactionNpcEntity nearest(FactionNpcEntity one, List<FactionNpcEntity> foes) {
+        return foes.stream().min(Comparator.comparingDouble(foe -> one.distanceTo(foe) + 5.0 * Math.abs(foe.getY() - one.getY()))).orElse(null);
+    }
+
     private static void dismiss(FactionNpcEntity one) {
         if (one.getVehicle() instanceof Mob mount) {
             mount.discard();
@@ -317,6 +344,7 @@ public final class War {
         Kingdom winner = taken ? battle.attacker : battle.defender;
         Kingdom loser = taken ? battle.defender : battle.attacker;
         battle.bar.removeAllPlayers();
+        soldiers(level, center, winner, SIGHT).forEach(FactionNpcEntity::stopFighting);
         for (UUID id : battle.mounts) { // los animales que se quedaron sin jinete no se acumulan, salvo que alguien se haya llevado uno
             if (level.getEntity(id) instanceof Mob mount && !mount.isVehicle() && !mount.isLeashed()) {
                 mount.discard();
@@ -327,11 +355,10 @@ public final class War {
             KingdomPiece.raiseFlag(level, battle.outpost, winner);
         }
         for (FactionNpcEntity one : left) {
-            one.setOrders(null);
             one.setHome(center);
         }
         for (int i = left.size(); i < GARRISON; i++) { // llegan los que se quedan a cuidarla
-            FactionNpcEntity one = enlist(level, winner, i == GARRISON - 1 ? Job.ARCHER : Job.GUARD, center, 9, false);
+            FactionNpcEntity one = enlist(level, winner, i % 5 == 4 ? Job.ARCHER : Job.GUARD, center, 12, false);
             if (one != null) {
                 one.setHome(center);
             }

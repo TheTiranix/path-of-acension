@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "irons_spellbooks:item/netherite_mage_helmet",
+        "irons_spellbooks:item/netherite_mage_chestplate",
+        "irons_spellbooks:item/netherite_mage_leggings",
+        "irons_spellbooks:item/netherite_mage_boots"
+      ],
+      "palette_key": "testamentodelacarne:palettes/gravitite_mage_from",
+      "permutations": {
+        "gravitite_mage": "testamentodelacarne:palettes/gravitite_mage"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "born_in_chaos_v1:item/tiemnyishliem",
+        "born_in_chaos_v1:item/tiemnyinaghrudnik",
+        "born_in_chaos_v1:item/tiemnyieponozhi",
+        "born_in_chaos_v1:item/tiemnyiboty"
+      ],
+      "palette_key": "testamentodelacarne:palettes/divine_primal_from",
+      "permutations": {
+        "divine_primal": "testamentodelacarne:palettes/divine_primal"
+      }
+    }
+  ]
+}

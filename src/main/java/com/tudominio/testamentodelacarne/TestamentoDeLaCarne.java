@@ -139,6 +139,13 @@ public class TestamentoDeLaCarne {
                         output.accept((ItemLike) ModItems.SAPPHIRE_SHOVEL.get());
                         output.accept((ItemLike) ModItems.SAPPHIRE_HOE.get());
                         output.accept((ItemLike) ModItems.DARK_METAL_PICKAXE.get());
+                        output.accept((ItemLike) ModItems.DARK_METAL_AXE.get());
+                        output.accept((ItemLike) ModItems.DARK_METAL_SHOVEL.get());
+                        output.accept((ItemLike) ModItems.DARK_METAL_HOE.get());
+                        ModItems.GRAVITITE_MAGE.forEach(piece -> output.accept((ItemLike) piece.get()));
+                        ModItems.DIVINE.forEach(piece -> output.accept((ItemLike) piece.get()));
+                        output.accept((ItemLike) ModItems.LUNAR_RUNE.get());
+                        output.accept((ItemLike) ModItems.RUNIC_PLATE.get());
                         output.accept((ItemLike) ModItems.PRISMA_CONVERTIDOR.get());
                         MaterialWeapons.ALL.forEach(weapon -> output.accept((ItemLike) weapon.get()));
                         // Armas de otros mods que no aparecian en el creativo.

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " N ",
+    "NXN",
+    " N "
+  ],
+  "key": {
+    "N": {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    "X": [
+      {
+        "item": "testamentodelacarne:dark_chainmail_chestplate"
+      },
+      {
+        "item": "born_in_chaos_v1:nightmare_mantleofthe_night_chestplate"
+      }
+    ]
+  },
+  "result": {
+    "item": "testamentodelacarne:gravitite_mage_chestplate"
+  }
+}

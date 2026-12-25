@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.weapon;
 
 import com.tudominio.elementaldamage.ModAttributes;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +15,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
+ * Las cuatro armaduras divinas comparten numeros y cada una sube una magia: fuego, lunar, hielo (Divine Winter) y tierra (Divine Primal).
  * Divine Solar Armor (Solar Crystal) y Divine Lunar Armor (Lunar Stone), de Celestisynth (pedidos de alejandr0):
  * 750 de tenacidad de armadura por pieza; ninguna tiene spell resistance ni resistencia magica al fuego; la solar suma
  * 2.5% de poder de hechizos de fuego por pieza y la lunar 2.5% de poder de hechizos lunares por pieza (atributo propio);
@@ -57,6 +59,13 @@ public final class DivineArmorTweaks {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000034")};
     private static final String[] KNOCKBACK_SETS = {"aether:gravitite_", "twilightforest:fiery_", "testamentodelacarne:wintry_",
             "iceandfire:dragonsteel_"};
+
+    /** Que magia sube cada una. */
+    private static final Map<String, String> POWERS = Map.of(
+            "celestisynth:solar_crystal_", "irons_spellbooks:fire_spell_power",
+            "celestisynth:lunar_stone_", ModAttributes.LUNAR_SPELL_POWER.getId().toString(),
+            "testamentodelacarne:divine_winter_", "irons_spellbooks:ice_spell_power",
+            "testamentodelacarne:divine_primal_", "irons_spellbooks:nature_spell_power");
 
     private DivineArmorTweaks() {
     }
@@ -115,12 +124,8 @@ public final class DivineArmorTweaks {
                 school(event, "Magia lunar", "irons_spellbooks:eldritch_spell_power", "irons_spellbooks:eldritch_magic_resist");
             }
         }
-        if (id == null || !id.getNamespace().equals("celestisynth")) {
-            return;
-        }
-        boolean solar = id.getPath().startsWith("solar_crystal_");
-        boolean lunar = id.getPath().startsWith("lunar_stone_");
-        if (!solar && !lunar) {
+        String power = id == null ? null : POWERS.entrySet().stream().filter(e -> id.toString().startsWith(e.getKey())).map(Map.Entry::getValue).findFirst().orElse(null);
+        if (power == null || !(event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem)) {
             return;
         }
         int slot = index(event.getSlotType());
@@ -138,16 +143,12 @@ public final class DivineArmorTweaks {
         event.removeAttribute(Attributes.ARMOR_TOUGHNESS);
         event.addModifier(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(
                 TOUGHNESS_IDS[slot], "Armadura divina", TOUGHNESS, AttributeModifier.Operation.ADDITION));
-        if (solar) {
-            Attribute firePower = ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "fire_spell_power"));
-            if (firePower != null) {
-                event.addModifier(firePower, new AttributeModifier(
-                        POWER_IDS[slot], "Armadura solar divina", SPELL_POWER, AttributeModifier.Operation.MULTIPLY_BASE));
-            }
-        } else {
+        if (id.getPath().startsWith("lunar_stone_")) {
             event.removeAttribute(Attributes.KNOCKBACK_RESISTANCE);
-            event.addModifier(ModAttributes.LUNAR_SPELL_POWER.get(), new AttributeModifier(
-                    POWER_IDS[slot], "Armadura lunar divina", SPELL_POWER, AttributeModifier.Operation.MULTIPLY_BASE));
+        }
+        Attribute school = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation(power));
+        if (school != null) {
+            event.addModifier(school, new AttributeModifier(POWER_IDS[slot], "Armadura divina", SPELL_POWER, AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 }

@@ -28,6 +28,8 @@ public class MinosEntity extends Guardian {
     private static final int FALL = 22, CRACK = 26;
     /** Adentro de la plaza, sin pisar su sitial. */
     private static final double LIMIT = 0.72;
+    /** Hasta donde pega la cola, desde el centro del cuerpo. */
+    private static final double TAIL = 18.0;
 
     /** Un mazazo que cae del cielo. */
     private static final class Blow {
@@ -131,17 +133,20 @@ public class MinosEntity extends Guardian {
         }
         double far = flat(target.position());
         turn(target.position(), 4.0F);
-        if (far > 8.0) {
-            Vec3 next = keep(position().add(way(facing).scale(angry ? 0.2 : 0.14)), LIMIT);
+        if (far > 7.5) { // va hacia el: el mazo no llega de lejos
+            Vec3 next = keep(position().add(way(facing).scale(angry ? 0.36 : 0.27)), LIMIT);
             setPos(Math.min(next.x, HellShape.CITY_X + 14.0), ground(), next.z);
         }
         if (--cooldown > 0) {
             return;
         }
+        if (far > TAIL && (done + 1) % 5 != 2) {
+            return; // sigue caminando
+        }
         done++;
         if (done % 5 == 2 && sentence <= 0) {
             begin("sentencia");
-        } else if (far > 15.0) {
+        } else if (far > 11.0) {
             begin("coletazo");
         } else {
             begin(switch (random.nextInt(3)) {
@@ -160,12 +165,12 @@ public class MinosEntity extends Guardian {
                 if (attackTick < 15 && target != null) {
                     turn(target.position(), 5.0F);
                 } else if (attackTick < 23 && attackTick % 3 == 0) {
-                    circle(level, head.x, ground(), head.z, 6.0);
+                    circle(level, head.x, ground(), head.z, 3.8);
                 } else if (attackTick == 23) {
                     sound(SoundEvents.GENERIC_EXPLODE, 4.0F, 0.5F);
                     sound(SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()), head.x, ground() + 0.5, head.z, 160, 3.0, 0.5, 3.0, 0.4);
-                    sweep(fighters, head, 6.5, 180.0, 1.5, 1.0);
+                    sweep(fighters, head, 3.8, 180.0, 1.5, 1.0);
                     for (int i = -2; i <= 2; i++) {
                         cracks.add(new Crack(head, way(facing + i * 24.0)));
                     }
@@ -178,14 +183,14 @@ public class MinosEntity extends Guardian {
                     turn(target.position(), 5.0F);
                 } else if (attackTick == 19) {
                     sound(SoundEvents.PLAYER_ATTACK_SWEEP, 4.0F, 0.4F);
-                    sweep(fighters, position(), 16.0, 105.0, 1.0, 2.3);
+                    sweep(fighters, position(), 11.0, 95.0, 1.0, 2.3);
                 } else if (attackTick > 34) {
                     end(rest);
                 }
             }
             case "pisoton" -> {
                 if (attackTick == 21) {
-                    sweep(fighters, position(), 7.0, 180.0, 0.9, 1.2);
+                    sweep(fighters, position(), 5.0, 180.0, 0.9, 1.2);
                     wave(position());
                 } else if (angry && attackTick == 31) {
                     wave(position());
@@ -214,7 +219,7 @@ public class MinosEntity extends Guardian {
         }
         Vec3 way = way(facing);
         if (attackTick < 18 && attackTick % 3 == 0) {
-            for (double d = 5.0; d < 34.0; d += 1.5) {
+            for (double d = 5.0; d < TAIL; d += 1.5) {
                 particle(level, ParticleTypes.SOUL_FIRE_FLAME, getX() + way.x * d, ground() + 0.2, getZ() + way.z * d);
             }
         } else if (attackTick == 18) {
@@ -222,7 +227,7 @@ public class MinosEntity extends Guardian {
             for (ServerPlayer player : fighters) {
                 Vec3 to = player.position().subtract(position());
                 double along = to.x * way.x + to.z * way.z, side = Math.abs(to.x * way.z - to.z * way.x);
-                if (along > 3.0 && along < 34.0 && side < 2.4 && Math.abs(to.y) < 7.0) {
+                if (along > 3.0 && along < TAIL && side < 2.0 && Math.abs(to.y) < 7.0) {
                     strike(player, 0.6, way, -Math.min(3.2, along * 0.13));
                 }
             }

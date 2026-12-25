@@ -1,27 +1,18 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne;
 
-import com.tudominio.testamentodelacarne.client.WintryArmorRenderer;
+import com.tudominio.testamentodelacarne.client.WintryArmorModel;
 import com.tudominio.testamentodelacarne.util.WintryArmorMaterial;
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
-/** La armadura wintry: placas con modelo propio (sale de tools/armor_models/wintry.py). */
-public class WintryArmorItem extends ArmorItem implements GeoItem {
-    public static final ResourceLocation TEXTURE = new ResourceLocation("testamentodelacarne", "textures/models/armor/wintry.png");
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-
+/** La armadura wintry: placas oscuras con filos de hielo que brillan (texturas wintry_layer_1 y 2, de tools/armor_models/wintry.py). */
+public class WintryArmorItem extends ArmorItem {
     public WintryArmorItem(ArmorItem.Type type) {
         super(WintryArmorMaterial.INSTANCE, type, new Properties());
     }
@@ -29,31 +20,15 @@ public class WintryArmorItem extends ArmorItem implements GeoItem {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
-            private WintryArmorRenderer renderer;
+            private WintryArmorModel model;
 
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
-                if (renderer == null) {
-                    renderer = new WintryArmorRenderer();
+                if (model == null) {
+                    model = new WintryArmorModel(slot);
                 }
-                renderer.prepForRender(entity, stack, slot, original);
-                return renderer;
+                return model; // la pose y las partes visibles se las copia Forge del original
             }
         });
-    }
-
-    @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return TEXTURE.toString();
-    }
-
-    /** No se mueve nada suelto. */
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
     }
 }

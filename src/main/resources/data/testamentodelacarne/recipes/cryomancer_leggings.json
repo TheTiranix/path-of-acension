@@ -1,0 +1,23 @@
+{
+  "type": "testamentodelacarne:tier3_shaped",
+  "category": "equipment",
+  "pattern": [
+    " R ",
+    "NXN",
+    " N "
+  ],
+  "key": {
+    "R": {
+      "item": "irons_spellbooks:ice_rune"
+    },
+    "N": {
+      "item": "testamentodelacarne:wintry_ingot"
+    },
+    "X": {
+      "item": "testamentodelacarne:gravitite_mage_leggings"
+    }
+  },
+  "result": {
+    "item": "irons_spellbooks:cryomancer_leggings"
+  }
+}

@@ -45,6 +45,13 @@ public final class GuardGear {
     private static final Suit WINTRY = suit("testamentodelacarne:wintry_%s", "testamentodelacarne:wintry_sword", "testamentodelacarne:wintry_halberd",
             "testamentodelacarne:wintry_battleaxe");
 
+    /** Metales que no son de ningun reino en particular: cada tanto un guardia lleva uno de estos en vez del comun o del bueno de su ciudad. */
+    private static final List<Suit> COMMON = List.of(suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword", "mekanismtools:bronze_axe", "vtaw_mw:iron_halberd"),
+            suit("iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "basicweapons:iron_spear"));
+    private static final List<Suit> FINE = List.of(suit("mekanismtools:osmium_%s", "mekanismtools:osmium_sword", "mekanismtools:osmium_axe", "vtaw_mw:diamond_halberd"),
+            suit("aether:obsidian_%s", "minecraft:diamond_sword", "vtaw_mw:diamond_battleaxe", "basicweapons:diamond_spear"),
+            suit("mekanismtools:refined_glowstone_%s", "mekanismtools:refined_glowstone_sword", "mekanismtools:refined_glowstone_axe", "basicweapons:diamond_glaive"));
+
     private GuardGear() {
     }
 
@@ -129,6 +136,10 @@ public final class GuardGear {
         int roll = random.nextInt(12);
         Suit suit = roll < PLAIN[riches] ? armory.plain : roll < PLAIN[riches] + GOOD[riches] ? armory.good
                 : riches == Riches.TOP ? (random.nextBoolean() ? armory.best : rare(kingdom)) : riches == 0 ? CHIEF : VETERAN;
+        List<Suit> others = suit == armory.plain ? COMMON : suit == armory.good ? FINE : List.of();
+        if (!others.isEmpty() && random.nextInt(3) == 0) {
+            suit = others.get(random.nextInt(others.size()));
+        }
         for (int i = 0; i < SLOTS.length; i++) {
             String piece = i == 0 && suit.armor.startsWith("valoria:samurai") ? "kabuto" : PIECES[i];
             put(guard, SLOTS[i], String.format(suit.armor, piece), "minecraft:iron_" + PIECES[i]);

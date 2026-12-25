@@ -51,6 +51,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -155,16 +156,26 @@ public class KingdomPiece extends StructurePiece {
         return level.getBlockState(outpost.center().above(5)).is(BlockTags.FENCES);
     }
 
+    /** Mas cerca que esto del centro de una avanzada ya se paso el cerco. */
+    public static final double FORT = OutpostPlan.WALL - 1.5;
+
+    /** Por donde se entra a la avanzada, del lado de afuera. */
+    public static List<BlockPos> gates(Outposts.Outpost outpost) {
+        return java.util.Arrays.stream(OutpostPlan.gates(outpost.seed())).map(at -> outpost.center().offset(at[0], 1, at[1])).toList();
+    }
+
     /** Todo lo que lleva el color del dueño pasa al del nuevo (bandera, estandartes y carpas), y el cofre tambien. */
     public static void raiseFlag(ServerLevel level, Outposts.Outpost outpost, Kingdom kingdom) {
         KingdomPiece piece = new KingdomPiece(outpost, level);
         Blueprint bp = OutpostPlan.build(piece.kingdom, piece.seed);
-        String old = color(outpost.owner()) + "_";
+        // las de antes del plano nuevo tienen el mastil mas corto y las carpas en otro lado: en esas se mira lo que hay puesto
+        boolean older = !level.getBlockState(outpost.center().above(OutpostPlan.MAST)).is(BlockTags.FENCES);
+        String old = color(older && kingdom == outpost.owner() ? outpost.rival() : outpost.owner()) + "_";
         for (int y = 1; y <= bp.maxY; y++) {
             for (int x = -bp.radius; x <= bp.radius; x++) {
                 for (int z = -bp.radius; z <= bp.radius; z++) {
-                    String name = bp.name(bp.get(x, y, z));
                     BlockPos at = outpost.center().offset(x, y, z);
+                    String name = older ? BlockStateParser.serialize(level.getBlockState(at)).replace("minecraft:", "") : bp.name(bp.get(x, y, z));
                     if (level.getBlockEntity(at) instanceof PrivateChestBlockEntity chest) {
                         chest.setKingdom(kingdom.id());
                         chest.setChanged();
@@ -856,9 +867,14 @@ public class KingdomPiece extends StructurePiece {
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.SENTRY || s.job() == Blueprint.Job.WATCH).toList(), Integer.MAX_VALUE, box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.HEALER).toList(), HEALERS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.BUILDER).toList(), BUILDERS[rank], box, random);
+        stands(level, plan, box, random);
+    }
+
+    /** Los soportes con armadura que van en box y todavia no estan. */
+    void stands(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
         for (Blueprint.Stand spot : plan.bp.stands) {
             BlockPos at = center.offset(spot.x(), spot.y(), spot.z());
-            ArmorStand stand = box.isInside(at) ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
+            ArmorStand stand = box.isInside(at) && level.getEntitiesOfClass(ArmorStand.class, new AABB(at)).isEmpty() ? EntityType.ARMOR_STAND.create(level.getLevel()) : null;
             if (stand != null) {
                 // no se rompe ni se le saca nada sin tirar la moneda (faction.social.Stands)
                 CompoundTag tag = new CompoundTag();

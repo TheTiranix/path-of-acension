@@ -105,7 +105,7 @@ public final class CraftingGate {
             result = ItemStack.EMPTY; // recetas especiales que no saben decir su resultado sin contexto
         }
         ResourceLocation resultId = result.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(result.getItem());
-        if (resultId != null && resultId.getNamespace().equals("celestisynth")) {
+        if (resultId != null && (resultId.getNamespace().equals("celestisynth") || resultId.toString().startsWith("testamentodelacarne:divine_"))) {
             tier = 4;
         } else if (resultId != null && isTier3Gear(resultId)) {
             tier = 3;

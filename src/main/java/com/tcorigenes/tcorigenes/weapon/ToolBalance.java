@@ -30,7 +30,7 @@ public final class ToolBalance {
     }
 
     private static boolean isMiningTool(String path) {
-        return path.endsWith("_pickaxe") || path.endsWith("_axe") || path.endsWith("_shovel") || path.endsWith("_hoe");
+        return path.endsWith("_pickaxe") || path.endsWith("_axe") || path.endsWith("_shovel") || path.endsWith("_hoe") || path.endsWith("_paxel");
     }
 
     /** Stats de minado de la herramienta, o null si no es una de las del pedido. */
@@ -39,6 +39,9 @@ public final class ToolBalance {
             return null;
         }
         String s = id.toString();
+        if (s.startsWith("mekanismtools:bronze_")) {
+            return new Stat(0.75, 2); // igual al hierro
+        }
         if (s.startsWith("testamentodelacarne:sapphire_")) {
             return new Stat(1.03, 3);
         }

@@ -20,6 +20,7 @@ los mismos cambios. Los mods de terceros NO estan en este repo (ver `MODS.txt`).
 | `config/toughasnails/` | `config/toughasnails/` | Sed al 10%, regeneracion sin depender de la sed, dano por temperatura extrema tras 1 dia |
 | `config/apotheosis/` | `config/apotheosis/` | Bosses invasores tambien en Twilight Forest y The Aether |
 | `config/twilightforest-common.toml` | `config/` | `cloudBlockPrecipitationDistance = 0`: con 32 miraba 32 bloques hacia arriba por cada criatura y cada tick |
+| `config/shouldersurfing-client.toml` | `config/` | La mira de la camara al hombro busca a 64 bloques y no a 400: lo hace varias veces por cuadro |
 | `ftbquests/` | `config/ftbquests/` | Quests, con 1 punto de habilidad en las que dan XP |
 | `fancymenu/` | `config/fancymenu/` | Menu principal tetrico (FancyMenu): fondo, logo, botones oscuros y ambiente sonoro en bucle. Recursos originales generados con `tools/gen_menu_assets.py` |
 | `legacy-kubejs/` | `kubejs/` | Scripts de KubeJS |

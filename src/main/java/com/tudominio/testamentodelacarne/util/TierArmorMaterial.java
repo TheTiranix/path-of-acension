@@ -16,6 +16,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class TierArmorMaterial implements ArmorMaterial {
     public static final TierArmorMaterial ARCANE = new TierArmorMaterial("testamentodelacarne:arcane", "irons_spellbooks:arcane_salvage");
     public static final TierArmorMaterial BLACK_STEEL = new TierArmorMaterial("testamentodelacarne:black_steel", "cataclysm:black_steel_ingot");
+    /** Divine Winter y Divine Primal: todo lo suyo (proteccion, tenacidad, irrompibles) lo ponen WeaponBalance y DivineArmorTweaks. */
+    public static final TierArmorMaterial DIVINE = new TierArmorMaterial("testamentodelacarne:divine", "celestisynth:supernal_netherite_ingot");
     private static final int[] DURABILITY = {5000, 5000, 5000, 5000}; // boots, leggings, chestplate, helmet
     private static final int[] DEFENSE = {12, 24, 32, 12};
 

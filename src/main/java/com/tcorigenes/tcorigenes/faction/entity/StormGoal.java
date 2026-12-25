@@ -11,8 +11,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** El que ataca una avanzada y tiene al enemigo arriba de la torre sube por la escalera de mano: el camino de vanilla no sabe usarlas. */
 class StormGoal extends Goal {
-    private static final double ABOVE = 3.0;
-    private static final int REACH = 10;
+    private static final double ABOVE = 2.5;
+    private static final int REACH = 17;
     private static final int PATIENCE = 200;
     private final FactionNpcEntity npc;
     /** A quien fue a buscar: subiendo lo deja de ver, y el blanco se olvida a los tres segundos. */
@@ -29,7 +29,7 @@ class StormGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (npc.orders() == null || npc.isPassenger() || npc.isArcher() || !isAbove() || --rest > 0) {
+        if (npc.orders() == null || !npc.isInFort(npc) || npc.isPassenger() || npc.isArcher() || !isAbove() || --rest > 0) {
             return false;
         }
         rest = 20;
@@ -42,18 +42,22 @@ class StormGoal extends Goal {
         return foe != null && foe.isAlive() && foe.getY() > npc.getY() + ABOVE && foe.distanceToSqr(npc) < 32.0 * 32.0;
     }
 
-    /** El pie de la escalera mas cercana al centro de la avanzada. */
+    /** El pie de la escalera que sube hasta donde esta el enemigo: la mas cercana a el que llegue a esa altura. */
     private BlockPos ladder(BlockPos center) {
         BlockPos best = null;
+        double closest = Double.MAX_VALUE;
         for (BlockPos at : BlockPos.betweenClosed(center.offset(-REACH, 1, -REACH), center.offset(REACH, 1, REACH))) {
-            if (npc.level().getBlockState(at).is(Blocks.LADDER) && (best == null || at.distSqr(center) < best.distSqr(center))) {
-                best = at.immutable();
-            }
-        }
-        if (best != null) {
-            top = best.getY();
-            while (npc.level().getBlockState(best.atY(top)).is(Blocks.LADDER)) {
-                top++;
+            double far = Math.hypot(at.getX() + 0.5 - foe.getX(), at.getZ() + 0.5 - foe.getZ());
+            if (far < closest && npc.level().getBlockState(at).is(Blocks.LADDER)) {
+                int up = at.getY();
+                while (npc.level().getBlockState(at.atY(up)).is(Blocks.LADDER)) {
+                    up++;
+                }
+                if (Math.abs(up - foe.getY()) < 1.5) {
+                    best = at.immutable();
+                    closest = far;
+                    top = up;
+                }
             }
         }
         return best;

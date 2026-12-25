@@ -211,6 +211,34 @@ public final class WeaponBalance {
         };
     }
 
+    /** Proteccion y usos de la pieza de hierro. */
+    static double ironDefenseOf(String piece) {
+        return switch (piece) {
+            case "chestplate" -> 6;
+            case "leggings" -> 5;
+            default -> 2;
+        };
+    }
+
+    /** Proteccion de la cota de malla; tiene los mismos usos que el hierro. */
+    static double chainDefenseOf(String piece) {
+        return switch (piece) {
+            case "helmet" -> 2;
+            case "chestplate" -> 5;
+            case "leggings" -> 4;
+            default -> 1;
+        };
+    }
+
+    static int ironDurabilityOf(String piece) {
+        return switch (piece) {
+            case "helmet" -> 165;
+            case "chestplate" -> 240;
+            case "leggings" -> 225;
+            default -> 195;
+        };
+    }
+
     /** Zafiro: casco y botas 4, pechera 9, pantalones 7. */
     static double sapphireDefenseOf(String piece) {
         return switch (piece) {
@@ -240,6 +268,12 @@ public final class WeaponBalance {
 
     static int scaledDurability(double defense, double toughness, double gravititeDefense) {
         return (int) Math.round(GRAVITITE_DURABILITY * (defense + toughness) / (gravititeDefense + 4.0));
+    }
+
+    /** Proteccion y tenacidad fijas, y la durabilidad que les corresponde aunque sea menos que la original. gravitite: la defensa de esa pieza que se usa de ancla. */
+    private static void exact(String id, String piece, double defense, double toughness, double gravitite) {
+        ARMOR_FIXED.put(rl(id), new ArmorFixed(defense, toughness, scaledDurability(defense, toughness, gravitite), rl("minecraft:diamond_" + piece)));
+        EXACT_DURABILITY.add(rl(id));
     }
 
     private WeaponBalance() {
@@ -298,9 +332,8 @@ public final class WeaponBalance {
         w("aether:gravitite_sword").dmg(34);
         group("aether:gravitite_sword", 34, "aether:gravitite_axe", "aether:gravitite_pickaxe",
                 "aether:gravitite_shovel", "aether:gravitite_hoe");
-        for (String tool : new String[] {"sword", "axe", "pickaxe", "shovel", "hoe"}) {
-            w("aether:zanite_" + tool).like("minecraft:diamond_" + tool); // zanite = diamante del mismo tipo
-        }
+        w("aether:zanite_sword").dmg(6.5); // zanite = osmium
+        group("aether:zanite_sword", 6.5, "aether:zanite_axe", "aether:zanite_pickaxe", "aether:zanite_shovel", "aether:zanite_hoe");
         w("aether:holy_sword").dmg(11.5).el(LIGHT, 15);
         w("aether:lightning_sword").dmg(15).el(AIR, 4).el(LIGHT, 7.5);
         w("aether:valkyrie_lance").dmg(17).speed(1.5).reach(3.5).two().el(LIGHT, 5.5);
@@ -417,6 +450,18 @@ public final class WeaponBalance {
         group("mekanismtools:osmium_sword", 6.5, "mekanismtools:osmium_axe", "mekanismtools:osmium_pickaxe",
                 "mekanismtools:osmium_shovel", "mekanismtools:osmium_hoe", "mekanismtools:osmium_paxel");
 
+        // Bronce (Mekanism Tools, y la espada y el martillo de Valoria): igual al hierro en todo; la mineria, en ToolBalance.
+        for (String tool : TOOLS5) {
+            w("mekanismtools:bronze_" + tool).like("minecraft:iron_" + tool);
+            TOOL_DURABILITY.put(rl("mekanismtools:bronze_" + tool), 250);
+        }
+        w("mekanismtools:bronze_paxel").like("mekanismtools:iron_paxel");
+        TOOL_DURABILITY.put(rl("mekanismtools:bronze_paxel"), 500);
+        w("valoria:bronze_sword").like("minecraft:iron_sword");
+        w("valoria:bronze_hammer").like("basicweapons:iron_hammer");
+        TOOL_DURABILITY.put(rl("valoria:bronze_sword"), 250);
+        TOOL_DURABILITY.put(rl("valoria:bronze_hammer"), 250);
+
         // Flint Bow: un poco mas de usos que el arco vanilla (384); Dreadbow: 20000 usos.
         TOOL_DURABILITY.put(rl("burnt:flint_bow"), 450);
         TOOL_DURABILITY.put(rl("alexscaves:dreadbow"), 20000);
@@ -481,8 +526,8 @@ public final class WeaponBalance {
                 "born_in_chaos_v1:skullbreaker_hammer", "born_in_chaos_v1:stop_hammer");
         minDur(4000, "born_in_chaos_v1:soulbane");
 
-        // Aether: zanite = diamante, gravitite y valkyrie = netherite, las espadas especiales por encima.
-        minDurTools(1561, "aether:zanite_");
+        // Aether: zanite = osmium, gravitite y valkyrie = netherite, las espadas especiales por encima.
+        minDurTools(1024, "aether:zanite_");
         minDurTools(2031, "aether:gravitite_");
         minDur(2031, "aether:valkyrie_axe", "aether:valkyrie_pickaxe", "aether:valkyrie_shovel", "aether:valkyrie_hoe");
         minDur(2500, "aether:lightning_sword", "aether:holy_sword", "aether:vampire_blade", "aether:flaming_sword",
@@ -543,6 +588,11 @@ public final class WeaponBalance {
         // Herramientas de zafiro (nuestras): al nivel del diamante.
         for (String tool : new String[] {"sword", "axe", "pickaxe", "shovel", "hoe"}) {
             w("testamentodelacarne:sapphire_" + tool).likeScaled("minecraft:diamond_" + tool, 9.0 / 7.0);
+        }
+
+        // Dark metal (nuestras, las que le faltaban al juego de Born in Chaos): 10/7 del diamante, lo mismo que su espada.
+        for (String tool : new String[] {"axe", "pickaxe", "shovel", "hoe"}) {
+            w("testamentodelacarne:dark_metal_" + tool).likeScaled("minecraft:diamond_" + tool, 10.0 / 7.0);
         }
 
         // Knightmetal y Steeleaf: al nivel del diamante.
@@ -609,9 +659,24 @@ public final class WeaponBalance {
             // Neptune (Aether): 5 casco y botas, 10 pechera, 8 pantalones, 3 de tenacidad por pieza.
             double neptuneDefense = times(piece, 3.0);
             ARMOR_FIXED.put(rl("aether:neptune_" + piece), new ArmorFixed(neptuneDefense, 3, scaledDurability(neptuneDefense, 3, defense), rl("minecraft:diamond_" + piece)));
-            // Yeti (Twilight Forest): como gravitite (6/11/9/6) con 5 de tenacidad; 10% de resistencia al retroceso por
+            // Yeti (Twilight Forest): el doble del diamante y 1 mas por pieza, con 5 de tenacidad; 10% de resistencia al retroceso por
             // pieza e inmunidad al frio con el set completo (ver YetiArmor y ClimateImmunity).
-            ARMOR_FIXED.put(rl("twilightforest:yeti_" + piece), new ArmorFixed(defense, 5, scaledDurability(defense, 5, defense), rl("minecraft:diamond_" + piece)));
+            exact("twilightforest:yeti_" + piece, piece, times(piece, 2.0) + 1.0, 5, defense);
+            // Arctic (Twilight Forest): el doble del diamante, con su tenacidad.
+            exact("twilightforest:arctic_" + piece, piece, times(piece, 2.0), 2, defense);
+            // Naga: tres veces el diamante (casco y botas son nuestros, ver NagaArmorItem).
+            exact((piece.equals("chestplate") || piece.equals("leggings") ? "twilightforest" : "testamentodelacarne") + ":naga_" + piece, piece, times(piece, 3.0), 3, defense);
+            // Sorcerer y Arcanist (Ars Nouveau): igual que la cota de malla.
+            for (String set : new String[] {"ars_nouveau:sorcerer_", "ars_nouveau:arcanist_"}) {
+                String id = set + (piece.equals("helmet") ? "hood" : piece.equals("chestplate") ? "robes" : piece);
+                ARMOR_FIXED.put(rl(id), new ArmorFixed(chainDefenseOf(piece), 0, ironDurabilityOf(piece), rl("minecraft:diamond_" + piece)));
+                EXACT_DURABILITY.add(rl(id));
+            }
+            // Wandering Magician y Scarecrow (Iron's Spellbooks, pumpkin_*): igual que el hierro.
+            for (String set : new String[] {"irons_spellbooks:wandering_magician_", "irons_spellbooks:pumpkin_"}) {
+                ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(ironDefenseOf(piece), 0, ironDurabilityOf(piece), rl("minecraft:diamond_" + piece)));
+                EXACT_DURABILITY.add(rl(set + piece));
+            }
             // Fiery (Twilight Forest): como la de gravitite pero 2 mas de proteccion por pieza y 1000 usos mas (2500)
             ARMOR_FIXED.put(rl("twilightforest:fiery_" + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("twilightforest:fiery_" + piece));
@@ -634,14 +699,14 @@ public final class WeaponBalance {
             ARMOR_DURABILITY_LIKE.put(rl("alexscaves:diving_" + piece), rl("minecraft:netherite_" + piece));
             // Knightmetal: igual que el diamante en proteccion (ARMOR_LIKE) y en durabilidad
             ARMOR_DURABILITY_LIKE.put(rl("twilightforest:knightmetal_" + piece), rl("minecraft:diamond_" + piece));
-            // Solar Crystal y Lunar Stone (Celestisynth): 2500 veces la proteccion del diamante, irrompibles y sin robo
+            // Solar Crystal y Lunar Stone (Celestisynth) y las nuestras de hielo y de tierra: 2500 veces la proteccion del diamante, irrompibles y sin robo
             double diamondDefense = switch (piece) {
                 case "helmet" -> 3;
                 case "chestplate" -> 8;
                 case "leggings" -> 6;
                 default -> 3;
             };
-            for (String set : new String[] {"celestisynth:solar_crystal_", "celestisynth:lunar_stone_"}) {
+            for (String set : new String[] {"celestisynth:solar_crystal_", "celestisynth:lunar_stone_", "testamentodelacarne:divine_winter_", "testamentodelacarne:divine_primal_"}) {
                 ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(diamondDefense * 2500.0, Double.NaN, 0, rl("minecraft:diamond_" + piece)));
                 GUARDED_ARMOR.add(rl(set + piece));
             }
@@ -696,6 +761,13 @@ public final class WeaponBalance {
             ARMOR_FIXED.put(rl("mekanismtools:osmium_" + piece),
                     new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("mekanismtools:osmium_" + piece));
+            // Zanite (Aether): igual que el osmium.
+            ARMOR_FIXED.put(rl("aether:zanite_" + piece),
+                    new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
+            EXACT_DURABILITY.add(rl("aether:zanite_" + piece));
+            // Bronce (Mekanism Tools): igual que el hierro.
+            ARMOR_FIXED.put(rl("mekanismtools:bronze_" + piece), new ArmorFixed(ironDefenseOf(piece), 0, ironDurabilityOf(piece), rl("minecraft:diamond_" + piece)));
+            EXACT_DURABILITY.add(rl("mekanismtools:bronze_" + piece));
             // Acero (Mekanism Tools): la misma proteccion y durabilidad que el osmium.
             ARMOR_FIXED.put(rl("mekanismtools:steel_" + piece),
                     new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
@@ -714,23 +786,19 @@ public final class WeaponBalance {
                 ARMOR_FIXED.put(rl("testamentodelacarne:wrought_" + piece),
                         new ArmorFixed(diamondDefenseOf(piece) * 20.0, 15, 0, rl("minecraft:diamond_" + piece)));
             }
-            // Naga Scale (Twilight Forest): tunica y pantalones iguales al diamante (casco y botas son nuestros, ver NagaArmorItem).
-            if (piece.equals("chestplate")) {
-                ARMOR_LIKE.put(rl("twilightforest:naga_chestplate"), rl("minecraft:diamond_chestplate"));
-                ARMOR_DURABILITY_LIKE.put(rl("twilightforest:naga_chestplate"), rl("minecraft:diamond_chestplate"));
-            }
-            if (piece.equals("leggings")) {
-                ARMOR_LIKE.put(rl("twilightforest:naga_leggings"), rl("minecraft:diamond_leggings"));
-                ARMOR_DURABILITY_LIKE.put(rl("twilightforest:naga_leggings"), rl("minecraft:diamond_leggings"));
-            }
-            // Dark Metal (Born in Chaos): valores fijos propios, sin tocar tenacidad ni durabilidad.
-            double darkMetalDefense = times(piece, 1.6);
-            ARMOR_FIXED.put(rl("born_in_chaos_v1:dark_metal_armor_" + piece), new ArmorFixed(darkMetalDefense, 3, scaledDurability(darkMetalDefense, 3, defense), rl("minecraft:diamond_" + piece)));
-            // Cota de malla de dark metal (nuestra): 0.5 menos de proteccion por pieza que la de dark metal, misma tenacidad.
-            ARMOR_FIXED.put(rl("testamentodelacarne:dark_chainmail_" + piece), new ArmorFixed(darkMetalDefense - 0.5, 3,
-                    scaledDurability(darkMetalDefense - 0.5, 3, defense), rl("minecraft:diamond_" + piece)));
-            // Diascite (nuestra, Sculk Horde): igual que el dark metal.
-            ARMOR_FIXED.put(rl("testamentodelacarne:diascite_" + piece), new ArmorFixed(darkMetalDefense, 3, scaledDurability(darkMetalDefense, 3, defense), rl("minecraft:diamond_" + piece)));
+            // Dark Metal (Born in Chaos): 5.5 / 13.5 / 11.5 / 5.5. La cota de malla de dark metal (nuestra) y la Nightmare bajan de a 1 por pieza.
+            double darkMetalDefense = switch (piece) {
+                case "chestplate" -> 13.5;
+                case "leggings" -> 11.5;
+                default -> 5.5;
+            };
+            exact("born_in_chaos_v1:dark_metal_armor_" + piece, piece, darkMetalDefense, 3, defense);
+            exact("testamentodelacarne:dark_chainmail_" + piece, piece, darkMetalDefense - 1.0, 3, defense);
+            // Nightmare: con el set completo, +50% de poder de hechizos lunares (ver SetSpellPower).
+            exact("born_in_chaos_v1:nightmare_mantleofthe_night_" + piece, piece, darkMetalDefense - 2.0, 3, defense);
+            // Diascite (nuestra, Sculk Horde): 1.6 veces el diamante.
+            double diasciteDefense = times(piece, 1.6);
+            ARMOR_FIXED.put(rl("testamentodelacarne:diascite_" + piece), new ArmorFixed(diasciteDefense, 3, scaledDurability(diasciteDefense, 3, defense), rl("minecraft:diamond_" + piece)));
             // Armadura de zafiro (nuestra, ver SapphireArmorMaterial): 3.5 casco y botas, 8.5 pechera, 6.5 pantalones, 3 de tenacidad.
             double sapphireDefense = sapphireDefenseOf(piece);
             ARMOR_FIXED.put(rl("testamentodelacarne:sapphire_" + piece), new ArmorFixed(sapphireDefense, 3, -1, rl("minecraft:diamond_" + piece)));
@@ -744,13 +812,7 @@ public final class WeaponBalance {
                         new ArmorFixed(diamondDefenseOf(piece) + 0.5, 2, sapphireDurabilityOf(piece), rl("minecraft:diamond_" + piece)));
                 EXACT_DURABILITY.add(rl("iceandfire:tide_" + tideColor + "_" + piece));
             }
-            // Nightmare (Born in Chaos): igual que el diamante, 3 de tenacidad por pieza y la durabilidad del dark metal (set completo: +50%
-            // de poder de hechizos lunares, ver SetSpellPower).
-            double nightmareDarkMetal = times(piece, 1.6);
-            ARMOR_FIXED.put(rl("born_in_chaos_v1:nightmare_mantleofthe_night_" + piece),
-                    new ArmorFixed(diamondDefenseOf(piece), 3, scaledDurability(nightmareDarkMetal, 3, defense), rl("minecraft:diamond_" + piece)));
-            EXACT_DURABILITY.add(rl("born_in_chaos_v1:nightmare_mantleofthe_night_" + piece));
-            // Holy (nuestra, tunicas blancas): las mismas stats que la nightmare; set completo: +50% de poder de hechizos de luz.
+            // Holy (nuestra, tunicas blancas): protege como el diamante, con 3 de tenacidad; set completo: +50% de poder de hechizos de luz.
             String holyName = switch (piece) {
                 case "helmet" -> "holy_hood";
                 case "chestplate" -> "holy_robes";
@@ -758,7 +820,7 @@ public final class WeaponBalance {
                 default -> "holy_footpads";
             };
             ARMOR_FIXED.put(rl("testamentodelacarne:" + holyName),
-                    new ArmorFixed(diamondDefenseOf(piece), 3, scaledDurability(nightmareDarkMetal, 3, defense), rl("minecraft:diamond_" + piece)));
+                    new ArmorFixed(diamondDefenseOf(piece), 3, scaledDurability(diasciteDefense, 3, defense), rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("testamentodelacarne:" + holyName));
             // Hazmat (Mekanism y Alex's Caves): 1 de proteccion por pieza.
             String mekHazmat = switch (piece) {
@@ -773,11 +835,9 @@ public final class WeaponBalance {
             // La Battlemage normal de Ars Nouveau NO se toca: usa los valores por defecto del mod.
             double battlemageDefense = times(piece, 4.0) - 2.0;
             ARMOR_FIXED.put(rl("irons_spellbooks:netherite_mage_" + piece), new ArmorFixed(battlemageDefense, 4, scaledDurability(battlemageDefense, 4, defense), rl("minecraft:diamond_" + piece)));
+            // Gravitite Battlemage (nuestra): igual que la de netherite.
+            ARMOR_FIXED.put(rl("testamentodelacarne:gravitite_mage_" + piece), new ArmorFixed(battlemageDefense, 4, scaledDurability(battlemageDefense, 4, defense), rl("minecraft:diamond_" + piece)));
             // Iron's Spellbooks (armaduras de mago, ligeras): un poco menos que la alternativa pesada de su nivel (ver LEVELS en add_irons.py).
-            ARMOR_FIXED.put(rl("irons_spellbooks:wandering_magician_" + piece), new ArmorFixed(times(piece, 1.2) - 0.5, Double.NaN,
-                    scaledDurability(times(piece, 1.2) - 0.5, 0, defense), rl("minecraft:diamond_" + piece)));
-            ARMOR_FIXED.put(rl("irons_spellbooks:pumpkin_" + piece), new ArmorFixed(times(piece, 1.2) - 0.5, Double.NaN,
-                    scaledDurability(times(piece, 1.2) - 0.5, 0, defense), rl("minecraft:diamond_" + piece)));
             ARMOR_FIXED.put(rl("irons_spellbooks:cultist_" + piece), new ArmorFixed(times(piece, 1.2) - 0.5, Double.NaN,
                     scaledDurability(times(piece, 1.2) - 0.5, 0, defense), rl("minecraft:diamond_" + piece)));
             ARMOR_FIXED.put(rl("irons_spellbooks:priest_" + piece), new ArmorFixed(battlemageDefense, 4,
@@ -787,14 +847,15 @@ public final class WeaponBalance {
                     scaledDurability(times(piece, 1.6) - 1.0, 0, defense), rl("minecraft:diamond_" + piece)));
             ARMOR_FIXED.put(rl("irons_spellbooks:pyromancer_" + piece), new ArmorFixed(times(piece, 1.6) - 1.0, Double.NaN,
                     scaledDurability(times(piece, 1.6) - 1.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            ARMOR_FIXED.put(rl("irons_spellbooks:cryomancer_" + piece), new ArmorFixed(times(piece, 4.0) - 2.0, Double.NaN,
-                    scaledDurability(times(piece, 4.0) - 2.0, 0, defense), rl("minecraft:diamond_" + piece)));
+            // Cryomancer y Shadow-Walker: 5.5 veces el diamante; se hacen con la Gravitite y la Netherite Battlemage.
+            exact("irons_spellbooks:cryomancer_" + piece, piece, times(piece, 5.5), 4, defense);
+            exact("irons_spellbooks:shadowwalker_" + piece, piece, times(piece, 5.5), 4, defense);
             ARMOR_FIXED.put(rl("irons_spellbooks:electromancer_" + piece), new ArmorFixed(times(piece, 4.0) - 2.0, Double.NaN,
                     scaledDurability(times(piece, 4.0) - 2.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            ARMOR_FIXED.put(rl("irons_spellbooks:archevoker_" + piece), new ArmorFixed(times(piece, 6.0) - 3.0, Double.NaN,
-                    scaledDurability(times(piece, 6.0) - 3.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            ARMOR_FIXED.put(rl("irons_spellbooks:shadowwalker_" + piece), new ArmorFixed(times(piece, 6.0) - 3.0, Double.NaN,
-                    scaledDurability(times(piece, 6.0) - 3.0, 0, defense), rl("minecraft:diamond_" + piece)));
+            // Archevoker: protege como la Electromancer; lo suyo es la magia (ver SetSpellPower).
+            ARMOR_FIXED.put(rl("irons_spellbooks:archevoker_" + piece), new ArmorFixed(times(piece, 4.0) - 2.0, Double.NaN,
+                    scaledDurability(times(piece, 4.0) - 2.0, 0, defense), rl("minecraft:diamond_" + piece)));
+            EXACT_DURABILITY.add(rl("irons_spellbooks:archevoker_" + piece));
             // Myrmex (Ice and Fire): valores fijos propios, ambas variantes (desierto y jungla).
             double myrmexDefense = switch (piece) {
                 case "helmet" -> 2.5;

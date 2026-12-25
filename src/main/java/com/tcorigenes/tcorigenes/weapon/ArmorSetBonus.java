@@ -39,7 +39,9 @@ public final class ArmorSetBonus {
     public static final double PIECE_BONUS = 0.025;
     public static final Map<String, ResourceKey<DamageType>> PIECE_SETS = Map.of(
             "celestisynth:solar_crystal_", ModDamageTypes.FIRE_ELEMENTAL,
-            "celestisynth:lunar_stone_", ModDamageTypes.LUNAR);
+            "celestisynth:lunar_stone_", ModDamageTypes.LUNAR,
+            "testamentodelacarne:divine_winter_", ModDamageTypes.ICE,
+            "testamentodelacarne:divine_primal_", ModDamageTypes.NATURAL);
 
     private ArmorSetBonus() {
     }

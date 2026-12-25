@@ -49,6 +49,8 @@ public class CaronteEntity extends Guardian {
     private static final int RAM_WARNING = 34, STRANDED = 130, GLIDE = 50, DIVE = 44, GEYSER = 28;
     /** Ticks seguidos en la lava, a pie en la isla, sumergido tirando bombas, y lo que tarda en caer cada bomba. */
     private static final int IN_LAVA = 420, ASHORE = 320, DEEP = 110, BOMB = 32;
+    /** Hasta donde llega el remo. */
+    private static final double OAR = 9.0;
 
     private static final class Soul {
         private Vec3 pos, speed;
@@ -323,7 +325,7 @@ public class CaronteEntity extends Guardian {
                 wanted *= 1.7; // esta lejos: se apura
             }
         }
-        away = Mth.lerp(0.05, away, attack.equals("remazo") ? 3.6 : 7.0);
+        away = Mth.lerp(attack.equals("remazo") ? 0.12 : 0.05, away, attack.equals("remazo") ? 2.6 : target != null && isle(target.getX(), target.getZ()) > 0.7 ? 4.5 : 7.0); // se arrima al que esta en la orilla
         step(wanted);
         Vec3 to = ring(angle, away);
         if (glideFrom != null) { // vuelve de la isla al agua, marcha atras
@@ -417,7 +419,7 @@ public class CaronteEntity extends Guardian {
             return;
         }
         double distance = ferryman().distanceTo(target.position());
-        if (distance < (onBoat() ? 15.0 : 9.0) && random.nextInt(3) > 0) {
+        if (distance < (onBoat() ? OAR + 2.0 : OAR) && random.nextInt(3) > 0) { // en la barca, mientras levanta el remo se arrima
             begin(onBoat() ? "remazo" : "remazo_lava");
         } else if (onBoat()) {
             begin(random.nextBoolean() ? "almas" : "marea");
@@ -441,12 +443,12 @@ public class CaronteEntity extends Guardian {
                     double middle = Math.toRadians(facing);
                     for (int i = -6; i <= 6; i++) { // el arco del remo
                         double a = middle + i * 0.17;
-                        level.sendParticles(ParticleTypes.SWEEP_ATTACK, from.x - Math.sin(a) * 9.5, BEACHED + 1.2, from.z + Math.cos(a) * 9.5, 1, 0.3, 0.3, 0.3, 0.0);
+                        level.sendParticles(ParticleTypes.SWEEP_ATTACK, from.x - Math.sin(a) * 7.0, BEACHED + 1.2, from.z + Math.cos(a) * 7.0, 1, 0.3, 0.3, 0.3, 0.0);
                     }
                     for (ServerPlayer player : fighters) {
                         Vec3 to = player.position().subtract(from);
                         double off = Mth.wrapDegrees(yaw(to.x, to.z) - facing);
-                        if (Math.hypot(to.x, to.z) < 13.0 && Math.abs(to.y) < 9.0 && Math.abs(off) < 75.0) {
+                        if (Math.hypot(to.x, to.z) < OAR && Math.abs(to.y) < 9.0 && Math.abs(off) < 75.0) {
                             strike(player, 1.0F, new Vec3(to.x, 0.0, to.z).normalize(), 1.5);
                         }
                     }
@@ -763,7 +765,7 @@ public class CaronteEntity extends Guardian {
         level.sendParticles(ParticleTypes.LAVA, getX(), getY(), getZ(), 4, 1.0, 0.5, 1.0, 0.0);
         boolean land = state() == TIERRA;
         if (land && leapTick % 5 == 1) {
-            circle(level, leapTo.x, leapTo.y, leapTo.z, 5.5);
+            circle(level, leapTo.x, leapTo.y, leapTo.z, 4.5);
         }
         if (t < 1.0) {
             return;
@@ -774,7 +776,7 @@ public class CaronteEntity extends Guardian {
             wave(position());
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), at.x, BEACHED + 0.3, at.z, 160, 3.0, 0.3, 3.0, 0.3);
             for (ServerPlayer player : fighters) {
-                if (isPlayerNear(player, at, 5.5, 5.0)) {
+                if (isPlayerNear(player, at, 4.5, 5.0)) {
                     strike(player, 1.0F, player.position().subtract(at).multiply(1.0, 0.0, 1.0).normalize(), 1.4);
                 }
             }
@@ -800,11 +802,17 @@ public class CaronteEntity extends Guardian {
             return;
         }
         double distance = flat(target.position());
-        if (distance > 6.0) {
-            walk(target.position(), 0.27);
+        if (distance > 5.0) {
+            walk(target.position(), 0.32);
         }
         if (--cooldown <= 0 && !alone) {
-            begin(distance < 11.0 && random.nextInt(4) > 0 ? "remazo_tierra" : "golpe");
+            if (distance < OAR - 1.0 && random.nextInt(4) > 0) {
+                begin("remazo_tierra");
+            } else if (distance < OAR - 1.0 || random.nextInt(3) == 0) {
+                begin("golpe");
+            } else {
+                cooldown = 10; // sigue yendo hacia el
+            }
         }
     }
 

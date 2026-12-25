@@ -9,6 +9,7 @@ import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
+import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
@@ -92,6 +93,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
+    /** Hasta donde sale a pelear el que cuida una avanzada. */
+    private static final double SALLY = 46.0;
     /** El arquero se queda en su tronera. */
     private static final int POST_RANGE = 2;
     /** El centinela, alrededor de su cofre. */
@@ -120,6 +123,13 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Adonde lo mandaron, o null. */
     @Nullable
     private BlockPos orders;
+    private List<BlockPos> gates = List.of();
+    @Nullable
+    private BlockPos fort;
+    @Nullable
+    private BlockPos post;
+    /** Cuantas miradas seguidas lleva sin ver a su blanco. */
+    private int unseen;
     @Nullable
     private BlockPos bed;
     /** Anda de paso: se va cuando no queda ningun jugador cerca. */
@@ -396,6 +406,67 @@ public class FactionNpcEntity extends PathfinderMob {
         orders = to;
     }
 
+    /** Pelea en esa avanzada, que tiene esos portones (los puntos son del lado de afuera): la toma o la defiende. */
+    public void fightAt(BlockPos fort, List<BlockPos> gates, boolean storm) {
+        this.fort = fort;
+        this.gates = gates;
+        orders = storm ? fort : null;
+    }
+
+    public void stopFighting() {
+        fort = null;
+        post = null;
+        setOrders(null);
+    }
+
+    /** El porton que va a cuidar mientras no tenga con quien pelear, o null. */
+    public void guard(@Nullable BlockPos gate) {
+        post = gate;
+    }
+
+    @Nullable
+    BlockPos post() {
+        return post;
+    }
+
+    List<BlockPos> gates() {
+        return gates;
+    }
+
+    /** De que lado del cerco de la avanzada esta alguien. */
+    public boolean isInFort(Entity who) {
+        return fort != null && Math.hypot(who.getX() - fort.getX() - 0.5, who.getZ() - fort.getZ() - 0.5) < KingdomPiece.FORT;
+    }
+
+    /**
+     * Si vale la pena pelear con ese. Con un blanco al que no puede llegar (un arquero arriba del muro, uno del otro lado del cerco) se quedaba parado: el que
+     * ataca sigue hacia adentro y el que defiende va al porton.
+     */
+    private boolean isWorthFighting(LivingEntity target) {
+        if (!soldier || roams) {
+            return true;
+        }
+        double far = distanceTo(target);
+        if (isArcher()) {
+            return unseen < 4 && (orders == null || far < 26.0);
+        }
+        if (fort == null) {
+            return !hasRestriction() || getRestrictCenter().distSqr(target.blockPosition()) < SALLY * SALLY;
+        }
+        if (isInFort(this) && isInFort(target)) {
+            return true;
+        }
+        if (job() == Job.MAGE) {
+            return far < 26.0 && getSensing().hasLineOfSight(target);
+        }
+        return far < 16.0 && Math.abs(target.getY() - getY()) < 3.0 && (isInFort(this) == isInFort(target) || getSensing().hasLineOfSight(target));
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return super.canAttack(target) && isWorthFighting(target);
+    }
+
     @Nullable
     public BlockPos orders() {
         return orders;
@@ -563,7 +634,8 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Persiguiendo a un criminal se aleja de su puesto. */
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
-        return super.isWithinRestriction(pos) || getTarget() instanceof Player player && mind.isAfter(player)
+        return super.isWithinRestriction(pos) || soldier && !isArcher() && getTarget() != null && getRestrictCenter().distSqr(pos) < SALLY * SALLY
+                || getTarget() instanceof Player player && mind.isAfter(player)
                 && (mind.isAlarmed() || getRestrictCenter().distSqr(pos) < HuntCriminalGoal.FARTHEST * HuntCriminalGoal.FARTHEST);
     }
 
@@ -642,6 +714,13 @@ public class FactionNpcEntity extends PathfinderMob {
         mind.tick();
         if (roams && tickCount % 100 == 0) {
             wander();
+        }
+        if (soldier && tickCount % 10 == 0) {
+            unseen = getTarget() == null || getSensing().hasLineOfSight(getTarget()) ? 0 : unseen + 1;
+            if (getTarget() != null && !isWorthFighting(getTarget())) {
+                setTarget(null);
+                unseen = 0;
+            }
         }
         if (getVehicle() instanceof Mob mount) {
             AttributeInstance pace = mount.getAttribute(Attributes.MOVEMENT_SPEED);

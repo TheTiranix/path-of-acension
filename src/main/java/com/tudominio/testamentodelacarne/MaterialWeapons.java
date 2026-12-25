@@ -22,7 +22,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * Armas nuevas de Zanite, Gravitite, Black Steel, Knightmetal, Steeleaf, Fiery y Zafiro con los tipos de Variant Tools y
+ * Armas nuevas de Zanite, Gravitite, Black Steel, Knightmetal, Steeleaf, Fiery, Zafiro y Dark Metal con los tipos de Variant Tools y
  * Basic Weapons que quedaron sin eliminar (pedido de alejandr0). Su daño es proporcional al tipo de arma
  * (el del diamante de ese tipo, ya rebalanceado) segun lo que el material aporta respecto a una espada de
  * diamante; la velocidad es la del tipo. Los valores se resuelven al primer uso (cuando ya estan registrados
@@ -38,7 +38,7 @@ public final class MaterialWeapons {
 
     public static final List<Material> MATERIALS = List.of(
             // multiplicador = daño de la espada del material / 7 (espada de diamante)
-            new Material("zanite", "Zanite", 1.0, 1100, "aether:zanite_gemstone"), // zanite = diamante del mismo tipo
+            new Material("zanite", "Zanite", 6.5 / 7.0, 1024, "aether:zanite_gemstone"), // zanite = osmium
             new Material("gravitite", "Gravitite", 34.0 / 7.0, 1300, "testamentodelacarne:gravitite_gem"),
             // black steel y arcane: 34 de daño la espada basica (34 / 7 del diamante) y 100000 usos (pedido de alejandr0)
             new Material("black_steel", "Black Steel", 34.0 / 7.0, 6062, "cataclysm:black_steel_ingot"),
@@ -51,6 +51,8 @@ public final class MaterialWeapons {
             new Material("arcane", "Arcane", 34.0 / 7.0, 6062, "irons_spellbooks:arcane_salvage"),
             // diascite (Sculk Horde): al nivel del dark metal (espada de 10 de daño, 1800 usos)
             new Material("diascite", "Diascite", 10.0 / 7.0, 1800, "sculkhorde:diascite"),
+            // dark metal: su espada (la de Born in Chaos) es de 10; un escalon entre el zafiro y el netherite o la gravitite, que se hacen con estas
+            new Material("dark_metal", "Dark Metal", 10.0 / 7.0, 1800, "born_in_chaos_v1:dark_metal_ingot"),
             // wintry: como fiery pero frio (espada de 50, 3031 usos); las armas congelan al golpear (ver WintryEffects)
             new Material("wintry", "Wintry", 50.0 / 7.0, 3031, "testamentodelacarne:wintry_ingot"));
 

@@ -1,0 +1,23 @@
+{
+  "type": "testamentodelacarne:tier3_shaped",
+  "category": "equipment",
+  "pattern": [
+    " R ",
+    "NXN",
+    " N "
+  ],
+  "key": {
+    "R": {
+      "item": "testamentodelacarne:lunar_rune"
+    },
+    "N": {
+      "item": "twilightforest:fiery_ingot"
+    },
+    "X": {
+      "item": "irons_spellbooks:netherite_mage_boots"
+    }
+  },
+  "result": {
+    "item": "irons_spellbooks:shadowwalker_boots"
+  }
+}

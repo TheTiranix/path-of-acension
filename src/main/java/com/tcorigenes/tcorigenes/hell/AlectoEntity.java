@@ -28,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
 public class AlectoEntity extends Guardian {
     public static final int VUELA = 1, CLAVADA = 2;
     private static final int STUCK = 80, MARK = 200;
+    /** Hasta donde llega el antorchazo, desde el centro del cuerpo. */
+    private static final double TORCH = 8.5;
 
     private static final class Quill {
         private Vec3 pos;
@@ -130,7 +132,7 @@ public class AlectoEntity extends Guardian {
         // da vueltas alrededor de el, a poca altura para que se la alcance
         turn(target.position(), 9.0F);
         Vec3 away = position().subtract(target.position()).multiply(1.0, 0.0, 1.0);
-        away = (away.lengthSqr() < 0.01 ? new Vec3(1.0, 0.0, 0.0) : away.normalize()).yRot(side * 0.35F).scale(angry ? 6.0 : 7.0);
+        away = (away.lengthSqr() < 0.01 ? new Vec3(1.0, 0.0, 0.0) : away.normalize()).yRot(side * 0.35F).scale(angry ? 4.5 : 5.5);
         if (random.nextInt(120) == 0) {
             side = -side;
         }
@@ -146,7 +148,7 @@ public class AlectoEntity extends Guardian {
         } else if (done % 3 == 1) {
             begin("picada");
         } else {
-            begin(far < 12.0 && random.nextBoolean() ? "antorchazo" : "plumas");
+            begin(far < 9.0 && random.nextInt(3) > 0 ? "antorchazo" : "plumas");
         }
     }
 
@@ -163,19 +165,19 @@ public class AlectoEntity extends Guardian {
             case "antorchazo" -> {
                 if (attackTick < 12 && target != null) {
                     turn(target.position(), 9.0F);
-                    fly(new Vec3(getX(), ground(), getZ()).add(way(facing).scale(flat(target.position()) > 7.0 ? 0.6 : 0.0)), 0.7);
+                    fly(new Vec3(getX(), ground(), getZ()).add(way(facing).scale(flat(target.position()) > 4.5 ? 0.75 : 0.0)), 0.85); // se le tira encima
                 } else if (attackTick == 16) {
                     sound(SoundEvents.BLAZE_SHOOT, 3.0F, 0.6F);
                     for (int i = -8; i <= 8; i++) {
-                        Vec3 at = position().add(way(facing + i * 11.0).scale(10.0));
+                        Vec3 at = position().add(way(facing + i * 11.0).scale(6.5));
                         level.sendParticles(ParticleTypes.FLAME, at.x, ground() + 1.5, at.z, 10, 0.5, 0.8, 0.5, 0.04);
                     }
                     for (ServerPlayer player : fighters) {
-                        if (flat(player.position()) < 13.5 && off(player.position()) < 95.0 && player.getY() < ground() + 9.0) {
+                        if (flat(player.position()) < TORCH && off(player.position()) < 95.0 && player.getY() < ground() + 9.0) {
                             player.setSecondsOnFire(7);
                         }
                     }
-                    sweep(fighters, position(), 13.5, 95.0, 1.0, 1.4);
+                    sweep(fighters, position(), TORCH, 95.0, 1.0, 1.4);
                 } else if (attackTick > 28) {
                     end(rest);
                 }
@@ -229,12 +231,12 @@ public class AlectoEntity extends Guardian {
             double t = Mth.clamp((attackTick - 11) / 13.0, 0.0, 1.0);
             setPos(diveFrom.lerp(diveTo, t * t));
             if (attackTick % 3 == 0) {
-                circle(level, diveTo.x, ground(), diveTo.z, 5.5);
+                circle(level, diveTo.x, ground(), diveTo.z, 4.2);
             }
             if (attackTick == 24) {
                 sound(SoundEvents.GENERIC_EXPLODE, 3.0F, 0.8F);
                 level.sendParticles(ParticleTypes.EXPLOSION, getX(), ground() + 0.5, getZ(), 8, 2.5, 0.3, 2.5, 0.0);
-                if (!sweep(fighters, position(), 6.0, 180.0, 1.4, 1.4)) { // se clavo en el piso
+                if (!sweep(fighters, position(), 4.5, 180.0, 1.4, 1.4)) { // se clavo en el piso
                     end(20);
                     state(CLAVADA);
                 }

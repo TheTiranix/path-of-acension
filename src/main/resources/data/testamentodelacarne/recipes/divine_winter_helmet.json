@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SSS",
+    "SXS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "celestisynth:wintereis_shard"
+    },
+    "X": {
+      "item": "testamentodelacarne:wintry_helmet"
+    }
+  },
+  "result": {
+    "item": "testamentodelacarne:divine_winter_helmet"
+  }
+}

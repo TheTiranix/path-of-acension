@@ -331,7 +331,7 @@ class Model:
                         ('hand_r', 'fore_r', (6, 13, 0)), ('hand_l', 'fore_l', (-6, 13, 0)),
                         ('leg_r', 'root', (2, 12, 0)), ('leg_l', 'root', (-2, 12, 0)), ('shin_r', 'leg_r', (2, 6, 0)), ('shin_l', 'leg_l', (-2, 6, 0)),
                         ('robe_r', 'root', (2, 12, 0)), ('robe_l', 'root', (-2, 12, 0)), ('cape', 'torso', (0, 23.5, 2.5)),
-                        ('horns', 'head', (0, 30, 0)), ('ears', 'head', (0, 28, 0)), ('halo', 'head', (0, 36, 0)),
+                        ('horns', 'head', (0, 30, 0)), ('ears', 'head', (0, 28, 0)), ('lids', 'head', (0, 27, 0)), ('halo', 'head', (0, 36, 0)),
                         ('wing_r', 'torso', (1.5, 21, 2.5)), ('wing_l', 'torso', (-1.5, 21, 2.5)),
                         ('tail', 'torso', (0, 12.5, 2)), ('tail2', 'tail', (0, 10, 5)), ('tail3', 'tail2', (0, 8, 9))):
             self.bones[b] = [p, o]

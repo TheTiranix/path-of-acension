@@ -1,14 +1,17 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
+  "pattern": [
+    "NXN"
+  ],
+  "key": {
+    "N": {
       "item": "minecraft:netherite_ingot"
     },
-    {
+    "X": {
       "item": "born_in_chaos_v1:sharpened_dark_metal_sword"
     }
-  ],
+  },
   "result": {
     "item": "minecraft:netherite_sword"
   }
