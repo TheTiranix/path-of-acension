@@ -46,7 +46,8 @@
     "BurntFireNoDamageMixin",
     "LightningNoFireMixin",
     "ColmilloClimbMixin",
-    "LocateLandmarksMixin"
+    "LocateLandmarksMixin",
+    "FaceBeforeHittingMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

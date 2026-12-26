@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "tcorigenes:strong_branch"
+    },
+    {
+      "item": "tcorigenes:weak_branch"
+    },
+    {
+      "item": "tcorigenes:plant_fiber"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:improvised_axe"
+  }
+}

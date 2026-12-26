@@ -132,6 +132,7 @@ public class TCOrigenes {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(Networking::register);
+        event.enqueueWork(() -> net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE.setSyncable(true)); // el viento de Ashen lo mueve cada cliente
         if (net.minecraftforge.fml.ModList.get().isLoaded("toughasnails")) {
             event.enqueueWork(com.tcorigenes.tcorigenes.compat.TanCompat::registerClimate);
         }
@@ -147,6 +148,10 @@ public class TCOrigenes {
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(ModItems.WEAK_BRANCH);
+            event.accept(ModItems.STRONG_BRANCH);
+            event.accept(ModItems.PLANT_FIBER);
+            event.accept(ModItems.IMPROVISED_AXE);
             event.accept(ModItems.ORBE_DE_ORIGENES);
             com.tcorigenes.tcorigenes.realm.RealmBlocks.ITEMS.forEach(item -> event.accept(item));
             event.accept(ModItems.RAW_BLACK_STEEL);

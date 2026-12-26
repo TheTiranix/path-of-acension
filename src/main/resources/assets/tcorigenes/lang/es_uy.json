@@ -1547,5 +1547,16 @@
   "death.attack.tcorigenes.meteor": "A %1$s le cayó un meteorito encima",
   "death.attack.tcorigenes.meteor.player": "A %1$s le cayó un meteorito encima mientras peleaba con %2$s",
   "pa.msg.moon.meteors": "Lluvia de meteoritos: buscá un techo",
-  "entity.tcorigenes.meteorito": "Meteorito"
+  "entity.tcorigenes.meteorito": "Meteorito",
+  "item.tcorigenes.weak_branch": "Rama débil",
+  "item.tcorigenes.strong_branch": "Rama fuerte",
+  "item.tcorigenes.plant_fiber": "Fibra vegetal",
+  "item.tcorigenes.improvised_axe": "Hacha improvisada",
+  "pa.msg.bare_hands": "Muy duro para las manos: te hace falta una herramienta",
+  "death.attack.tcorigenes.bare_hands": "%1$s se rompió las manos contra un bloque",
+  "death.attack.tcorigenes.bare_hands.player": "%1$s se rompió las manos contra un bloque mientras peleaba con %2$s",
+  "effect.tcorigenes.vista_quemada": "Vista quemada",
+  "pa.msg.barefoot": "El suelo te lastima los pies: ponete algo",
+  "death.attack.tcorigenes.barefoot": "%1$s caminó descalzo hasta morir",
+  "death.attack.tcorigenes.barefoot.player": "%1$s caminó descalzo hasta morir huyendo de %2$s"
 }

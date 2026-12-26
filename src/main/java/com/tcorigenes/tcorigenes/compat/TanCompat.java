@@ -24,29 +24,40 @@ public final class TanCompat {
     public static void registerClimate() {
         TemperatureHelper.registerPlayerTemperatureModifier((player, level) -> {
             TemperatureLevel result = level;
-            if (player.level().dimension().location().toString().equals("tcorigenes:ashen_realm")) { // de dia quema y de noche hiela; a cubierto, un poco menos
+            boolean desert = player.level().dimension() == com.tcorigenes.tcorigenes.realm.AshenWeather.ASHEN;
+            if (desert) { // de dia quema; de noche hace frio, sin llegar a helar; a cubierto se esta mejor
                 boolean open = player.level().canSeeSky(player.blockPosition());
-                result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.ICY : TemperatureLevel.COLD;
+                result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.COLD : TemperatureLevel.NEUTRAL;
             }
             double exertion = com.tcorigenes.tcorigenes.core.ClimateTuning.exertion(player);
-            if (exertion >= 0.09 && result.ordinal() < TemperatureLevel.HOT.ordinal()) {
+            if (exertion >= 0.09 && result.ordinal() < TemperatureLevel.HOT.ordinal() && !(desert && result == TemperatureLevel.COLD)) {
                 result = result.increment(1); // el esfuerzo sostenido entra en calor
             }
             if (result.ordinal() < TemperatureLevel.NEUTRAL.ordinal()) {
                 double warmth = com.tcorigenes.tcorigenes.core.ClimateTuning.warmth(player);
-                int steps = warmth >= 0.65 ? 2 : warmth >= 0.30 ? 1 : 0;
+                int steps = warmth >= 0.65 ? 2 : warmth >= 0.30 && !desert ? 1 : 0; // el frio del desierto solo lo tapa la ropa de abrigo completa
                 for (int i = 0; i < steps && result.ordinal() < TemperatureLevel.NEUTRAL.ordinal(); i++) {
                     result = result.increment(1);
                 }
             } else if (result.ordinal() > TemperatureLevel.NEUTRAL.ordinal()) {
                 double cool = com.tcorigenes.tcorigenes.core.ClimateTuning.coolness(player);
-                int steps = cool >= 0.9 ? 2 : cool >= 0.5 ? 1 : 0;
+                int steps = (cool >= 0.9 ? 2 : cool >= 0.5 ? 1 : 0) - (desert && result == TemperatureLevel.HOT ? 1 : 0); // al sol de Ashen ni la ropa de hielo alcanza del todo
                 for (int i = 0; i < steps && result.ordinal() > TemperatureLevel.NEUTRAL.ordinal(); i++) {
                     result = result.decrement(1);
                 }
             }
             return result;
         });
+    }
+
+    /** Una vez por segundo en Ashen Realm: el cambio se siente enseguida, y al sol da sed y a los quince segundos empieza a quemar (en el resto del mundo, veinte minutos). */
+    public static void desert(Player player) {
+        toughasnails.api.temperature.ITemperature body = TemperatureHelper.getTemperatureData(player);
+        body.setChangeDelayTicks(Math.min(body.getChangeDelayTicks(), 80));
+        if (isExtremeHeat(player) && player.level().isDay() && player.level().canSeeSky(player.blockPosition())) {
+            body.setExtremityDelayTicks(Math.min(body.getExtremityDelayTicks(), 300));
+            addThirstExhaustion(player, 0.35F);
+        }
     }
 
     /** Calor extremo segun Tough As Nails (nivel HOT). */

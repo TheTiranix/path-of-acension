@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 
 /**
  * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (humo, la ciudad contra el horizonte y rayos), la Luna (estrellas, galaxias, algun cometa, la
- * Tierra y un sol chico) y Ashen Realm (de dia, un sol enorme sobre un cielo quemado; de noche, estrellas y dos lunas), y el color de la luz en cada una.
+ * Tierra y un sol chico) y Ashen Realm (de dia, un sol enorme sobre un cielo quemado; de noche, estrellas y dos lunas que lo cruzan), y el color de la luz en cada una.
  * Texturas de tools/gen_realm_sky.py.
  */
 @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -42,7 +42,7 @@ public final class RealmSky extends DimensionSpecialEffects {
 
     private static final ResourceLocation BOLTS = texture("hell_bolts");
     /** El cielo del desierto de arriba hacia el horizonte: al mediodia y con el sol bajo. */
-    private static final float[][] NOON = {{0.36F, 0.56F, 0.74F}, {0.62F, 0.74F, 0.78F}, {0.93F, 0.89F, 0.76F}, {1.0F, 0.95F, 0.82F}}, DUSK = {{0.17F, 0.15F, 0.34F}, {0.46F, 0.24F, 0.40F}, {0.93F, 0.46F, 0.24F}, {1.0F, 0.66F, 0.30F}};
+    private static final float[][] NOON = {{0.80F, 0.80F, 0.75F}, {0.86F, 0.84F, 0.77F}, {0.91F, 0.87F, 0.77F}, {0.93F, 0.89F, 0.76F}}, DUSK = {{0.17F, 0.15F, 0.34F}, {0.46F, 0.24F, 0.40F}, {0.93F, 0.46F, 0.24F}, {1.0F, 0.66F, 0.30F}};
 
     private final Kind kind;
     private final ResourceLocation sky;
@@ -71,14 +71,16 @@ public final class RealmSky extends DimensionSpecialEffects {
     }
 
     /** 1 de dia, 0 de noche, con un rato largo en el medio. */
-    private static float day(ClientLevel level, float partialTick) {
-        return Mth.clamp(Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI) * 2.2F + 0.35F, 0.0F, 1.0F);
+    static float day(ClientLevel level, float partialTick) {
+        float light = Mth.clamp(Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI) * 1.05F + 0.5F, 0.0F, 1.0F);
+        return light * light * (3.0F - 2.0F * light);
     }
 
     /** Cuanto falta o hace que salio el sol: 1 con el sol en el horizonte. */
     private static float dusk(ClientLevel level, float partialTick) {
         float high = Mth.cos(level.getTimeOfDay(partialTick) * Mth.TWO_PI);
-        return Mth.clamp(1.0F - Math.abs(high) / 0.42F, 0.0F, 1.0F);
+        float near = Mth.clamp(1.0F - Math.abs(high) / 0.62F, 0.0F, 1.0F);
+        return near * near * (3.0F - 2.0F * near);
     }
 
     @Override
@@ -220,7 +222,7 @@ public final class RealmSky extends DimensionSpecialEffects {
     }
 
     private void desert(ClientLevel level, float partialTick, PoseStack pose, float time) {
-        float turn = level.getTimeOfDay(partialTick) * 360.0F, day = day(level, partialTick), dusk = dusk(level, partialTick);
+        float turn = level.getTimeOfDay(partialTick) * 360.0F, day = day(level, partialTick), dusk = dusk(level, partialTick), veil = AshenWind.veil(), clear = 1.0F - veil;
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         if (day < 1.0F) {
@@ -229,17 +231,17 @@ public final class RealmSky extends DimensionSpecialEffects {
             RiftSky.cube(pose.last().pose(), sky, 100.0F);
             pose.popPose();
         }
-        if (day > 0.0F) {
-            dome(pose.last().pose(), day, dusk);
+        if (day > 0.0F || veil > 0.0F) {
+            dome(pose.last().pose(), day, dusk, veil);
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        // las lunas no se ponen: dan una vuelta chica bien arriba del horizonte, asi no las tapan las mesas; lo mas alto, a medianoche
-        float swing = turn * Mth.DEG_TO_RAD, pale = 1.0F - 0.72F * day;
-        sprite(pose, 1, 3, 40.0F + 16.0F * Mth.sin(swing), 52.0F - 8.0F * Mth.cos(swing), 16.0F, pale, false);
-        sprite(pose, 2, 3, -30.0F + 12.0F * Mth.sin(swing), 44.0F - 6.0F * Mth.cos(swing), 9.0F, pale, false); // la chica, colorada
+        // las lunas salen cuando se pone el sol, cruzan todo el cielo y se ponen al amanecer; la chica, colorada, va adelante y por otro camino
+        float pale = (1.0F - 0.72F * day) * clear;
+        orbit(pose, 1, turn + 180.0F, 16.0F, 16.0F, pale, false);
+        orbit(pose, 2, turn + 216.0F, -20.0F, 9.0F, pale, false);
         float haze = 1.0F + 0.03F * Mth.sin(time * 0.09F) + 0.02F * Mth.sin(time * 0.23F);
-        orbit(pose, 0, turn, 4.0F, 52.0F * haze, 0.85F, true);
-        orbit(pose, 0, turn, 4.0F, 46.0F, 1.0F, false);
+        orbit(pose, 0, turn, 4.0F, 52.0F * haze, 0.85F * (1.0F - 0.75F * veil), true); // en la tormenta queda apenas un resplandor
+        orbit(pose, 0, turn, 4.0F, 46.0F, clear, false);
     }
 
     /** Un astro que sale por el este; tilt lo corre hacia el costado. */
@@ -279,30 +281,32 @@ public final class RealmSky extends DimensionSpecialEffects {
         BufferUploader.drawWithShader(buffer.end());
     }
 
-    /** El cielo de dia: cuatro franjas de color. */
-    private void dome(Matrix4f matrix, float day, float dusk) {
+    /** El cielo de dia: cuatro franjas de color. En la tormenta, todo del color de la arena. */
+    private void dome(Matrix4f matrix, float day, float dusk, float veil) {
         float[] heights = {1.0F, 0.62F, 0.20F, 0.0F, -0.35F};
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.disableCull(); // se la ve de adentro: sin esto no se dibuja y las estrellas aparecen de golpe
         BufferBuilder buffer = Tesselator.getInstance().getBuilder();
         buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int sides = 24;
         for (int ring = 0; ring < 4; ring++) {
             for (int i = 0; i < sides; i++) {
                 float a = i * Mth.TWO_PI / sides, b = (i + 1) * Mth.TWO_PI / sides;
-                dot(buffer, matrix, a, heights[ring], ring, day, dusk);
-                dot(buffer, matrix, b, heights[ring], ring, day, dusk);
-                dot(buffer, matrix, b, heights[ring + 1], ring + 1, day, dusk);
-                dot(buffer, matrix, a, heights[ring + 1], ring + 1, day, dusk);
+                dot(buffer, matrix, a, heights[ring], ring, day, dusk, veil);
+                dot(buffer, matrix, b, heights[ring], ring, day, dusk, veil);
+                dot(buffer, matrix, b, heights[ring + 1], ring + 1, day, dusk, veil);
+                dot(buffer, matrix, a, heights[ring + 1], ring + 1, day, dusk, veil);
             }
         }
         BufferUploader.drawWithShader(buffer.end());
+        RenderSystem.enableCull();
     }
 
-    private static void dot(BufferBuilder buffer, Matrix4f matrix, float angle, float high, int ring, float day, float dusk) {
+    private static void dot(BufferBuilder buffer, Matrix4f matrix, float angle, float high, int ring, float day, float dusk, float veil) {
         float wide = Mth.sqrt(Math.max(0.0F, 1.0F - high * high));
         float[] noon = NOON[Math.min(3, ring)], low = DUSK[Math.min(3, ring)];
-        float k = dusk * (0.55F + 0.45F * Math.abs(Mth.cos(angle))); // el rojo, mas del lado del sol
+        float light = 0.16F + 0.84F * day, k = dusk * (0.55F + 0.45F * Math.abs(Mth.cos(angle))); // el rojo, mas del lado del sol
         buffer.vertex(matrix, Mth.cos(angle) * wide * 95.0F, high * 95.0F, Mth.sin(angle) * wide * 95.0F)
-                .color(Mth.lerp(k, noon[0], low[0]), Mth.lerp(k, noon[1], low[1]), Mth.lerp(k, noon[2], low[2]), day).endVertex();
+                .color(Mth.lerp(veil, Mth.lerp(k, noon[0], low[0]), 0.74F * light), Mth.lerp(veil, Mth.lerp(k, noon[1], low[1]), 0.55F * light), Mth.lerp(veil, Mth.lerp(k, noon[2], low[2]), 0.35F * light), Math.max(day, veil)).endVertex();
     }
 }

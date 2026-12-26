@@ -2256,5 +2256,16 @@
   "death.attack.tcorigenes.meteor": "%1$s was struck by a meteor",
   "death.attack.tcorigenes.meteor.player": "%1$s was struck by a meteor while fighting %2$s",
   "pa.msg.moon.meteors": "Meteor shower: find cover",
-  "entity.tcorigenes.meteorito": "Meteor"
+  "entity.tcorigenes.meteorito": "Meteor",
+  "item.tcorigenes.weak_branch": "Weak Branch",
+  "item.tcorigenes.strong_branch": "Strong Branch",
+  "item.tcorigenes.plant_fiber": "Plant Fiber",
+  "item.tcorigenes.improvised_axe": "Improvised Axe",
+  "pa.msg.bare_hands": "Too hard for bare hands: you need a tool",
+  "death.attack.tcorigenes.bare_hands": "%1$s broke their hands on a block",
+  "death.attack.tcorigenes.bare_hands.player": "%1$s broke their hands on a block while fighting %2$s",
+  "effect.tcorigenes.vista_quemada": "Burnt Sight",
+  "pa.msg.barefoot": "The ground hurts your feet: put something on",
+  "death.attack.tcorigenes.barefoot": "%1$s walked barefoot to death",
+  "death.attack.tcorigenes.barefoot.player": "%1$s walked barefoot to death fleeing %2$s"
 }

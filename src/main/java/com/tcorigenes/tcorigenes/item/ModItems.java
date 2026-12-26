@@ -37,6 +37,13 @@ public class ModItems {
     public static final RegistryObject<Item> RAW_BLACK_STEEL = ITEMS.register("raw_black_steel", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> PLUMA_DE_ALECTO = ITEMS.register("pluma_de_alecto", com.tcorigenes.tcorigenes.hell.PlumaItem::new);
 
+    /** Lo que se junta a mano al empezar (ver core.BareHands) y el hacha que se arma con eso. */
+    public static final RegistryObject<Item> WEAK_BRANCH = ITEMS.register("weak_branch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> STRONG_BRANCH = ITEMS.register("strong_branch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> PLANT_FIBER = ITEMS.register("plant_fiber", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> IMPROVISED_AXE = ITEMS.register("improvised_axe",
+            () -> new net.minecraft.world.item.AxeItem(ImprovisedTier.INSTANCE, 2.0F, -3.3F, new Item.Properties()));
+
     public static final RegistryObject<Item> BRAZALETE_CUERO = ITEMS.register(
             "brazalete_cuero", () -> new BrazaleteItem(new Item.Properties().stacksTo(1), 0.25));
 

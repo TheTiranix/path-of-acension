@@ -35,6 +35,10 @@ public final class ModEffects {
     }.addAttributeModifier(Attributes.ATTACK_DAMAGE, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000061", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL)
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000062", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL));
 
+    /** Por mirar al sol de Ashen Realm (realm.AshenHazards). La mancha la dibuja client.SunGlare. */
+    public static final RegistryObject<MobEffect> BURNT_SIGHT = EFFECTS.register("vista_quemada", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xFFB84A) {
+    });
+
     public static final RegistryObject<Potion> AQUATIC_ENZYME_POTION = POTIONS.register("enzima_acuatica",
             () -> new Potion("enzima_acuatica", new MobEffectInstance(AQUATIC_ENZYME.get(), 20 * 60 * 3)));
 

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "tcorigenes:hypoxia",
-    "tcorigenes:meteor"
+    "tcorigenes:meteor",
+    "tcorigenes:bare_hands",
+    "tcorigenes:barefoot"
   ]
 }

@@ -1,0 +1,101 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.realm;
+
+import com.tcorigenes.tcorigenes.hell.HellShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** El viento y el sol de Ashen Realm. Todo sale de la hora, asi el servidor y cada jugador ven la misma tormenta sin tener que avisarse nada. */
+public final class AshenWeather {
+    public static final ResourceKey<Level> ASHEN = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "ashen_realm"));
+    /** Una tormenta cada diez minutos: dura de dos a cuatro y medio, y cada una tiene su fuerza. */
+    private static final int PERIOD = 12000;
+    /** Las rafagas: cada siete segundos una, y a veces el viento se corta de golpe detras de ella. */
+    private static final int BEAT = 140;
+    /** Desde que fuerza levanta a alguien del suelo. */
+    public static final double LIFTS = 0.6;
+
+    private AshenWeather() {
+    }
+
+    /** De 0 (calma) a 1 (la peor), sin las rafagas. */
+    public static float storm(Level level) {
+        long time = level.getDayTime();
+        int s = HellShape.hash((int) Math.floorDiv(time, PERIOD), 911, 5);
+        double length = 2400 + 3000 * HellShape.rand(s, 1), since = Math.floorMod(time, PERIOD) - (PERIOD - length) * HellShape.rand(s, 2);
+        double edge = Mth.clamp(Math.min(since, length - since) / 500.0, 0.0, 1.0);
+        return (float) ((0.25 + 0.75 * HellShape.rand(s, 3)) * edge * edge * (3.0 - 2.0 * edge));
+    }
+
+    private static double gust(long time) {
+        int s = HellShape.hash((int) Math.floorDiv(time, BEAT), 912, 5);
+        double since = Math.floorMod(time, BEAT) - 45 * HellShape.rand(s, 1), length = 25 + 33 * HellShape.rand(s, 2);
+        return since < 0 || since > length + 36 ? 0.45 : since <= length ? 1.0 : HellShape.rand(s, 3) < 0.6 ? 0.0 : 0.45;
+    }
+
+    /** La fuerza del viento en este momento. */
+    public static float wind(Level level) {
+        float storm = storm(level);
+        if (storm <= 0.0F) {
+            return 0.0F;
+        }
+        double sum = 0;
+        for (int i = 0; i < 8; i++) { // para que no arranque ni corte en un solo tick
+            sum += gust(level.getGameTime() - i);
+        }
+        return (float) (storm * sum / 8);
+    }
+
+    /** Hacia donde sopla: cada tormenta para un lado, girando de a poco. */
+    public static Vec3 way(Level level) {
+        long time = level.getDayTime();
+        double a = HellShape.rand(HellShape.hash((int) Math.floorDiv(time, PERIOD), 911, 5), 4) * Mth.TWO_PI + 0.4 * Math.sin(time * 0.002);
+        return new Vec3(Math.cos(a), 0, Math.sin(a));
+    }
+
+    /** Cuanto del viento le llega: nada bajo techo y poco detras de una pared. */
+    public static double exposure(LivingEntity body) {
+        Vec3 eye = body.getEyePosition();
+        if (!body.level().canSeeSky(BlockPos.containing(eye))) {
+            return 0.0;
+        }
+        return hits(body, eye, eye.subtract(way(body.level()).scale(5.0))) ? 0.15 : 1.0;
+    }
+
+    /** Lo que de verdad lo empuja, ya con su resistencia al retroceso. */
+    public static double push(LivingEntity body) {
+        double wind = wind(body.level());
+        return wind < 0.02 ? 0.0 : wind * Math.max(0.0, 1.0 - body.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)) * exposure(body);
+    }
+
+    private static boolean hits(LivingEntity body, Vec3 from, Vec3 to) {
+        return body.level().clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, body)).getType() != HitResult.Type.MISS;
+    }
+
+    // ---------------------------------------------------------------- el sol
+
+    /** Hacia donde esta el sol; el mismo giro que le da RealmSky. */
+    public static Vec3 sun(Level level) {
+        double turn = level.getTimeOfDay(1.0F) * Mth.TWO_PI, tilt = 4.0 * Mth.DEG_TO_RAD;
+        return new Vec3(-Math.sin(turn), Math.cos(turn) * Math.cos(tilt), -Math.cos(turn) * Math.sin(tilt));
+    }
+
+    /** Si esta mirando de frente al sol: de 0 a 1, segun que tan al centro. Con algo en la cabeza, con algo delante o con la arena tapandolo, nada. */
+    public static double gaze(LivingEntity body, boolean covered) {
+        Level level = body.level();
+        Vec3 sun = sun(level), eye = body.getEyePosition();
+        double facing = (body.getViewVector(1.0F).dot(sun) - 0.955) / 0.035;
+        if (covered || facing <= 0 || sun.y < 0.02 || storm(level) > 0.45 || hits(body, eye, eye.add(sun.scale(90.0)))) {
+            return 0.0;
+        }
+        return Math.min(1.0, facing);
+    }
+}

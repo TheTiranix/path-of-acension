@@ -40,7 +40,7 @@ public final class RiftMotes {
         final int life;
         final float rise;
         final float sway;
-        /** Bloques por tick que lo lleva el viento, siempre para el mismo lado. */
+        /** Bloques por tick que lo lleva el viento en calma; la direccion y la tormenta las pone AshenWind. */
         final float wind;
         final boolean glow;
         final int[] tints;
@@ -117,7 +117,7 @@ public final class RiftMotes {
         };
         RandomSource random = level.random;
         for (Mix mix : mix(biome.get().location().getPath())) {
-            float left = mix.rate * amount;
+            float left = mix.rate * amount * (mix.kind.wind > 0.0F ? 1.0F + 22.0F * AshenWind.felt() : 1.0F);
             for (; left > 0.0F && random.nextFloat() < left; left--) {
                 double x = eye.x + (random.nextFloat() - random.nextFloat()) * REACH;
                 double y = eye.y + (random.nextFloat() - random.nextFloat()) * REACH * 0.6F - mix.kind.rise * mix.kind.life * 0.4F;
@@ -167,7 +167,8 @@ public final class RiftMotes {
                 return;
             }
             float t = age * 0.045F * pace + phase;
-            setPos(x + Mth.sin(t) * kind.sway + kind.wind * pace, y + kind.rise * pace * (kind.glow ? 1.0F : 0.75F + 0.25F * Mth.sin(t * 2.0F)), z + Mth.cos(t * 0.8F) * kind.sway + kind.wind * 0.35F * pace);
+            Vec3 wind = kind.wind > 0.0F ? AshenWind.carry().scale(kind.wind * pace) : Vec3.ZERO;
+            setPos(x + Mth.sin(t) * kind.sway + wind.x, y + kind.rise * pace * (kind.glow ? 1.0F : 0.75F + 0.25F * Mth.sin(t * 2.0F)), z + Mth.cos(t * 0.8F) * kind.sway + wind.z);
             if (age % 5 == 0 && age < lifetime - 12 && !open(level, x, y, z, kind)) {
                 age = lifetime - 12; // toco algo: se apaga
             }
@@ -177,6 +178,7 @@ public final class RiftMotes {
                 quadSize = full * (0.8F + 0.2F * alpha);
             } else {
                 alpha = seen;
+                quadSize = kind.wind > 0.0F ? full * (1.0F + 1.6F * AshenWind.felt()) : full;
                 roll += 0.03F * Mth.cos(t);
             }
         }
