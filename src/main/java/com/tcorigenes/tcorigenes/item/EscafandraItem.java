@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.item;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import java.util.UUID;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -21,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 public class EscafandraItem extends ArmorItem {
     private static final double SPEED_MULTIPLIER = -0.03;
     // UUID FIJO: sin el, cada consulta genera uno nuevo y los modificadores se acumulan sin poder quitarse.
-    private static final java.util.UUID SPEED_MODIFIER_ID = java.util.UUID.fromString("5c0b2f4e-7a11-4d3b-9e57-3a2f1c8d6b90");
+    private static final UUID SPEED_MODIFIER_ID = UUID.fromString("5c0b2f4e-7a11-4d3b-9e57-3a2f1c8d6b90");
 
     public EscafandraItem(Properties properties) {
         super(ArmorMaterials.DIAMOND, Type.HELMET, properties);

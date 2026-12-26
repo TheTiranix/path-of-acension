@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -9,14 +11,18 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -34,9 +40,9 @@ public final class ClimateImmunity {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /** Los que van comiendo la vida o la curacion de a poco, como el wither. */
-    private static final java.util.Set<String> WASTING = java.util.Set.of("minecraft:wither", "cataclysm:abyssal_burn", "cataclysm:abyssal_curse", "eeeabsmobs:erode_effect",
+    private static final Set<String> WASTING = Set.of("minecraft:wither", "cataclysm:abyssal_burn", "cataclysm:abyssal_curse", "eeeabsmobs:erode_effect",
             "irons_spellbooks:blight", "sculkhorde:corroded", "morerelics:corrosion", "alexscaves:irradiated");
-    private static final java.util.UUID ROOTED = java.util.UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000051");
+    private static final UUID ROOTED = UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000051");
 
     private ClimateImmunity() {
     }
@@ -62,7 +68,7 @@ public final class ClimateImmunity {
 
     /** Pedido de alejandr0: las piezas que protegen del clima tambien valen en los slots head/chest/legs/feet de Curios. */
     public static ItemStack inCurios(Player player, EquipmentSlot slot) {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+        if (!ModList.get().isLoaded("curios")) {
             return ItemStack.EMPTY;
         }
         return CuriosGloves.first(player, switch (slot) {
@@ -175,12 +181,12 @@ public final class ClimateImmunity {
 
     /** Nada lo mueve: 100% de resistencia al retroceso mientras lleve la primal. */
     private static void root(Player player, boolean on) {
-        var resistance = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+        var resistance = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         if (resistance == null || (resistance.getModifier(ROOTED) != null) == on) {
             return;
         }
         if (on) {
-            resistance.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ROOTED, "Divine Primal", 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+            resistance.addTransientModifier(new AttributeModifier(ROOTED, "Divine Primal", 1.0, AttributeModifier.Operation.ADDITION));
         } else {
             resistance.removeModifier(ROOTED);
         }
@@ -206,7 +212,7 @@ public final class ClimateImmunity {
 
     /** Skymetal: sin daño de caida. */
     @SubscribeEvent
-    public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+    public static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof Player player && wearsSkymetalSet(player)) {
             event.setCanceled(true);
         }

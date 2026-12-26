@@ -21,8 +21,4 @@ public final class ClientFavorData {
     public static int getFavor(Deity deity) {
         return FAVOR.getOrDefault(deity, 0);
     }
-
-    public static boolean hasAny() {
-        return FAVOR.values().stream().anyMatch(value -> value != 0);
-    }
 }

@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -132,7 +133,7 @@ public final class RiftMotes {
     /** Los del mar viven en el agua; el resto, en el aire. */
     private static boolean open(ClientLevel level, double x, double y, double z, Kind kind) {
         var state = level.getBlockState(BlockPos.containing(x, y, z));
-        return kind == Kind.PLANKTON || kind == Kind.SNOW ? state.is(net.minecraft.world.level.block.Blocks.WATER) : state.isAir();
+        return kind == Kind.PLANKTON || kind == Kind.SNOW ? state.is(Blocks.WATER) : state.isAir();
     }
 
     private static final class Mote extends TextureSheetParticle {

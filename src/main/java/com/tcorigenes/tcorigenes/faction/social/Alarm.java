@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tudominio.elementaldamage.ModAttributes;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-import com.tcorigenes.tcorigenes.faction.Kingdom;
-import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;

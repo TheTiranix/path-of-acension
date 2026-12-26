@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability.network;
 
+import com.tcorigenes.tcorigenes.ability.client.ClientAbilityCooldowns;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,7 +37,7 @@ public class AbilityCooldownSyncPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () ->
-                () -> com.tcorigenes.tcorigenes.ability.client.ClientAbilityCooldowns.onSync(this.abilityId, this.cooldownMillis)));
+                () -> ClientAbilityCooldowns.onSync(this.abilityId, this.cooldownMillis)));
         return true;
     }
 }

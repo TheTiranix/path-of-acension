@@ -1,12 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
 import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
 import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
-
-import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 
 /** La Luna: crateres encima de crateres, mares de basalto y lo poco que dejaron los que se fueron. */
 public final class MoonShape extends Realm {

@@ -73,12 +73,7 @@ class SleepGoal extends Goal {
 
     @Override
     public void stop() {
-        if (npc.isSleeping()) {
-            npc.stopSleeping();
-        }
-        npc.takeBed(null);
-        npc.useDoors(false);
-        npc.getNavigation().stop();
+        Beds.leave(npc);
         rest = 200;
     }
 

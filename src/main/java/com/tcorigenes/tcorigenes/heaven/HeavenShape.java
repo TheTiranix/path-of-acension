@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
-import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
 
 /**
  * La forma del Cielo de Pater, igual en todos los mundos. En el centro (0,0) esta el trono; alrededor, jardines con simetria perfecta en ocho

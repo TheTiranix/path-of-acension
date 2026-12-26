@@ -7,6 +7,7 @@ import com.tcorigenes.tcorigenes.favor.FavorManager;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import java.lang.reflect.Method;
+import java.util.Locale;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
@@ -113,7 +114,7 @@ public final class GodSpellbooks {
     private static String leader(ServerPlayer player) {
         Deity patron = FavorManager.patron(player);
         if (patron != null && patron != Deity.TEMPO) {
-            return patron.name().toLowerCase(java.util.Locale.ROOT);
+            return patron.name().toLowerCase(Locale.ROOT);
         }
         Deity best = null;
         int bestFavor = MIN_FAVOR - 1;
@@ -128,7 +129,7 @@ public final class GodSpellbooks {
                 tie = true;
             }
         }
-        return best == null || tie ? null : best.name().toLowerCase(java.util.Locale.ROOT);
+        return best == null || tie ? null : best.name().toLowerCase(Locale.ROOT);
     }
 
     private static Method getMagicData;

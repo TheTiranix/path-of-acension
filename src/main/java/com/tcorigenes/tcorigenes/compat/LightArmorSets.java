@@ -2,17 +2,20 @@
 package com.tcorigenes.tcorigenes.compat;
 
 import com.tcorigenes.tcorigenes.core.HeavyArmor;
+import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.LoggerFactory;
 
 /**
  * Pedido de alejandr0: apartado del orden de armaduras con solo las armaduras LIVIANAS para mago (cuero, tela, cota de malla, escamas,
@@ -28,7 +31,7 @@ public final class LightArmorSets {
             {"_boots", "_shoes", "_feet", "_sandals"}};
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** Espacios de nombres de armaduras que no son de aventura / magia (trajes de proteccion, buceo, etc.). */
-    private static final java.util.Set<String> EXCLUDED_NAMESPACES = java.util.Set.of("create", "mekanism", "mekanismtools");
+    private static final Set<String> EXCLUDED_NAMESPACES = Set.of("create", "mekanism", "mekanismtools");
 
     /** Un set: nombre legible, sus piezas (null si el set no tiene esa pieza) y la proteccion total. */
     public record ArmorSet(String name, ItemStack[] pieces, float total) {
@@ -96,7 +99,7 @@ public final class LightArmorSets {
             ItemStack stack = new ItemStack(item);
             ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
             if (id == null || stack.isEmpty() || EXCLUDED_NAMESPACES.contains(id.getNamespace())
-                    || com.tcorigenes.tcorigenes.weapon.RemovedItems.isRemoved(stack) || HeavyArmor.isHeavy(stack)) {
+                    || RemovedItems.isRemoved(stack) || HeavyArmor.isHeavy(stack)) {
                 continue;
             }
             int index = switch (armor.getType()) {
@@ -141,7 +144,7 @@ public final class LightArmorSets {
             }
         }
         result.sort(Comparator.comparingDouble(ArmorSet::total));
-        org.slf4j.LoggerFactory.getLogger(LightArmorSets.class).info("[tcorigenes] Sets livianos para magos: {}", result.size());
+        LoggerFactory.getLogger(LightArmorSets.class).info("[tcorigenes] Sets livianos para magos: {}", result.size());
         return result;
     }
 

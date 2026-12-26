@@ -3,6 +3,8 @@ package com.tcorigenes.tcorigenes.realm;
 
 import com.tcorigenes.tcorigenes.effect.ModEffects;
 import com.tcorigenes.tcorigenes.hell.HellShape;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -112,7 +114,7 @@ public final class MoonHazards {
                 continue;
             }
             if (from == now) {
-                player.displayClientMessage(Component.translatable("pa.msg.moon.meteors").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+                player.displayClientMessage(Component.translatable("pa.msg.moon.meteors").withStyle(ChatFormatting.GOLD), true);
                 player.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.AMBIENT, 0.8F, 0.5F);
             }
             if (from >= 0 && now - from > 60 && random.nextInt(12) == 0) {
@@ -129,7 +131,7 @@ public final class MoonHazards {
         RandomSource random = level.random;
         double a = random.nextDouble() * Mth.TWO_PI, d = near + (far - near) * Math.sqrt(random.nextDouble());
         int x = Mth.floor(player.getX() + player.getDeltaMovement().x * 40 + d * Math.cos(a)), z = Mth.floor(player.getZ() + player.getDeltaMovement().z * 40 + d * Math.sin(a));
-        if (!level.isLoaded(new net.minecraft.core.BlockPos(x, 64, z))) {
+        if (!level.isLoaded(new BlockPos(x, 64, z))) {
             return;
         }
         Vec3 to = new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);

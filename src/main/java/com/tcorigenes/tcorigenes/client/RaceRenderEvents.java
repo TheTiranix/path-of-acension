@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.client;
 import com.tcorigenes.tcorigenes.core.Race;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -116,7 +117,7 @@ public final class RaceRenderEvents {
 
     private static boolean armScaled = false;
 
-    private static void setScale(net.minecraft.client.model.geom.ModelPart part, float scale) {
+    private static void setScale(ModelPart part, float scale) {
         part.xScale = scale;
         part.yScale = scale;
         part.zScale = scale;

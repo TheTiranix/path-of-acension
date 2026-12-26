@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,6 +37,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import net.minecraftforge.registries.RegistryObject;
 
 /** Los bloques propios de Tidal Ossuary, Synthetic Wasteland, la Luna y Ashen Realm. Texturas, modelos y nombres: tools/gen_realm_blocks.py. */
@@ -102,13 +108,13 @@ public final class RealmBlocks {
     }
 
     /** En los mundos que ya tenian armarios de servidores, que no existen mas, queda chapa oxidada. */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "tcorigenes")
+    @Mod.EventBusSubscriber(modid = "tcorigenes")
     static final class Gone {
-        @net.minecraftforge.eventbus.api.SubscribeEvent
-        public static void onMissing(net.minecraftforge.registries.MissingMappingsEvent event) {
-            net.minecraft.resources.ResourceLocation rust = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tcorigenes", "rusted_plating");
-            event.getMappings(net.minecraftforge.registries.ForgeRegistries.Keys.BLOCKS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(rust)));
-            event.getMappings(net.minecraftforge.registries.ForgeRegistries.Keys.ITEMS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(rust)));
+        @SubscribeEvent
+        public static void onMissing(MissingMappingsEvent event) {
+            ResourceLocation rust = ResourceLocation.fromNamespaceAndPath("tcorigenes", "rusted_plating");
+            event.getMappings(ForgeRegistries.Keys.BLOCKS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(ForgeRegistries.BLOCKS.getValue(rust)));
+            event.getMappings(ForgeRegistries.Keys.ITEMS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(ForgeRegistries.ITEMS.getValue(rust)));
         }
     }
 
@@ -252,7 +258,7 @@ public final class RealmBlocks {
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
             for (int i = 0; i < 2; i++) {
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5 + random.nextGaussian() * 0.9, pos.getY() + 0.5 + random.nextGaussian() * 0.9,
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5 + random.nextGaussian() * 0.9, pos.getY() + 0.5 + random.nextGaussian() * 0.9,
                         pos.getZ() + 0.5 + random.nextGaussian() * 0.9, random.nextGaussian() * 0.08, random.nextGaussian() * 0.08, random.nextGaussian() * 0.08);
             }
         }

@@ -56,8 +56,4 @@ public final class AbilityCooldownManager {
         long readyAt = System.currentTimeMillis() + cooldownMillis;
         READY_AT_EPOCH_MILLIS.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(ability.id(), readyAt);
     }
-
-    public static void clearPlayer(UUID playerId) {
-        READY_AT_EPOCH_MILLIS.remove(playerId);
-    }
 }

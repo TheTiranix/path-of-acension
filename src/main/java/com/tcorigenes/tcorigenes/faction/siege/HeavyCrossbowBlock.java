@@ -3,7 +3,9 @@ package com.tcorigenes.tcorigenes.faction.siege;
 
 import com.tcorigenes.tcorigenes.block.ModBlocks;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -39,7 +41,7 @@ public class HeavyCrossbowBlock extends BaseEntityBlock {
         }
 
         public String id() {
-            return name().toLowerCase(java.util.Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT);
         }
 
         /** El de las torres de ese reino en cada escalon de Riches, parejo con el equipo de sus guardias (GuardGear). size: una aldea o una villa no llega a lo mejor. */
@@ -65,7 +67,7 @@ public class HeavyCrossbowBlock extends BaseEntityBlock {
     public HeavyCrossbowBlock(Tier tier, Properties properties) {
         super(properties);
         this.tier = tier;
-        registerDefaultState(defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH));
+        registerDefaultState(defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
     }
 
     @Override

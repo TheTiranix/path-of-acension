@@ -23,6 +23,7 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Un condenado. No le hace nada a nadie: llora, suplica, se arrastra o camina en fila con su cadena. Si pasa alguien cerca le pide ayuda, y matarlo es soltarlo. */
@@ -208,7 +209,7 @@ public class AlmaEntity extends PathfinderMob implements GeoEntity {
             int pena = entityData.get(PENA);
             return state.setAndContinue(RawAnimation.begin().thenLoop("animation.alma." + PENAS.get(pena == WALK && !state.isMoving() ? STILL : pena)));
         }));
-        controllers.add(new AnimationController<>(this, "golpe", 3, state -> software.bernie.geckolib.core.object.PlayState.STOP)
+        controllers.add(new AnimationController<>(this, "golpe", 3, state -> PlayState.STOP)
                 .triggerableAnim("golpe", RawAnimation.begin().thenPlay("animation.alma.golpe")));
     }
 

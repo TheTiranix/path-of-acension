@@ -1,27 +1,24 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
-import org.joml.Vector3f;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +26,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
 
 /**
  * Cerbero, el segundo guardian. Rapido desde el principio: ronda al jugador, lo esquiva y encadena golpes. Pelea encadenado al esternon de Deiros hasta la
@@ -56,11 +57,11 @@ public class CerberoEntity extends Guardian {
 
     private final List<Fire> fires = new ArrayList<>();
     private Vec3 leapFrom = Vec3.ZERO, leapTo = Vec3.ZERO, rush = Vec3.ZERO;
-    /** El reloj del golpe, en ticks de su animacion, y como estaba en el tick anterior. Arranca antes de cero: lo que tarda en pasar de una pose a otra. */
     /** Desde el centro del cuerpo: el hocico queda a unos 9, asi que la mordida llega a un bloque y medio de los dientes. */
     private static final double BITE = 10.5, CLAW = 9.5;
     /** Mas lejos que esto primero se acerca. */
     private static final double NEAR = 11.0;
+    /** El reloj del golpe, en ticks de su animacion, y como estaba en el tick anterior. Arranca antes de cero: lo que tarda en pasar de una pose a otra. */
     private double clock, before;
     private String last = "";
     /** Golpes que le quedan de la seguidilla. */
@@ -531,7 +532,7 @@ public class CerberoEntity extends Guardian {
             if (target != null) {
                 turn(target.position(), 2.6F);
                 double away = Mth.clamp(flat(target.position()), 9.0, 42.0);
-                leapTo = position().add(way(facing).scale(away)).with(net.minecraft.core.Direction.Axis.Y, Mth.lerp(0.25, leapTo.y, target.getY() + 0.8));
+                leapTo = position().add(way(facing).scale(away)).with(Direction.Axis.Y, Mth.lerp(0.25, leapTo.y, target.getY() + 0.8));
             }
             Vec3 eye = position().add(way(facing).scale(4.1)).add(0.0, 8.7, 0.0);
             Vec3 ray = leapTo.subtract(eye).normalize();

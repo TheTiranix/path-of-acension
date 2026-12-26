@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.weapon;
 
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,17 +38,17 @@ public final class AutomataMachineArmor {
 
     private static UUID armorId(EquipmentSlot slot) {
         return UUID.nameUUIDFromBytes(("tcorigenes:automata_machine_armor:" + slot.getName())
-                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                .getBytes(StandardCharsets.UTF_8));
     }
 
     private static UUID toughnessId(EquipmentSlot slot) {
         return UUID.nameUUIDFromBytes(("tcorigenes:automata_machine_toughness:" + slot.getName())
-                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                .getBytes(StandardCharsets.UTF_8));
     }
 
     private static UUID knockbackId(EquipmentSlot slot) {
         return UUID.nameUUIDFromBytes(("tcorigenes:automata_machine_knockback:" + slot.getName())
-                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                .getBytes(StandardCharsets.UTF_8));
     }
 
     private static boolean isMachineGear(ItemStack stack) {

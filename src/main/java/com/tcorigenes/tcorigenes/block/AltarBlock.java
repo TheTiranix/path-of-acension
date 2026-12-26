@@ -7,6 +7,9 @@ import com.tcorigenes.tcorigenes.favor.FavorManager;
 import com.tcorigenes.tcorigenes.heaven.HeavenGate;
 import com.tcorigenes.tcorigenes.hell.HellGate;
 import com.tcorigenes.tcorigenes.item.ModItems;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -29,7 +32,7 @@ import net.minecraft.world.phys.BlockHitResult;
 public class AltarBlock extends Block {
     private static final int PRAYER_FAVOR = 2;
     private static final int PRAYER_COOLDOWN_TICKS = 20 * 60 * 5;
-    private static final java.util.Map<java.util.UUID, Long> LAST_PRAYER = new java.util.HashMap<>();
+    private static final Map<UUID, Long> LAST_PRAYER = new HashMap<>();
 
     private final Deity deity;
 

@@ -5,14 +5,15 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.RaceItemGrant;
 import com.tcorigenes.tcorigenes.core.RaceSkillGrant;
-import com.tcorigenes.tcorigenes.core.capability.PlayerRace;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.core.capability.RaceSync;
+import com.tcorigenes.tcorigenes.favor.FavorManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.util.LazyOptional;
 
 public class SetRaceCommand {
     public SetRaceCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -31,23 +32,17 @@ public class SetRaceCommand {
 
                                     try {
                                         Race selectedRace = Race.valueOf(raceName);
-                                        LazyOptional<PlayerRace.IPlayerRace> raceCapability = player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY);
-                                        if (raceCapability.isPresent()) {
-                                            PlayerRace.IPlayerRace race = raceCapability.resolve().get();
+                                        player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(race -> {
                                             race.setRace(selectedRace);
                                             RaceAttributeManager.updateAttributes(player, selectedRace);
-                                            com.tcorigenes.tcorigenes.core.capability.RaceSync.broadcast(player, selectedRace);
+                                            RaceSync.broadcast(player, selectedRace);
                                             RaceSkillGrant.grant(player, selectedRace);
-
-                                            com.tcorigenes.tcorigenes.core.RaceItemGrant.grant(player, selectedRace);
-                                            com.tcorigenes.tcorigenes.favor.FavorManager.grantRaceStartingFavor(player, selectedRace);
- if (selectedRace == Race.HEREJE) {
-                                                com.tcorigenes.tcorigenes.favor.FavorManager.clampHerejeFavor(player);
+                                            RaceItemGrant.grant(player, selectedRace);
+                                            FavorManager.grantRaceStartingFavor(player, selectedRace);
+                                            if (selectedRace == Race.HEREJE) {
+                                                FavorManager.clampHerejeFavor(player);
                                             }
-                                        } else {
-                                            System.out.println("[TCOrigenes Command] ¡FALLO! La capacidad de raza NO está presente en el jugador: " + player.getName().getString());
-                                        }
-
+                                        });
                                         context.getSource().sendSuccess(() -> Component.translatable("pa.msg.fa3160c597", selectedRace.getDisplayName()), true);
                                         return 1;
                                     } catch (IllegalArgumentException e) {

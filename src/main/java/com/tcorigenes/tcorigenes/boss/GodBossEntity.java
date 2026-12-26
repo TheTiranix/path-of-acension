@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import com.tcorigenes.tcorigenes.hell.MazoItem;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -10,8 +11,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -186,7 +190,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
             }
             if (--attackDelay <= 0 && boss.distanceToSqr(target) <= (reach + 1.5) * (reach + 1.5)) {
                 attackDelay = 48;
-                boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                boss.swing(InteractionHand.MAIN_HAND);
                 if (usesGeoModel(boss.god)) {
                     boss.triggerAnim("ataque", "ataque");
                 }
@@ -275,7 +279,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 }
             }
             default -> { // Tempo: aparece al lado del blanco y lo ciega
-                if (com.tcorigenes.tcorigenes.hell.MazoItem.sentenced(this)) {
+                if (MazoItem.sentenced(this)) {
                     return;
                 }
                 Vec3 spot = target.position().add((this.random.nextDouble() - 0.5) * 12, 3.0, (this.random.nextDouble() - 0.5) * 12);
@@ -324,7 +328,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(net.minecraft.tags.DamageTypeTags.IS_FALL) || source.is(net.minecraft.tags.DamageTypeTags.IS_DROWNING)
-                || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
+        return source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
+                || source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
     }
 }

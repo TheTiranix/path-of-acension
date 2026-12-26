@@ -1,9 +1,18 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.block;
 
+import com.tcorigenes.tcorigenes.client.PrivateChestRenderer;
+import com.tcorigenes.tcorigenes.compat.LootrCompat;
+import com.tcorigenes.tcorigenes.compat.LootrPrivateChest;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
+import com.tcorigenes.tcorigenes.realm.RealmBlocks;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -14,6 +23,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -62,13 +72,13 @@ public class ModBlocks {
     public static final RegistryObject<Item> PRIVATE_CHEST_ITEM = ITEMS.register(
             "private_chest", () -> new BlockItem(PRIVATE_CHEST.get(), new Item.Properties()) {
                 @Override
-                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-                    consumer.accept(com.tcorigenes.tcorigenes.client.PrivateChestRenderer.ITEM);
+                public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+                    consumer.accept(PrivateChestRenderer.ITEM);
                 }
             });
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
             "private_chest", () -> BlockEntityType.Builder.of(
-                    com.tcorigenes.tcorigenes.compat.LootrCompat.LOADED ? com.tcorigenes.tcorigenes.compat.LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
+                    LootrCompat.LOADED ? LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
 
     /** Minerales propios de otros mods, en la piedra que les faltaba (tools/gen_ores.py). */
     public static final RegistryObject<Block> DEEPSLATE_SAPPHIRE_ORE = BLOCKS.register("deepslate_sapphire_ore",
@@ -79,8 +89,8 @@ public class ModBlocks {
     public static final RegistryObject<Item> END_DARK_METAL_ORE_ITEM = ITEMS.register("end_dark_metal_ore", () -> new BlockItem(END_DARK_METAL_ORE.get(), new Item.Properties()));
 
     /** Ballestas pesadas fijas, una por material (faction.siege). */
-    public static final java.util.Map<HeavyCrossbowBlock.Tier, RegistryObject<Block>> HEAVY_CROSSBOWS = new java.util.EnumMap<>(HeavyCrossbowBlock.Tier.class);
-    public static final java.util.List<RegistryObject<Item>> HEAVY_CROSSBOW_ITEMS = new java.util.ArrayList<>();
+    public static final Map<HeavyCrossbowBlock.Tier, RegistryObject<Block>> HEAVY_CROSSBOWS = new EnumMap<>(HeavyCrossbowBlock.Tier.class);
+    public static final List<RegistryObject<Item>> HEAVY_CROSSBOW_ITEMS = new ArrayList<>();
 
     static {
         for (HeavyCrossbowBlock.Tier tier : HeavyCrossbowBlock.Tier.values()) {
@@ -99,7 +109,7 @@ public class ModBlocks {
     }
 
     public static void register(IEventBus eventBus) {
-        com.tcorigenes.tcorigenes.realm.RealmBlocks.register();
+        RealmBlocks.register();
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
         BLOCK_ENTITIES.register(eventBus);

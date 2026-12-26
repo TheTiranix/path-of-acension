@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.compat.jei.ModJeiPlugin;
+import com.tcorigenes.tcorigenes.core.Tr;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -48,13 +50,13 @@ public final class RankingButtons {
         }
         Rect2i area = area((AbstractContainerScreen<?>) event.getScreen());
         event.addListener(Button.builder(Component.translatable("pa.msg.760506f841"),
-                button -> com.tcorigenes.tcorigenes.compat.jei.ModJeiPlugin.showDamage())
+                button -> ModJeiPlugin.showDamage())
                 .bounds(area.getX(), area.getY(), WIDTH, HEIGHT).build());
         event.addListener(Button.builder(Component.translatable("pa.msg.21dbaa5cb3"),
-                button -> com.tcorigenes.tcorigenes.compat.jei.ModJeiPlugin.showArmor())
+                button -> ModJeiPlugin.showArmor())
                 .bounds(area.getX(), area.getY() + HEIGHT + 4, WIDTH, HEIGHT).build());
-        event.addListener(Button.builder(Component.literal(com.tcorigenes.tcorigenes.core.Tr.s("Sets de magos")),
-                button -> com.tcorigenes.tcorigenes.compat.jei.ModJeiPlugin.showMageSets())
+        event.addListener(Button.builder(Component.literal(Tr.s("Sets de magos")),
+                button -> ModJeiPlugin.showMageSets())
                 .bounds(area.getX(), area.getY() + (HEIGHT + 4) * 2, WIDTH, HEIGHT).build());
     }
 }

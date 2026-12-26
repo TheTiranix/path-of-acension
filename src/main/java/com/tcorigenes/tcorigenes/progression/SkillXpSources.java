@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.progression;
 
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +29,7 @@ public final class SkillXpSources {
         }
         if (source != null && source.getPersistentData().contains("tc_servant_owner") && source.getServer() != null) {
             try {
-                return source.getServer().getPlayerList().getPlayer(java.util.UUID.fromString(source.getPersistentData().getString("tc_servant_owner")));
+                return source.getServer().getPlayerList().getPlayer(UUID.fromString(source.getPersistentData().getString("tc_servant_owner")));
             } catch (IllegalArgumentException e) {
                 return null;
             }

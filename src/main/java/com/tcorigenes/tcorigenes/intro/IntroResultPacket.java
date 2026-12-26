@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.intro;
 
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.intro.client.IntroScreen;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -32,7 +33,7 @@ public class IntroResultPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                com.tcorigenes.tcorigenes.intro.client.IntroScreen.onResult(this.race, this.playerClass)));
+                IntroScreen.onResult(this.race, this.playerClass)));
         return true;
     }
 }

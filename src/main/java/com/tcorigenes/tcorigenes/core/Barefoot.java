@@ -12,6 +12,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,7 +32,7 @@ public final class Barefoot {
     private static float wear(Player player) {
         BlockState ground = player.level().getBlockState(player.getOnPos());
         if (ground.isAir() || ground.is(BlockTags.WOOL) || ground.is(BlockTags.WOOL_CARPETS) || ground.is(BlockTags.BEDS) || ground.is(BlockTags.LEAVES) || ground.is(BlockTags.SNOW)
-                || ground.is(net.minecraft.world.level.block.Blocks.MOSS_BLOCK) || ground.is(net.minecraft.world.level.block.Blocks.HAY_BLOCK)) {
+                || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.HAY_BLOCK)) {
             return 0.0F;
         }
         boolean burning = player.level().isDay() && player.level().canSeeSky(player.blockPosition()); // la arena al sol

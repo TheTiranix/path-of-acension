@@ -5,6 +5,7 @@ import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /**
@@ -15,7 +16,7 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
  */
 public class AbilityHudOverlay implements IGuiOverlay {
     @Override
-    public void render(net.minecraftforge.client.gui.overlay.ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
+    public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         String abilityId = ClientAbilityCooldowns.getLastAbilityId();
         if (abilityId == null) {
             return;

@@ -2,7 +2,9 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.datafixers.util.Either;
+import java.awt.Color;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
@@ -12,6 +14,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderTooltipEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -28,7 +31,7 @@ public final class DivineArmorTooltip {
         return path.startsWith("solar_crystal_") ? "solar" : path.startsWith("lunar_stone_") ? "lunar" : path.startsWith("divine_primal_") ? "primal" : "polar";
     }
 
-    private static Either<FormattedText, TooltipComponent> line(String key, net.minecraft.ChatFormatting color) {
+    private static Either<FormattedText, TooltipComponent> line(String key, ChatFormatting color) {
         return Either.left(Component.translatable("tooltip.tcorigenes.divine." + key).withStyle(color));
     }
 
@@ -42,7 +45,7 @@ public final class DivineArmorTooltip {
     /** Una vuelta entera al arcoiris cada cuatro segundos; entre una letra y la siguiente hay un veinteavo de vuelta. */
     private static int rainbow(int letter) {
         float hue = (System.currentTimeMillis() % 4000L) / 4000.0F - letter / 20.0F;
-        return java.awt.Color.HSBtoRGB(hue, 0.75F, 1.0F) & 0xFFFFFF;
+        return Color.HSBtoRGB(hue, 0.75F, 1.0F) & 0xFFFFFF;
     }
 
     /** Texto con un color por letra, del arcoiris en movimiento. */
@@ -54,7 +57,7 @@ public final class DivineArmorTooltip {
         return result;
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGather(RenderTooltipEvent.GatherComponents event) {
         if (!isDivine(event.getItemStack())) {
             return;
@@ -79,7 +82,7 @@ public final class DivineArmorTooltip {
             }
         }
         String which = which(event.getItemStack());
-        elements.addAll(Math.min(2, elements.size()), List.of(line("full", net.minecraft.ChatFormatting.GOLD), line("climate", net.minecraft.ChatFormatting.YELLOW),
-                line(which + ".1", net.minecraft.ChatFormatting.YELLOW), line(which + ".2", net.minecraft.ChatFormatting.YELLOW), line(which + ".3", net.minecraft.ChatFormatting.YELLOW)));
+        elements.addAll(Math.min(2, elements.size()), List.of(line("full", ChatFormatting.GOLD), line("climate", ChatFormatting.YELLOW),
+                line(which + ".1", ChatFormatting.YELLOW), line(which + ".2", ChatFormatting.YELLOW), line(which + ".3", ChatFormatting.YELLOW)));
     }
 }

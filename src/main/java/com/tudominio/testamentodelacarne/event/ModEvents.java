@@ -12,7 +12,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -81,8 +83,8 @@ public class ModEvents {
                 && level.getBlockState(event.getPos()).is(Blocks.GLOWSTONE)) {
             BlockPos activationPos = event.getPos().relative(event.getFace());
             if (level.isEmptyBlock(activationPos)) {
-                net.minecraft.world.level.block.state.BlockState aetherPortal =
-                        ((net.minecraft.world.level.block.Block) ForgeRegistries.BLOCKS.getValue(
+                BlockState aetherPortal =
+                        ((Block) ForgeRegistries.BLOCKS.getValue(
                                 ResourceLocation.fromNamespaceAndPath("aether", "aether_portal"))).defaultBlockState();
                 level.setBlock(activationPos, aetherPortal, 3);
 

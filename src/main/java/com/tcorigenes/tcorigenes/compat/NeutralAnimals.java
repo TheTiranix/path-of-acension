@@ -3,13 +3,14 @@ package com.tcorigenes.tcorigenes.compat;
 
 import java.util.Set;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,7 +36,7 @@ public final class NeutralAnimals {
         public static void onAttributes(EntityAttributeModificationEvent event) {
             for (EntityType<?> type : TYPES) {
                 @SuppressWarnings("unchecked")
-                EntityType<? extends net.minecraft.world.entity.LivingEntity> living = (EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
+                EntityType<? extends LivingEntity> living = (EntityType<? extends LivingEntity>) type;
                 if (!event.has(living, Attributes.ATTACK_DAMAGE)) {
                     event.add(living, Attributes.ATTACK_DAMAGE, 3.0);
                 }

@@ -2,7 +2,7 @@
 package com.tudominio.testamentodelacarne;
 
 import com.tudominio.testamentodelacarne.client.Recolored;
-import com.tudominio.testamentodelacarne.util.TierArmorMaterial;
+import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +19,7 @@ public class DivinePrimalArmorItem extends ArmorItem {
     private final ResourceLocation base;
 
     public DivinePrimalArmorItem(ArmorItem.Type type) {
-        super(TierArmorMaterial.DIVINE, type, new Properties().fireResistant());
+        super(ModArmorMaterials.DIVINE, type, new Properties().fireResistant());
         base = new ResourceLocation("born_in_chaos_v1", "dark_metal_armor_" + type.getName());
     }
 

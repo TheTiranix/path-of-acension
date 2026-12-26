@@ -4,8 +4,10 @@ package com.tcorigenes.tcorigenes.ability.network;
 import com.tcorigenes.tcorigenes.ability.AbilityCooldownManager;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
+import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.networking.Networking;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -59,16 +61,16 @@ public class ActivateRacialAbilityPacket {
                 long remainingMillis = AbilityCooldownManager.remainingMillis(player, ability);
                 if (remainingMillis <= 0) {
                     // las habilidades que pueden fallar (sin blanco, sin bloque...) no gastan cooldown si no se usaron
-                    boolean used = ability instanceof com.tcorigenes.tcorigenes.ability.racial.RacialAbilities.Racial racial
+                    boolean used = ability instanceof RacialAbilities.Racial racial
                             ? racial.tryActivate(player) : activateAndReport(ability, player);
                     if (!used) {
                         return;
                     }
                     AbilityCooldownManager.startCooldown(player, ability);
-                    com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
+                    Networking.sendToPlayer(player,
                             new AbilityCooldownSyncPacket(ability.id(), ability.cooldownTicks() * 50, true));
                 } else {
-                    com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
+                    Networking.sendToPlayer(player,
                             new AbilityCooldownSyncPacket(ability.id(), (int) remainingMillis, false));
                 }
             });

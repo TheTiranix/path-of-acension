@@ -1,35 +1,35 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.coinflip.CoinflipManager;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.core.Rotations;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.event.TickEvent;
-import org.jetbrains.annotations.Nullable;
-import com.tcorigenes.tcorigenes.coinflip.CoinflipManager;
-import com.tcorigenes.tcorigenes.faction.Kingdom;
-import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Rotations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Los soportes con armadura de los reinos se pueden robar de a una pieza: hay que tironear un rato, y despues tirar la moneda, que esta cargada en contra.

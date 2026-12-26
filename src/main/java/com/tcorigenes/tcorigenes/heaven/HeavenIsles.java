@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
+import java.util.List;
+import java.util.Random;
 import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
 import static com.tcorigenes.tcorigenes.heaven.HeavenShape.clamp;
 import static com.tcorigenes.tcorigenes.heaven.HeavenShape.hash;
 import static com.tcorigenes.tcorigenes.heaven.HeavenShape.noise;
-
-import java.util.Random;
 
 /**
  * El Cielo mas alla de las ruinas: un archipielago que no termina, distinto en cada mundo, para recorrer volando. Sin clases de Minecraft, como HeavenShape.
@@ -90,7 +90,7 @@ public final class HeavenIsles {
     }
 
     /** Las islas con algo encima que hay a unos reach bloques. */
-    static void sights(int x, int z, int reach, java.util.List<Sight> out) {
+    static void sights(int x, int z, int reach, List<Sight> out) {
         for (int i = Math.floorDiv(x - reach, CELL); i <= Math.floorDiv(x + reach, CELL); i++) {
             for (int j = Math.floorDiv(z - reach, CELL); j <= Math.floorDiv(z + reach, CELL); j++) {
                 Isle isle = isle(i, j);

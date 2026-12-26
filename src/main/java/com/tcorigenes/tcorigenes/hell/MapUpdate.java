@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.hell;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.command.DimensionTravelCommand;
 import com.tcorigenes.tcorigenes.heaven.HeavenIsles;
+import com.tcorigenes.tcorigenes.realm.Realm;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +35,7 @@ public final class MapUpdate {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         long seed = event.getServer().getWorldData().worldGenOptions().seed();
-        HellWastes.seed = HeavenIsles.seed = com.tcorigenes.tcorigenes.realm.Realm.seed = Long.hashCode(seed) & 0xFFFFFF;
+        HellWastes.seed = HeavenIsles.seed = Realm.seed = Long.hashCode(seed) & 0xFFFFFF;
         Path root = event.getServer().getWorldPath(LevelResource.ROOT);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HELL, root), HELL, region -> true);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, MapUpdate::beyond);

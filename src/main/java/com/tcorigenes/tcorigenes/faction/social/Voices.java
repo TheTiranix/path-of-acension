@@ -2,11 +2,10 @@
 package com.tcorigenes.tcorigenes.faction.social;
 
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.Locale;
 
 /** Las voces de los habitantes: grabaciones de personas (de quien son, en THIRD_PARTY_NOTICES.md), con varias tomas para cada cosa en sounds.json. */
 public enum Voices {

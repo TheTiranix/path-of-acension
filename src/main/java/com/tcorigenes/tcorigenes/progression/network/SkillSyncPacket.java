@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression.network;
 
+import com.tcorigenes.tcorigenes.progression.client.ClientSkillData;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -49,7 +50,7 @@ public class SkillSyncPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                com.tcorigenes.tcorigenes.progression.client.ClientSkillData.set(points, xp, bought, className, unlocked)));
+                ClientSkillData.set(points, xp, bought, className, unlocked)));
         return true;
     }
 }

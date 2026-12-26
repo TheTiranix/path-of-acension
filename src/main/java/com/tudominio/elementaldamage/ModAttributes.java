@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage;
 
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
@@ -67,23 +68,23 @@ public class ModAttributes {
 
     /** Hay que asignarle estos atributos nuevos a Player, si no Forge los ignora en esa entidad. */
     public static void addToPlayer(EntityAttributeModificationEvent event) {
-        if (!event.getTypes().contains(net.minecraft.world.entity.EntityType.PLAYER)) {
+        if (!event.getTypes().contains(EntityType.PLAYER)) {
             return;
         }
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, DODGE_CHANCE.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, ARROW_DODGE_CHANCE.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_LIGHT.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_FIRE.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_WATER.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_LUNAR.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_ENDER.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_EARTH.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, RESIST_AIR.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, LUNAR_SPELL_POWER.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, ELEMENT_ABSORB.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, CRIT_CHANCE.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, CRIT_DAMAGE.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, BOW_DAMAGE_MULT.get());
-        event.add(net.minecraft.world.entity.EntityType.PLAYER, DRAW_SPEED.get());
+        event.add(EntityType.PLAYER, DODGE_CHANCE.get());
+        event.add(EntityType.PLAYER, ARROW_DODGE_CHANCE.get());
+        event.add(EntityType.PLAYER, RESIST_LIGHT.get());
+        event.add(EntityType.PLAYER, RESIST_FIRE.get());
+        event.add(EntityType.PLAYER, RESIST_WATER.get());
+        event.add(EntityType.PLAYER, RESIST_LUNAR.get());
+        event.add(EntityType.PLAYER, RESIST_ENDER.get());
+        event.add(EntityType.PLAYER, RESIST_EARTH.get());
+        event.add(EntityType.PLAYER, RESIST_AIR.get());
+        event.add(EntityType.PLAYER, LUNAR_SPELL_POWER.get());
+        event.add(EntityType.PLAYER, ELEMENT_ABSORB.get());
+        event.add(EntityType.PLAYER, CRIT_CHANCE.get());
+        event.add(EntityType.PLAYER, CRIT_DAMAGE.get());
+        event.add(EntityType.PLAYER, BOW_DAMAGE_MULT.get());
+        event.add(EntityType.PLAYER, DRAW_SPEED.get());
     }
 }

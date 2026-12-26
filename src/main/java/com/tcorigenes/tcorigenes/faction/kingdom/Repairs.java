@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.SoundType;
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -14,13 +12,17 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,6 +32,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -40,6 +43,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -418,7 +422,7 @@ public final class Repairs extends SavedData {
 
     /** who: de quien es el mapa de pasos hacia ese lugar; se guarda mientras lo siga pidiendo. */
     @Nullable
-    public static Path route(ServerLevel level, java.util.UUID who, BlockPos to, BlockPos from) {
+    public static Path route(ServerLevel level, UUID who, BlockPos to, BlockPos from) {
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(from);
         City there = city == null ? null : repairs.at(to);
@@ -472,7 +476,7 @@ public final class Repairs extends SavedData {
 
     /** De cada lugar con nombre de la ciudad que hay ahi, el mas cercano. Vacio fuera de una ciudad o si su plano todavia no esta listo. */
     public static Map<String, BlockPos> places(ServerLevel level, BlockPos pos) {
-        Map<String, BlockPos> out = new java.util.LinkedHashMap<>();
+        Map<String, BlockPos> out = new LinkedHashMap<>();
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(pos);
         if (city == null || city.plan == null) {
@@ -491,7 +495,7 @@ public final class Repairs extends SavedData {
 
     /** La cama libre mas cercana a ese lugar en su ciudad, a menos de reach bloques, o null. cot: un catre de la sala de curaciones. */
     @Nullable
-    public static BlockPos bed(ServerLevel level, BlockPos from, double reach, boolean cot, java.util.function.Predicate<BlockPos> fits) {
+    public static BlockPos bed(ServerLevel level, BlockPos from, double reach, boolean cot, Predicate<BlockPos> fits) {
         Repairs repairs = LEVELS.get(level);
         City city = repairs == null ? null : repairs.at(from);
         List<BlockPos> all = new ArrayList<>();
@@ -501,7 +505,7 @@ public final class Repairs extends SavedData {
                 (cot ? part.plan.bp().cots : part.plan.bp().beds).stream().map(b -> center.offset(b[0], b[1], b[2])).filter(b -> b.distSqr(from) < reach * reach && fits.test(b)).forEach(all::add);
             }
         }
-        all.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(from)));
+        all.sort(Comparator.comparingDouble(b -> b.distSqr(from)));
         for (BlockPos bed : all) {
             FactionNpcEntity owner = repairs.sleepers.get(bed);
             if (owner != null && owner.isAlive() && bed.equals(owner.bed()) || !level.isLoaded(bed)) {
@@ -597,7 +601,7 @@ public final class Repairs extends SavedData {
             }
             int x = pos.getX() - city.piece.center().getX();
             int z = pos.getZ() - city.piece.center().getZ();
-            int[] gate = bp.gates.stream().min(java.util.Comparator.comparingDouble(g -> Math.hypot(x - g[0], z - g[1]))).orElseThrow();
+            int[] gate = bp.gates.stream().min(Comparator.comparingDouble(g -> Math.hypot(x - g[0], z - g[1]))).orElseThrow();
             return new Wall(bp.wall - bp.far(x, z), Math.hypot(x - gate[0], z - gate[1]), pos.getY() - city.piece.center().getY(), gate[2] == 0);
         }
         return null;

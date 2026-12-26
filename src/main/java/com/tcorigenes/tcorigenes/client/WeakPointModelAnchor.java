@@ -3,7 +3,9 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.tcorigenes.tcorigenes.core.WeakPointAnchor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -177,7 +179,7 @@ public final class WeakPointModelAnchor {
                 return null;
             }
             Vec3 worldPoint = markerPos.add(offset);
-            if (!com.tcorigenes.tcorigenes.core.WeakPointAnchor.isNearHitbox(target, worldPoint)) {
+            if (!WeakPointAnchor.isNearHitbox(target, worldPoint)) {
                 return null; // el modelo no coincide con la hitbox (escala propia del mob, modelo raro): se usa el punto por hitbox
             }
 
@@ -205,7 +207,7 @@ public final class WeakPointModelAnchor {
             List<Field> fields = new ArrayList<>();
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
                 for (Field f : c.getDeclaredFields()) {
-                    if (ModelPart.class.isAssignableFrom(f.getType()) && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    if (ModelPart.class.isAssignableFrom(f.getType()) && !Modifier.isStatic(f.getModifiers())) {
                         try {
                             f.setAccessible(true);
                             fields.add(f);

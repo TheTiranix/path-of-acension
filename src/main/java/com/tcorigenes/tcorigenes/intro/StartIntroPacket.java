@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.intro;
 
+import com.tcorigenes.tcorigenes.intro.client.IntroScreen;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -21,7 +23,7 @@ public class StartIntroPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(new com.tcorigenes.tcorigenes.intro.client.IntroScreen())));
+                Minecraft.getInstance().setScreen(new IntroScreen())));
         return true;
     }
 }

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
-import net.minecraft.world.level.block.entity.BlockEntity;
+import com.google.common.collect.Interner;
+import com.google.common.collect.Interners;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.TCOrigenes;
@@ -16,17 +17,24 @@ import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.SoftReference;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -45,16 +53,17 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -161,7 +170,7 @@ public class KingdomPiece extends StructurePiece {
 
     /** Por donde se entra a la avanzada, del lado de afuera. */
     public static List<BlockPos> gates(Outposts.Outpost outpost) {
-        return java.util.Arrays.stream(OutpostPlan.gates(outpost.seed())).map(at -> outpost.center().offset(at[0], 1, at[1])).toList();
+        return Arrays.stream(OutpostPlan.gates(outpost.seed())).map(at -> outpost.center().offset(at[0], 1, at[1])).toList();
     }
 
     /** Todo lo que lleva el color del dueño pasa al del nuevo (bandera, estandartes y carpas), y el cofre tambien. */
@@ -347,7 +356,7 @@ public class KingdomPiece extends StructurePiece {
         }
     }
 
-    private static final com.google.common.collect.Interner<String> LOCKS = com.google.common.collect.Interners.newWeakInterner();
+    private static final Interner<String> LOCKS = Interners.newWeakInterner();
     private static final Map<String, SoftReference<Object>> MADE = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, SoftReference<Object>> eldest) {
@@ -357,7 +366,7 @@ public class KingdomPiece extends StructurePiece {
 
     /** Los planos se piden una vez por chunk y tardan segundos: quedan guardados mientras haya memoria. Dos distintos se arman a la vez; el mismo, una sola. */
     @SuppressWarnings("unchecked")
-    private static <T> T made(String key, java.util.function.Supplier<T> maker) {
+    private static <T> T made(String key, Supplier<T> maker) {
         synchronized (LOCKS.intern(key)) {
             Object known;
             synchronized (MADE) {
@@ -382,8 +391,8 @@ public class KingdomPiece extends StructurePiece {
 
     /** A esta distancia de una parte de una ciudad su plano se empieza a armar, para que el terreno no tenga que esperarlo despues. */
     private static final int SOON = 170;
-    private static final java.util.Set<String> PREPARED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static java.util.concurrent.CompletableFuture<?> preparing = java.util.concurrent.CompletableFuture.completedFuture(null);
+    private static final Set<String> PREPARED = ConcurrentHashMap.newKeySet();
+    private static CompletableFuture<?> preparing = CompletableFuture.completedFuture(null);
 
     /** De a uno: son pesados, y el resto de los nucleos esta generando terreno. */
     private void prepare(String biome) {
@@ -392,7 +401,7 @@ public class KingdomPiece extends StructurePiece {
                 preparing = preparing.handleAsync((done, failed) -> {
                     plan(biome);
                     return null;
-                }, net.minecraft.Util.backgroundExecutor());
+                }, Util.backgroundExecutor());
             }
         }
     }
@@ -860,7 +869,7 @@ public class KingdomPiece extends StructurePiece {
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.ARCHER).toList(), ARCHERS[rank], box, random);
         people(level, plan, plan.bp.people.stream().filter(s -> s.job() == Blueprint.Job.GUNNER).toList(), Integer.MAX_VALUE, box, random);
         // los magos van donde ya habia puestos de guardia, primero cerca del templo y del palacio
-        people(level, plan, posts.stream().sorted(java.util.Comparator.comparingInt(s -> {
+        people(level, plan, posts.stream().sorted(Comparator.comparingInt(s -> {
             Blueprint.Wing wing = plan.bp.wing(s.x(), s.y(), s.z());
             return wing == Blueprint.Wing.SACRED ? 0 : wing == Blueprint.Wing.ROYAL ? 1 : 2;
         })).limit(MAGES[rank] * 2L).map(s -> new Blueprint.Spot(s.x(), s.y(), s.z(), Blueprint.Job.MAGE)).toList(), MAGES[rank], box, random);

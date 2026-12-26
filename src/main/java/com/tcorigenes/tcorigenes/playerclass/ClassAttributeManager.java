@@ -2,10 +2,12 @@
 package com.tcorigenes.tcorigenes.playerclass;
 
 import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
+import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,14 +40,14 @@ public class ClassAttributeManager {
         AttributeInstance critDamage = player.getAttribute(ModAttributes.CRIT_DAMAGE.get());
         AttributeInstance bowDamage = player.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
 
-        removeIfPresent(health, HEALTH_ID);
-        removeIfPresent(armor, ARMOR_ID);
-        removeIfPresent(attackDamage, ATTACK_DAMAGE_ID);
-        removeIfPresent(attackSpeed, ATTACK_SPEED_ID);
-        removeIfPresent(speed, SPEED_ID);
-        removeIfPresent(critChance, CRIT_CHANCE_ID);
-        removeIfPresent(critDamage, CRIT_DAMAGE_ID);
-        removeIfPresent(bowDamage, BOW_DAMAGE_ID);
+        OriginBonuses.remove(health, HEALTH_ID);
+        OriginBonuses.remove(armor, ARMOR_ID);
+        OriginBonuses.remove(attackDamage, ATTACK_DAMAGE_ID);
+        OriginBonuses.remove(attackSpeed, ATTACK_SPEED_ID);
+        OriginBonuses.remove(speed, SPEED_ID);
+        OriginBonuses.remove(critChance, CRIT_CHANCE_ID);
+        OriginBonuses.remove(critDamage, CRIT_DAMAGE_ID);
+        OriginBonuses.remove(bowDamage, BOW_DAMAGE_ID);
 
         List<Runnable> toApply = new ArrayList<>();
         OriginBonuses.clear(player, "class");
@@ -97,26 +99,12 @@ public class ClassAttributeManager {
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.tcorigenes.tcorigenes.progression.SkillTreeManager.refresh(serverPlayer);
-        }
-    }
-
-    private static void removeIfPresent(AttributeInstance instance, UUID id) {
-        if (instance != null) {
-            instance.removeModifier(id);
+        if (player instanceof ServerPlayer serverPlayer) {
+            SkillTreeManager.refresh(serverPlayer);
         }
     }
 
     private static void add(Player player, List<Runnable> queue, AttributeInstance instance, UUID id, String name, double amount, AttributeModifier.Operation operation) {
-        if (instance == null) {
-            return;
-        }
-        if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) {
-            // Los % de raza y clase se suman entre si (ver OriginBonuses), no se multiplican.
-            queue.add(() -> OriginBonuses.add(player, "class", instance.getAttribute(), amount));
-        } else {
-            queue.add(() -> instance.addTransientModifier(new AttributeModifier(id, name, amount, operation)));
-        }
+        OriginBonuses.queue(player, "class", queue, instance, id, name, amount, operation);
     }
 }

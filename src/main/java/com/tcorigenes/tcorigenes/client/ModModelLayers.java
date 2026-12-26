@@ -2,8 +2,13 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.TCOrigenes;
+import com.tcorigenes.tcorigenes.client.boss.GodBossRenderer;
+import com.tcorigenes.tcorigenes.client.boss.GodModelData;
+import com.tcorigenes.tcorigenes.faction.client.NpcModels;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -47,10 +52,10 @@ public final class ModModelLayers {
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "glove"), "main");
 
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(GLOVE, () -> net.minecraft.client.model.geom.builders.LayerDefinition.create(
-                net.minecraft.client.model.HumanoidModel.createMesh(new net.minecraft.client.model.geom.builders.CubeDeformation(0.35F), 0.0F), 64, 32));
-        event.registerLayerDefinition(ICE_CLOTH, () -> net.minecraft.client.model.geom.builders.LayerDefinition.create(
-                net.minecraft.client.model.HumanoidModel.createMesh(new net.minecraft.client.model.geom.builders.CubeDeformation(0.7F), 0.0F), 64, 32));
+        event.registerLayerDefinition(GLOVE, () -> LayerDefinition.create(
+                HumanoidModel.createMesh(new CubeDeformation(0.35F), 0.0F), 64, 32));
+        event.registerLayerDefinition(ICE_CLOTH, () -> LayerDefinition.create(
+                HumanoidModel.createMesh(new CubeDeformation(0.7F), 0.0F), 64, 32));
         event.registerLayerDefinition(DEMON_HORNS, ModModelLayers::createHornsLayer);
         event.registerLayerDefinition(ANGEL_WINGS, ModModelLayers::createWingsLayer);
         event.registerLayerDefinition(SIERVO_ANTENNAS, ModModelLayers::createAntennasLayer);
@@ -58,16 +63,16 @@ public final class ModModelLayers {
         event.registerLayerDefinition(AUTOMATA_CORE, ModModelLayers::createCoreLayer);
         event.registerLayerDefinition(ANIMA_SPIRIT, AnimaSpiritModel::createLayer);
         event.registerLayerDefinition(CRUCIFIX, ModModelLayers::createCrucifixLayer);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("pater"), com.tcorigenes.tcorigenes.client.boss.GodModelData::pater);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("luna"), com.tcorigenes.tcorigenes.client.boss.GodModelData::luna);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("deiros"), com.tcorigenes.tcorigenes.client.boss.GodModelData::deiros);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("meidris"), com.tcorigenes.tcorigenes.client.boss.GodModelData::meidris);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("filis"), com.tcorigenes.tcorigenes.client.boss.GodModelData::filis);
-        event.registerLayerDefinition(com.tcorigenes.tcorigenes.client.boss.GodBossRenderer.layer("tempo"), com.tcorigenes.tcorigenes.client.boss.GodModelData::tempo);
+        event.registerLayerDefinition(GodBossRenderer.layer("pater"), GodModelData::pater);
+        event.registerLayerDefinition(GodBossRenderer.layer("luna"), GodModelData::luna);
+        event.registerLayerDefinition(GodBossRenderer.layer("deiros"), GodModelData::deiros);
+        event.registerLayerDefinition(GodBossRenderer.layer("meidris"), GodModelData::meidris);
+        event.registerLayerDefinition(GodBossRenderer.layer("filis"), GodModelData::filis);
+        event.registerLayerDefinition(GodBossRenderer.layer("tempo"), GodModelData::tempo);
         event.registerLayerDefinition(DEMON_TAIL, ModModelLayers::createTailLayer);
         event.registerLayerDefinition(ANGEL_HALO, ModModelLayers::createHaloLayer);
         event.registerLayerDefinition(SIERVO_EYES, ModModelLayers::createEyesLayer);
-        com.tcorigenes.tcorigenes.faction.client.NpcModels.register(event);
+        NpcModels.register(event);
     }
 
     /** Nucleo de energia en el pecho (pedido de alejandr0): brilla de verdad, ver RaceFeaturesLayer. */

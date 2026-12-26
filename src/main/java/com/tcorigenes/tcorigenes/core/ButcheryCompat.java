@@ -1,21 +1,25 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -45,11 +49,11 @@ public final class ButcheryCompat {
             File file = new File(FMLPaths.GAMEDIR.get().toString() + File.separator + "config", "ButchersDelight.json");
             if (file.exists()) {
                 try (FileReader reader = new FileReader(file)) {
-                    com.google.gson.JsonObject json = new com.google.gson.Gson().fromJson(reader, com.google.gson.JsonObject.class);
+                    JsonObject json = new Gson().fromJson(reader, JsonObject.class);
                     if (json != null && json.has("onlyknifedrops")) {
                         onlyKnifeDrops = json.get("onlyknifedrops").getAsBoolean();
                     }
-                } catch (java.io.IOException | RuntimeException e) {
+                } catch (IOException | RuntimeException e) {
                     // sin config legible: se queda en "cualquier arma"
                 }
             }
@@ -62,7 +66,7 @@ public final class ButcheryCompat {
      * TamableAnimal, ya no). Caso por caso: Alex's Mobs (los herbivoros y aves de caza), y otros mods con fauna comestible.
      * entidad -> cadaver de Butcher's Delight que mas se le parece.
      */
-    private static final java.util.Map<String, String> EDIBLE = new java.util.HashMap<>();
+    private static final Map<String, String> EDIBLE = new HashMap<>();
 
     static {
         // Alex's Mobs
@@ -117,7 +121,7 @@ public final class ButcheryCompat {
         }
         String name = carcassFor(entity, typeId);
         Item carcass = name == null ? null : ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("butchersdelight", name));
-        if (carcass == null || carcass == net.minecraft.world.item.Items.AIR) {
+        if (carcass == null || carcass == Items.AIR) {
             return;
         }
         ItemEntity drop = new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), new ItemStack(carcass));

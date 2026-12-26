@@ -3,8 +3,12 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.progression.SkillTree;
+import com.tcorigenes.tcorigenes.progression.client.ClientSkillData;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
@@ -98,7 +102,7 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             // Translucent (no cutout): la textura tiene un degrade real de transparencia en las
             // puntas para que no se vea como un bloque duro.
             // Con el arbol de habilidades al maximo las alas se vuelven doradas (solo se sabe el arbol del jugador local).
-            boolean gold = player == net.minecraft.client.Minecraft.getInstance().player && treeMaxed();
+            boolean gold = player == Minecraft.getInstance().player && treeMaxed();
             VertexConsumer consumer = buffer.getBuffer(gold ? RenderType.entityTranslucentEmissive(WINGS_GOLD_TEXTURE) : RenderType.entityTranslucent(WINGS_TEXTURE));
             wings.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
             poseStack.popPose();
@@ -147,7 +151,7 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         poseStack.pushPose();
         this.getParentModel().head.translateAndRotate(poseStack);
         poseStack.translate(0.0F, (float) Math.sin(ageInTicks * 0.08F) * 0.015F, 0.0F);
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(ageInTicks * 1.5F));
+        poseStack.mulPose(Axis.YP.rotationDegrees(ageInTicks * 1.5F));
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(HALO_TEXTURE));
         this.halo.render(poseStack, consumer, 0xF000F0, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
@@ -185,12 +189,12 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
 
     /** true si el jugador ya desbloqueo TODOS los nodos del arbol de su clase actual. */
     private static boolean treeMaxed() {
-        var cls = com.tcorigenes.tcorigenes.progression.client.ClientSkillData.playerClass();
-        var nodes = com.tcorigenes.tcorigenes.progression.SkillTree.forClass(cls);
+        var cls = ClientSkillData.playerClass();
+        var nodes = SkillTree.forClass(cls);
         if (nodes.isEmpty()) {
             return false;
         }
-        var unlocked = com.tcorigenes.tcorigenes.progression.client.ClientSkillData.unlocked();
+        var unlocked = ClientSkillData.unlocked();
         return nodes.stream().allMatch(node -> unlocked.contains(node.storageKey()));
     }
 

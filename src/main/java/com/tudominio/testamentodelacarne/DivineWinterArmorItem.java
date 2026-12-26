@@ -2,7 +2,7 @@
 package com.tudominio.testamentodelacarne;
 
 import com.tudominio.testamentodelacarne.client.DivineWinterArmorRenderer;
-import com.tudominio.testamentodelacarne.util.TierArmorMaterial;
+import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +23,7 @@ public class DivineWinterArmorItem extends ArmorItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public DivineWinterArmorItem(ArmorItem.Type type) {
-        super(TierArmorMaterial.DIVINE, type, new Properties().fireResistant());
+        super(ModArmorMaterials.DIVINE, type, new Properties().fireResistant());
     }
 
     @Override

@@ -4,6 +4,7 @@ package com.tudominio.elementaldamage.command;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.tudominio.elementaldamage.ElementalDamageSource;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import java.util.Locale;
@@ -54,7 +55,7 @@ public final class ElementalDamageTestCommand {
                                         .executes(ElementalDamageTestCommand::runOnTarget)))));
     }
 
-    private static int runOnSelf(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int runOnSelf(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.translatable("pa.msg.28163eb641"));
@@ -63,7 +64,7 @@ public final class ElementalDamageTestCommand {
         return apply(ctx, player, player);
     }
 
-    private static int runOnTarget(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int runOnTarget(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSourceStack source = ctx.getSource();
         Entity targetEntity = EntityArgument.getEntity(ctx, "objetivo");
         if (!(targetEntity instanceof LivingEntity target)) {

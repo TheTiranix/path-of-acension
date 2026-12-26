@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.core.WeakPointAnchor;
 import com.tcorigenes.tcorigenes.core.WeakPointEntity;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -64,7 +65,7 @@ public class WeakPointAimPacket {
             }
             Vec3 point = new Vec3(this.x, this.y, this.z);
             double radius = Math.max(0.1, Math.min(MAX_RADIUS, this.radius));
-            if (com.tcorigenes.tcorigenes.core.WeakPointAnchor.isNearHitbox(target, point)) {
+            if (WeakPointAnchor.isNearHitbox(target, point)) {
                 marker.setModelAim(point, radius, player.level().getGameTime());
             }
         });

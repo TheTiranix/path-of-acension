@@ -2,12 +2,8 @@
 package com.tcorigenes.tcorigenes.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,7 +22,7 @@ public final class MenuAmbience {
     private static final int FADE_IN_TICKS = 80;
     private static final float FADE_OUT_PER_TICK = 0.04F;
 
-    private static Loop loop;
+    private static MenuLoop loop;
 
     private MenuAmbience() {
     }
@@ -40,44 +36,12 @@ public final class MenuAmbience {
         boolean inMenu = mc.level == null && mc.screen != null;
         if (inMenu) {
             if (loop == null || loop.fadingOut || !mc.getSoundManager().isActive(loop)) {
-                loop = new Loop();
+                loop = new MenuLoop(EVENT, FADE_IN_TICKS, TARGET_VOLUME, FADE_OUT_PER_TICK);
                 mc.getSoundManager().play(loop);
             }
         } else if (loop != null) {
             loop.fadingOut = true;
             loop = null;
-        }
-    }
-
-    private static final class Loop extends AbstractTickableSoundInstance {
-        private int age = 0;
-        private boolean fadingOut = false;
-
-        private Loop() {
-            super(EVENT, SoundSource.MASTER, RandomSource.create());
-            this.looping = true;
-            this.delay = 0;
-            this.volume = 0.001F;
-            this.relative = true;
-            this.attenuation = SoundInstance.Attenuation.NONE;
-        }
-
-        @Override
-        public void tick() {
-            this.age++;
-            if (this.fadingOut) {
-                this.volume -= FADE_OUT_PER_TICK;
-                if (this.volume <= 0.0F) {
-                    this.stop();
-                }
-            } else {
-                this.volume = Math.min(1.0F, this.age / (float) FADE_IN_TICKS) * TARGET_VOLUME;
-            }
-        }
-
-        @Override
-        public boolean canStartSilent() {
-            return true;
         }
     }
 }

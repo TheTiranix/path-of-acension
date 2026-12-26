@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
-import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
-
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import java.util.ArrayList;
 import java.util.List;
+import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
 
 /**
  * El Infierno es el cuerpo que Deiros dejo atras: un angel gigante boca arriba, atravesado por la lanza de Pater y con la cuenca del ojo vacia.

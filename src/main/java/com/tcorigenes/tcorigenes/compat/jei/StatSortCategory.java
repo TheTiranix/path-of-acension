@@ -1,14 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat.jei;
 
-import java.text.DecimalFormat;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,53 +20,14 @@ import net.minecraft.world.item.ItemStack;
  * pagina se ve como una grilla real aunque haya que pasar de pagina en pagina para ver toda la
  * lista (412 items / 36 por pagina = 12 paginas en vez de 412).
  */
-public class StatSortCategory implements IRecipeCategory<StatSortRecipe> {
+public class StatSortCategory extends SortCategory<StatSortRecipe> {
     static final int GRID_COLUMNS = 9;
     static final int GRID_ROWS = 4;
-    private static final DecimalFormat FORMAT = new DecimalFormat("0.##");
     private static final int WIDTH = GRID_COLUMNS * 18;
     private static final int HEIGHT = GRID_ROWS * 18;
 
-    private final RecipeType<StatSortRecipe> type;
-    private final Component title;
-    private final IDrawable icon;
-    private final IDrawable background;
-
     public StatSortCategory(RecipeType<StatSortRecipe> type, Component title, ItemStack iconStack, IGuiHelper guiHelper) {
-        this.type = type;
-        this.title = title;
-        this.icon = guiHelper.createDrawableItemStack(iconStack);
-        this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
-    }
-
-    @Override
-    public RecipeType<StatSortRecipe> getRecipeType() {
-        return type;
-    }
-
-    @Override
-    public Component getTitle() {
-        return title;
-    }
-
-    @Override
-    public IDrawable getBackground() {
-        return background;
-    }
-
-    @Override
-    public int getWidth() {
-        return WIDTH;
-    }
-
-    @Override
-    public int getHeight() {
-        return HEIGHT;
-    }
-
-    @Override
-    public IDrawable getIcon() {
-        return icon;
+        super(type, title, iconStack, WIDTH, HEIGHT, guiHelper);
     }
 
     @Override

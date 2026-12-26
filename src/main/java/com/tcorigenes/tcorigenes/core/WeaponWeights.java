@@ -1,15 +1,17 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
 import com.tudominio.testamentodelacarne.AnimaSwordItem;
 import java.util.regex.Pattern;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.DiggerItem;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -49,7 +51,7 @@ public final class WeaponWeights {
 
     public static boolean isTwoHanded(ItemStack stack) {
         var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        com.tcorigenes.tcorigenes.weapon.WeaponBalance.Spec spec = id == null ? null : com.tcorigenes.tcorigenes.weapon.WeaponBalance.spec(id);
+        WeaponBalance.Spec spec = id == null ? null : WeaponBalance.spec(id);
         if (spec != null && spec.twoHanded != null) {
             return spec.twoHanded;
         }
@@ -75,7 +77,7 @@ public final class WeaponWeights {
             return 0;
         }
         var id = ForgeRegistries.ITEMS.getKey(item);
-        com.tcorigenes.tcorigenes.weapon.WeaponBalance.Spec spec = id == null ? null : com.tcorigenes.tcorigenes.weapon.WeaponBalance.spec(id);
+        WeaponBalance.Spec spec = id == null ? null : WeaponBalance.spec(id);
         if (spec != null && spec.dex != null) {
             return spec.dex;
         }
@@ -104,7 +106,7 @@ public final class WeaponWeights {
     }
 
     /** Requerimiento total: lo que llevas en la mano principal mas lo de la secundaria. */
-    public static int totalWeight(net.minecraft.world.entity.LivingEntity entity) {
+    public static int totalWeight(LivingEntity entity) {
         return weightOf(entity.getMainHandItem()) + weightOf(entity.getOffhandItem());
     }
 }

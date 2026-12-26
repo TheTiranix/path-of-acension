@@ -1,13 +1,17 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability.client;
 
-import com.tcorigenes.tcorigenes.client.HudConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.tcorigenes.tcorigenes.ability.network.ActivateAbilityPacket;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
+import com.tcorigenes.tcorigenes.client.HudConfig;
 import com.tcorigenes.tcorigenes.networking.Networking;
+import com.tcorigenes.tcorigenes.networking.packet.OpenProfilePacket;
+import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.progression.client.SkillTreeScreen;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -56,9 +60,9 @@ public class AbilityKeyBindings {
             Networking.sendToServer(new ActivateAbilityPacket());
         }
         while (OPEN_PROFILE.consumeClick()) {
-            var self = net.minecraft.client.Minecraft.getInstance();
+            var self = Minecraft.getInstance();
             if (self.player != null && self.screen == null) {
-                Networking.sendToServer(new com.tcorigenes.tcorigenes.networking.packet.OpenProfilePacket());
+                Networking.sendToServer(new OpenProfilePacket());
             }
         }
         while (OPEN_ABILITY_TREE.consumeClick()) {
@@ -66,10 +70,10 @@ public class AbilityKeyBindings {
         }
         while (TOGGLE_SWEEP.consumeClick()) {
             HudConfig.toggle(HudConfig.SWEEP);
-            net.minecraft.client.Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable(HudConfig.SWEEP.get() ? "pa.barrido.si" : "pa.barrido.no"), false);
+            Minecraft.getInstance().gui.setOverlayMessage(Component.translatable(HudConfig.SWEEP.get() ? "pa.barrido.si" : "pa.barrido.no"), false);
         }
         while (TOGGLE_KERES_SHADOWS.consumeClick()) {
-            Networking.sendToServer(new com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket(true));
+            Networking.sendToServer(new ToggleKeresShadowsPacket(true));
         }
         while (ACTIVATE_RACIAL.consumeClick()) {
             Networking.sendToServer(new ActivateRacialAbilityPacket());

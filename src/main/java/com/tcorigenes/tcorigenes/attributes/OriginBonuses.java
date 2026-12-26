@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Jerarquia de bonos porcentuales: la raza y la clase van en el ULTIMO escalon y se SUMAN entre si
@@ -50,6 +51,24 @@ public final class OriginBonuses {
         DATA.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
                 .computeIfAbsent(source, k -> new HashMap<>())
                 .merge(attribute, amount, Double::sum);
+    }
+
+    public static void remove(@Nullable AttributeInstance instance, UUID id) {
+        if (instance != null) {
+            instance.removeModifier(id);
+        }
+    }
+
+    /** Anota un aporte para ponerlo al final, si el jugador tiene ese atributo. Los % de raza y clase se suman entre si, no se multiplican. */
+    public static void queue(Player player, String source, List<Runnable> queue, @Nullable AttributeInstance instance, UUID id, String name, double amount, AttributeModifier.Operation operation) {
+        if (instance == null) {
+            return;
+        }
+        if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) {
+            queue.add(() -> add(player, source, instance.getAttribute(), amount));
+        } else {
+            queue.add(() -> instance.addTransientModifier(new AttributeModifier(id, name, amount, operation)));
+        }
     }
 
     /** Aporte de un buff/debuff temporal (Furia, luna, peso): amount 0 lo quita. Reaplica solo si cambio. */

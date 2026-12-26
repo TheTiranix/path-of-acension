@@ -1,22 +1,32 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat.jei;
 
+import com.tcorigenes.tcorigenes.client.RankingButtons;
+import com.tcorigenes.tcorigenes.compat.ItemConversion;
 import com.tcorigenes.tcorigenes.compat.ItemStatRanking;
 import com.tcorigenes.tcorigenes.compat.ItemStatRanking.ArmorCategory;
+import com.tcorigenes.tcorigenes.compat.LightArmorSets;
+import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.item.ModItems;
+import com.tcorigenes.tcorigenes.weapon.RemovedItems;
+import com.tudominio.testamentodelacarne.crafting.CraftingGate;
+import com.tudominio.testamentodelacarne.crafting.ModCrafting;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -26,6 +36,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.LoggerFactory;
 
 /**
  * Categorias de JEI "Ordenado por daño" y "Ordenado por armadura" (esta ultima separada en
@@ -47,44 +60,44 @@ public class ModJeiPlugin implements IModPlugin {
     }
 
     /** Recetas que solo se pueden hacer en la mesa tier 2 (3x3) y en la tier 3 (5x5), ver CraftingGate. */
-    public static final RecipeType<net.minecraft.world.item.crafting.CraftingRecipe> TIER2_CRAFTING =
-            RecipeType.create("tcorigenes", "tier2_crafting", net.minecraft.world.item.crafting.CraftingRecipe.class);
-    public static final RecipeType<net.minecraft.world.item.crafting.CraftingRecipe> TIER3_CRAFTING =
-            RecipeType.create("tcorigenes", "tier3_crafting", net.minecraft.world.item.crafting.CraftingRecipe.class);
+    public static final RecipeType<CraftingRecipe> TIER2_CRAFTING =
+            RecipeType.create("tcorigenes", "tier2_crafting", CraftingRecipe.class);
+    public static final RecipeType<CraftingRecipe> TIER3_CRAFTING =
+            RecipeType.create("tcorigenes", "tier3_crafting", CraftingRecipe.class);
     /** Las de la mesa celestial: todo Celestisynth, con lo de la starlit factory. */
-    public static final RecipeType<net.minecraft.world.item.crafting.CraftingRecipe> CELESTIAL_CRAFTING =
-            RecipeType.create("tcorigenes", "celestial_crafting", net.minecraft.world.item.crafting.CraftingRecipe.class);
+    public static final RecipeType<CraftingRecipe> CELESTIAL_CRAFTING =
+            RecipeType.create("tcorigenes", "celestial_crafting", CraftingRecipe.class);
 
     /** Vacio si no esta Celestisynth. */
     private static ItemStack celestialTable() {
-        return new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("celestisynth", "celestial_crafting_table")));
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("celestisynth", "celestial_crafting_table")));
     }
 
     private static IJeiRuntime runtime;
 
     /** Recetas de crafteo comun (con su nivel) calculadas de la lista del cliente; null si todavia no hay mundo. */
-    private static List<net.minecraft.world.item.crafting.CraftingRecipe> craftingRecipes(int tier) {
+    private static List<CraftingRecipe> craftingRecipes(int tier) {
         return craftingRecipes(tier, true);
     }
 
     /** own: con las recetas propias de cada mesa, que no estan en la categoria de crafteo comun. */
-    private static List<net.minecraft.world.item.crafting.CraftingRecipe> craftingRecipes(int tier, boolean own) {
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        List<net.minecraft.world.item.crafting.CraftingRecipe> result = new ArrayList<>();
+    private static List<CraftingRecipe> craftingRecipes(int tier, boolean own) {
+        var level = Minecraft.getInstance().level;
+        List<CraftingRecipe> result = new ArrayList<>();
         if (level == null) {
             return result;
         }
         var manager = level.getRecipeManager();
         for (var recipe : manager.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
-            if (com.tudominio.testamentodelacarne.crafting.CraftingGate.requiredTier(recipe, level.registryAccess()) == tier) {
+            if (CraftingGate.requiredTier(recipe, level.registryAccess()) == tier) {
                 result.add(recipe);
             }
         }
         if (tier == 3 && own) {
-            result.addAll(manager.getAllRecipesFor(com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER3_TYPE.get()));
+            result.addAll(manager.getAllRecipesFor(ModCrafting.TIER3_TYPE.get()));
         }
         if (tier == 4 && own) {
-            result.addAll(com.tudominio.testamentodelacarne.crafting.CraftingGate.starlit(manager, level.registryAccess()));
+            result.addAll(CraftingGate.starlit(manager, level.registryAccess()));
         }
         return result;
     }
@@ -99,27 +112,27 @@ public class ModJeiPlugin implements IModPlugin {
         runtime = jeiRuntime;
         // Armas eliminadas del pack (ver RemovedItems): fuera de JEI.
         List<ItemStack> hidden = new ArrayList<>();
-        for (ResourceLocation id : com.tcorigenes.tcorigenes.weapon.RemovedItems.IDS) {
-            Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        for (ResourceLocation id : RemovedItems.IDS) {
+            Item item = ForgeRegistries.ITEMS.getValue(id);
             if (item != null && item != Items.AIR) {
                 hidden.add(new ItemStack(item));
             }
         }
-        for (ResourceLocation id : com.tcorigenes.tcorigenes.compat.ItemConversion.MAP.keySet()) {
-            Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        for (ResourceLocation id : ItemConversion.MAP.keySet()) {
+            Item item = ForgeRegistries.ITEMS.getValue(id);
             if (item != null && item != Items.AIR) {
                 hidden.add(new ItemStack(item)); // el bronce de Valoria se convierte en el de Mekanism: fuera de JEI
             }
         }
         if (!hidden.isEmpty()) {
-            jeiRuntime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, hidden);
+            jeiRuntime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
         }
         // Las recetas de tier 2, 3 y 4 salen de la categoria de crafteo comun (ya estan en las suyas).
-        List<net.minecraft.world.item.crafting.CraftingRecipe> gated = new ArrayList<>(craftingRecipes(2));
+        List<CraftingRecipe> gated = new ArrayList<>(craftingRecipes(2));
         gated.addAll(craftingRecipes(3, false));
         gated.addAll(craftingRecipes(4, false));
         if (!gated.isEmpty()) {
-            jeiRuntime.getRecipeManager().hideRecipes(mezz.jei.api.constants.RecipeTypes.CRAFTING, gated);
+            jeiRuntime.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, gated);
         }
     }
 
@@ -166,12 +179,12 @@ public class ModJeiPlugin implements IModPlugin {
             registration.addRecipeCategories(new StatSortCategory(ARMOR_SORT.get(category),
                     Component.translatable("pa.msg.6174639ae2", category.label()), new ItemStack(iconOf(category)), guiHelper));
         }
-        registration.addRecipeCategories(new SetSortCategory(MAGE_SETS, Component.literal(com.tcorigenes.tcorigenes.core.Tr.s("Sets livianos (magos)")),
+        registration.addRecipeCategories(new SetSortCategory(MAGE_SETS, Component.literal(Tr.s("Sets livianos (magos)")),
                 new ItemStack(Items.LEATHER_CHESTPLATE), guiHelper));
         registration.addRecipeCategories(new TieredCraftingCategory(TIER2_CRAFTING, Component.translatable("pa.msg.13e24d7260"),
-                new ItemStack(com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER2_TABLE_ITEM.get()), 3, guiHelper));
+                new ItemStack(ModCrafting.TIER2_TABLE_ITEM.get()), 3, guiHelper));
         registration.addRecipeCategories(new TieredCraftingCategory(TIER3_CRAFTING, Component.translatable("pa.msg.230719fc3d"),
-                new ItemStack(com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER3_TABLE_ITEM.get()), 5, guiHelper));
+                new ItemStack(ModCrafting.TIER3_TABLE_ITEM.get()), 5, guiHelper));
         if (!celestialTable().isEmpty()) {
             registration.addRecipeCategories(new TieredCraftingCategory(CELESTIAL_CRAFTING, Component.translatable("container.testamentodelacarne.celestial_crafting"), celestialTable(), 5, guiHelper));
         }
@@ -180,10 +193,10 @@ public class ModJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<StatEntry> damageEntries = ItemStatRanking.damageRanking();
-        org.slf4j.LoggerFactory.getLogger(ModJeiPlugin.class).info(
+        LoggerFactory.getLogger(ModJeiPlugin.class).info(
                 "[tcorigenes] JEI: {} items con daño, {} con armadura", damageEntries.size(), ItemStatRanking.armorRanking().size());
 
-        var mageSets = com.tcorigenes.tcorigenes.compat.LightArmorSets.sets();
+        var mageSets = LightArmorSets.sets();
         List<SetSortRecipe> mageSetPages = new ArrayList<>();
         for (int i = 0; i < mageSets.size(); i += SetSortCategory.ROWS_PER_PAGE) {
             mageSetPages.add(new SetSortRecipe(mageSets.subList(i, Math.min(i + SetSortCategory.ROWS_PER_PAGE, mageSets.size()))));
@@ -222,7 +235,7 @@ public class ModJeiPlugin implements IModPlugin {
         return new IGuiContainerHandler<T>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(T screen) {
-                return List.of(com.tcorigenes.tcorigenes.client.RankingButtons.area(screen));
+                return List.of(RankingButtons.area(screen));
             }
         };
     }
@@ -230,14 +243,14 @@ public class ModJeiPlugin implements IModPlugin {
     /** Catalizadores: items que NUNCA aparecen en las listas (si no JEI filtra los "usos" a ese item). */
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        var tier2 = com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER2_TABLE_ITEM.get();
-        var tier3 = com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER3_TABLE_ITEM.get();
+        var tier2 = ModCrafting.TIER2_TABLE_ITEM.get();
+        var tier3 = ModCrafting.TIER3_TABLE_ITEM.get();
         registration.addRecipeCatalysts(TIER2_CRAFTING, tier2, tier3);
         registration.addRecipeCatalysts(TIER3_CRAFTING, tier3);
         // las mesas de nivel tambien hacen las recetas comunes
-        registration.addRecipeCatalysts(mezz.jei.api.constants.RecipeTypes.CRAFTING, tier2, tier3);
+        registration.addRecipeCatalysts(RecipeTypes.CRAFTING, tier2, tier3);
         if (!celestialTable().isEmpty()) {
-            for (var type : List.of(TIER2_CRAFTING, TIER3_CRAFTING, CELESTIAL_CRAFTING, mezz.jei.api.constants.RecipeTypes.CRAFTING)) {
+            for (var type : List.of(TIER2_CRAFTING, TIER3_CRAFTING, CELESTIAL_CRAFTING, RecipeTypes.CRAFTING)) {
                 registration.addRecipeCatalyst(celestialTable(), type);
             }
         }

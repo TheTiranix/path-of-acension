@@ -2,25 +2,31 @@
 package com.tcorigenes.tcorigenes.ability.racial;
 
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
-import com.tcorigenes.tcorigenes.core.Race;
-import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
-import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.progression.PlayerLevel;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
@@ -31,20 +37,26 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -59,6 +71,7 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -66,7 +79,6 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Habilidades raciales (tecla J): Angel (impulso con las alas), Devoto (plegaria), Demonio (aura de fuego), Siervo de la Luna (corromper un mob),
@@ -100,7 +112,7 @@ public final class RacialAbilities {
 
     private static final Map<UUID, Prayer> PRAYING = new HashMap<>();
     private static final Map<UUID, Integer> AURA = new HashMap<>();
-    private static final Map<UUID, java.util.Set<UUID>> WAVE_HIT = new HashMap<>();
+    private static final Map<UUID, Set<UUID>> WAVE_HIT = new HashMap<>();
     private static final Map<UUID, Grab> GRABS = new HashMap<>();
     private static final Map<UUID, UUID> THROWN = new HashMap<>(); // entidad del bloque lanzado -> dueño
 
@@ -121,7 +133,7 @@ public final class RacialAbilities {
 
     // ----------------------------------------------------------------- utilidades
     private static int level(Player player) {
-        return com.tcorigenes.tcorigenes.progression.PlayerLevel.of(player);
+        return PlayerLevel.of(player);
     }
 
     private static void say(ServerPlayer player, String key, Object... args) {
@@ -143,10 +155,10 @@ public final class RacialAbilities {
     /** Blanco valido de un daño de habilidad: seres vivos que no son el dueño ni sus sirvientes ni mascotas ni otros jugadores. */
     private static boolean validVictim(ServerPlayer owner, LivingEntity target) {
         return target.isAlive() && target != owner && !(target instanceof Player) && !isServantOf(target, owner.getUUID())
-                && !(target instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame());
+                && !(target instanceof TamableAnimal tame && tame.isTame());
     }
 
-    private static void register(String id, int cooldownTicks, String icon, java.util.function.Function<ServerPlayer, Boolean> action) {
+    private static void register(String id, int cooldownTicks, String icon, Function<ServerPlayer, Boolean> action) {
         AbilityRegistry.register(new Racial() {
             @Override
             public String id() {
@@ -258,7 +270,7 @@ public final class RacialAbilities {
             return false;
         }
         AURA.put(player.getUUID(), 0);
-        WAVE_HIT.put(player.getUUID(), new java.util.HashSet<>());
+        WAVE_HIT.put(player.getUUID(), new HashSet<>());
         player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.9F, 0.6F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.2F, 0.5F);
         return true;
@@ -279,7 +291,7 @@ public final class RacialAbilities {
                         player.getZ() + Math.sin(angle) * radius, 1, 0.0, 0.0, 0.0, 0.0);
             }
         }
-        java.util.Set<UUID> hit = WAVE_HIT.computeIfAbsent(player.getUUID(), k -> new java.util.HashSet<>());
+        Set<UUID> hit = WAVE_HIT.computeIfAbsent(player.getUUID(), k -> new HashSet<>());
         float damage = 4.0F + level(player) * 0.8F;
         AABB box = player.getBoundingBox().inflate(radius, 2.0, radius);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box)) {
@@ -293,8 +305,8 @@ public final class RacialAbilities {
 
     // ----------------------------------------------------------------- Siervo de la Luna
     private static boolean isBoss(Mob mob) {
-        return mob.getType().is(Tags.EntityTypes.BOSSES) || mob.getMaxHealth() >= 150.0F || mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss
-                || mob instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+        return mob.getType().is(Tags.EntityTypes.BOSSES) || mob.getMaxHealth() >= 150.0F || mob instanceof WitherBoss
+                || mob instanceof EnderDragon;
     }
 
     private static int servantCount(ServerPlayer player) {
@@ -455,7 +467,7 @@ public final class RacialAbilities {
 
         ServantAttackGoal(Mob mob) {
             this.mob = mob;
-            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -497,8 +509,8 @@ public final class RacialAbilities {
             }
             if (distSqr <= (reach + 0.6) * (reach + 0.6) && cooldown <= 0) {
                 cooldown = 20;
-                mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                if (mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) != null) {
+                mob.swing(InteractionHand.MAIN_HAND);
+                if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
                     mob.doHurtTarget(target);
                 } else {
                     target.hurt(mob.damageSources().mobAttack(mob), FALLBACK_DAMAGE);
@@ -512,7 +524,7 @@ public final class RacialAbilities {
      * caminaba hacia el, y si no encontraba camino nunca se movia), y suelta blancos inalcanzables que quedaron lejos del dueño.
      */
     @SubscribeEvent
-    public static void onServantTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    public static void onServantTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || mob.tickCount % 10 != 0 || mob.level().isClientSide() || !isServant(mob)
                 || mob.getServer() == null) {
             return;
@@ -545,7 +557,7 @@ public final class RacialAbilities {
 
         StayGoal(Mob mob) {
             this.mob = mob;
-            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
         }
 
         @Override
@@ -560,7 +572,7 @@ public final class RacialAbilities {
     }
 
     /** Ataca a quien lastimo al dueño (hurtBy) o a lo que el dueño esta atacando (hurt), como los lobos. */
-    private static final class OwnerTargetGoal extends net.minecraft.world.entity.ai.goal.target.TargetGoal {
+    private static final class OwnerTargetGoal extends TargetGoal {
         private final UUID owner;
         private final boolean defend;
         private LivingEntity candidate;
@@ -569,7 +581,7 @@ public final class RacialAbilities {
             super(mob, false);
             this.owner = owner;
             this.defend = defend;
-            setFlags(java.util.EnumSet.of(Flag.TARGET));
+            setFlags(EnumSet.of(Flag.TARGET));
         }
 
         @Override
@@ -612,7 +624,7 @@ public final class RacialAbilities {
     /** Click derecho con la mano vacia sobre un sirviente propio: cambia el modo (seguir, quedarse, agresivo). */
     @SubscribeEvent
     public static void onServantInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND
                 || !(event.getEntity() instanceof ServerPlayer player) || !event.getEntity().getMainHandItem().isEmpty()
                 || !isServantOf(event.getTarget(), player.getUUID()) || isPraying(player)) {
             return;
@@ -635,7 +647,7 @@ public final class RacialAbilities {
         FollowOwnerGoal(Mob mob, UUID owner) {
             this.mob = mob;
             this.owner = owner;
-            setFlags(java.util.EnumSet.of(Flag.MOVE));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -717,7 +729,7 @@ public final class RacialAbilities {
         if (!(player.level() instanceof ServerLevel level)) {
             return false;
         }
-        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        player.swing(InteractionHand.MAIN_HAND, true);
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8F, 0.6F);
         BlockState ground = level.getBlockState(player.blockPosition().below());
         if (ground.isAir()) {
@@ -752,7 +764,7 @@ public final class RacialAbilities {
             persisted.put(HELD_KEY, NbtUtils.writeBlockState(state));
         }
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
-        sync(player, RacialStateSyncPacket.KIND_HELD_BLOCK, state == null ? 0 : net.minecraft.world.level.block.Block.getId(state));
+        sync(player, RacialStateSyncPacket.KIND_HELD_BLOCK, state == null ? 0 : Block.getId(state));
     }
 
     private static boolean pickable(ServerLevel level, BlockPos pos) {
@@ -786,14 +798,14 @@ public final class RacialAbilities {
         }
         BlockState state = level.getBlockState(pos);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-        level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+        level.levelEvent(2001, pos, Block.getId(state));
         setHeld(player, state);
         say(player, "picked");
         return false; // agarrar no gasta cooldown: se gasta al lanzarlo
     }
 
     private static boolean throwBlock(ServerPlayer player, ServerLevel level, CompoundTag tag) {
-        BlockState state = NbtUtils.readBlockState(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);
+        BlockState state = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), tag);
         BlockPos head = BlockPos.containing(player.getEyePosition());
         if (!level.getBlockState(head).isAir()) {
             say(player, "no_room");
@@ -908,9 +920,9 @@ public final class RacialAbilities {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer) {
             CompoundTag tag = held(target);
             if (tag != null) {
-                BlockState state = NbtUtils.readBlockState(target.serverLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);
+                BlockState state = NbtUtils.readBlockState(target.serverLevel().holderLookup(Registries.BLOCK), tag);
                 Networking.sendToPlayer(viewer, new RacialStateSyncPacket(target.getId(), RacialStateSyncPacket.KIND_HELD_BLOCK,
-                        net.minecraft.world.level.block.Block.getId(state)));
+                        Block.getId(state)));
             }
         }
     }
@@ -918,8 +930,8 @@ public final class RacialAbilities {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && held(player) != null) {
-            BlockState state = NbtUtils.readBlockState(player.serverLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK), held(player));
-            sync(player, RacialStateSyncPacket.KIND_HELD_BLOCK, net.minecraft.world.level.block.Block.getId(state));
+            BlockState state = NbtUtils.readBlockState(player.serverLevel().holderLookup(Registries.BLOCK), held(player));
+            sync(player, RacialStateSyncPacket.KIND_HELD_BLOCK, Block.getId(state));
         }
     }
 }

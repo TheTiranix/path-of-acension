@@ -6,8 +6,11 @@ import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.favor.network.FavorSyncPacket;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import java.util.Set;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Punto unico para tocar favor: aplica los dos modificadores de raza conocidos (Hereje nunca
@@ -73,7 +76,7 @@ public final class FavorManager {
 
     /** El dios patron del jugador, o null si todavia no se determino. */
     public static Deity patron(Player player) {
-        net.minecraft.nbt.CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (!persisted.contains(PATRON_KEY)) {
             return null;
         }
@@ -85,7 +88,7 @@ public final class FavorManager {
     }
 
     private static void setPatron(ServerPlayer player, Deity deity) {
-        net.minecraft.nbt.CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         persisted.putString(PATRON_KEY, deity.name());
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         Deity opposite = opposite(deity);
@@ -99,8 +102,8 @@ public final class FavorManager {
             }
             sync(player, data);
         });
-        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tcorigenes.favor.patron", deity.getDisplayName(),
-                opposite.getDisplayName()).withStyle(net.minecraft.ChatFormatting.GOLD));
+        player.sendSystemMessage(Component.translatable("tcorigenes.favor.patron", deity.getDisplayName(),
+                opposite.getDisplayName()).withStyle(ChatFormatting.GOLD));
     }
 
     /** Favor ganado en un altar (ofrenda o plegaria): si todavia no hay patron, ese dios pasa a serlo. */
@@ -126,7 +129,7 @@ public final class FavorManager {
         int delta = amount;
         if (scale < 1.0F) {
             // lo que da menos de 1 punto se junta hasta completar uno
-            net.minecraft.nbt.CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             float total = amount * scale + persisted.getFloat(FRAC_KEY + deity.name());
             delta = (int) total;
             persisted.putFloat(FRAC_KEY + deity.name(), total - delta);

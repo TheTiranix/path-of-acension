@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.faction.client.Bubbles;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -20,7 +21,7 @@ public record SayPacket(int npc, Component line) {
     }
 
     public boolean handle(Supplier<Context> supplier) {
-        supplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.tcorigenes.tcorigenes.faction.client.Bubbles.show(npc, line)));
+        supplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Bubbles.show(npc, line)));
         return true;
     }
 }

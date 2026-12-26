@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.gui.CoinflipScreen;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -27,7 +29,7 @@ public class OpenCoinflipPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(new com.tcorigenes.tcorigenes.client.gui.CoinflipScreen(this.stand))));
+                Minecraft.getInstance().setScreen(new CoinflipScreen(this.stand))));
         return true;
     }
 }

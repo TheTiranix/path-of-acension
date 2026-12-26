@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -94,7 +95,7 @@ final class Finish {
     }
 
     /** wood: madera de las puertas y los postes que haya que agregar; lantern: el farol de la ciudad. */
-    static void apply(Blueprint bp, String wood, String lantern, Interiors.Style style, java.util.Random rnd, int size) {
+    static void apply(Blueprint bp, String wood, String lantern, Interiors.Style style, Random rnd, int size) {
         Finish f = new Finish(bp, wood, style);
         Interiors.furnish(bp, f.walk, rnd, style, size);
         f.adorn();

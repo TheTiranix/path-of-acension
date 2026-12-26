@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -132,7 +133,7 @@ public record OreLayers() implements BiomeModifier {
         }
     }
 
-    private static Holder<PlacedFeature>[] copies(Holder<PlacedFeature> feature, java.util.function.Function<PlacedFeature, Holder<PlacedFeature>[]> make) {
+    private static Holder<PlacedFeature>[] copies(Holder<PlacedFeature> feature, Function<PlacedFeature, Holder<PlacedFeature>[]> make) {
         return COPIES.computeIfAbsent(feature.value(), make);
     }
 

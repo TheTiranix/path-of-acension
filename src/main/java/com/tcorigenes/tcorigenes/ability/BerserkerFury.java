@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability;
 
+import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.HashMap;
 import java.util.Map;
@@ -8,7 +9,6 @@ import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,7 +30,6 @@ public final class BerserkerFury {
     public static final int COOLDOWN_TICKS = 20 * 60 * 3;
     private static final int BLEED_TICKS = 5;
     private static final double BLEED_FRACTION = 0.03;
-    private static final UUID DAMAGE_ID = UUID.fromString("b3a5e000-0001-4001-8001-0000000000f1");
     private static final UUID CRIT_ID = UUID.fromString("b3a5e000-0002-4002-8002-0000000000f2");
 
     private static final Map<UUID, Integer> ELAPSED = new HashMap<>();
@@ -42,7 +41,7 @@ public final class BerserkerFury {
         end(player);
         ELAPSED.put(player.getUUID(), 0);
         // +50% de daño: se suma con el % de raza y clase (ver OriginBonuses), no se multiplica.
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "fury", Attributes.ATTACK_DAMAGE, 0.5);
+        OriginBonuses.set(player, "fury", Attributes.ATTACK_DAMAGE, 0.5);
         addModifier(player.getAttribute(ModAttributes.CRIT_DAMAGE.get()), CRIT_ID, "Furia Berserker crit damage", 0.2, AttributeModifier.Operation.ADDITION);
     }
 
@@ -54,7 +53,7 @@ public final class BerserkerFury {
 
     private static void end(ServerPlayer player) {
         ELAPSED.remove(player.getUUID());
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "fury", Attributes.ATTACK_DAMAGE, 0.0);
+        OriginBonuses.set(player, "fury", Attributes.ATTACK_DAMAGE, 0.0);
         remove(player.getAttribute(ModAttributes.CRIT_DAMAGE.get()), CRIT_ID);
     }
 

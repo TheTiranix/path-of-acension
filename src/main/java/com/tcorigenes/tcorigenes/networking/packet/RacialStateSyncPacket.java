@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.ClientRacialState;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,7 +39,7 @@ public class RacialStateSyncPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                com.tcorigenes.tcorigenes.client.ClientRacialState.apply(this.entityId, this.kind, this.value)));
+                ClientRacialState.apply(this.entityId, this.kind, this.value)));
         return true;
     }
 }

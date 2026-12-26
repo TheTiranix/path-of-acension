@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.client.gui;
 
 import com.tcorigenes.tcorigenes.core.Tr;
-
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseCheckpointPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket.CheckpointEntry;

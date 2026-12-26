@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
+import com.tudominio.elementaldamage.ModAttributes;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -58,7 +59,7 @@ public final class ElementalRestriction {
      * del elemento que absorbe: los demas pegan pero sin efecto (ver WeaponElemental).
      */
     public static ResourceKey<DamageType> skillAbsorbElement(Player player, WeaponBalance.Spec spec) {
-        var attribute = player.getAttribute(com.tudominio.elementaldamage.ModAttributes.ELEMENT_ABSORB.get());
+        var attribute = player.getAttribute(ModAttributes.ELEMENT_ABSORB.get());
         if (attribute == null || attribute.getValue() <= 0.0) {
             return null;
         }

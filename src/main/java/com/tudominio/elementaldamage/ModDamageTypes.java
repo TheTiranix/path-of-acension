@@ -2,6 +2,7 @@
 package com.tudominio.elementaldamage;
 
 import java.util.Set;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
@@ -31,7 +32,7 @@ public final class ModDamageTypes {
     }
 
     private static ResourceKey<DamageType> key(String name) {
-        return ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
+        return ResourceKey.create(Registries.DAMAGE_TYPE,
                 ResourceLocation.fromNamespaceAndPath(ElementalDamage.MODID, name));
     }
 }

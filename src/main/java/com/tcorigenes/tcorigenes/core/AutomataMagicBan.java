@@ -2,7 +2,9 @@
 package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -37,7 +39,7 @@ public final class AutomataMagicBan {
         return false;
     }
 
-    private static boolean isAutomata(net.minecraft.world.entity.player.Player player) {
+    private static boolean isAutomata(Player player) {
         return player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
                 .map(info -> info.getRace() == Race.AUTOMATA).orElse(false);
     }
@@ -46,7 +48,7 @@ public final class AutomataMagicBan {
         if (!event.getEntity().level().isClientSide() && isAutomata(event.getEntity()) && isMagicItem(event.getItemStack())) {
             event.setCanceled(true);
             event.getEntity().displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("pa.msg.b7d930a5f8"), true);
+                    Component.translatable("pa.msg.b7d930a5f8"), true);
         }
     }
 

@@ -3,9 +3,8 @@ package com.tcorigenes.tcorigenes.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager;
+import com.tcorigenes.tcorigenes.playerclass.ClassSelection;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
-import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -28,7 +27,7 @@ public class SetClassCommand {
 
                                     try {
                                         PlayerClass selectedClass = PlayerClass.valueOf(className);
-                                        com.tcorigenes.tcorigenes.playerclass.ClassSelection.apply(player, selectedClass);
+                                        ClassSelection.apply(player, selectedClass);
                                         context.getSource().sendSuccess(
                                                 () -> Component.translatable("pa.msg.b653946d17", selectedClass.getDisplayName()), true);
                                         return 1;

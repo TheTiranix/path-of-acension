@@ -3,10 +3,12 @@ package com.tcorigenes.tcorigenes.networking.packet;
 
 import com.tcorigenes.tcorigenes.checkpoint.Checkpoint;
 import com.tcorigenes.tcorigenes.checkpoint.CheckpointManager;
+import com.tcorigenes.tcorigenes.checkpoint.WorldRestoreManager;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent.Context;
 
@@ -69,10 +71,10 @@ public class ChooseCheckpointPacket {
                 }
                 CheckpointManager.setPreferred(player, checkpoint.id);
                 if (player.getServer().isSingleplayer()) {
-                    boolean started = com.tcorigenes.tcorigenes.checkpoint.WorldRestoreManager.beginRestore(player.getServer(), checkpoint,
-                            net.minecraft.network.chat.Component.translatable("pa.m.loading_save", checkpoint.number()));
+                    boolean started = WorldRestoreManager.beginRestore(player.getServer(), checkpoint,
+                            Component.translatable("pa.m.loading_save", checkpoint.number()));
                     if (started) {
-                        com.tcorigenes.tcorigenes.checkpoint.WorldRestoreManager.markSkipNextLoadScreen(player.getServer());
+                        WorldRestoreManager.markSkipNextLoadScreen(player.getServer());
                     } else {
                         CheckpointManager.staysHere(player);
                     }

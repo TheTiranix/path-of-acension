@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.faction.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.tcorigenes.tcorigenes.client.gui.TalkScreen;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.HashMap;
@@ -42,7 +43,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
 
     @Override
     protected boolean shouldShowName(FactionNpcEntity npc) {
-        return super.shouldShowName(npc) && !npc.isSleeping() && !com.tcorigenes.tcorigenes.client.gui.TalkScreen.isWith(npc);
+        return super.shouldShowName(npc) && !npc.isSleeping() && !TalkScreen.isWith(npc);
     }
 
     private Outfit outfit(FactionNpcEntity npc) {

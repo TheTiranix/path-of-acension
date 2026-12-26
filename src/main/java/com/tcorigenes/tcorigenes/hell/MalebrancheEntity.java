@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -186,7 +187,7 @@ public class MalebrancheEntity extends Monster implements GeoEntity {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState block) {
-        playSound(net.minecraft.sounds.SoundEvents.HOGLIN_STEP, 0.3F, 0.8F);
+        playSound(SoundEvents.HOGLIN_STEP, 0.3F, 0.8F);
     }
 
     @Override

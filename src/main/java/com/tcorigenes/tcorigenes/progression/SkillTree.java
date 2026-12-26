@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.progression;
 
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tudominio.elementaldamage.ModAttributes;
+import com.tudominio.testamentodelacarne.ModItems;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -112,7 +113,7 @@ public final class SkillTree {
         SkillShapes.Paths shape = SkillShapes.of(cls, NODES_PER_PATH);
         add(cls, key + "_raiz", first, 0, 0, 0, 1, List.of(), abilityId);
         // Fase 1: el Prisma Elemental (funcion del Prisma Convertidor sin llevar el item, ver ElementalRestriction#skillAbsorbElement)
-        add(cls, key + "_prisma", new Perk("Prisma Elemental", () -> com.tudominio.testamentodelacarne.ModItems.PRISMA_CONVERTIDOR.get(),
+        add(cls, key + "_prisma", new Perk("Prisma Elemental", () -> ModItems.PRISMA_CONVERTIDOR.get(),
                 () -> ModAttributes.ELEMENT_ABSORB.get(), Operation.ADDITION, 1.0), 0, 2.0, 0, 2, List.of(key + "_raiz"), null);
         String prevA = key + "_raiz";
         String prevB = key + "_raiz";

@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.core.Tr;
-
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

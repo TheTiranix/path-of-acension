@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.core;
 
 import java.util.Set;
+import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -26,6 +27,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Los bloques duros (troncos, y todo lo que pide herramienta: piedra, minerales, metal) no se rompen a mano limpia, y lastiman. Para salir de ahi, las hojas de
@@ -77,8 +79,8 @@ public final class BareHands {
     }
 
     private static LootPool pool(String item, float chance) {
-        return LootPool.lootPool().name("tcorigenes:" + item).add(LootItem.lootTableItem(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("tcorigenes", item))))
+        return LootPool.lootPool().name("tcorigenes:" + item).add(LootItem.lootTableItem(ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("tcorigenes", item))))
                 .when(LootItemRandomChanceCondition.randomChance(chance))
-                .when(InvertedLootItemCondition.invert(MatchTool.toolMatches(net.minecraft.advancements.critereon.ItemPredicate.Builder.item().of(Tags.Items.SHEARS)))).build();
+                .when(InvertedLootItemCondition.invert(MatchTool.toolMatches(ItemPredicate.Builder.item().of(Tags.Items.SHEARS)))).build();
     }
 }

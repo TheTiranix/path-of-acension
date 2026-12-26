@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.weapon;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +77,7 @@ public final class RemovedItems {
 
         @SubscribeEvent
         public static void onTabContents(BuildCreativeModeTabContentsEvent event) {
-            List<ItemStack> toRemove = new java.util.ArrayList<>();
+            List<ItemStack> toRemove = new ArrayList<>();
             for (var entry : event.getEntries()) {
                 if (isRemoved(entry.getKey())) {
                     toRemove.add(entry.getKey());

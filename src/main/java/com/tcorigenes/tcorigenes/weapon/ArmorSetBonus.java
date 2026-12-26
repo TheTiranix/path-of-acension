@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.weapon;
 
 import com.tudominio.elementaldamage.ModDamageTypes;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +26,7 @@ public final class ArmorSetBonus {
     }
 
     /** Daño elemental fijo por golpe con el set completo (ver arriba). */
-    public static final java.util.List<SetBonus> SETS = java.util.List.of(
+    public static final List<SetBonus> SETS = List.of(
             new SetBonus("aether:neptune_", ModDamageTypes.WATER_ELEMENTAL, 6.0),
             new SetBonus("aether:phoenix_", ModDamageTypes.FIRE_ELEMENTAL, 3.0),
             new SetBonus("aether:phoenix_", ModDamageTypes.LUNAR, 3.0),
@@ -57,8 +59,8 @@ public final class ArmorSetBonus {
     }
 
     /** Golpes elementales que suma el set completo que lleva puesto el jugador a un golpe de hit (vacio si no lleva ninguno). */
-    public static java.util.List<WeaponBalance.Extra> extras(Player player, float hit) {
-        java.util.List<WeaponBalance.Extra> extras = new java.util.ArrayList<>();
+    public static List<WeaponBalance.Extra> extras(Player player, float hit) {
+        List<WeaponBalance.Extra> extras = new ArrayList<>();
         for (SetBonus bonus : SETS) {
             if (hasFullSet(player, bonus.prefix()) && (!bonus.inWaterOnly() || player.isInWater() || player.isUnderWater())) {
                 extras.add(new WeaponBalance.Extra(bonus.element(), (float) (bonus.amount() + bonus.share() * hit)));

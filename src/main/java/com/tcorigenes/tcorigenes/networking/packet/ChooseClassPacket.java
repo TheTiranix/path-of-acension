@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.playerclass.ClassSelection;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import java.util.function.Supplier;
@@ -37,8 +39,8 @@ public class ChooseClassPacket {
                 return;
             }
             if (this.playerClass == PlayerClass.RITUALISTA_ARCANO
-                    && player.getCapability(com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                            .map(info -> info.getRace() == com.tcorigenes.tcorigenes.core.Race.AUTOMATA).orElse(false)) {
+                    && player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
+                            .map(info -> info.getRace() == Race.AUTOMATA).orElse(false)) {
                 player.displayClientMessage(Component.translatable("pa.msg.b8167b3040"), true);
                 return;
             }

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import java.lang.reflect.Method;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Donde aparece el punto debil sobre la hitbox de un enemigo. Se mide cual de las dos
@@ -32,11 +34,11 @@ public final class WeakPointAnchor {
 
     /** Dragones de Ice and Fire (fire_dragon, ice_dragon, lightning_dragon): su hitbox principal no es el cuerpo visible, hay partes (cabeza, cuello, cola). */
     public static boolean isDragon(LivingEntity target) {
-        var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+        var id = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
         return id != null && id.getNamespace().equals("iceandfire") && id.getPath().endsWith("_dragon");
     }
 
-    private static java.lang.reflect.Method deadMethod;
+    private static Method deadMethod;
     private static boolean deadMethodLooked;
 
     /** Cadaver de dragon de Ice and Fire (el dragon muerto sigue como entidad "viva" un buen rato: EntityDragonBase#isModelDead). */
@@ -61,7 +63,7 @@ public final class WeakPointAnchor {
         return false;
     }
 
-    private static java.lang.reflect.Method headMethod;
+    private static Method headMethod;
     private static boolean headMethodLooked;
 
     /** Posicion de la cabeza del dragon (EntityDragonBase#getHeadPosition, por reflexion para no depender del jar); null si no se pudo. */

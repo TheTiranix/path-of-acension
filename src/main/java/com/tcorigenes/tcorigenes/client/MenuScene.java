@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -17,14 +18,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -56,7 +53,7 @@ public final class MenuScene {
     private static long lastAbsFrame = -1;
     private static float camX;
     private static float camY;
-    private static RainLoop rain;
+    private static MenuLoop rain;
 
     private MenuScene() {
     }
@@ -160,44 +157,12 @@ public final class MenuScene {
         boolean want = active() && video != null && video.shown;
         if (want) {
             if (rain == null || rain.fadingOut || !mc.getSoundManager().isActive(rain)) {
-                rain = new RainLoop();
+                rain = new MenuLoop(RAIN, 40, 0.6F, 0.05F);
                 mc.getSoundManager().play(rain);
             }
         } else if (rain != null) {
             rain.fadingOut = true;
             rain = null;
-        }
-    }
-
-    private static final class RainLoop extends AbstractTickableSoundInstance {
-        private int age;
-        private boolean fadingOut;
-
-        private RainLoop() {
-            super(RAIN, SoundSource.MASTER, RandomSource.create());
-            this.looping = true;
-            this.delay = 0;
-            this.volume = 0.001F;
-            this.relative = true;
-            this.attenuation = SoundInstance.Attenuation.NONE;
-        }
-
-        @Override
-        public void tick() {
-            this.age++;
-            if (this.fadingOut) {
-                this.volume -= 0.05F;
-                if (this.volume <= 0.0F) {
-                    this.stop();
-                }
-            } else {
-                this.volume = Math.min(1.0F, this.age / 40.0F) * 0.6F;
-            }
-        }
-
-        @Override
-        public boolean canStartSilent() {
-            return true;
         }
     }
 
@@ -242,7 +207,7 @@ public final class MenuScene {
                         offsets[i] = d.readInt();
                     }
                     int headerSize = 4 * (5 + n + frames + 1);
-                    data = java.util.Arrays.copyOfRange(all, headerSize, all.length);
+                    data = Arrays.copyOfRange(all, headerSize, all.length);
                     loaded = true;
                     LOGGER.info("[tcorigenes] video del menu cargado: {}x{}, {} cuadros a {} fps, rayos en los cuadros {}", w, h, frames, fps, flashes);
                 } catch (Throwable t) {

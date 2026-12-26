@@ -1,15 +1,14 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
-import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
-import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
-import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
-import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
-
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.Sight;
 import java.util.ArrayList;
 import java.util.List;
+import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
+import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
+import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
+import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
 
 /**
  * Synthetic Wasteland: lo que quedo de una fabrica del tamaño de un mundo. Chatarra en dunas, patios de chapa con talleres, hornos y chimeneas, unas fabricas enormes unidas por puentes de

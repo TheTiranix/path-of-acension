@@ -1,6 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
+import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
+import com.tcorigenes.tcorigenes.hell.HellShape.Limb;
+import java.util.ArrayList;
+import java.util.List;
 import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
 import static com.tcorigenes.tcorigenes.hell.HellShape.S;
 import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
@@ -9,12 +14,6 @@ import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
 import static com.tcorigenes.tcorigenes.hell.HellShape.smooth;
 import static com.tcorigenes.tcorigenes.hell.HellShape.sq;
-
-import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
-import com.tcorigenes.tcorigenes.heaven.Sight;
-import com.tcorigenes.tcorigenes.hell.HellShape.Limb;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * El Infierno lejos del cuerpo de Deiros: no termina nunca, y es distinto en cada mundo. Es donde cayeron los otros angeles que lo siguieron. Todo en

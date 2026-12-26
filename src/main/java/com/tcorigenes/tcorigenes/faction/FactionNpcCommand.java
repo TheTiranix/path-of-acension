@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.faction;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.datafixers.util.Pair;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -39,7 +40,7 @@ public final class FactionNpcCommand {
                 .then(Commands.literal("locate").then(kingdom().executes(FactionNpcCommand::locate))));
     }
 
-    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> kingdom() {
+    private static RequiredArgumentBuilder<CommandSourceStack, String> kingdom() {
         return Commands.argument("reino", StringArgumentType.word())
                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Kingdom.values()).map(Kingdom::id), builder));
     }

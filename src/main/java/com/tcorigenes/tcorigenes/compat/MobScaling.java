@@ -1,19 +1,22 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.command.DimensionTravelCommand;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.hell.AlmaEntity;
 import com.tcorigenes.tcorigenes.hell.DiablilloEntity;
 import com.tcorigenes.tcorigenes.hell.MalebrancheEntity;
 import com.tcorigenes.tcorigenes.realm.RealmCreature;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -39,7 +42,7 @@ public final class MobScaling {
     private static final int NETHER_LEVELS = 8;
     private static final int END_LEVELS = 15;
     /** Los cuatro reinos sin fin van entre el End y el Cielo: primero el mar y el paramo, despues la Luna y el desierto. */
-    private static final java.util.Map<String, Integer> REALM_LEVELS = java.util.Map.of("tcorigenes:tidal_ossuary", 49, "tcorigenes:synthetic_wasteland", 49, "tcorigenes:luna", 99, "tcorigenes:ashen_realm", 99);
+    private static final Map<String, Integer> REALM_LEVELS = Map.of("tcorigenes:tidal_ossuary", 49, "tcorigenes:synthetic_wasteland", 49, "tcorigenes:luna", 99, "tcorigenes:ashen_realm", 99);
     private static final int LAST_LEVELS = 149; // el Cielo y el Infierno estan al final de todo: ahi se arranca en 150
     private static final UUID MP_HEALTH_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a03");
     private static final UUID MP_DAMAGE_ID = UUID.fromString("6d1c0f52-3b0a-4a55-9c1e-2f7a8b1d0a04");
@@ -61,7 +64,7 @@ public final class MobScaling {
             return tag;
         }
 
-        static PlayerPeak get(net.minecraft.server.MinecraftServer server) {
+        static PlayerPeak get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(PlayerPeak::load, PlayerPeak::new, "tcorigenes_player_peak");
         }
     }
@@ -99,8 +102,8 @@ public final class MobScaling {
         if ((mob instanceof TamableAnimal tamable && tamable.isTame()) || !hasLevels(mob) && "tcorigenes".equals(mob.getType().builtInRegistryHolder().key().location().getNamespace())) {
             return;
         }
-        boolean last = event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HEAVEN
-                || event.getLevel().dimension() == com.tcorigenes.tcorigenes.command.DimensionTravelCommand.HELL;
+        boolean last = event.getLevel().dimension() == DimensionTravelCommand.HEAVEN
+                || event.getLevel().dimension() == DimensionTravelCommand.HELL;
         if (mob.getPersistentData().getBoolean(SCALED_KEY)) {
             if (!last || levelOf(mob) > LAST_LEVELS) {
                 return;

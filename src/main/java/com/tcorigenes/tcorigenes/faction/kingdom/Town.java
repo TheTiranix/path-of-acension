@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.function.IntPredicate;
@@ -109,7 +110,7 @@ final class Town {
                 double r = core * (0.52 + rnd.nextDouble() * 0.16);
                 p[i] = new double[] {cx + Math.cos(i * Math.PI * 2 / p.length) * r, cz + Math.sin(i * Math.PI * 2 / p.length) * r};
             }
-            return java.util.Collections.singletonList(p);
+            return Collections.singletonList(p);
         }
         List<double[][]> out = new ArrayList<>();
         for (double[][] p : sketch.outlines()) {

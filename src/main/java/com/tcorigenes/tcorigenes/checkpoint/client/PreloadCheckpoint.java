@@ -23,6 +23,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.level.storage.LevelSummary;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -217,7 +218,7 @@ public final class PreloadCheckpoint {
             minecraft.setScreen(parent);
             // entra al mundo de una: el boton "Jugar el mundo seleccionado" de la lista
             for (GuiEventListener child : parent.children()) {
-                if (child instanceof Button button && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents tc
                         && tc.getKey().equals("selectWorld.select")) {
                     button.onPress();
                     return;

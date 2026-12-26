@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -15,8 +17,8 @@ final class CuriosGloves {
     }
 
     /** Todos los items no vacios del slot de Curios con ese id. */
-    static java.util.List<ItemStack> all(Player player, String slotId) {
-        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+    static List<ItemStack> all(Player player, String slotId) {
+        List<ItemStack> out = new ArrayList<>();
         CuriosApi.getCuriosInventory(player).resolve().flatMap(handler -> handler.getStacksHandler(slotId)).ifPresent(stacks -> {
             for (int i = 0; i < stacks.getStacks().getSlots(); i++) {
                 ItemStack stack = stacks.getStacks().getStackInSlot(i);

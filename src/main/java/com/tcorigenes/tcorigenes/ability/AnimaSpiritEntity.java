@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability;
 
-import com.mojang.math.Axis;
+import com.tcorigenes.tcorigenes.progression.PlayerLevel;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
@@ -53,16 +55,16 @@ public class AnimaSpiritEntity extends Mob {
         this.entityData.define(REMAINING, 300);
     }
 
-    private java.util.UUID ownerId;
+    private UUID ownerId;
 
     /** Dueño del espiritu: su daño escala con el nivel de ese jugador (ver PlayerLevel). */
-    public void setOwner(net.minecraft.world.entity.player.Player owner) {
+    public void setOwner(Player owner) {
         this.ownerId = owner.getUUID();
     }
 
     private float damage(ServerLevel level) {
-        net.minecraft.world.entity.player.Player owner = this.ownerId == null ? null : level.getPlayerByUUID(this.ownerId);
-        int playerLevel = owner == null ? 1 : com.tcorigenes.tcorigenes.progression.PlayerLevel.of(owner);
+        Player owner = this.ownerId == null ? null : level.getPlayerByUUID(this.ownerId);
+        int playerLevel = owner == null ? 1 : PlayerLevel.of(owner);
         return 4.0F + playerLevel / 5; // +1 de daño cada 5 niveles
     }
 
@@ -119,7 +121,7 @@ public class AnimaSpiritEntity extends Mob {
         if (this.tickCount > APPEAR_TICKS && left > VANISH_TICKS && this.tickCount % 10 == 0) {
             AABB area = new AABB(this.blockPosition()).inflate(4.0);
             List<LivingEntity> enemies = level.getEntitiesOfClass(LivingEntity.class, area, e -> e instanceof Monster && e.isAlive());
-            net.minecraft.world.entity.player.Player owner = this.ownerId == null ? null : level.getPlayerByUUID(this.ownerId);
+            Player owner = this.ownerId == null ? null : level.getPlayerByUUID(this.ownerId);
             DamageSource source = owner == null ? this.damageSources().magic() : this.damageSources().indirectMagic(this, owner);
             float damage = damage(level);
             enemies.forEach(e -> e.hurt(source, damage));

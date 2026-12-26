@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.gui.ProfileScreen;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -34,7 +35,7 @@ public class ProfileDataPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                com.tcorigenes.tcorigenes.client.gui.ProfileScreen.open(this.tier, this.classOrdinal, this.patron)));
+                ProfileScreen.open(this.tier, this.classOrdinal, this.patron)));
         return true;
     }
 }

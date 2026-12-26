@@ -26,4 +26,14 @@ final class Beds {
         npc.startSleeping(bed);
         return true;
     }
+
+    /** Se levanta, o deja de ir, y la cama queda libre. */
+    static void leave(FactionNpcEntity npc) {
+        if (npc.isSleeping()) {
+            npc.stopSleeping();
+        }
+        npc.takeBed(null);
+        npc.useDoors(false);
+        npc.getNavigation().stop();
+    }
 }

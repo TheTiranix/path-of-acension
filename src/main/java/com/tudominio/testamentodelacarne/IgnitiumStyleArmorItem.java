@@ -3,9 +3,11 @@ package com.tudominio.testamentodelacarne;
 
 import com.github.L_Ender.cataclysm.client.model.CMModelLayers;
 import com.github.L_Ender.cataclysm.client.model.armor.Ignitium_Armor_Model;
+import java.util.NoSuchElementException;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,10 +32,10 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
         this.prefix = prefix;
     }
 
-    private static void part(ModelPart parent, String name, java.util.function.Consumer<ModelPart> action) {
+    private static void part(ModelPart parent, String name, Consumer<ModelPart> action) {
         try {
             action.accept(parent.getChild(name));
-        } catch (java.util.NoSuchElementException ignored) {
+        } catch (NoSuchElementException ignored) {
             // otra version del modelo: se deja como esta
         }
     }
@@ -45,7 +47,7 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
         spike.y = -8.1F; // achicada sobre su centro quedaria flotando encima de la hombrera
     }
 
-    private static Ignitium_Armor_Model build(net.minecraft.client.model.geom.ModelLayerLocation layer) {
+    private static Ignitium_Armor_Model build(ModelLayerLocation layer) {
         Ignitium_Armor_Model model = new Ignitium_Armor_Model(Minecraft.getInstance().getEntityModels().bakeLayer(layer));
         part(model.head, "right_horn", p -> p.visible = false);
         part(model.head, "left_horn", p -> p.visible = false);

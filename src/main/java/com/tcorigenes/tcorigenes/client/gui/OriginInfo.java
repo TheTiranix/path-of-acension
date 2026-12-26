@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.gui;
 
-import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import java.util.ArrayList;
 import java.util.List;

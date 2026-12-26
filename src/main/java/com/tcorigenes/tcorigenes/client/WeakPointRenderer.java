@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -42,7 +43,7 @@ public class WeakPointRenderer extends EntityRenderer<WeakPointEntity> {
         // Sobre el MODELO del mob (arriba/adelante segun la marca), no sobre su hitbox; si no se puede leer,
         // queda la posicion por hitbox con el tamaño de siempre.
         float size = DEFAULT_SIZE;
-        if (entity.level().getEntity(entity.getTargetId()) instanceof net.minecraft.world.entity.LivingEntity target) {
+        if (entity.level().getEntity(entity.getTargetId()) instanceof LivingEntity target) {
             WeakPointModelAnchor.Result result = WeakPointModelAnchor.compute(target, entity.getPosition(partialTick),
                     partialTick, this.entityRenderDispatcher, entity.isPriorityHeight());
             if (result != null) {

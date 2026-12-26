@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.checkpoint;
 
+import com.tcorigenes.tcorigenes.checkpoint.client.ClientWorldRestore;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -81,7 +82,7 @@ public final class WorldRestoreManager {
         }
         Path marker = server.getServerDirectory().toPath().resolve(MARKER_FILE);
         if (Files.isRegularFile(marker)) {
-            com.tcorigenes.tcorigenes.checkpoint.client.ClientWorldRestore.restoreNow(marker);
+            ClientWorldRestore.restoreNow(marker);
         }
     }
 

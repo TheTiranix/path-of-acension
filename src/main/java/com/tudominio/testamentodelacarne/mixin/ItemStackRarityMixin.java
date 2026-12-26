@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.weapon.PlainNameItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -27,7 +28,7 @@ public abstract class ItemStackRarityMixin {
             return;
         }
         var item = self.getItem();
-        if (com.tcorigenes.tcorigenes.weapon.PlainNameItems.matches(ForgeRegistries.ITEMS.getKey(item))) {
+        if (PlainNameItems.matches(ForgeRegistries.ITEMS.getKey(item))) {
             cir.setReturnValue(Rarity.COMMON);
             return;
         }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.compat.CuriosCompat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -22,6 +23,6 @@ public final class GloveDurability {
                 || event.getSource().getDirectEntity() != player) {
             return;
         }
-        com.tcorigenes.tcorigenes.compat.CuriosCompat.damageItemsInSlot(player, "hands");
+        CuriosCompat.damageItemsInSlot(player, "hands");
     }
 }

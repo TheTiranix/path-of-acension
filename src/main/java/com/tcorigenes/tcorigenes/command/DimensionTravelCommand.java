@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.tcorigenes.tcorigenes.heaven.HeavenGate;
 import com.tcorigenes.tcorigenes.hell.HellEvents;
 import com.tcorigenes.tcorigenes.hell.HellGate;
+import com.tcorigenes.tcorigenes.realm.MoonHazards;
+import com.tcorigenes.tcorigenes.realm.RealmGate;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -41,17 +43,17 @@ public final class DimensionTravelCommand {
             return player != null && stop >= 0 && HellEvents.visit(player, stop) ? 1 : missing(c.getSource());
         })));
         dispatcher.register(Commands.literal("luna").requires(s -> s.hasPermission(2)).then(Commands.literal("meteoritos").executes(c -> { // hace empezar la lluvia
-            var moon = c.getSource().getServer().getLevel(com.tcorigenes.tcorigenes.realm.MoonHazards.MOON);
+            var moon = c.getSource().getServer().getLevel(MoonHazards.MOON);
             if (moon == null) {
                 return missing(c.getSource());
             }
-            com.tcorigenes.tcorigenes.realm.MoonHazards.force(moon);
+            MoonHazards.force(moon);
             return 1;
         })));
         for (String realm : List.of("tidal_ossuary", "synthetic_wasteland", "luna", "ashen_realm")) {
             dispatcher.register(Commands.literal(realm).requires(s -> s.hasPermission(2)).executes(c -> {
                 ServerPlayer player = c.getSource().getPlayer();
-                return player != null && com.tcorigenes.tcorigenes.realm.RealmGate.arrive(player, realm) ? 1 : missing(c.getSource());
+                return player != null && RealmGate.arrive(player, realm) ? 1 : missing(c.getSource());
             }));
         }
     }

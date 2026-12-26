@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -95,7 +96,7 @@ public final class DivineArmorTweaks {
             return;
         }
         // el tooltip pide los atributos de TODAS las ranuras: solo se tocan los de la ranura propia de la pieza
-        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem armorItem) || armorItem.getEquipmentSlot() != event.getSlotType()) {
+        if (!(event.getItemStack().getItem() instanceof ArmorItem armorItem) || armorItem.getEquipmentSlot() != event.getSlotType()) {
             return;
         }
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());

@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.tcorigenes.tcorigenes.checkpoint.Checkpoint;
 import com.tcorigenes.tcorigenes.checkpoint.CheckpointManager;
 import java.util.List;
@@ -53,7 +54,7 @@ public class RespawnPointCommand {
         }
     }
 
-    private static void choose(CommandSourceStack source, int number) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static void choose(CommandSourceStack source, int number) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         List<Checkpoint> active = CheckpointManager.active(source.getServer());
         if (number < 1 || number > active.size()) {

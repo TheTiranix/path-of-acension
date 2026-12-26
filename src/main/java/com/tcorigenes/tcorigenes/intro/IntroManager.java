@@ -9,8 +9,11 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -55,7 +58,7 @@ public final class IntroManager {
 
     /** Quita de encima al jugador a todo mob que lo tenga de objetivo (cerca). */
     private static void releaseTargets(ServerPlayer player) {
-        for (net.minecraft.world.entity.Mob mob : player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+        for (Mob mob : player.level().getEntitiesOfClass(Mob.class,
                 player.getBoundingBox().inflate(64.0), mob -> mob.getTarget() == player)) {
             mob.setTarget(null);
         }
@@ -63,15 +66,15 @@ public final class IntroManager {
 
     /** Durante la introduccion nadie puede apuntarle al jugador (antes los bichos lo seguian y lo mataban mientras miraba la cinematica). */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+    public static void onTarget(LivingChangeTargetEvent event) {
         if (event.getNewTarget() instanceof Player player && ACTIVE.contains(player.getUUID())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
-    public static void onTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.player instanceof ServerPlayer player
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player
                 && ACTIVE.contains(player.getUUID()) && player.tickCount % 10 == 0) {
             player.setInvulnerable(true);
             player.setHealth(player.getMaxHealth());

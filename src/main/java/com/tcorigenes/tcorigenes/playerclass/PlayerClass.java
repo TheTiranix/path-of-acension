@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.playerclass;
 
+import com.tcorigenes.tcorigenes.core.Tr;
+
 public enum PlayerClass {
     NINGUNA("Ninguna"),
     RITUALISTA_ARCANO("Ritualista Arcano"),
@@ -16,6 +18,6 @@ public enum PlayerClass {
     }
 
     public String getDisplayName() {
-        return com.tcorigenes.tcorigenes.core.Tr.s(this.displayName);
+        return Tr.s(this.displayName);
     }
 }

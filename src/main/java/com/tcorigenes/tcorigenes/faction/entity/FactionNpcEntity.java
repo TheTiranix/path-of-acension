@@ -67,6 +67,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
@@ -144,7 +145,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Anda de paso: se va cuando no queda ningun jugador cerca. */
     private boolean roams;
 
-    public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, net.minecraft.world.level.Level level) {
+    public FactionNpcEntity(EntityType<? extends FactionNpcEntity> type, Level level) {
         super(type, level);
     }
 
@@ -181,43 +182,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new InspectGoal(this));
         this.goalSelector.addGoal(1, new SeekCareGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1D, true) {
-            @Override
-            public boolean canUse() {
-                // hay monturas de otros mods que nunca devuelven un camino
-                return !isArcher() && job() != Job.MAGE && (super.canUse() || isPassenger() && getTarget() != null && canContinueToUse());
-            }
-
-            @Override
-            protected double getAttackReachSqr(LivingEntity target) {
-                return super.getAttackReachSqr(target) + (isPassenger() || target.isPassenger() ? 7.0 : 0.0);
-            }
-
-            /** Como el de vanilla: Better Mob Combat lo cortaria apenas llega al blanco, y tarda un segundo en volver a arrancar. */
-            @Override
-            public boolean canContinueToUse() {
-                LivingEntity target = getTarget();
-                return target != null && target.isAlive() && isWithinRestriction(target.blockPosition())
-                        && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(target);
-            }
-
-            @Override
-            public void tick() {
-                if (getTarget() != null && distanceToSqr(getTarget()) < 16.0) {
-                    lookAt(getTarget(), 40.0F, 40.0F); // el golpe de ese mod sale hacia donde apunta el cuerpo, no la cabeza
-                } else if (getTarget() != null && isPassenger() && getNavigation().isDone()) {
-                    getMoveControl().setWantedPosition(getTarget().getX(), getTarget().getY(), getTarget().getZ(), 1.1);
-                }
-                // un tick de mas o de menos cada diez: 10% mas rapido o mas lento segun la raza
-                double haste = tickCount % 10 == 0 ? NpcRaces.haste(FactionNpcEntity.this) : 1.0;
-                if (haste >= 1.0) {
-                    super.tick();
-                }
-                if (haste > 1.0) {
-                    super.tick();
-                }
-            }
-        });
+        this.goalSelector.addGoal(1, new FightGoal());
         this.goalSelector.addGoal(1, new CallForHelpGoal(this));
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0D, 1.25D, player -> mind().dreads((Player) player)));
@@ -268,6 +233,49 @@ public class FactionNpcEntity extends PathfinderMob {
                 return isArcher() ? getBoundingBox().inflate(range) : super.getTargetSearchArea(range);
             }
         });
+    }
+
+    /** Cuerpo a cuerpo: todos menos los arqueros y los magos. */
+    private final class FightGoal extends MeleeAttackGoal {
+        private FightGoal() {
+            super(FactionNpcEntity.this, 1.1D, true);
+        }
+
+        @Override
+        public boolean canUse() {
+            // hay monturas de otros mods que nunca devuelven un camino
+            return !isArcher() && job() != Job.MAGE && (super.canUse() || isPassenger() && getTarget() != null && canContinueToUse());
+        }
+
+        @Override
+        protected double getAttackReachSqr(LivingEntity target) {
+            return super.getAttackReachSqr(target) + (isPassenger() || target.isPassenger() ? 7.0 : 0.0);
+        }
+
+        /** Como el de vanilla: Better Mob Combat lo cortaria apenas llega al blanco, y tarda un segundo en volver a arrancar. */
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity target = getTarget();
+            return target != null && target.isAlive() && isWithinRestriction(target.blockPosition())
+                    && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(target);
+        }
+
+        @Override
+        public void tick() {
+            if (getTarget() != null && distanceToSqr(getTarget()) < 16.0) {
+                lookAt(getTarget(), 40.0F, 40.0F); // el golpe de ese mod sale hacia donde apunta el cuerpo, no la cabeza
+            } else if (getTarget() != null && isPassenger() && getNavigation().isDone()) {
+                getMoveControl().setWantedPosition(getTarget().getX(), getTarget().getY(), getTarget().getZ(), 1.1);
+            }
+            // un tick de mas o de menos cada diez: 10% mas rapido o mas lento segun la raza
+            double haste = tickCount % 10 == 0 ? NpcRaces.haste(FactionNpcEntity.this) : 1.0;
+            if (haste >= 1.0) {
+                super.tick();
+            }
+            if (haste > 1.0) {
+                super.tick();
+            }
+        }
     }
 
     private boolean isEnemy(LivingEntity target) {
@@ -620,7 +628,7 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     @Override
-    protected PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+    protected PathNavigation createNavigation(Level level) {
         return new CityNavigation(this, level);
     }
 

@@ -1,13 +1,26 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability;
 
+import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
+import com.tcorigenes.tcorigenes.core.WeakPointManager;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Registro simple en memoria (no necesita DeferredRegister: no son items/bloques). */
 public final class AbilityRegistry {
@@ -36,7 +49,7 @@ public final class AbilityRegistry {
         registerEspirituAnima();
         registerTeletransporteEnder();
         registerSobrecargaAutomata();
-        com.tcorigenes.tcorigenes.ability.racial.RacialAbilities.registerAll();
+        RacialAbilities.registerAll();
         register(new PlayerAbility() {
             @Override
             public String id() {
@@ -54,12 +67,12 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
+            public void activate(ServerPlayer player) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 5, 0, false, true, true));
                 Level level = player.level();
-                level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
-                if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
+                if (level instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER, player.getX(), player.getY() + 2.0, player.getZ(), 8, 0.3, 0.3, 0.3, 0.01);
                 }
             }
@@ -90,10 +103,10 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
+            public void activate(ServerPlayer player) {
                 BerserkerFury.start(player);
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.GOAT_SCREAMING_HORN_BREAK,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.7F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.GOAT_SCREAMING_HORN_BREAK,
+                        SoundSource.PLAYERS, 1.0F, 0.7F);
             }
         });
     }
@@ -120,15 +133,15 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
-                com.tcorigenes.tcorigenes.ability.TemporaryInvulnerability.grant(player, 20 * 10);
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+            public void activate(ServerPlayer player) {
+                TemporaryInvulnerability.grant(player, 20 * 10);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
                 // Taunt: todos los enemigos en un cubo de 20x20x20 (10 de radio) pasan a atacarte a vos.
                 var box = player.getBoundingBox().inflate(10.0);
-                for (net.minecraft.world.entity.Mob mob : player.level().getEntitiesOfClass(
-                        net.minecraft.world.entity.Mob.class, box,
-                        m -> m instanceof net.minecraft.world.entity.monster.Enemy && m.isAlive())) {
+                for (Mob mob : player.level().getEntitiesOfClass(
+                        Mob.class, box,
+                        m -> m instanceof Enemy && m.isAlive())) {
                     mob.setTarget(player);
                 }
             }
@@ -158,12 +171,12 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
-                int marked = com.tcorigenes.tcorigenes.core.WeakPointManager.markForArcher(player);
-                player.displayClientMessage(marked > 0 ? net.minecraft.network.chat.Component.translatable("pa.m.hawk_marked", marked)
-                        : net.minecraft.network.chat.Component.translatable("pa.m.hawk_none"), true);
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.SPYGLASS_USE,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+            public void activate(ServerPlayer player) {
+                int marked = WeakPointManager.markForArcher(player);
+                player.displayClientMessage(marked > 0 ? Component.translatable("pa.m.hawk_marked", marked)
+                        : Component.translatable("pa.m.hawk_none"), true);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.SPYGLASS_USE,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         });
     }
@@ -191,11 +204,11 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
+            public void activate(ServerPlayer player) {
                 AnimaSpiritTracker.summon(player);
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 15, 1, false, true, true));
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.EVOKER_CAST_SPELL,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         });
     }
@@ -219,24 +232,24 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
-                net.minecraft.world.phys.Vec3 start = player.getEyePosition();
-                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
-                net.minecraft.world.phys.Vec3 end = start.add(look.scale(20.0));
+            public void activate(ServerPlayer player) {
+                Vec3 start = player.getEyePosition();
+                Vec3 look = player.getLookAngle();
+                Vec3 end = start.add(look.scale(20.0));
 
-                net.minecraft.world.level.ClipContext clipContext = new net.minecraft.world.level.ClipContext(
-                        start, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE, player);
-                net.minecraft.world.phys.BlockHitResult hit = player.level().clip(clipContext);
+                ClipContext clipContext = new ClipContext(
+                        start, end, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, player);
+                BlockHitResult hit = player.level().clip(clipContext);
 
-                net.minecraft.world.phys.Vec3 destination = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                Vec3 destination = hit.getType() == HitResult.Type.BLOCK
                         ? start.add(look.scale(Math.max(0.0, start.distanceTo(hit.getLocation()) - 1.0)))
                         : end;
 
                 player.teleportTo(destination.x, destination.y, destination.z);
                 player.fallDistance = 0;
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         });
     }
@@ -260,10 +273,10 @@ public final class AbilityRegistry {
             }
 
             @Override
-            public void activate(net.minecraft.server.level.ServerPlayer player) {
+            public void activate(ServerPlayer player) {
                 AutomataOverload.start(player);
-                player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND,
+                        SoundSource.PLAYERS, 1.0F, 0.6F);
             }
         });
     }

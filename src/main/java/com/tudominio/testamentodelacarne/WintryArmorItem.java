@@ -2,7 +2,7 @@
 package com.tudominio.testamentodelacarne;
 
 import com.tudominio.testamentodelacarne.client.WintryArmorModel;
-import com.tudominio.testamentodelacarne.util.WintryArmorMaterial;
+import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -13,7 +13,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /** Las armaduras wintry (placas de hielo claro con filos de oro) y neon (placas oscuras con filos celestes): la misma forma, y las dos brillan. Texturas de tools/armor_models/wintry.py. */
 public class WintryArmorItem extends ArmorItem {
-    public WintryArmorItem(WintryArmorMaterial material, ArmorItem.Type type) {
+    public WintryArmorItem(ModArmorMaterials material, ArmorItem.Type type) {
         super(material, type, new Properties());
     }
 

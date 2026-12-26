@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression;
 
+import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -42,13 +44,13 @@ public record SkillNode(
     /** Titulo en el idioma del juego (los titulos estan escritos en español en SkillTree). */
     public String title() {
         if (title.startsWith("Cumbre: ")) {
-            return com.tcorigenes.tcorigenes.core.Tr.s("Cumbre: ") + com.tcorigenes.tcorigenes.core.Tr.s(title.substring(8));
+            return Tr.s("Cumbre: ") + Tr.s(title.substring(8));
         }
-        return com.tcorigenes.tcorigenes.core.Tr.s(title);
+        return Tr.s(title);
     }
 
     public UUID modifierId() {
-        return UUID.nameUUIDFromBytes(("tcorigenes:skill:" + id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return UUID.nameUUIDFromBytes(("tcorigenes:skill:" + id).getBytes(StandardCharsets.UTF_8));
     }
 
     /** Clave con la que se guarda en PlayerAbilityLoadout (prefijo para no mezclarse con habilidades). */

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.gui.CheckpointScreen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -56,8 +58,8 @@ public class OpenCheckpointScreenPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(
-                        new com.tcorigenes.tcorigenes.client.gui.CheckpointScreen(this.entries, this.loadMode))));
+                Minecraft.getInstance().setScreen(
+                        new CheckpointScreen(this.entries, this.loadMode))));
         return true;
     }
 }

@@ -32,6 +32,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
+import toughasnails.temperature.TemperatureOverlayRenderer;
 
 /**
  * Interfaz del jugador del pack: marcos finos y translucidos rojos (texturas de textures/gui/hud, hechas con
@@ -279,7 +280,7 @@ public final class HudOverrides {
         int y = height - (ROW1 + ROW2 - FRAME_H) / 2 - 8;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        toughasnails.temperature.TemperatureOverlayRenderer.renderTemperature(g, partial, (x + 8) * 2, y + 52);
+        TemperatureOverlayRenderer.renderTemperature(g, partial, (x + 8) * 2, y + 52);
     }
 
     private static void drawBars(GuiGraphics g, LocalPlayer player, int width, int height, boolean riding) {

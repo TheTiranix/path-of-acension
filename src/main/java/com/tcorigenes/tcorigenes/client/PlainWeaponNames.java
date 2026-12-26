@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.weapon.PlainNameItems;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,7 @@ public final class PlainWeaponNames {
         }
         var item = stack.getItem();
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-        boolean listed = com.tcorigenes.tcorigenes.weapon.PlainNameItems.matches(id);
+        boolean listed = PlainNameItems.matches(id);
         if (!listed && !(item instanceof TieredItem || item instanceof ProjectileWeaponItem || item instanceof TridentItem)) {
             return;
         }

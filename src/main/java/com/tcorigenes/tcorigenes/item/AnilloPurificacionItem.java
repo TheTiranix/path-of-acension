@@ -4,7 +4,9 @@ package com.tcorigenes.tcorigenes.item;
 import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.core.capability.RaceSync;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -38,9 +40,8 @@ public class AnilloPurificacionItem extends Item {
             }
             player.getPersistentData().putBoolean("malnacido_purificado", true);
             RaceAttributeManager.updateAttributes(player, Race.MALNACIDO);
-            RaceAttributeManager.applyPurifiedEffects(player);
-            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                com.tcorigenes.tcorigenes.core.capability.RaceSync.broadcast(serverPlayer, Race.MALNACIDO);
+            if (player instanceof ServerPlayer serverPlayer) {
+                RaceSync.broadcast(serverPlayer, Race.MALNACIDO);
             }
             player.displayClientMessage(Component.translatable("pa.msg.3ebcfad529"), false);
             ItemStack stack = player.getItemInHand(hand);

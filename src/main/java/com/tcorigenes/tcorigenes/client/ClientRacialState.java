@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -51,7 +52,7 @@ public final class ClientRacialState {
 
     /** De 0 a 1 y vuelta: cuanto va del tiron. */
     public static float pull(float time) {
-        float wave = net.minecraft.util.Mth.sin(time * 0.62F);
+        float wave = Mth.sin(time * 0.62F);
         return 0.5F + 0.5F * wave * Math.abs(wave);
     }
 

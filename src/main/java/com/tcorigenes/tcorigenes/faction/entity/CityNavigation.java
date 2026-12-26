@@ -7,11 +7,14 @@ import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -91,10 +94,10 @@ class CityNavigation extends GroundPathNavigation {
 
     private void open(BlockPos pos, boolean vertical) {
         BlockState state = level.getBlockState(pos);
-        if ((state.getBlock() instanceof FenceGateBlock || vertical && state.getBlock() instanceof TrapDoorBlock && !state.is(net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR))
+        if ((state.getBlock() instanceof FenceGateBlock || vertical && state.getBlock() instanceof TrapDoorBlock && !state.is(Blocks.IRON_TRAPDOOR))
                 && !state.getValue(BlockStateProperties.OPEN)) {
             level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, true), 10);
-            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN, mob.getSoundSource(), 0.6F, 0.9F);
+            level.playSound(null, pos, SoundEvents.FENCE_GATE_OPEN, mob.getSoundSource(), 0.6F, 0.9F);
             opened.put(pos.immutable(), mob.tickCount + SHUT);
         }
     }
@@ -155,7 +158,7 @@ class CityNavigation extends GroundPathNavigation {
         }
 
         @Override
-        public BlockPathTypes getBlockPathType(net.minecraft.world.level.BlockGetter blocks, int x, int y, int z) {
+        public BlockPathTypes getBlockPathType(BlockGetter blocks, int x, int y, int z) {
             BlockState state = blocks.getBlockState(at.set(x, y, z));
             return state.getBlock() instanceof FenceGateBlock && !state.getValue(BlockStateProperties.OPEN) ? BlockPathTypes.WALKABLE_DOOR : super.getBlockPathType(blocks, x, y, z);
         }

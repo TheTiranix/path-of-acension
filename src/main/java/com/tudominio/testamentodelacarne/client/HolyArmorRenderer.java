@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.client;
 
-import com.tcorigenes.tcorigenes.client.hell.GlowLayer;
 import com.tudominio.testamentodelacarne.HolyArmorItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;

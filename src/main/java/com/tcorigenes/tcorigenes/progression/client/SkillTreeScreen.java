@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.progression.client;
 
 import com.tcorigenes.tcorigenes.core.Tr;
-
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.progression.SkillNode;
@@ -10,6 +9,7 @@ import com.tcorigenes.tcorigenes.progression.SkillTree;
 import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import com.tcorigenes.tcorigenes.progression.network.BuyPointPacket;
 import com.tcorigenes.tcorigenes.progression.network.UnlockNodesPacket;
+import com.tudominio.elementaldamage.ModAttributes;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -448,7 +448,7 @@ public class SkillTreeScreen extends Screen {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(node.title()).withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("pa.msg.a8560a918d", node.phase()).withStyle(ChatFormatting.DARK_AQUA));
-        if (node.attribute() != null && node.attribute().get() == com.tudominio.elementaldamage.ModAttributes.ELEMENT_ABSORB.get()) {
+        if (node.attribute() != null && node.attribute().get() == ModAttributes.ELEMENT_ABSORB.get()) {
             lines.add(Component.translatable("pa.msg.17021bac90")
                     .withStyle(ChatFormatting.GREEN));
             lines.add(Component.translatable("pa.msg.3effbd9ca1").withStyle(ChatFormatting.GREEN));
@@ -456,13 +456,13 @@ public class SkillTreeScreen extends Screen {
         } else if (node.attribute() != null) {
             // la prob. de critico, el esquive y las resistencias son fracciones (0.01 = 1%): se muestran como porcentaje
             var attr = node.attribute().get();
-            boolean fraction = attr == com.tudominio.elementaldamage.ModAttributes.CRIT_CHANCE.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.DODGE_CHANCE.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.RESIST_LIGHT.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.RESIST_FIRE.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.RESIST_WATER.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.RESIST_LUNAR.get()
-                    || attr == com.tudominio.elementaldamage.ModAttributes.RESIST_ENDER.get();
+            boolean fraction = attr == ModAttributes.CRIT_CHANCE.get()
+                    || attr == ModAttributes.DODGE_CHANCE.get()
+                    || attr == ModAttributes.RESIST_LIGHT.get()
+                    || attr == ModAttributes.RESIST_FIRE.get()
+                    || attr == ModAttributes.RESIST_WATER.get()
+                    || attr == ModAttributes.RESIST_LUNAR.get()
+                    || attr == ModAttributes.RESIST_ENDER.get();
             String value = node.operation() == AttributeModifier.Operation.ADDITION && !fraction
                     ? "+" + FORMAT.format(node.amount())
                     : "+" + FORMAT.format(node.amount() * 100) + "%";

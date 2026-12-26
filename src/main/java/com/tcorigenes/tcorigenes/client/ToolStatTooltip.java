@@ -3,8 +3,10 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.weapon.ToolBalance;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DiggerItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,7 +22,7 @@ public final class ToolStatTooltip {
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         ToolBalance.Stat stat = ToolBalance.statOf(ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem()));
-        if (stat == null && event.getItemStack().getItem() instanceof net.minecraft.world.item.DiggerItem digger) {
+        if (stat == null && event.getItemStack().getItem() instanceof DiggerItem digger) {
             // el resto de las herramientas del pack (vanilla y de otros mods): la velocidad y el nivel de su propio material
             try {
                 var tier = digger.getTier();
@@ -34,7 +36,7 @@ public final class ToolStatTooltip {
         if (stat == null) {
             return;
         }
-        String speed = String.format(java.util.Locale.ROOT, "%.2f", stat.speed());
+        String speed = String.format(Locale.ROOT, "%.2f", stat.speed());
         event.getToolTip().add(Component.literal(Tr.f("Velocidad de minado: %s", speed)).withStyle(ChatFormatting.DARK_GREEN));
         event.getToolTip().add(Component.literal(Tr.f("Nivel de minado: %s", stat.level())).withStyle(ChatFormatting.DARK_GREEN));
     }

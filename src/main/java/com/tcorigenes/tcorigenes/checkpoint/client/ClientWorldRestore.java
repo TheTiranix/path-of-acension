@@ -2,14 +2,18 @@
 package com.tcorigenes.tcorigenes.checkpoint.client;
 
 import com.tcorigenes.tcorigenes.checkpoint.CheckpointSnapshotter;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -142,7 +146,7 @@ public final class ClientWorldRestore {
             try (var children = Files.list(worldRoot)) {
                 for (Path child : (Iterable<Path>) children::iterator) {
                     String name = child.getFileName().toString();
-                    if (java.util.Arrays.asList(keep).contains(name)) {
+                    if (Arrays.asList(keep).contains(name)) {
                         continue;
                     }
                     CheckpointSnapshotter.deleteTree(child);
@@ -164,12 +168,12 @@ public final class ClientWorldRestore {
     }
 
     private static void stripPlayerFromLevelDat(Path levelDat) throws IOException {
-        java.io.File file = levelDat.toFile();
-        net.minecraft.nbt.CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(file);
+        File file = levelDat.toFile();
+        CompoundTag root = NbtIo.readCompressed(file);
         if (root.contains("Data", 10)) {
             root.getCompound("Data").remove("Player");
         }
-        net.minecraft.nbt.NbtIo.writeCompressed(root, file);
+        NbtIo.writeCompressed(root, file);
     }
 
     private static IOException tryRestore(Path worldRoot, Path snapshot) {

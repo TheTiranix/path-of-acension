@@ -20,6 +20,6 @@ public enum Race {
     }
 
     public String getDisplayName() {
-        return com.tcorigenes.tcorigenes.core.Tr.s(this.displayName);
+        return Tr.s(this.displayName);
     }
 }

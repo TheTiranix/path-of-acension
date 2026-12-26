@@ -4,66 +4,26 @@ package com.tcorigenes.tcorigenes.compat.jei;
 import com.tcorigenes.tcorigenes.compat.LightArmorSets;
 import java.text.DecimalFormat;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
-import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** Categoria de JEI de sets de armadura: cada fila muestra casco, pechera, pantalones y botas del set, su nombre y su proteccion total. */
-public class SetSortCategory implements IRecipeCategory<SetSortRecipe> {
+public class SetSortCategory extends SortCategory<SetSortRecipe> {
     public static final int ROWS_PER_PAGE = 6;
     private static final int ROW_HEIGHT = 20;
     private static final int WIDTH = 9 * 18 + 24;
     private static final int HEIGHT = ROWS_PER_PAGE * ROW_HEIGHT;
     private static final DecimalFormat FORMAT = new DecimalFormat("0.##");
 
-    private final RecipeType<SetSortRecipe> type;
-    private final Component title;
-    private final IDrawable icon;
-    private final IDrawable background;
-
     public SetSortCategory(RecipeType<SetSortRecipe> type, Component title, ItemStack iconStack, IGuiHelper guiHelper) {
-        this.type = type;
-        this.title = title;
-        this.icon = guiHelper.createDrawableItemStack(iconStack);
-        this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
-    }
-
-    @Override
-    public RecipeType<SetSortRecipe> getRecipeType() {
-        return type;
-    }
-
-    @Override
-    public Component getTitle() {
-        return title;
-    }
-
-    @Override
-    public IDrawable getBackground() {
-        return background;
-    }
-
-    @Override
-    public int getWidth() {
-        return WIDTH;
-    }
-
-    @Override
-    public int getHeight() {
-        return HEIGHT;
-    }
-
-    @Override
-    public IDrawable getIcon() {
-        return icon;
+        super(type, title, iconStack, WIDTH, HEIGHT, guiHelper);
     }
 
     @Override

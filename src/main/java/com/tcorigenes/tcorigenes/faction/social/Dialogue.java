@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -379,7 +380,7 @@ public final class Dialogue {
         return Math.max(5, (int) Math.round(far / 5.0) * 5);
     }
 
-    private Component heading(net.minecraft.world.phys.Vec3 to) {
+    private Component heading(Vec3 to) {
         double yaw = Math.toDegrees(Mth.atan2(-(to.x - player.getX()), to.z - player.getZ()));
         return Component.translatable("pa.habla.rumbo." + Math.floorMod(Math.round(yaw / 45.0), 8));
     }

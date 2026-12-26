@@ -2,25 +2,79 @@
 package com.tcorigenes.tcorigenes;
 
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
+import com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity;
+import com.tcorigenes.tcorigenes.ability.client.AbilityHudOverlay;
+import com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings;
 import com.tcorigenes.tcorigenes.block.ModBlocks;
+import com.tcorigenes.tcorigenes.boss.GodBossEntity;
+import com.tcorigenes.tcorigenes.client.AnimaSpiritRenderer;
+import com.tcorigenes.tcorigenes.client.DamageDummyRenderer;
+import com.tcorigenes.tcorigenes.client.HudConfig;
+import com.tcorigenes.tcorigenes.client.MeteorRenderer;
+import com.tcorigenes.tcorigenes.client.MobLevelDisplay;
+import com.tcorigenes.tcorigenes.client.ModModelLayers;
+import com.tcorigenes.tcorigenes.client.PacifistButton;
+import com.tcorigenes.tcorigenes.client.PrivateChestRenderer;
+import com.tcorigenes.tcorigenes.client.RaceRenderEvents;
+import com.tcorigenes.tcorigenes.client.RankingButtons;
+import com.tcorigenes.tcorigenes.client.WeakPointRenderer;
+import com.tcorigenes.tcorigenes.client.WeaponWeightTooltip;
+import com.tcorigenes.tcorigenes.client.boss.GodBossRenderer;
+import com.tcorigenes.tcorigenes.client.boss.GodGeoRenderer;
+import com.tcorigenes.tcorigenes.client.hell.BarcaRenderer;
+import com.tcorigenes.tcorigenes.client.hell.CaronteRenderer;
+import com.tcorigenes.tcorigenes.client.hell.GuardianRenderer;
+import com.tcorigenes.tcorigenes.compat.MagicBalance;
+import com.tcorigenes.tcorigenes.compat.MagicRestrictions;
 import com.tcorigenes.tcorigenes.compat.PlayerReviveCompat;
+import com.tcorigenes.tcorigenes.compat.TanCompat;
+import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
 import com.tcorigenes.tcorigenes.core.capability.event.ModCommands;
 import com.tcorigenes.tcorigenes.core.capability.event.ModEvents;
+import com.tcorigenes.tcorigenes.effect.ModEffects;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.faction.ModStructurePieceTypes;
 import com.tcorigenes.tcorigenes.faction.ModStructureTypes;
+import com.tcorigenes.tcorigenes.faction.client.FactionNpcRenderer;
+import com.tcorigenes.tcorigenes.faction.client.HeavyBoltRenderer;
+import com.tcorigenes.tcorigenes.faction.client.HeavyCrossbowRenderer;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Riches;
+import com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator;
+import com.tcorigenes.tcorigenes.hell.AlectoEntity;
+import com.tcorigenes.tcorigenes.hell.AlmaEntity;
+import com.tcorigenes.tcorigenes.hell.CaronteEntity;
+import com.tcorigenes.tcorigenes.hell.CerberoEntity;
+import com.tcorigenes.tcorigenes.hell.DiablilloEntity;
+import com.tcorigenes.tcorigenes.hell.HellChunkGenerator;
+import com.tcorigenes.tcorigenes.hell.MalebrancheEntity;
+import com.tcorigenes.tcorigenes.hell.MinosEntity;
+import com.tcorigenes.tcorigenes.hell.ModSounds;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import com.tcorigenes.tcorigenes.networking.Networking;
+import com.tcorigenes.tcorigenes.realm.RealmBlocks;
+import com.tcorigenes.tcorigenes.realm.RealmChunkGenerator;
+import com.tcorigenes.tcorigenes.realm.RealmCreature;
+import com.tcorigenes.tcorigenes.worldgen.OreLayers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
+import net.minecraftforge.common.crafting.StrictNBTIngredient;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -42,108 +96,108 @@ public class TCOrigenes {
     public TCOrigenes() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.register(modEventBus);
-        com.tcorigenes.tcorigenes.effect.ModEffects.register(modEventBus);
+        ModEffects.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModEntityTypes.register(modEventBus);
-        com.tcorigenes.tcorigenes.hell.ModSounds.SOUNDS.register(modEventBus);
+        ModSounds.SOUNDS.register(modEventBus);
         ModStructurePieceTypes.register(modEventBus);
-        com.tcorigenes.tcorigenes.faction.kingdom.Riches.register(modEventBus);
+        Riches.register(modEventBus);
         ModStructureTypes.register(modEventBus);
-        com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator.register(modEventBus);
-        com.tcorigenes.tcorigenes.hell.HellChunkGenerator.register(modEventBus);
-        com.tcorigenes.tcorigenes.realm.RealmChunkGenerator.register(modEventBus);
-        com.tcorigenes.tcorigenes.worldgen.OreLayers.register(modEventBus);
+        HeavenChunkGenerator.register(modEventBus);
+        HellChunkGenerator.register(modEventBus);
+        RealmChunkGenerator.register(modEventBus);
+        OreLayers.register(modEventBus);
         AbilityRegistry.registerDefaults();
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(TCOrigenes::registerAttributes);
-        modEventBus.addListener(com.tcorigenes.tcorigenes.realm.RealmCreature::placements);
+        modEventBus.addListener(RealmCreature::placements);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(TCOrigenes::registerOverlays));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings::onRegisterKeyMappings));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(AbilityKeyBindings::onRegisterKeyMappings));
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(TCOrigenes::registerEntityRenderers));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(com.tcorigenes.tcorigenes.client.ModModelLayers::registerLayerDefinitions));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(com.tcorigenes.tcorigenes.client.RaceRenderEvents::onAddLayers));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(com.tcorigenes.tcorigenes.client.RaceRenderEvents.class));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(com.tcorigenes.tcorigenes.client.MobLevelDisplay.class));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(com.tcorigenes.tcorigenes.client.RankingButtons.class));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(com.tcorigenes.tcorigenes.client.WeaponWeightTooltip.class));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(com.tcorigenes.tcorigenes.client.PacifistButton.class));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(ModModelLayers::registerLayerDefinitions));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> modEventBus.addListener(RaceRenderEvents::onAddLayers));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(RaceRenderEvents.class));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(MobLevelDisplay.class));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(RankingButtons.class));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(WeaponWeightTooltip.class));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.register(PacifistButton.class));
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, com.tcorigenes.tcorigenes.client.HudConfig.SPEC, "tcorigenes-client.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HudConfig.SPEC, "tcorigenes-client.toml");
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(ModEvents.class);
         MinecraftForge.EVENT_BUS.register(ModCommands.class);
         PlayerReviveCompat.register();
-        com.tcorigenes.tcorigenes.compat.MagicRestrictions.register();
-        com.tcorigenes.tcorigenes.compat.MagicBalance.register();
+        MagicRestrictions.register();
+        MagicBalance.register();
     }
 
     private static void registerOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("ability_cooldown", new com.tcorigenes.tcorigenes.ability.client.AbilityHudOverlay());
+        event.registerAboveAll("ability_cooldown", new AbilityHudOverlay());
     }
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ModEntityTypes.FACTION_NPC.get(), FactionNpcEntity.createAttributes().build());
-        event.put(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity.createAttributes().build());
-        event.put(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.core.DamageDummyEntity.createAttributes().build());
-        event.put(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.hell.CaronteEntity.createAttributes().build());
-        event.put(ModEntityTypes.CERBERO.get(), com.tcorigenes.tcorigenes.hell.CerberoEntity.createAttributes().build());
-        event.put(ModEntityTypes.MINOS.get(), com.tcorigenes.tcorigenes.hell.MinosEntity.createAttributes().build());
-        event.put(ModEntityTypes.ALMA.get(), com.tcorigenes.tcorigenes.hell.AlmaEntity.createAttributes().build());
-        event.put(ModEntityTypes.MALEBRANCHE.get(), com.tcorigenes.tcorigenes.hell.MalebrancheEntity.createAttributes().build());
-        com.tcorigenes.tcorigenes.realm.RealmCreature.TYPES.forEach((species, type) -> event.put(type.get(), com.tcorigenes.tcorigenes.realm.RealmCreature.attributes(species)));
-        event.put(ModEntityTypes.DIABLILLO.get(), com.tcorigenes.tcorigenes.hell.DiablilloEntity.createAttributes().build());
-        event.put(ModEntityTypes.ALECTO.get(), com.tcorigenes.tcorigenes.hell.AlectoEntity.createAttributes().build());
+        event.put(ModEntityTypes.ANIMA_SPIRIT.get(), AnimaSpiritEntity.createAttributes().build());
+        event.put(ModEntityTypes.DAMAGE_DUMMY.get(), DamageDummyEntity.createAttributes().build());
+        event.put(ModEntityTypes.CARONTE.get(), CaronteEntity.createAttributes().build());
+        event.put(ModEntityTypes.CERBERO.get(), CerberoEntity.createAttributes().build());
+        event.put(ModEntityTypes.MINOS.get(), MinosEntity.createAttributes().build());
+        event.put(ModEntityTypes.ALMA.get(), AlmaEntity.createAttributes().build());
+        event.put(ModEntityTypes.MALEBRANCHE.get(), MalebrancheEntity.createAttributes().build());
+        RealmCreature.TYPES.forEach((species, type) -> event.put(type.get(), RealmCreature.attributes(species)));
+        event.put(ModEntityTypes.DIABLILLO.get(), DiablilloEntity.createAttributes().build());
+        event.put(ModEntityTypes.ALECTO.get(), AlectoEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
-            event.put(god.get(), com.tcorigenes.tcorigenes.boss.GodBossEntity.createAttributes().build());
+            event.put(god.get(), GodBossEntity.createAttributes().build());
         }
     }
 
     private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntityTypes.FACTION_NPC.get(), com.tcorigenes.tcorigenes.faction.client.FactionNpcRenderer::new);
-        event.registerBlockEntityRenderer(com.tcorigenes.tcorigenes.block.ModBlocks.PRIVATE_CHEST_ENTITY.get(), com.tcorigenes.tcorigenes.client.PrivateChestRenderer::new);
-        event.registerBlockEntityRenderer(com.tcorigenes.tcorigenes.block.ModBlocks.HEAVY_CROSSBOW_ENTITY.get(), com.tcorigenes.tcorigenes.faction.client.HeavyCrossbowRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.HEAVY_BOLT.get(), com.tcorigenes.tcorigenes.faction.client.HeavyBoltRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.SPELL_BOLT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.WEAK_POINT.get(), com.tcorigenes.tcorigenes.client.WeakPointRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.ANIMA_SPIRIT.get(), com.tcorigenes.tcorigenes.client.AnimaSpiritRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), com.tcorigenes.tcorigenes.client.DamageDummyRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.CaronteRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), com.tcorigenes.tcorigenes.client.hell.BarcaRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "cerbero", 2.2F));
-        event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "minos", 2.2F));
-        event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "alecto", 1.6F));
-        event.registerEntityRenderer(ModEntityTypes.ALMA.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "alma", 1.0F));
-        event.registerEntityRenderer(ModEntityTypes.MALEBRANCHE.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "malebranche", 1.15F));
-        event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "diablillo", 1.1F));
-        com.tcorigenes.tcorigenes.realm.RealmCreature.TYPES.forEach((species, type) ->
-                event.registerEntityRenderer(type.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, species.id, species.scale)));
-        event.registerEntityRenderer(ModEntityTypes.METEOR.get(), com.tcorigenes.tcorigenes.client.MeteorRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.FACTION_NPC.get(), FactionNpcRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.PRIVATE_CHEST_ENTITY.get(), PrivateChestRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.HEAVY_CROSSBOW_ENTITY.get(), HeavyCrossbowRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.HEAVY_BOLT.get(), HeavyBoltRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.SPELL_BOLT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.WEAK_POINT.get(), WeakPointRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.ANIMA_SPIRIT.get(), AnimaSpiritRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), DamageDummyRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), CaronteRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), BarcaRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new GuardianRenderer<>(context, "cerbero", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new GuardianRenderer<>(context, "minos", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new GuardianRenderer<>(context, "alecto", 1.6F));
+        event.registerEntityRenderer(ModEntityTypes.ALMA.get(), context -> new GuardianRenderer<>(context, "alma", 1.0F));
+        event.registerEntityRenderer(ModEntityTypes.MALEBRANCHE.get(), context -> new GuardianRenderer<>(context, "malebranche", 1.15F));
+        event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new GuardianRenderer<>(context, "diablillo", 1.1F));
+        RealmCreature.TYPES.forEach((species, type) ->
+                event.registerEntityRenderer(type.get(), context -> new GuardianRenderer<>(context, species.id, species.scale)));
+        event.registerEntityRenderer(ModEntityTypes.METEOR.get(), MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
-            if (com.tcorigenes.tcorigenes.boss.GodBossEntity.usesGeoModel(god)) { // modelo y animaciones de Blockbench (GeckoLib)
-                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new com.tcorigenes.tcorigenes.client.boss.GodGeoRenderer(context, god));
+            if (GodBossEntity.usesGeoModel(god)) { // modelo y animaciones de Blockbench (GeckoLib)
+                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new GodGeoRenderer(context, god));
             } else {
-                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new com.tcorigenes.tcorigenes.client.boss.GodBossRenderer(context, god));
+                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new GodBossRenderer(context, god));
             }
         }
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(Networking::register);
-        event.enqueueWork(() -> net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE.setSyncable(true)); // el viento de Ashen lo mueve cada cliente
-        if (net.minecraftforge.fml.ModList.get().isLoaded("toughasnails")) {
-            event.enqueueWork(com.tcorigenes.tcorigenes.compat.TanCompat::registerClimate);
+        event.enqueueWork(() -> Attributes.KNOCKBACK_RESISTANCE.setSyncable(true)); // el viento de Ashen lo mueve cada cliente
+        if (ModList.get().isLoaded("toughasnails")) {
+            event.enqueueWork(TanCompat::registerClimate);
         }
         // Pocion de Enzima Acuatica: pocion rara (awkward) + cristales de prismarina.
-        event.enqueueWork(() -> net.minecraftforge.common.brewing.BrewingRecipeRegistry.addRecipe(
-                net.minecraftforge.common.crafting.StrictNBTIngredient.of(net.minecraft.world.item.alchemy.PotionUtils.setPotion(
-                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POTION), net.minecraft.world.item.alchemy.Potions.AWKWARD)),
-                net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.PRISMARINE_CRYSTALS),
-                net.minecraft.world.item.alchemy.PotionUtils.setPotion(
-                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POTION),
-                        com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME_POTION.get())));
+        event.enqueueWork(() -> BrewingRecipeRegistry.addRecipe(
+                StrictNBTIngredient.of(PotionUtils.setPotion(
+                        new ItemStack(Items.POTION), Potions.AWKWARD)),
+                Ingredient.of(Items.PRISMARINE_CRYSTALS),
+                PotionUtils.setPotion(
+                        new ItemStack(Items.POTION),
+                        ModEffects.AQUATIC_ENZYME_POTION.get())));
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
@@ -153,9 +207,9 @@ public class TCOrigenes {
             event.accept(ModItems.PLANT_FIBER);
             event.accept(ModItems.IMPROVISED_AXE);
             event.accept(ModItems.ORBE_DE_ORIGENES);
-            com.tcorigenes.tcorigenes.realm.RealmBlocks.ITEMS.forEach(item -> event.accept(item));
+            RealmBlocks.ITEMS.forEach(item -> event.accept(item));
             event.accept(ModItems.RAW_BLACK_STEEL);
-            com.tcorigenes.tcorigenes.realm.RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
+            RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));
             event.accept(ModItems.ANILLO_DE_PURIFICACION);

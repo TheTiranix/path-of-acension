@@ -7,12 +7,14 @@ import com.tcorigenes.tcorigenes.favor.FavorManager;
 import java.util.Locale;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
+import org.jetbrains.annotations.Nullable;
 
 /** Los reinos: de que dios son, que razas viven ahi (pesos en el orden de People) y a quien no soportan. */
 public enum Kingdom {
@@ -76,8 +78,8 @@ public enum Kingdom {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    public net.minecraft.network.chat.Component getDisplayName() {
-        return net.minecraft.network.chat.Component.translatable("pa.kingdom." + id());
+    public Component getDisplayName() {
+        return Component.translatable("pa.kingdom." + id());
     }
 
     public static Kingdom byId(String id) {
@@ -142,7 +144,7 @@ public enum Kingdom {
     }
 
     /** Por la tierra se pelean los panteones enteros (ver FavorManager): Pater, Filis y Meidris contra Deiros y Luna, y los Herejes contra todos. */
-    public boolean isAtWar(@org.jetbrains.annotations.Nullable Kingdom other) {
+    public boolean isAtWar(@Nullable Kingdom other) {
         Side here = camp();
         Side there = other == null ? here : other.camp();
         return here != there && here != Side.NONE && there != Side.NONE;

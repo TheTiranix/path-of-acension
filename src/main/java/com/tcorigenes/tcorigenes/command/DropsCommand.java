@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.tcorigenes.tcorigenes.networking.Networking;
+import com.tcorigenes.tcorigenes.networking.packet.DropsResultPacket;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -12,6 +14,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.Deserializers;
 import net.minecraft.world.level.storage.loot.LootDataType;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -57,9 +60,9 @@ public class DropsCommand {
             } catch (Exception ignored) {
             }
         }
-        if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-            com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
-                    new com.tcorigenes.tcorigenes.networking.packet.DropsResultPacket(itemId, entityIds));
+        if (source.getEntity() instanceof ServerPlayer player) {
+            Networking.sendToPlayer(player,
+                    new DropsResultPacket(itemId, entityIds));
         } else {
             source.sendSuccess(() -> Component.translatable("pa.msg.43e909b458", needle, entityIds), false);
         }

@@ -4,6 +4,8 @@ package com.tcorigenes.tcorigenes.core.capability.event;
 import com.tcorigenes.tcorigenes.compat.TanCompat;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.effect.ModEffects;
+import com.tudominio.elementaldamage.ElementalDamageSource;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -47,8 +49,8 @@ public final class EnderWarriorRules {
             TanCompat.fillThirst(player);
         }
         if (player.tickCount % 20 == 0 && player.level().isRainingAt(player.blockPosition().above()) && !wearingFullArmor(player)
-                && !player.hasEffect(com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME.get())) {
-            com.tudominio.elementaldamage.ElementalDamageSource.hurt(player, ModDamageTypes.WATER_ELEMENTAL, player, RAIN_DAMAGE);
+                && !player.hasEffect(ModEffects.AQUATIC_ENZYME.get())) {
+            ElementalDamageSource.hurt(player, ModDamageTypes.WATER_ELEMENTAL, player, RAIN_DAMAGE);
             enderSmoke(player);
         }
     }
@@ -71,8 +73,8 @@ public final class EnderWarriorRules {
         if (id != null && id.getNamespace().equals("toughasnails") && id.getPath().contains("water")) {
             isWater = true;
         }
-        if (isWater && PotionUtils.getPotion(stack) != com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME_POTION.get()
-                && !player.hasEffect(com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME.get())) {
+        if (isWater && PotionUtils.getPotion(stack) != ModEffects.AQUATIC_ENZYME_POTION.get()
+                && !player.hasEffect(ModEffects.AQUATIC_ENZYME.get())) {
             // magic() ignora armadura, como se pidio.
             player.hurt(player.damageSources().magic(), DRINK_DAMAGE);
             enderSmoke(player);

@@ -2,17 +2,24 @@
 package com.tudominio.testamentodelacarne;
 
 import com.mojang.logging.LogUtils;
+import com.tudominio.testamentodelacarne.crafting.ModCrafting;
 import com.tudominio.testamentodelacarne.networking.packet.Networking;
+import com.tudominio.testamentodelacarne.util.ModTiers;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.TierSortingRegistry;
 import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
@@ -21,6 +28,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.forgespi.locating.IModFile;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
 
@@ -93,8 +101,8 @@ public class TestamentoDeLaCarne {
                         output.accept((ItemLike) ModItems.DIASCITE_CHESTPLATE.get());
                         output.accept((ItemLike) ModItems.DIASCITE_LEGGINGS.get());
                         output.accept((ItemLike) ModItems.DIASCITE_BOOTS.get());
-                        output.accept((ItemLike) com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER2_TABLE_ITEM.get());
-                        output.accept((ItemLike) com.tudominio.testamentodelacarne.crafting.ModCrafting.TIER3_TABLE_ITEM.get());
+                        output.accept((ItemLike) ModCrafting.TIER2_TABLE_ITEM.get());
+                        output.accept((ItemLike) ModCrafting.TIER3_TABLE_ITEM.get());
                         output.accept((ItemLike) ModItems.GRAVITITE_GEM.get());
                         output.accept((ItemLike) ModItems.GRAVITITE_INGOT.get());
                         output.accept((ItemLike) ModItems.BLUE_FLINT_AND_STEEL.get());
@@ -155,9 +163,9 @@ public class TestamentoDeLaCarne {
                         MaterialWeapons.ALL.forEach(weapon -> output.accept((ItemLike) weapon.get()));
                         // Armas de otros mods que no aparecian en el creativo.
                         for (String extra : new String[] {"cataclysm:zweiender", "cataclysm:final_fractal"}) {
-                            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
-                                    net.minecraft.resources.ResourceLocation.tryParse(extra));
-                            if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                            var item = ForgeRegistries.ITEMS.getValue(
+                                    ResourceLocation.tryParse(extra));
+                            if (item != null && item != Items.AIR) {
                                 output.accept((ItemLike) item);
                             }
                         }
@@ -168,7 +176,7 @@ public class TestamentoDeLaCarne {
     public TestamentoDeLaCarne() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.register(modEventBus);
-        com.tudominio.testamentodelacarne.crafting.ModCrafting.register(modEventBus);
+        ModCrafting.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addPackFinders);
@@ -177,10 +185,10 @@ public class TestamentoDeLaCarne {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(Networking::register);
-        event.enqueueWork(() -> net.minecraftforge.common.TierSortingRegistry.registerTier(
-                com.tudominio.testamentodelacarne.util.ModTiers.DARK_METAL_TIER,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("testamentodelacarne", "dark_metal"),
-                java.util.List.of(net.minecraft.world.item.Tiers.DIAMOND), java.util.List.of(net.minecraft.world.item.Tiers.NETHERITE)));
+        event.enqueueWork(() -> TierSortingRegistry.registerTier(
+                ModTiers.DARK_METAL_TIER,
+                ResourceLocation.fromNamespaceAndPath("testamentodelacarne", "dark_metal"),
+                List.of(Tiers.DIAMOND), List.of(Tiers.NETHERITE)));
     }
 
     /**

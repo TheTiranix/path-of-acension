@@ -3,9 +3,12 @@ package com.tcorigenes.tcorigenes.compat;
 
 import com.google.common.collect.Multimap;
 import com.tcorigenes.tcorigenes.compat.jei.StatEntry;
+import com.tcorigenes.tcorigenes.core.WeaponElemental;
+import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,7 +26,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class ItemStatRanking {
     private static List<StatEntry> damageCache;
     private static List<StatEntry> armorCache;
-    private static final java.util.EnumMap<ArmorCategory, List<StatEntry>> CATEGORY_CACHE = new java.util.EnumMap<>(ArmorCategory.class);
+    private static final EnumMap<ArmorCategory, List<StatEntry>> CATEGORY_CACHE = new EnumMap<>(ArmorCategory.class);
 
     /** Categorias en que se separa la lista de armadura (el orden es el de las pestañas de JEI). */
     public enum ArmorCategory {
@@ -64,7 +67,7 @@ public final class ItemStatRanking {
         }
         List<StatEntry> damage = new ArrayList<>();
         List<StatEntry> armor = new ArrayList<>();
-        java.util.EnumMap<ArmorCategory, List<StatEntry>> byCategory = new java.util.EnumMap<>(ArmorCategory.class);
+        EnumMap<ArmorCategory, List<StatEntry>> byCategory = new EnumMap<>(ArmorCategory.class);
         for (ArmorCategory category : ArmorCategory.values()) {
             byCategory.put(category, new ArrayList<>());
         }
@@ -73,14 +76,14 @@ public final class ItemStatRanking {
             // modifiers; se aisla item por item para que uno roto no tire abajo toda la lista.
             try {
                 ItemStack stack = new ItemStack(item);
-                if (stack.isEmpty() || com.tcorigenes.tcorigenes.weapon.RemovedItems.isRemoved(stack)) {
+                if (stack.isEmpty() || RemovedItems.isRemoved(stack)) {
                     continue;
                 }
                 float dmg = sumModifiers(stack, EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE);
                 var itemId = ForgeRegistries.ITEMS.getKey(item);
                 if (dmg > 0.0F && itemId != null) {
                     // Ranking por daño TOTAL: normal + el elemental fijo que le suma el pack al arma.
-                    dmg += com.tcorigenes.tcorigenes.core.WeaponElemental.flatExtraTotal(itemId);
+                    dmg += WeaponElemental.flatExtraTotal(itemId);
                 }
                 if (dmg > 0.0F) {
                     damage.add(new StatEntry(stack, dmg));
@@ -112,7 +115,7 @@ public final class ItemStatRanking {
         }
     }
 
-    private static void addToCategory(java.util.EnumMap<ArmorCategory, List<StatEntry>> byCategory, ArmorCategory category, ItemStack stack, float value) {
+    private static void addToCategory(EnumMap<ArmorCategory, List<StatEntry>> byCategory, ArmorCategory category, ItemStack stack, float value) {
         if (value > 0.0F) {
             byCategory.get(category).add(new StatEntry(stack, value));
         }

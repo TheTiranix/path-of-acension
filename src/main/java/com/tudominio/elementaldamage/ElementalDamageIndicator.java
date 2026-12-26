@@ -2,9 +2,12 @@
 package com.tudominio.elementaldamage;
 
 import com.tcorigenes.tcorigenes.core.Tr;
-
+import com.tcorigenes.tcorigenes.core.WeakPointManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -47,7 +50,7 @@ public final class ElementalDamageIndicator {
 
     private static final List<ActiveIndicator> ACTIVE = new ArrayList<>();
     /** Golpes seguidos del mismo tipo sobre el mismo mob se suman en UN solo cartel (antes cada golpe era una entidad: con armas rapidas llenaba la pantalla y laggeaba). */
-    private static final java.util.Map<String, ActiveIndicator> MERGED = new java.util.HashMap<>();
+    private static final Map<String, ActiveIndicator> MERGED = new HashMap<>();
     private static final int MERGE_WINDOW_TICKS = 10;
     private static final int MAX_ACTIVE = 40;
     private static final int LIFETIME_TICKS = 25;
@@ -65,11 +68,11 @@ public final class ElementalDamageIndicator {
         if (amount <= 0.0F) {
             return;
         }
-        boolean critical = com.tcorigenes.tcorigenes.core.WeakPointManager.isCriticalNow(target);
+        boolean critical = WeakPointManager.isCriticalNow(target);
         showOrMerge(target, element.location().getPath() + (critical ? "|c" : ""), amount, total -> label(element, total, critical));
     }
 
-    private static void showOrMerge(LivingEntity target, String key, float amount, java.util.function.Function<Float, Component> label) {
+    private static void showOrMerge(LivingEntity target, String key, float amount, Function<Float, Component> label) {
         if (!(target.level() instanceof ServerLevel serverLevel)) {
             return;
         }

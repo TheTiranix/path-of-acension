@@ -3,10 +3,13 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * El mapa de pasos de una ciudad ya armada: que celdas se caminan y cuales se tocan (ver Walk), guardado lo mas chico posible. Para perseguir a alguien
@@ -107,8 +110,8 @@ public final class Routes {
      * como mucho, y si who se movio poco los pasos viejos sirven igual. Con beyond, who esta en otra parte de la ciudad, there: se va hasta el limite con
      * ella por donde quede menos camino, o hasta el casco si no se tocan.
      */
-    @org.jetbrains.annotations.Nullable
-    List<int[]> toward(UUID who, int[] at, int[] from, int most, long now, @org.jetbrains.annotations.Nullable Beyond beyond, int there) {
+    @Nullable
+    List<int[]> toward(UUID who, int[] at, int[] from, int most, long now, @Nullable Beyond beyond, int there) {
         int start = near(from[0], from[1], from[2], 1);
         if (start < 0) {
             return null;
@@ -173,7 +176,7 @@ public final class Routes {
 
     private int[] touching(Beyond beyond, int part) {
         if (touching[part] == null) {
-            touching[part] = java.util.stream.IntStream.range(0, cells.length).filter(i -> {
+            touching[part] = IntStream.range(0, cells.length).filter(i -> {
                 int[] p = place(i);
                 boolean edge = false;
                 for (int d = 0; d < 4; d++) {
@@ -198,7 +201,7 @@ public final class Routes {
      * Las celdas se tocan en los dos sentidos: contar desde las metas da lo que falta desde cada una. Con at, desde cada meta falta ademas lo que haya en
      * linea recta hasta ahi.
      */
-    private short[] flood(int[] goals, @org.jetbrains.annotations.Nullable int[] at) {
+    private short[] flood(int[] goals, @Nullable int[] at) {
         short[] steps = new short[cells.length];
         Arrays.fill(steps, (short) -1);
         int[] queue = new int[cells.length];
@@ -210,7 +213,7 @@ public final class Routes {
             cost[g] = at == null ? 0 : (int) Math.hypot(p[0] - at[0], p[2] - at[2]);
             order[g] = g;
         }
-        Arrays.sort(order, java.util.Comparator.comparingInt(g -> cost[g]));
+        Arrays.sort(order, Comparator.comparingInt(g -> cost[g]));
         int entered = 0;
         for (int head = 0; head < tail || entered < goals.length; ) {
             if (entered < goals.length && (head == tail || cost[order[entered]] <= steps[queue[head]])) {

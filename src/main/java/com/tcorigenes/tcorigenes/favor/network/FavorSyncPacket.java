@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.favor.network;
 
 import com.tcorigenes.tcorigenes.favor.Deity;
+import com.tcorigenes.tcorigenes.favor.client.ClientFavorData;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -40,7 +41,7 @@ public class FavorSyncPacket {
     public boolean handle(Supplier<Context> supplier) {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () ->
-                () -> com.tcorigenes.tcorigenes.favor.client.ClientFavorData.onSync(this.favor)));
+                () -> ClientFavorData.onSync(this.favor)));
         return true;
     }
 }

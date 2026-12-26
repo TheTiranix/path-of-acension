@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.checkpoint.client;
 
-import com.tcorigenes.tcorigenes.checkpoint.CheckpointManager;
 import com.mojang.logging.LogUtils;
+import com.tcorigenes.tcorigenes.checkpoint.CheckpointManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;

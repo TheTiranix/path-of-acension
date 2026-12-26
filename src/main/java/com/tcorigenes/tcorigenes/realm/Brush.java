@@ -1,9 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
-import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
-
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
 
 /** Los trazos que comparten las cuatro dimensiones: dibujan enteros y el lienzo recorta lo que no es de este chunk. Sin clases de Minecraft. */
 final class Brush {

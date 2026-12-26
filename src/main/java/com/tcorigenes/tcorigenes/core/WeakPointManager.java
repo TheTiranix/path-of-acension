@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
+import com.tudominio.elementaldamage.ElementalDamageIndicator;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import java.util.ArrayList;
@@ -11,16 +12,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -94,7 +98,7 @@ public final class WeakPointManager {
         }
         var type = entity.getType();
         // los dragones de Ice and Fire sin dueño cuentan como jefes (no son Enemy ni estan en el tag de jefes, por eso nunca tenian punto debil)
-        boolean wildDragon = WeakPointAnchor.isDragon(entity) && !(entity instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame());
+        boolean wildDragon = WeakPointAnchor.isDragon(entity) && !(entity instanceof TamableAnimal tame && tame.isTame());
         return type.is(Tags.EntityTypes.BOSSES) || type == EntityType.WARDEN || wildDragon;
     }
 
@@ -156,8 +160,8 @@ public final class WeakPointManager {
         if (misses >= ARCHER_MISS_LIMIT) {
             ARCHER_MISSES.remove(attacker.getUUID());
             clearOwner(attacker.getUUID(), true);
-            attacker.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.fe64193ec8", ARCHER_MISS_LIMIT)
-                    .withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+            attacker.displayClientMessage(Component.translatable("pa.msg.fe64193ec8", ARCHER_MISS_LIMIT)
+                    .withStyle(ChatFormatting.DARK_RED), true);
         }
     }
 
@@ -262,7 +266,7 @@ public final class WeakPointManager {
                 if (mark.consumedAt < 0 && !elemental && !aimedAtPoint(attacker, mark, event.getSource())) {
                     if (now - mark.lastMissHint > 15) {
                         mark.lastMissHint = now;
-                        attacker.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.805c29a495").withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+                        attacker.displayClientMessage(Component.translatable("pa.msg.805c29a495").withStyle(ChatFormatting.DARK_RED), true);
                     }
                 } else if (mark.consumedAt < 0 && !elemental) {
                     // Primer golpe: acierta el punto, desaparece el marcador, la ventana queda abierta
@@ -303,7 +307,7 @@ public final class WeakPointManager {
             CRIT_AT.put(target.getId(), now);
             if (!elemental) {
                 // pedido de alejandr0: el daño de un punto critico dice "Daño crítico" (los elementales dicen "Hielo crítico", etc.)
-                com.tudominio.elementaldamage.ElementalDamageIndicator.showCritical(target, base * multiplier);
+                ElementalDamageIndicator.showCritical(target, base * multiplier);
             }
             float extra = base * trueFraction;
             if (extra > 0.0F) {

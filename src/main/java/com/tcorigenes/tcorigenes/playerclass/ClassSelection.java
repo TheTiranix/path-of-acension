@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.playerclass;
 
+import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
+import com.tcorigenes.tcorigenes.progression.SkillTree;
+import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -25,8 +28,8 @@ public final class ClassSelection {
         ClassAttributeManager.updateAttributes(player, selectedClass);
         // La habilidad equipada (tecla G) tiene que ser la de la clase nueva: si venia de otra clase
         // se quedaba la vieja (ej. Guardia Total del Escudero siendo Berserker).
-        String classAbility = com.tcorigenes.tcorigenes.progression.SkillTree.abilityOf(selectedClass);
-        player.getCapability(com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
+        String classAbility = SkillTree.abilityOf(selectedClass);
+        player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                 .ifPresent(loadout -> loadout.setEquippedAbilityId(
                         classAbility != null && loadout.isUnlocked(classAbility) ? classAbility : null));
         if (selectedClass == PlayerClass.GUERRERO_ANIMA) {
@@ -49,6 +52,6 @@ public final class ClassSelection {
             }
         }
         // El arbol de habilidades (bonos, nodos y pantalla del cliente) depende de la clase: se reaplica y se manda al cliente.
-        com.tcorigenes.tcorigenes.progression.SkillTreeManager.refresh(player);
+        SkillTreeManager.refresh(player);
     }
 }

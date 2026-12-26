@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.gui.SkillCheckScreen;
 import com.tcorigenes.tcorigenes.faction.social.Alarm;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -34,7 +35,7 @@ public class SkillCheckPacket {
                 }
             });
         } else {
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.tcorigenes.tcorigenes.client.gui.SkillCheckScreen.open(value)));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SkillCheckScreen.open(value)));
         }
         return true;
     }

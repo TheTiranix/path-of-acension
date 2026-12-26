@@ -2,7 +2,11 @@
 package com.tcorigenes.tcorigenes.checkpoint;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -15,15 +19,15 @@ public final class CheckpointSavedData extends SavedData {
 
     final List<Checkpoint> checkpoints = new ArrayList<>();
     /** El save inicial de ESTE mundo. Antes habia uno solo para todos: salir de un mundo sin camas lo pisaba con el principio de otro. */
-    java.util.UUID initialId;
+    UUID initialId;
     /** Proximo numero de save que se le asigna a un punto de guardado nuevo. */
     int nextNumber = 1;
     /** Tick (overworld) del ultimo save de cama creado: cooldown de 1 dia entre saves. Long.MIN_VALUE = ninguno. */
     long lastSaveTick = Long.MIN_VALUE;
-    /** Camas recien colocadas ("dim|pos" -> tick): hay que esperar 1 dia para poder guardar en ellas. */
     /** Cama que es el punto de guardado vigente de cada jugador (la ultima que coloco): "dim|pos". */
-    final java.util.Map<java.util.UUID, String> saveBed = new java.util.HashMap<>();
-    final java.util.Map<String, Long> bedPlacedAt = new java.util.HashMap<>();
+    final Map<UUID, String> saveBed = new HashMap<>();
+    /** Camas recien colocadas ("dim|pos" -> tick): hay que esperar 1 dia para poder guardar en ellas. */
+    final Map<String, Long> bedPlacedAt = new HashMap<>();
 
     public static CheckpointSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(CheckpointSavedData::load, CheckpointSavedData::new, KEY);
@@ -46,7 +50,7 @@ public final class CheckpointSavedData extends SavedData {
                 unnumbered.add(checkpoint);
             }
         }
-        unnumbered.sort(java.util.Comparator.comparingLong(c -> c.placedAtTick));
+        unnumbered.sort(Comparator.comparingLong(c -> c.placedAtTick));
         for (Checkpoint checkpoint : unnumbered) {
             checkpoint.number = data.nextNumber++;
         }

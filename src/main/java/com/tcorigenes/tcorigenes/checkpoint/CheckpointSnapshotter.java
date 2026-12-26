@@ -6,8 +6,11 @@ import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.apache.logging.log4j.LogManager;
@@ -25,7 +28,7 @@ public final class CheckpointSnapshotter {
     private static final String SNAPSHOTS_DIR_NAME = "checkpoint_snapshots";
 
     /** Las copias que se estan haciendo ahora. */
-    private static final java.util.Set<UUID> COPYING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> COPYING = ConcurrentHashMap.newKeySet();
 
     private CheckpointSnapshotter() {
     }
@@ -145,7 +148,7 @@ public final class CheckpointSnapshotter {
                 }
                 try {
                     Files.copy(file, dest.resolve(source.relativize(file)),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            StandardCopyOption.REPLACE_EXISTING);
                 } catch (IOException e) {
                     LOGGER.warn("[tcorigenes] No se pudo copiar {} al snapshot", file, e);
                 }

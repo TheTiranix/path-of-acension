@@ -3,6 +3,8 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * La herreria: un galpon abierto a la calle con la fragua, el yunque y las mesas, y atras la tienda del herrero. Ocupa el terreno de una casa, asi que las
@@ -31,7 +33,7 @@ final class Smithy {
         int people = bp.people.size();
         int stands = bp.stands.size();
         int fixes = bp.redone.size();
-        java.util.Map<String, List<int[]>> places = new java.util.TreeMap<>();
+        Map<String, List<int[]>> places = new TreeMap<>();
         bp.places.forEach((name, all) -> places.put(name, new ArrayList<>(all)));
         lot.build().accept(k);
         bp.places.clear();

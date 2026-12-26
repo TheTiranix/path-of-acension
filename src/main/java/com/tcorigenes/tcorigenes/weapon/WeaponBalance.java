@@ -3,9 +3,12 @@ package com.tcorigenes.tcorigenes.weapon;
 
 import com.tudominio.elementaldamage.ModDamageTypes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
@@ -112,7 +115,7 @@ public final class WeaponBalance {
 
         @SafeVarargs
         public final Spec cycle(ResourceKey<DamageType>... slots) {
-            this.cycle = java.util.Arrays.asList(slots);
+            this.cycle = Arrays.asList(slots);
             return this;
         }
 
@@ -147,7 +150,7 @@ public final class WeaponBalance {
     /** Armaduras que copian la durabilidad de otra pieza (knightmetal = diamante). */
     public static final Map<ResourceLocation, ResourceLocation> ARMOR_DURABILITY_LIKE = new HashMap<>();
     /** Armaduras irrompibles e imposibles de sacar por mobs (ver ArmorGuard). */
-    public static final java.util.Set<ResourceLocation> GUARDED_ARMOR = new java.util.HashSet<>();
+    public static final Set<ResourceLocation> GUARDED_ARMOR = new HashSet<>();
 
     static final ResourceKey<DamageType> N = null;
     static final ResourceKey<DamageType> LIGHT = ModDamageTypes.LIGHT;
@@ -191,16 +194,11 @@ public final class WeaponBalance {
     }
 
     /** Armaduras de ARMOR_FIXED cuya durabilidad se fija EXACTA (puede bajar la original); el resto solo sube. */
-    public static final java.util.Set<ResourceLocation> EXACT_DURABILITY = new java.util.HashSet<>();
+    public static final Set<ResourceLocation> EXACT_DURABILITY = new HashSet<>();
 
     /** Durabilidad de herramientas (no armaduras) que se fija a mano: id -> usos. Ver ArmorDurability. */
     public static final Map<ResourceLocation, Integer> TOOL_DURABILITY = new HashMap<>();
 
-    /**
-     * Durabilidad proporcional a la proteccion: la armadura de gravitite (defensa de esa pieza + 4 de tenacidad) vale
-     * GRAVITITE_DURABILITY y las demas escalan segun (defensa + tenacidad) respecto de ella. ArmorDurability nunca la
-     * deja por debajo de la que la armadura ya tenia.
-     */
     /** Proteccion de la pieza de diamante (3 / 8 / 6 / 3). */
     static double diamondDefenseOf(String piece) {
         return switch (piece) {
@@ -266,6 +264,11 @@ public final class WeaponBalance {
     /** Armaduras cuya tenacidad se copia de la de otra pieza (se resuelve al usarla, cuando ya estan registrados los items). */
     public static final Map<ResourceLocation, ResourceLocation> TOUGHNESS_LIKE = new HashMap<>();
 
+    /**
+     * Durabilidad proporcional a la proteccion: la armadura de gravitite (defensa de esa pieza + 4 de tenacidad) vale
+     * GRAVITITE_DURABILITY y las demas escalan segun (defensa + tenacidad) respecto de ella. ArmorDurability nunca la
+     * deja por debajo de la que la armadura ya tenia.
+     */
     static int scaledDurability(double defense, double toughness, double gravititeDefense) {
         return (int) Math.round(GRAVITITE_DURABILITY * (defense + toughness) / (gravititeDefense + 4.0));
     }
@@ -801,7 +804,7 @@ public final class WeaponBalance {
             // Diascite (nuestra, Sculk Horde): 1.6 veces el diamante.
             double diasciteDefense = times(piece, 1.6);
             ARMOR_FIXED.put(rl("testamentodelacarne:diascite_" + piece), new ArmorFixed(diasciteDefense, 3, scaledDurability(diasciteDefense, 3, defense), rl("minecraft:diamond_" + piece)));
-            // Armadura de zafiro (nuestra, ver SapphireArmorMaterial): 3.5 casco y botas, 8.5 pechera, 6.5 pantalones, 3 de tenacidad.
+            // Armadura de zafiro (nuestra, ver ModArmorMaterials): 3.5 casco y botas, 8.5 pechera, 6.5 pantalones, 3 de tenacidad.
             double sapphireDefense = sapphireDefenseOf(piece);
             ARMOR_FIXED.put(rl("testamentodelacarne:sapphire_" + piece), new ArmorFixed(sapphireDefense, 3, -1, rl("minecraft:diamond_" + piece)));
             // Depth (Sea Dwellers): protege igual que el zafiro y tiene su durabilidad (las penalizaciones de velocidad y el bonus de agua estan

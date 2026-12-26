@@ -2,8 +2,8 @@
 package com.tcorigenes.tcorigenes.progression;
 
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadout;
-import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
+import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.networking.Networking;
@@ -12,7 +12,11 @@ import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tcorigenes.tcorigenes.progression.network.SkillSyncPacket;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -288,16 +292,16 @@ public final class SkillTreeManager {
      * MISMA lista (no hace falta mandarlos en orden estricto: se reintenta varias pasadas). Los que no
      * llegan a estar disponibles o no alcanza el punto se saltean, no cortan el resto.
      */
-    public static void tryUnlockBatch(ServerPlayer player, java.util.List<String> nodeIds) {
+    public static void tryUnlockBatch(ServerPlayer player, List<String> nodeIds) {
         player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY).ifPresent(loadout -> {
             PlayerClass cls = currentClass(player);
-            java.util.Set<String> unlocked = loadout.getUnlockedAbilityIds();
-            java.util.List<String> pending = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(nodeIds));
+            Set<String> unlocked = loadout.getUnlockedAbilityIds();
+            List<String> pending = new ArrayList<>(new LinkedHashSet<>(nodeIds));
             int applied = 0;
             boolean progressed = true;
             while (!pending.isEmpty() && progressed) {
                 progressed = false;
-                for (java.util.Iterator<String> it = pending.iterator(); it.hasNext(); ) {
+                for (Iterator<String> it = pending.iterator(); it.hasNext(); ) {
                     SkillNode node = SkillTree.get(it.next());
                     if (node == null || !isAvailable(node, cls, unlocked) || loadout.getSkillPoints() < node.cost()) {
                         continue; // puede volverse disponible en una pasada siguiente (depende de otro de la tanda)

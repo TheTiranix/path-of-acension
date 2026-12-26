@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.gui.TalkScreen;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import java.util.List;
 import java.util.function.Supplier;
@@ -41,7 +42,7 @@ public record TalkPacket(int npc, int turn, int bond, int reputation, int person
     }
 
     public boolean handle(Supplier<Context> supplier) {
-        supplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.tcorigenes.tcorigenes.client.gui.TalkScreen.show(this)));
+        supplier.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TalkScreen.show(this)));
         return true;
     }
 }

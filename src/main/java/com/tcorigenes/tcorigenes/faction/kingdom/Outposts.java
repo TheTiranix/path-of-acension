@@ -20,6 +20,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Las avanzadas: puestos chicos cerca de las fronteras, que es por lo que se pelean los reinos. Donde va cada una sale solo de la semilla del mundo y de
@@ -92,7 +93,7 @@ public final class Outposts {
     }
 
     /** La mas cercana, para /locate. Va de adentro hacia afuera y corta apenas sabe que no puede haber otra mas cerca: cada lugar nuevo cuesta calcularlo. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     public static BlockPos nearest(ServerLevel level, int x, int z) {
         if (!Atlas.hasGroundCities(level)) {
             return null;
@@ -121,7 +122,7 @@ public final class Outposts {
         return best;
     }
 
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     private Outpost find(int cellX, int cellZ) {
         Random random = new Random(level.getSeed() ^ cellX * 341873128712L ^ cellZ * 132897987541L ^ 0x5A17L);
         ChunkPos chunk = new ChunkPos(cellX * CELL + 2 + random.nextInt(CELL - 4), cellZ * CELL + 2 + random.nextInt(CELL - 4));
@@ -152,7 +153,7 @@ public final class Outposts {
     }
 
     /** Altura del lugar si es parejo y seco. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     private Integer floor(int x, int z) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState state = level.getChunkSource().randomState();

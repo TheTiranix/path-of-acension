@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.weapon;
 
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -19,7 +20,7 @@ public final class MagicProtection {
     private MagicProtection() {
     }
 
-    private static boolean isMagic(net.minecraft.world.damagesource.DamageSource source) {
+    private static boolean isMagic(DamageSource source) {
         if (!source.is(DamageTypeTags.BYPASSES_ARMOR)) {
             return false;
         }

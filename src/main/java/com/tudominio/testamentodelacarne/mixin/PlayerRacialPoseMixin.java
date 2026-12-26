@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.client.ClientRacialState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,7 +22,7 @@ public abstract class PlayerRacialPoseMixin {
             float headPitch, CallbackInfo ci) {
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
         int id = entity.getId();
-        if (com.tcorigenes.tcorigenes.client.ClientRacialState.isPraying(id)) {
+        if (ClientRacialState.isPraying(id)) {
             model.rightArm.xRot = -1.05F;
             model.leftArm.xRot = -1.05F;
             model.rightArm.yRot = -0.62F;
@@ -29,13 +30,13 @@ public abstract class PlayerRacialPoseMixin {
             model.rightArm.zRot = 0.0F;
             model.leftArm.zRot = 0.0F;
             model.head.xRot = 0.35F; // cabeza gacha, rezando
-        } else if (com.tcorigenes.tcorigenes.client.ClientRacialState.heldBlock(id) != null) {
+        } else if (ClientRacialState.heldBlock(id) != null) {
             model.rightArm.xRot = -0.9F;
             model.leftArm.xRot = -0.9F;
             model.rightArm.yRot = -0.25F;
             model.leftArm.yRot = 0.25F;
-        } else if (com.tcorigenes.tcorigenes.client.ClientRacialState.isPulling(id)) {
-            float pull = com.tcorigenes.tcorigenes.client.ClientRacialState.pull(ageInTicks);
+        } else if (ClientRacialState.isPulling(id)) {
+            float pull = ClientRacialState.pull(ageInTicks);
             model.rightArm.xRot = -1.65F + 0.55F * pull;
             model.leftArm.xRot = -1.65F + 0.55F * pull;
             model.rightArm.yRot = -0.28F;

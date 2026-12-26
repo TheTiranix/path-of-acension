@@ -5,8 +5,10 @@ import com.tcorigenes.tcorigenes.ability.AbilityCooldownManager;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
+import com.tcorigenes.tcorigenes.networking.Networking;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent.Context;
 
@@ -32,7 +34,7 @@ public class ActivateAbilityPacket {
             player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY).ifPresent(loadout -> {
                 PlayerAbility ability = AbilityRegistry.get(loadout.getEquippedAbilityId());
                 if (ability == null) {
-                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.b1939808d2"), true);
+                    player.displayClientMessage(Component.translatable("pa.msg.b1939808d2"), true);
                     return;
                 }
 
@@ -40,10 +42,10 @@ public class ActivateAbilityPacket {
                 if (remainingMillis <= 0) {
                     ability.activate(player);
                     AbilityCooldownManager.startCooldown(player, ability);
-                    com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
+                    Networking.sendToPlayer(player,
                             new AbilityCooldownSyncPacket(ability.id(), ability.cooldownTicks() * 50, true));
                 } else {
-                    com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
+                    Networking.sendToPlayer(player,
                             new AbilityCooldownSyncPacket(ability.id(), (int) remainingMillis, false));
                 }
             });

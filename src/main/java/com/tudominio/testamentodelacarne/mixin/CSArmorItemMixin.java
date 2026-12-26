@@ -3,7 +3,9 @@ package com.tudominio.testamentodelacarne.mixin;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -30,8 +32,8 @@ public abstract class CSArmorItemMixin {
             return 0;
         }
         int count = 0;
-        for (net.minecraft.world.item.ItemStack stack : entity.getArmorSlots()) {
-            if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor && armor.getMaterial() == material) {
+        for (ItemStack stack : entity.getArmorSlots()) {
+            if (stack.getItem() instanceof ArmorItem armor && armor.getMaterial() == material) {
                 count++;
             }
         }

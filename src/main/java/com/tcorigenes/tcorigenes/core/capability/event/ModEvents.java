@@ -1,25 +1,49 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core.capability.event;
 
+import com.tcorigenes.tcorigenes.ability.AnimaSpiritTracker;
+import com.tcorigenes.tcorigenes.ability.TemporaryInvulnerability;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
+import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
+import com.tcorigenes.tcorigenes.compat.CuriosCompat;
+import com.tcorigenes.tcorigenes.compat.SanityCompat;
+import com.tcorigenes.tcorigenes.compat.TanCompat;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.WeakPointManager;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.core.capability.RaceSync;
+import com.tcorigenes.tcorigenes.effect.ModEffects;
+import com.tcorigenes.tcorigenes.favor.Deity;
+import com.tcorigenes.tcorigenes.favor.FavorManager;
+import com.tcorigenes.tcorigenes.favor.PlayerFavorProvider;
 import com.tcorigenes.tcorigenes.item.BateriaLunarItem;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
+import com.tudominio.elementaldamage.ElementalDamageSource;
+import com.tudominio.elementaldamage.ElementalProcCooldowns;
+import com.tudominio.elementaldamage.ModAttributes;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.testamentodelacarne.AnimaSwordItem;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -31,16 +55,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.LightLayer;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -51,6 +71,8 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Bonos condicionales que no viven en RaceAttributeManager/ClassAttributeManager porque
@@ -69,97 +91,97 @@ public class ModEvents {
     /** Jugador -> ultimo nivel de exhaustion de hambre visto (para el 50% extra del Ender Warrior). */
     private static final Map<UUID, Float> LAST_EXHAUSTION = new HashMap<>();
 
-
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.START) {
             return;
         }
         Player player = event.player;
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.tcorigenes.tcorigenes.ability.TemporaryInvulnerability.tick(serverPlayer);
-            if (player.tickCount % 10 == 0 && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                com.tcorigenes.tcorigenes.ability.AnimaSpiritTracker.tick(serverLevel);
+        if (player instanceof ServerPlayer serverPlayer) {
+            TemporaryInvulnerability.tick(serverPlayer);
+            if (player.tickCount % 10 == 0 && player.level() instanceof ServerLevel serverLevel) {
+                AnimaSpiritTracker.tick(serverLevel);
             }
         }
 
-        player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(raceInfo -> {
-            Race playerRace = raceInfo.getRace();
+        Race race = player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(null);
+        if (race == Race.DEVOTO) {
+            tickDevoto(player);
+        } else if (race == Race.SIERVO_DE_LA_LUNA) {
+            handleSiervoDeLaLunaTick(player);
+        } else if (race == Race.MALNACIDO && player.getPersistentData().getBoolean("malnacido_purificado")) {
+            tickPurified(player);
+        } else if (race == Race.ANGEL) {
+            tickAngel(player);
+        } else if (race == Race.HEREJE && player.tickCount % 200 == 0 && player instanceof ServerPlayer hereje) {
+            WeakPointManager.markForHereje(hereje);
+        } else if (race == Race.ENDER_WARRIOR) {
+            tickEnderWarrior(player);
+        }
+    }
 
-            if (playerRace == Race.DEVOTO) {
-                CompoundTag persistentData = player.getPersistentData();
-                int regenTimer = persistentData.getInt("player_regen_timer");
-                if (++regenTimer >= 50) {
-                    if (player.getHealth() < player.getMaxHealth()) {
-                        player.heal(1.0F);
-                    }
-                    regenTimer = 0;
-                }
-                persistentData.putInt("player_regen_timer", regenTimer);
+    private static void tickDevoto(Player player) {
+        CompoundTag persistentData = player.getPersistentData();
+        int regenTimer = persistentData.getInt("player_regen_timer");
+        if (++regenTimer >= 50) {
+            if (player.getHealth() < player.getMaxHealth()) {
+                player.heal(1.0F);
             }
+            regenTimer = 0;
+        }
+        persistentData.putInt("player_regen_timer", regenTimer);
+    }
 
-            if (playerRace == Race.SIERVO_DE_LA_LUNA) {
-                handleSiervoDeLaLunaTick(player);
-            }
+    /** Malnacido purificado: regeneracion II permanente, sin MobEffect (1 de vida cada 25 ticks). */
+    private static void tickPurified(Player player) {
+        MobEffectInstance oldRegen = player.getEffect(MobEffects.REGENERATION);
+        if (oldRegen != null && oldRegen.getDuration() > 100000) {
+            player.removeEffect(MobEffects.REGENERATION); // el efecto infinito de versiones anteriores
+        }
+        if (player.tickCount % 25 == 0 && player.getHealth() < player.getMaxHealth()) {
+            player.heal(1.0F);
+        }
+    }
 
-            // Malnacido purificado: regeneracion II permanente, sin MobEffect (1 de vida cada 25 ticks).
-            if (playerRace == Race.MALNACIDO && player.getPersistentData().getBoolean("malnacido_purificado")) {
-                MobEffectInstance oldRegen = player.getEffect(MobEffects.REGENERATION);
-                if (oldRegen != null && oldRegen.getDuration() > 100000) {
-                    player.removeEffect(MobEffects.REGENERATION); // el efecto infinito de versiones anteriores
-                }
-                if (player.tickCount % 25 == 0 && player.getHealth() < player.getMaxHealth()) {
-                    player.heal(1.0F);
-                }
-            }
+    private static void tickAngel(Player player) {
+        // Planeo simplificado: si esta cayendo y no esta en el suelo, aplica Caida Lenta.
+        // (sin MobEffect: los efectos raciales ya no aparecen como efectos de pocion; la desaceleracion
+        // real corre en el cliente, ver client.RacialPassivesClient, y aca se anula el daño por caida)
+        if (!player.onGround() && player.getDeltaMovement().y < -0.05 && !player.getAbilities().flying) {
+            player.fallDistance = 0.0F;
+        }
+    }
 
-            if (playerRace == Race.ANGEL) {
-                // Planeo simplificado: si esta cayendo y no esta en el suelo, aplica Caida Lenta.
-                // (sin MobEffect: los efectos raciales ya no aparecen como efectos de pocion; la desaceleracion
-                // real corre en el cliente, ver client.RacialPassivesClient, y aca se anula el daño por caida)
-                if (!player.onGround() && player.getDeltaMovement().y < -0.05 && !player.getAbilities().flying) {
-                    player.fallDistance = 0.0F;
-                }
-            }
-
-            if (playerRace == Race.HEREJE && player.tickCount % 200 == 0) {
-                if (player instanceof net.minecraft.server.level.ServerPlayer weakPointPlayer) {
-                    com.tcorigenes.tcorigenes.core.WeakPointManager.markForHereje(weakPointPlayer);
-                }
-            }
-
-            if (playerRace == Race.ENDER_WARRIOR) {
-                boolean wearingEscafandra = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ESCAFANDRA.get());
-                if (wearingEscafandra) {
-                    // Respirar bajo el agua sin MobEffect (no aparece como efecto de pocion).
-                    player.setAirSupply(player.getMaxAirSupply());
-                }
-                // Para nadar sin daño hace falta el combo completo: escafandra + pechera + pantalon +
-                // botas + guantes (guante izquierdo Y derecho en "hands" de Curios, o el slot de guantes
-                // del Aether) + brazalete.
-                boolean swimProtected = wearingEscafandra
-                        && !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
-                        && !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
-                        && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty()
-                        && (com.tcorigenes.tcorigenes.compat.CuriosCompat.allSlotsOccupied(player, "hands")
-                                || com.tcorigenes.tcorigenes.compat.CuriosCompat.hasAnyInSlot(player, "aether_gloves"))
-                        && com.tcorigenes.tcorigenes.compat.CuriosCompat.hasAnyInSlot(player, "bracelet");
-                // La Enzima Acuatica da inmunidad total al agua sin necesitar nada de lo anterior.
-                swimProtected = swimProtected || player.hasEffect(com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME.get());
-                if (player.tickCount % 20 == 0 && player.isInWater() && !swimProtected) {
-                    // Como el Enderman: el agua le hace daño. Usa el tipo elemental de agua (no
-                    // "drown") para que ademas se le aplique su propia debilidad de +20% (ver
-                    // RaceAttributeManager).
-                    com.tudominio.elementaldamage.ElementalDamageSource.hurt(player, ModDamageTypes.WATER_ELEMENTAL, player, 1.0F);
-                }
-                tickEnderWarriorHunger(player);
-                if (player.tickCount % 5 == 0 && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                    // Particula distintiva (violeta, estilo Enderman/portal) para notar la raza a simple vista.
-                    serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
-                            player.getX(), player.getY() + 1.0, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
-                }
-            }
-        });
+    private static void tickEnderWarrior(Player player) {
+        boolean wearingEscafandra = player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ESCAFANDRA.get());
+        if (wearingEscafandra) {
+            // Respirar bajo el agua sin MobEffect (no aparece como efecto de pocion).
+            player.setAirSupply(player.getMaxAirSupply());
+        }
+        // Para nadar sin daño hace falta el combo completo: escafandra + pechera + pantalon +
+        // botas + guantes (guante izquierdo Y derecho en "hands" de Curios, o el slot de guantes
+        // del Aether) + brazalete.
+        boolean swimProtected = wearingEscafandra
+                && !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                && !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+                && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty()
+                && (CuriosCompat.allSlotsOccupied(player, "hands")
+                        || CuriosCompat.hasAnyInSlot(player, "aether_gloves"))
+                && CuriosCompat.hasAnyInSlot(player, "bracelet");
+        // La Enzima Acuatica da inmunidad total al agua sin necesitar nada de lo anterior.
+        swimProtected = swimProtected || player.hasEffect(ModEffects.AQUATIC_ENZYME.get());
+        if (player.tickCount % 20 == 0 && player.isInWater() && !swimProtected) {
+            // Como el Enderman: el agua le hace daño. Usa el tipo elemental de agua (no
+            // "drown") para que ademas se le aplique su propia debilidad de +20% (ver
+            // RaceAttributeManager).
+            ElementalDamageSource.hurt(player, ModDamageTypes.WATER_ELEMENTAL, player, 1.0F);
+        }
+        tickEnderWarriorHunger(player);
+        if (player.tickCount % 5 == 0 && player.level() instanceof ServerLevel serverLevel) {
+            // Particula distintiva (violeta, estilo Enderman/portal) para notar la raza a simple vista.
+            serverLevel.sendParticles(ParticleTypes.PORTAL,
+                    player.getX(), player.getY() + 1.0, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
+        }
     }
 
     /** El hambre le baja un 50% mas rapido: cada vez que la exhaustion (lo que hace bajar el
@@ -171,17 +193,15 @@ public class ModEvents {
         float delta = current - last;
         if (delta > 0.0F) {
             // +50% normal; con calor extremo el consumo de hambre se duplica (x2 en total).
-            boolean extremeHeat = com.tcorigenes.tcorigenes.compat.TanCompat.isLoaded()
-                    && com.tcorigenes.tcorigenes.compat.TanCompat.isExtremeHeat(player);
+            boolean extremeHeat = TanCompat.isLoaded()
+                    && TanCompat.isExtremeHeat(player);
             foodData.addExhaustion(delta * (extremeHeat ? 1.0F : 0.5F));
             current = foodData.getExhaustionLevel();
         }
         LAST_EXHAUSTION.put(player.getUUID(), current);
     }
 
-
     private static final UUID LUNAR_DRAW_SPEED_ID = UUID.fromString("e8a2d7a8-8a2c-4b8a-9a2d-7a8a2d7a8a31");
-    private static final UUID LUNAR_ATTACK_SPEED_ID = UUID.fromString("e8a2d7a8-8a2c-4b8a-9a2d-7a8a2d7a8a30");
 
     /** "Expuesto a la luna": de noche y a cielo abierto. */
     public static boolean isMoonExposed(Player player) {
@@ -204,23 +224,23 @@ public class ModEvents {
 
     private static boolean isMoonlit(Player player) {
         Level world = player.level();
-        return world.isNight() && world.getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition()) >= MOONLIGHT_MIN_SKY_LIGHT;
+        return world.isNight() && world.getBrightness(LightLayer.SKY, player.blockPosition()) >= MOONLIGHT_MIN_SKY_LIGHT;
     }
-    private static final org.apache.logging.log4j.Logger LOGGER_SANITY = org.apache.logging.log4j.LogManager.getLogger();
+    private static final Logger LOGGER_SANITY = LogManager.getLogger();
 
     private static void tickSiervoLunaSanity(Player player) {
-        if (player.tickCount % 20 != 0 || !(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
+        if (player.tickCount % 20 != 0 || !(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
         if (player.tickCount % 200 == 0) {
             LOGGER_SANITY.info("[Sanity] noche={} sol={} luzDeCielo={} cordura={}", isMoonlit(player), isSunExposed(player),
-                    player.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition()),
-                    com.tcorigenes.tcorigenes.compat.SanityCompat.get(serverPlayer));
+                    player.level().getBrightness(LightLayer.SKY, player.blockPosition()),
+                    SanityCompat.get(serverPlayer));
         }
         if (isMoonlit(player)) {
-            com.tcorigenes.tcorigenes.compat.SanityCompat.add(serverPlayer, LUNAR_SANITY_PER_SECOND);
+            SanityCompat.add(serverPlayer, LUNAR_SANITY_PER_SECOND);
         } else if (isSunExposed(player)) {
-            com.tcorigenes.tcorigenes.compat.SanityCompat.add(serverPlayer, -SOLAR_SANITY_PER_SECOND);
+            SanityCompat.add(serverPlayer, -SOLAR_SANITY_PER_SECOND);
         }
     }
 
@@ -228,7 +248,7 @@ public class ModEvents {
         tickSiervoLunaSanity(player);
         AttributeInstance damageInstance = player.getAttribute(Attributes.ATTACK_DAMAGE);
         AttributeInstance attackSpeedInstance = player.getAttribute(Attributes.ATTACK_SPEED);
-        AttributeInstance drawSpeedInstance = player.getAttribute(com.tudominio.elementaldamage.ModAttributes.DRAW_SPEED.get());
+        AttributeInstance drawSpeedInstance = player.getAttribute(ModAttributes.DRAW_SPEED.get());
         AttributeInstance protectionInstance = player.getAttribute(Attributes.ARMOR);
         if (protectionInstance != null) {
             protectionInstance.removeModifier(RaceAttributeManager.LUNAR_PROTECTION_MODIFIER_ID);
@@ -238,8 +258,8 @@ public class ModEvents {
             // +10% daño general y +5% velocidad de ataque (draw speed: sin atributo todavia), de
             // jerarquia "absoluta" (MULTIPLY_TOTAL) como cualquier bono de raza.
             // Se suman con el % de raza y clase (ver OriginBonuses).
-            com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.10);
-            com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.05);
+            OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.10);
+            OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.05);
 
             if (drawSpeedInstance != null && drawSpeedInstance.getModifier(LUNAR_DRAW_SPEED_ID) == null) {
                 drawSpeedInstance.addTransientModifier(new AttributeModifier(
@@ -264,8 +284,8 @@ public class ModEvents {
                 }
             }
         } else {
-            com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.0);
-            com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.0);
+            OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.0);
+            OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.0);
             if (drawSpeedInstance != null) {
                 drawSpeedInstance.removeModifier(LUNAR_DRAW_SPEED_ID);
             }
@@ -293,7 +313,7 @@ public class ModEvents {
         }
         // Stun de daño elemental de tierra: "incapaz de atacar" mientras dure (ver
         // ElementalDamageEvents#applyEarthStun).
-        if (com.tudominio.elementaldamage.ElementalProcCooldowns.isStunned(player, player.level().getGameTime())) {
+        if (ElementalProcCooldowns.isStunned(player, player.level().getGameTime())) {
             event.setCanceled(true);
             return;
         }
@@ -303,12 +323,12 @@ public class ModEvents {
                 .map(classInfo -> {
                     PlayerClass playerClass = classInfo.getPlayerClass();
                     if (playerClass == PlayerClass.GUERRERO_ANIMA && !(weapon.getItem() instanceof AnimaSwordItem)) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.4ede08be07"), true);
+                        player.displayClientMessage(Component.translatable("pa.msg.4ede08be07"), true);
                         return true;
                     }
                     if (playerClass == PlayerClass.RITUALISTA_ARCANO
                             && (weapon.getItem() instanceof AxeItem || weapon.getItem() instanceof TridentItem)) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.a0522d7652"), true);
+                        player.displayClientMessage(Component.translatable("pa.msg.a0522d7652"), true);
                         return true;
                     }
                     return false;
@@ -322,7 +342,7 @@ public class ModEvents {
         // Malnacido: 35% de errar el golpe por sus manos deformes.
         player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(raceInfo -> {
             if (raceInfo.getRace() == Race.MALNACIDO && player.getRandom().nextFloat() < 0.35F) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("pa.msg.02a96c9dbf"), true);
+                player.displayClientMessage(Component.translatable("pa.msg.02a96c9dbf"), true);
                 event.setCanceled(true);
             }
         });
@@ -359,7 +379,7 @@ public class ModEvents {
                         event.setCanceled(true);
                     }
                 } else if (playerRace == Race.ENDER_WARRIOR) {
-                    if (player.hasEffect(com.tcorigenes.tcorigenes.effect.ModEffects.AQUATIC_ENZYME.get())
+                    if (player.hasEffect(ModEffects.AQUATIC_ENZYME.get())
                             && (source.is(DamageTypes.DROWN) || source.is(ModDamageTypes.WATER_ELEMENTAL))) {
                         event.setCanceled(true);
                     } else if (source.is(DamageTypes.DROWN)) {
@@ -413,8 +433,8 @@ public class ModEvents {
         if (!event.getObject().getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).isPresent()) {
             event.addCapability(ResourceLocation.fromNamespaceAndPath("tcorigenes", "player_class"), new PlayerClassProvider());
         }
-        if (!event.getObject().getCapability(com.tcorigenes.tcorigenes.favor.PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).isPresent()) {
-            event.addCapability(ResourceLocation.fromNamespaceAndPath("tcorigenes", "favor"), new com.tcorigenes.tcorigenes.favor.PlayerFavorProvider());
+        if (!event.getObject().getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).isPresent()) {
+            event.addCapability(ResourceLocation.fromNamespaceAndPath("tcorigenes", "favor"), new PlayerFavorProvider());
         }
     }
 
@@ -441,12 +461,12 @@ public class ModEvents {
                 .ifPresent(raceInfo -> carry.putString("Race", raceInfo.getRace().name()));
         player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
                 .ifPresent(classInfo -> carry.putString("Class", classInfo.getPlayerClass().name()));
-        player.getCapability(com.tcorigenes.tcorigenes.favor.PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).ifPresent(favorData -> {
+        player.getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).ifPresent(favorData -> {
             CompoundTag favorTag = new CompoundTag();
             favorData.getAll().forEach((deity, value) -> favorTag.putInt(deity.name(), value));
             carry.put("Favor", favorTag);
         });
-        player.getCapability(com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
+        player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                 .ifPresent(loadout -> {
                     ListTag unlockedTag = new ListTag();
                     loadout.getUnlockedAbilityIds().forEach(id -> unlockedTag.add(StringTag.valueOf(id)));
@@ -473,47 +493,65 @@ public class ModEvents {
         // asi que ahi hace falta el respaldo de persistentData (ver onPlayerDeathSnapshot).
         CompoundTag carry = event.getEntity().getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(DEATH_CARRY_TAG);
 
-        Race liveRace = event.getOriginal().getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
+        copyRace(event.getOriginal(), event.getEntity(), carry);
+        copyClass(event.getOriginal(), event.getEntity(), carry);
+        copyFavor(event.getOriginal(), event.getEntity(), carry);
+        copyLoadout(event.getOriginal(), event.getEntity(), carry);
+        for (String flag : List.of("malnacido_purificado", "matrimonio_consagrado")) {
+            if (event.getOriginal().getPersistentData().getBoolean(flag)) {
+                event.getEntity().getPersistentData().putBoolean(flag, true);
+            }
+        }
+    }
+
+    private static void copyRace(Player before, Player now, CompoundTag carry) {
+        Race liveRace = before.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
                 .map(raceInfo -> raceInfo.getRace()).orElse(null);
         Race savedRace = liveRace != null ? liveRace : (carry.contains("Race") ? parseEnum(Race.class, carry.getString("Race")) : null);
         if (savedRace != null) {
-            event.getEntity().getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
+            now.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
                     .ifPresent(newRace -> newRace.setRace(savedRace));
         }
+    }
 
-        PlayerClass liveClass = event.getOriginal().getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
+    private static void copyClass(Player before, Player now, CompoundTag carry) {
+        PlayerClass liveClass = before.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
                 .map(classInfo -> classInfo.getPlayerClass()).orElse(null);
         PlayerClass savedClass = liveClass != null ? liveClass : (carry.contains("Class") ? parseEnum(PlayerClass.class, carry.getString("Class")) : null);
         if (savedClass != null) {
-            event.getEntity().getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
+            now.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
                     .ifPresent(newClassData -> newClassData.setPlayerClass(savedClass));
         }
+    }
 
-        boolean favorFromCapability = event.getOriginal().getCapability(com.tcorigenes.tcorigenes.favor.PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY)
+    private static void copyFavor(Player before, Player now, CompoundTag carry) {
+        boolean favorFromCapability = before.getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY)
                 .map(oldFavor -> {
-                    event.getEntity().getCapability(com.tcorigenes.tcorigenes.favor.PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY)
+                    now.getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY)
                             .ifPresent(newFavor -> oldFavor.getAll().forEach(newFavor::setFavor));
                     return true;
                 }).orElse(false);
         if (!favorFromCapability && carry.contains("Favor")) {
             CompoundTag favorTag = carry.getCompound("Favor");
-            event.getEntity().getCapability(com.tcorigenes.tcorigenes.favor.PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).ifPresent(newFavor -> {
-                for (com.tcorigenes.tcorigenes.favor.Deity deity : com.tcorigenes.tcorigenes.favor.Deity.values()) {
+            now.getCapability(PlayerFavorProvider.PLAYER_FAVOR_CAPABILITY).ifPresent(newFavor -> {
+                for (Deity deity : Deity.values()) {
                     if (favorTag.contains(deity.name())) {
                         newFavor.setFavor(deity, favorTag.getInt(deity.name()));
                     }
                 }
             });
         }
+    }
 
-        boolean loadoutFromCapability = event.getOriginal().getCapability(com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
+    private static void copyLoadout(Player before, Player now, CompoundTag carry) {
+        boolean loadoutFromCapability = before.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                 .map(oldLoadout -> {
                     String equippedAbilityId = oldLoadout.getEquippedAbilityId();
-                    java.util.Set<String> unlocked = new java.util.HashSet<>(oldLoadout.getUnlockedAbilityIds());
+                    Set<String> unlocked = new HashSet<>(oldLoadout.getUnlockedAbilityIds());
                     int points = oldLoadout.getSkillPoints();
                     long xp = oldLoadout.getSkillXp();
                     int bought = oldLoadout.getPointsBought();
-                    event.getEntity().getCapability(com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
+                    now.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                             .ifPresent(newLoadout -> {
                                 unlocked.forEach(newLoadout::unlockAbility);
                                 newLoadout.setEquippedAbilityId(equippedAbilityId);
@@ -525,7 +563,7 @@ public class ModEvents {
                 }).orElse(false);
         if (!loadoutFromCapability && carry.contains("Unlocked")) {
             ListTag unlockedTag = carry.getList("Unlocked", Tag.TAG_STRING);
-            event.getEntity().getCapability(com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
+            now.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                     .ifPresent(newLoadout -> {
                         for (int i = 0; i < unlockedTag.size(); i++) {
                             newLoadout.unlockAbility(unlockedTag.getString(i));
@@ -537,13 +575,6 @@ public class ModEvents {
                         newLoadout.setSkillXp(carry.getLong("SkillXp"));
                         newLoadout.setPointsBought(carry.getInt("PointsBought"));
                     });
-        }
-
-        if (event.getOriginal().getPersistentData().getBoolean("malnacido_purificado")) {
-            event.getEntity().getPersistentData().putBoolean("malnacido_purificado", true);
-        }
-        if (event.getOriginal().getPersistentData().getBoolean("matrimonio_consagrado")) {
-            event.getEntity().getPersistentData().putBoolean("matrimonio_consagrado", true);
         }
     }
 
@@ -561,14 +592,13 @@ public class ModEvents {
         player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(raceInfo -> RaceAttributeManager.updateAttributes(player, raceInfo.getRace()));
         player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).ifPresent(classInfo -> ClassAttributeManager.updateAttributes(player, classInfo.getPlayerClass()));
         if (player.getPersistentData().getBoolean("malnacido_purificado")) {
-            RaceAttributeManager.applyPurifiedEffects(player);
         }
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.tcorigenes.tcorigenes.favor.FavorManager.syncToClient(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer) {
+            FavorManager.syncToClient(serverPlayer);
             // Re-manda la raza en cada respawn/cambio de dimension: cubre el caso de que la
             // sincronizacion de login sola no alcance a llegar a tiempo para todos los clientes.
             player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                    .ifPresent(raceInfo -> com.tcorigenes.tcorigenes.core.capability.RaceSync.broadcast(serverPlayer, raceInfo.getRace()));
+                    .ifPresent(raceInfo -> RaceSync.broadcast(serverPlayer, raceInfo.getRace()));
         }
     }
 
@@ -578,15 +608,14 @@ public class ModEvents {
         player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(raceInfo -> RaceAttributeManager.updateAttributes(player, raceInfo.getRace()));
         player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).ifPresent(classInfo -> ClassAttributeManager.updateAttributes(player, classInfo.getPlayerClass()));
         if (player.getPersistentData().getBoolean("malnacido_purificado")) {
-            RaceAttributeManager.applyPurifiedEffects(player);
         }
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.tcorigenes.tcorigenes.favor.FavorManager.syncToClient(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer) {
+            FavorManager.syncToClient(serverPlayer);
             // Le manda a este jugador la raza de todos los demas ya conectados, y avisa la suya
             // propia a todos (incluido el mismo) para que cuernos/alas/altura/piel se vean bien.
-            com.tcorigenes.tcorigenes.core.capability.RaceSync.syncAllTo(serverPlayer);
+            RaceSync.syncAllTo(serverPlayer);
             player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                    .ifPresent(raceInfo -> com.tcorigenes.tcorigenes.core.capability.RaceSync.broadcast(serverPlayer, raceInfo.getRace()));
+                    .ifPresent(raceInfo -> RaceSync.broadcast(serverPlayer, raceInfo.getRace()));
         }
     }
 }

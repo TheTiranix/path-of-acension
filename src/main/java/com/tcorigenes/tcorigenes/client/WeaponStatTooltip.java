@@ -1,17 +1,24 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.compat.EndersoulGlove;
 import com.tcorigenes.tcorigenes.core.Tr;
-
 import com.tcorigenes.tcorigenes.weapon.ArmorSetBonus;
 import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,13 +74,13 @@ public final class WeaponStatTooltip {
      * Lineas propias del pack, para meter DENTRO del bloque de atributos ("When in Main Hand:", "When on Body:"...) con el
      * mismo estilo que el resto (pedido de alejandr0: nada suelto en la descripcion). Vacio si el item no tiene nada.
      */
-    public static List<Component> linesFor(net.minecraft.world.item.ItemStack stack) {
+    public static List<Component> linesFor(ItemStack stack) {
         List<Component> lines = new ArrayList<>();
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null) {
             return lines;
         }
-        if (id.equals(com.tcorigenes.tcorigenes.compat.EndersoulGlove.ITEM_ID)) {
+        if (id.equals(EndersoulGlove.ITEM_ID)) {
             return lines;
         }
         WeaponBalance.Spec spec = WeaponBalance.spec(id);
@@ -91,7 +98,7 @@ public final class WeaponStatTooltip {
         }
         // el bonus de set completo es solo de la armadura, no de las armas ni herramientas de la misma linea
         for (ArmorSetBonus.SetBonus bonus : ArmorSetBonus.SETS) {
-            if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem && id.toString().startsWith(bonus.prefix())) {
+            if (stack.getItem() instanceof ArmorItem && id.toString().startsWith(bonus.prefix())) {
                 lines.add(statLine("pa.stat.set", (int) Math.round(bonus.amount()), elementName(bonus.element())));
             }
         }
@@ -102,14 +109,14 @@ public final class WeaponStatTooltip {
      * Lineas de daño que van JUSTO despues del daño normal (antes del alcance y demas): el daño por impacto de los arcos, cada daño elemental
      * fijo con el color de su elemento, y el "Daño total" en rojo (normal + elementales) para no tener que sumar a mano.
      */
-    public static List<Component> damageLines(net.minecraft.world.item.ItemStack stack) {
+    public static List<Component> damageLines(ItemStack stack) {
         List<Component> lines = new ArrayList<>();
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null) {
             return lines;
         }
-        if (id.equals(com.tcorigenes.tcorigenes.compat.EndersoulGlove.ITEM_ID)) {
-            lines.add(elementLine(com.tcorigenes.tcorigenes.compat.EndersoulGlove.ENDER_DAMAGE, "Ender", ChatFormatting.LIGHT_PURPLE));
+        if (id.equals(EndersoulGlove.ITEM_ID)) {
+            lines.add(elementLine(EndersoulGlove.ENDER_DAMAGE, "Ender", ChatFormatting.LIGHT_PURPLE));
             return lines;
         }
         if (id.toString().equals("minecraft:bow")) {
@@ -127,9 +134,9 @@ public final class WeaponStatTooltip {
         }
         if (!spec.ranged && spec.extrasTotal() > 0.0F) {
             double normal = 0.0;
-            for (var modifier : stack.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                    .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) {
-                if (modifier.getOperation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION) {
+            for (var modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND)
+                    .get(Attributes.ATTACK_DAMAGE)) {
+                if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
                     normal += modifier.getAmount();
                 }
             }
@@ -146,9 +153,9 @@ public final class WeaponStatTooltip {
     }
 
     private static boolean isAttackDamageLine(Component line) {
-        if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable) {
+        if (line.getContents() instanceof TranslatableContents translatable) {
             for (Object arg : translatable.getArgs()) {
-                if (arg instanceof Component inner && inner.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t2
+                if (arg instanceof Component inner && inner.getContents() instanceof TranslatableContents t2
                         && t2.getKey().equals("attribute.name.generic.attack_damage")) {
                     return true;
                 }
@@ -166,20 +173,16 @@ public final class WeaponStatTooltip {
         return Component.translatable(key, args).withStyle(ChatFormatting.BLUE);
     }
 
-    private static Component attributeLine(String text) {
-        return Component.literal(" " + text).withStyle(ChatFormatting.BLUE);
-    }
-
     /** Clave del encabezado del bloque de atributos donde van las lineas ("item.modifiers.mainhand", ".chest"...). */
-    private static String headerKey(net.minecraft.world.item.ItemStack stack, ResourceLocation id) {
-        if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor) {
+    private static String headerKey(ItemStack stack, ResourceLocation id) {
+        if (stack.getItem() instanceof ArmorItem armor) {
             return "item.modifiers." + armor.getEquipmentSlot().getName();
         }
         return "item.modifiers.mainhand";
     }
 
     private static String trim(float v) {
-        return v == (long) v ? Long.toString((long) v) : String.format(java.util.Locale.ROOT, "%.1f", v);
+        return v == (long) v ? Long.toString((long) v) : String.format(Locale.ROOT, "%.1f", v);
     }
 
     @SubscribeEvent
@@ -190,12 +193,12 @@ public final class WeaponStatTooltip {
             return;
         }
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
-        boolean glove = id != null && id.equals(com.tcorigenes.tcorigenes.compat.EndersoulGlove.ITEM_ID);
+        boolean glove = id != null && id.equals(EndersoulGlove.ITEM_ID);
         String key = glove ? "item.modifiers.hand" : headerKey(event.getItemStack(), id);
         List<Component> tooltip = event.getToolTip();
         int header = -1;
         for (int i = 1; i < tooltip.size(); i++) {
-            if (tooltip.get(i).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable
+            if (tooltip.get(i).getContents() instanceof TranslatableContents translatable
                     && translatable.getKey().equals(key)) {
                 header = i;
                 break;

@@ -8,7 +8,10 @@ import com.tcorigenes.tcorigenes.faction.KingdomEvents;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.faction.realm.War;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -38,6 +41,7 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Robar de un cofre privado, pegarle a alguien o matarlo. No lo sabe nadie mas que quien lo ve: se sorprende y, segun su caracter, encara al culpable o
@@ -49,18 +53,18 @@ public final class Crimes {
     /** Desde donde los que estan al lado de lo que paso entienden de donde vino. */
     private static final double SCENE = 20.0;
     /** El ultimo cofre privado que abrio cada uno. */
-    private static final java.util.Map<java.util.UUID, PrivateChestBlockEntity> OPEN = new java.util.HashMap<>();
+    private static final Map<UUID, PrivateChestBlockEntity> OPEN = new HashMap<>();
 
     private Crimes() {
     }
 
     /** Devuelve cuanta gente del reino lo vio. */
-    private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @org.jetbrains.annotations.Nullable FactionNpcEntity except) {
+    private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @Nullable FactionNpcEntity except) {
         return commit(player, kingdom, crime, except, null);
     }
 
     /** scene: donde se vio el daño, si no fue al lado del culpable: un virote desde una torre, una explosion. */
-    private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @org.jetbrains.annotations.Nullable FactionNpcEntity except, @org.jetbrains.annotations.Nullable Vec3 scene) {
+    private static int commit(ServerPlayer player, Kingdom kingdom, Crime crime, @Nullable FactionNpcEntity except, @Nullable Vec3 scene) {
         if (player.isCreative() || player.isSpectator()) {
             return 0;
         }
@@ -121,7 +125,7 @@ public final class Crimes {
         }
     }
 
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     static PrivateChestBlockEntity opened(ServerPlayer player) {
         return OPEN.get(player.getUUID());
     }
@@ -138,7 +142,7 @@ public final class Crimes {
     }
 
     /** Un tiro lo ven tambien los que estan con la victima, aunque el que tiro este lejos. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     private static Vec3 sceneOf(DamageSource source, FactionNpcEntity victim) {
         return source.isIndirect() ? victim.getEyePosition() : null;
     }

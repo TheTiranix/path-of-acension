@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
-import java.util.List;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -70,12 +70,7 @@ class SeekCareGoal extends Goal {
 
     @Override
     public void stop() {
-        if (npc.isSleeping()) {
-            npc.stopSleeping();
-        }
-        npc.takeBed(null);
-        npc.useDoors(false);
-        npc.getNavigation().stop();
+        Beds.leave(npc);
         rest = 200;
     }
 

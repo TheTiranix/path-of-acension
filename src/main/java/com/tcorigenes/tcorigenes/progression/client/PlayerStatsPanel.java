@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.progression.client;
 
 import com.tcorigenes.tcorigenes.core.Tr;
-
 import com.tudominio.elementaldamage.ModAttributes;
 import java.text.DecimalFormat;
 import java.util.ArrayList;

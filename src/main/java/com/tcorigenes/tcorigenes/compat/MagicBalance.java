@@ -13,12 +13,15 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.LoggerFactory;
 
 /**
  * Balance de la magia respecto del equipo (pedido de alejandr0). El daño de un hechizo de Iron's Spellbooks / Ars Nouveau es de escala
@@ -61,7 +64,7 @@ public final class MagicBalance {
                 }
             });
             hook("io.redspace.ironsspellbooks.api.events.SpellOnCastEvent", event -> {
-                if (event instanceof net.minecraftforge.event.entity.player.PlayerEvent playerEvent) {
+                if (event instanceof PlayerEvent playerEvent) {
                     int cost = get(event, "getManaCost", Integer.class);
                     call(event, "setManaCost", new Class<?>[] {int.class}, (int) Math.round(cost * manaMultiplier(playerEvent.getEntity())));
                 }
@@ -92,12 +95,12 @@ public final class MagicBalance {
                 }
             });
             hook("com.hollingsworth.arsnouveau.api.event.MaxManaCalcEvent", event -> {
-                if (event instanceof net.minecraftforge.event.entity.living.LivingEvent living && living.getEntity() instanceof Player player) {
+                if (event instanceof LivingEvent living && living.getEntity() instanceof Player player) {
                     call(event, "setMax", new Class<?>[] {int.class}, (int) Math.round(get(event, "getMax", Integer.class) * manaMultiplier(player)));
                 }
             });
             hook("com.hollingsworth.arsnouveau.api.event.ManaRegenCalcEvent", event -> {
-                if (event instanceof net.minecraftforge.event.entity.living.LivingEvent living && living.getEntity() instanceof Player player) {
+                if (event instanceof LivingEvent living && living.getEntity() instanceof Player player) {
                     call(event, "setRegen", new Class<?>[] {double.class}, get(event, "getRegen", Double.class) * manaMultiplier(player));
                 }
             });
@@ -172,7 +175,7 @@ public final class MagicBalance {
             Class<? extends Event> type = (Class<? extends Event>) Class.forName(className);
             MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, (Class) type, (Consumer) handler);
         } catch (ReflectiveOperationException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger(MagicBalance.class).warn("No se pudo enganchar {}: {}", className, e.toString());
+            LoggerFactory.getLogger(MagicBalance.class).warn("No se pudo enganchar {}: {}", className, e.toString());
         }
     }
 }

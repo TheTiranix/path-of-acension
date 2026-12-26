@@ -1,19 +1,29 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage.event;
 
+import com.tcorigenes.tcorigenes.core.ClimateImmunity;
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.RacialElemental;
+import com.tcorigenes.tcorigenes.core.WeaponElemental;
+import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
+import com.tcorigenes.tcorigenes.weapon.ArmorSetBonus;
 import com.tudominio.elementaldamage.ElementalDamageIndicator;
+import com.tudominio.elementaldamage.ElementalDamageWindow;
 import com.tudominio.elementaldamage.ElementalProcCooldowns;
 import com.tudominio.elementaldamage.ElementalStackManager;
 import com.tudominio.elementaldamage.ModAttributes;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.ModEntityTags;
 import com.tudominio.elementaldamage.PendingElementalHits;
+import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -27,8 +37,7 @@ import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-
-import java.util.Map;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Maneja los 9 elementos: esquive/critico/resistencia base (como antes) mas el efecto propio
@@ -42,7 +51,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = "elementaldamage")
 public class ElementalDamageEvents {
 
-    private static final Map<ResourceKey<DamageType>, java.util.function.Supplier<net.minecraftforge.registries.RegistryObject<Attribute>>> RESISTANCE_BY_TYPE = Map.of(
+    private static final Map<ResourceKey<DamageType>, Supplier<RegistryObject<Attribute>>> RESISTANCE_BY_TYPE = Map.of(
             ModDamageTypes.LIGHT, () -> ModAttributes.RESIST_LIGHT,
             ModDamageTypes.FIRE_ELEMENTAL, () -> ModAttributes.RESIST_FIRE,
             ModDamageTypes.WATER_ELEMENTAL, () -> ModAttributes.RESIST_WATER,
@@ -64,14 +73,9 @@ public class ElementalDamageEvents {
         LivingEntity target = event.getEntity();
         LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity le ? le : null;
 
-        // --- Esquive: chance base del jugador (ya no depende de ningun stack elemental); la gente de los reinos tambien lo tiene ---
-        if (target instanceof Player || target instanceof FactionNpcEntity) {
-            Attribute dodgeAttribute = isArrow ? ModAttributes.ARROW_DODGE_CHANCE.get() : ModAttributes.DODGE_CHANCE.get();
-            var dodgeInstance = target.getAttribute(dodgeAttribute);
-            if (dodgeInstance != null && target.getRandom().nextDouble() < Math.max(0.0, dodgeInstance.getValue())) {
-                event.setCanceled(true);
-                return;
-            }
+        if (dodges(target, isArrow)) {
+            event.setCanceled(true);
+            return;
         }
 
         ResourceKey<DamageType> elementKey = event.getSource().typeHolder().unwrapKey().orElse(null);
@@ -79,76 +83,20 @@ public class ElementalDamageEvents {
         // lo inflen. Todas las formulas de "cada X de daño" (fuego, hielo, agua, ender, tierra,
         // aire, natural) se calculan sobre ESTO, no sobre el daño final ya modificado.
         if (attacker instanceof Player shooter && (elementKey == null || !ModDamageTypes.ALL.contains(elementKey))) {
-            com.tcorigenes.tcorigenes.core.WeaponElemental.applyShotDamage(event, shooter);
+            WeaponElemental.applyShotDamage(event, shooter);
         }
         float baseDamage = event.getAmount();
 
-        // --- Critico del atacante: chance propia (la vulnerabilidad ender ahora es reduccion de armadura, no critico) ---
         if (attacker instanceof Player playerAttacker) {
-            var critChanceInstance = playerAttacker.getAttribute(ModAttributes.CRIT_CHANCE.get());
-            double baseCritChance = critChanceInstance != null ? critChanceInstance.getValue() : 0.0;
-
-            // Arquero: +50% chance de critico y +50% daño critico, pero SOLO con arco/ballesta
-            // (por eso no es un atributo plano: afectaria tambien al cuerpo a cuerpo).
-            boolean archerBowBonus = isArrow && playerAttacker.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
-                    .map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
-            double archerCritChanceBonus = archerBowBonus ? 0.50 : 0.0;
-            double archerCritDamageBonus = archerBowBonus ? 0.50 : 0.0;
-
-            boolean meleeHit = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
-            // Chance aditiva (atributo + bono del Arquero con arco) y luego "menos chance de NO critico":
-            // cada fuente multiplica la chance de fallar, asi 10% menos de fallo con 0% base da 10%, y con
-            // 40% base da 46%. Berserker (solo melee), Guerrero Anima y Malnacido purificado (ver critFailFactor).
-            double critChance = Math.min(1.0, Math.max(0.0, baseCritChance + archerCritChanceBonus));
-            critChance = 1.0 - (1.0 - critChance) * critFailFactor(playerAttacker, meleeHit);
-            if (playerAttacker.getRandom().nextDouble() < critChance) {
-                var critDamageInstance = playerAttacker.getAttribute(ModAttributes.CRIT_DAMAGE.get());
-                double multiplier = (critDamageInstance != null ? critDamageInstance.getValue() : 1.5) + archerCritDamageBonus;
-                event.setAmount((float) (event.getAmount() * multiplier));
-            }
-            if (isArrow) {
-                var bowMultInstance = playerAttacker.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
-                if (bowMultInstance != null) {
-                    event.setAmount((float) (event.getAmount() * bowMultInstance.getValue()));
-                }
-            }
+            applyCritical(event, playerAttacker, isArrow);
         }
-
-        // --- Bonus de daño fijo contra el "tipo" de enemigo, segun el elemento que pega ---
         if (elementKey != null) {
-            if (elementKey.equals(ModDamageTypes.FIRE_ELEMENTAL) && target.getType().is(ModEntityTags.ICE_TYPE)) {
-                event.setAmount((float) (event.getAmount() * 1.15));
-            } else if (elementKey.equals(ModDamageTypes.LIGHT)) {
-                if (target.getType().is(ModEntityTags.FIRE_TYPE)) {
-                    event.setAmount((float) (event.getAmount() * 1.40));
-                }
-                if (target.getType().is(ModEntityTags.LUNAR_TYPE)) {
-                    event.setAmount((float) (event.getAmount() * 1.20));
-                }
-            } else if (elementKey.equals(ModDamageTypes.WATER_ELEMENTAL) && target.getType().is(ModEntityTags.ENDER_TYPE)) {
-                event.setAmount((float) (event.getAmount() * 1.20));
-            } else if (elementKey.equals(ModDamageTypes.LUNAR) && target.getType().is(ModEntityTags.NATURAL_TYPE)) {
-                event.setAmount((float) (event.getAmount() * 1.15));
+            applyTypeBonus(event, target, elementKey);
+            if (attacker instanceof Player setWearer) {
+                applyArmorSet(event, setWearer, elementKey);
             }
-        }
-
-        // --- Set completo de armadura (Neptune/Phoenix/Valkyrie): +20% al daño de su elemento ---
-        if (elementKey != null && attacker instanceof Player setWearer) {
-            double setMultiplier = com.tcorigenes.tcorigenes.weapon.ArmorSetBonus.multiplier(setWearer, elementKey);
-            // (el elemento del set solo se amplifica si es el que le funciona al jugador, ver ElementalRestriction)
-            if (setMultiplier != 1.0) {
-                event.setAmount((float) (event.getAmount() * setMultiplier));
-            }
-        }
-
-        // --- Resistencia elemental de la victima (solo los 5 elementos con atributo de raza) ---
-        if (elementKey != null && (target instanceof Player || target instanceof FactionNpcEntity)) {
-            var attributeSupplier = RESISTANCE_BY_TYPE.get(elementKey);
-            if (attributeSupplier != null) {
-                var resistInstance = target.getAttribute(attributeSupplier.get().get());
-                if (resistInstance != null) {
-                    event.setAmount((float) (event.getAmount() * (1.0 - resistInstance.getValue())));
-                }
+            if (target instanceof Player || target instanceof FactionNpcEntity) {
+                applyResistance(event, target, elementKey);
             }
         }
 
@@ -162,13 +110,91 @@ public class ElementalDamageEvents {
             // un mob con afinidad, le agrega un daño elemental APARTE (ver MobElementalAttackHandler);
             // si es un jugador, su raza puede sumar/convertir daño elemental (ver RacialElemental).
             if (attacker instanceof Player racialAttacker) {
-                com.tcorigenes.tcorigenes.core.RacialElemental.apply(event, racialAttacker);
-                com.tcorigenes.tcorigenes.core.WeaponElemental.apply(event, racialAttacker);
+                RacialElemental.apply(event, racialAttacker);
+                WeaponElemental.apply(event, racialAttacker);
             }
             if (attacker instanceof FactionNpcEntity npc) {
-                com.tcorigenes.tcorigenes.core.RacialElemental.apply(event, npc);
+                RacialElemental.apply(event, npc);
             }
             MobElementalAttackHandler.applyExtraElementalDamage(target, event.getSource(), baseDamage);
+        }
+    }
+
+    /** Esquive: chance base del jugador (ya no depende de ningun stack elemental); la gente de los reinos tambien lo tiene. */
+    private static boolean dodges(LivingEntity target, boolean isArrow) {
+        if (!(target instanceof Player) && !(target instanceof FactionNpcEntity)) {
+            return false;
+        }
+        var dodge = target.getAttribute(isArrow ? ModAttributes.ARROW_DODGE_CHANCE.get() : ModAttributes.DODGE_CHANCE.get());
+        return dodge != null && target.getRandom().nextDouble() < Math.max(0.0, dodge.getValue());
+    }
+
+    /** Critico del atacante: chance propia (la vulnerabilidad ender ahora es reduccion de armadura, no critico). */
+    private static void applyCritical(LivingHurtEvent event, Player playerAttacker, boolean isArrow) {
+        var critChanceInstance = playerAttacker.getAttribute(ModAttributes.CRIT_CHANCE.get());
+        double baseCritChance = critChanceInstance != null ? critChanceInstance.getValue() : 0.0;
+
+        // Arquero: +50% chance de critico y +50% daño critico, pero SOLO con arco/ballesta
+        // (por eso no es un atributo plano: afectaria tambien al cuerpo a cuerpo).
+        boolean archerBowBonus = isArrow && playerAttacker.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
+                .map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
+        double archerCritChanceBonus = archerBowBonus ? 0.50 : 0.0;
+        double archerCritDamageBonus = archerBowBonus ? 0.50 : 0.0;
+
+        boolean meleeHit = event.getSource().is(DamageTypes.PLAYER_ATTACK);
+        // Chance aditiva (atributo + bono del Arquero con arco) y luego "menos chance de NO critico":
+        // cada fuente multiplica la chance de fallar, asi 10% menos de fallo con 0% base da 10%, y con
+        // 40% base da 46%. Berserker (solo melee), Guerrero Anima y Malnacido purificado (ver critFailFactor).
+        double critChance = Math.min(1.0, Math.max(0.0, baseCritChance + archerCritChanceBonus));
+        critChance = 1.0 - (1.0 - critChance) * critFailFactor(playerAttacker, meleeHit);
+        if (playerAttacker.getRandom().nextDouble() < critChance) {
+            var critDamageInstance = playerAttacker.getAttribute(ModAttributes.CRIT_DAMAGE.get());
+            double multiplier = (critDamageInstance != null ? critDamageInstance.getValue() : 1.5) + archerCritDamageBonus;
+            event.setAmount((float) (event.getAmount() * multiplier));
+        }
+        if (isArrow) {
+            var bowMultInstance = playerAttacker.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
+            if (bowMultInstance != null) {
+                event.setAmount((float) (event.getAmount() * bowMultInstance.getValue()));
+            }
+        }
+    }
+
+    /** Bonus de daño fijo contra el "tipo" de enemigo, segun el elemento que pega. */
+    private static void applyTypeBonus(LivingHurtEvent event, LivingEntity target, ResourceKey<DamageType> elementKey) {
+        if (elementKey.equals(ModDamageTypes.FIRE_ELEMENTAL) && target.getType().is(ModEntityTags.ICE_TYPE)) {
+            event.setAmount((float) (event.getAmount() * 1.15));
+        } else if (elementKey.equals(ModDamageTypes.LIGHT)) {
+            if (target.getType().is(ModEntityTags.FIRE_TYPE)) {
+                event.setAmount((float) (event.getAmount() * 1.40));
+            }
+            if (target.getType().is(ModEntityTags.LUNAR_TYPE)) {
+                event.setAmount((float) (event.getAmount() * 1.20));
+            }
+        } else if (elementKey.equals(ModDamageTypes.WATER_ELEMENTAL) && target.getType().is(ModEntityTags.ENDER_TYPE)) {
+            event.setAmount((float) (event.getAmount() * 1.20));
+        } else if (elementKey.equals(ModDamageTypes.LUNAR) && target.getType().is(ModEntityTags.NATURAL_TYPE)) {
+            event.setAmount((float) (event.getAmount() * 1.15));
+        }
+    }
+
+    /** Set completo de armadura (Neptune/Phoenix/Valkyrie): +20% al daño de su elemento. */
+    private static void applyArmorSet(LivingHurtEvent event, Player setWearer, ResourceKey<DamageType> elementKey) {
+        double setMultiplier = ArmorSetBonus.multiplier(setWearer, elementKey);
+        // (el elemento del set solo se amplifica si es el que le funciona al jugador, ver ElementalRestriction)
+        if (setMultiplier != 1.0) {
+            event.setAmount((float) (event.getAmount() * setMultiplier));
+        }
+    }
+
+    /** Resistencia elemental de la victima (solo los 5 elementos con atributo de raza). */
+    private static void applyResistance(LivingHurtEvent event, LivingEntity target, ResourceKey<DamageType> elementKey) {
+        var attributeSupplier = RESISTANCE_BY_TYPE.get(elementKey);
+        if (attributeSupplier != null) {
+            var resistInstance = target.getAttribute(attributeSupplier.get().get());
+            if (resistInstance != null) {
+                event.setAmount((float) (event.getAmount() * (1.0 - resistInstance.getValue())));
+            }
         }
     }
 
@@ -181,8 +207,8 @@ public class ElementalDamageEvents {
             factor *= 0.90;
         }
         boolean purifiedMalnacido = player.getPersistentData().getBoolean("malnacido_purificado")
-                && player.getCapability(com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                        .map(info -> info.getRace() == com.tcorigenes.tcorigenes.core.Race.MALNACIDO).orElse(false);
+                && player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
+                        .map(info -> info.getRace() == Race.MALNACIDO).orElse(false);
         if (purifiedMalnacido) {
             factor *= 0.50;
         }
@@ -234,12 +260,12 @@ public class ElementalDamageEvents {
         } else if (element.equals(ModDamageTypes.EARTH)) {
             if (attacker != null) {
                 // Efecto especial: se calcula con el daño de tierra de los ultimos 2 segundos (ver ElementalDamageWindow).
-                applyEarthStun(target, attacker, com.tudominio.elementaldamage.ElementalDamageWindow.record(
+                applyEarthStun(target, attacker, ElementalDamageWindow.record(
                         attacker.getUUID(), target.getUUID(), element, baseDamage, target.level().getGameTime()));
             }
         } else if (element.equals(ModDamageTypes.AIR)) {
             if (attacker != null) {
-                applyAirLightning(target, attacker, com.tudominio.elementaldamage.ElementalDamageWindow.record(
+                applyAirLightning(target, attacker, ElementalDamageWindow.record(
                         attacker.getUUID(), target.getUUID(), element, baseDamage, target.level().getGameTime()));
             }
         }
@@ -252,7 +278,7 @@ public class ElementalDamageEvents {
         if (!ElementalProcCooldowns.isReady(attacker, ElementalProcCooldowns.Kind.EARTH, now)) {
             return;
         }
-        if (target instanceof Player player && com.tcorigenes.tcorigenes.core.ClimateImmunity.wearsPrimalSet(player)) {
+        if (target instanceof Player player && ClimateImmunity.wearsPrimalSet(player)) {
             return; // Divine Primal: la tierra no la aturde
         }
         int stunTicks = Math.min(Math.round(baseDamage * 1.0F), 3 * 20);
@@ -267,7 +293,7 @@ public class ElementalDamageEvents {
     private static final String LIGHTNING_OFF = "tc_lightning_off";
 
     /** Pedido de alejandr0: la misma tecla de la Keres (K) apaga o prende el rayo al golpear. Devuelve true si quedo activado. */
-    public static boolean toggleLightning(net.minecraft.world.entity.player.Player player) {
+    public static boolean toggleLightning(Player player) {
         boolean wasOff = player.getPersistentData().getBoolean(LIGHTNING_OFF);
         if (wasOff) {
             player.getPersistentData().remove(LIGHTNING_OFF);
@@ -281,7 +307,7 @@ public class ElementalDamageEvents {
      *  cada 10 de daño base de aire (tope 50), como golpe elemental aparte (PendingElementalHits).
      *  Cooldown de 10s por atacante. */
     private static void applyAirLightning(LivingEntity target, LivingEntity attacker, float baseDamage) {
-        if (attacker instanceof net.minecraft.world.entity.player.Player lightningPlayer && lightningPlayer.getPersistentData().getBoolean(LIGHTNING_OFF)) {
+        if (attacker instanceof Player lightningPlayer && lightningPlayer.getPersistentData().getBoolean(LIGHTNING_OFF)) {
             return; // el jugador apago el rayo al golpear (tecla K)
         }
         long now = target.level().getGameTime();
@@ -320,14 +346,14 @@ public class ElementalDamageEvents {
             return;
         }
         // Todos los ticks: la cola de golpes elementales diferidos necesita precision de 1 tick.
-        if (event.player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            com.tudominio.elementaldamage.PendingElementalHits.tick(serverLevel.getGameTime());
+        if (event.player.level() instanceof ServerLevel serverLevel) {
+            PendingElementalHits.tick(serverLevel.getGameTime());
         }
         // Throttle a ~1 vez por segundo: re-baja los debuffs elementales y limpia carteles vencidos.
         if (event.player.tickCount % 20 == 0) {
             ElementalStackManager.tickIceDecay();
             ElementalStackManager.tickEnderDecay();
-            if (event.player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel2) {
+            if (event.player.level() instanceof ServerLevel serverLevel2) {
                 ElementalDamageIndicator.tick(serverLevel2);
             }
         }

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability;
 
+import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,27 +27,27 @@ public final class AutomataOverload {
     private static final float AIR_MULTIPLIER = 1.5F;
 
     /** UUID -> ticks restantes. */
-    private static final Map<java.util.UUID, Integer> ACTIVE = new HashMap<>();
+    private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
 
     private AutomataOverload() {
     }
 
     public static void start(ServerPlayer player) {
         ACTIVE.put(player.getUUID(), DURATION_TICKS);
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "overload", Attributes.MOVEMENT_SPEED, -0.35);
+        OriginBonuses.set(player, "overload", Attributes.MOVEMENT_SPEED, -0.35);
     }
 
     private static void end(ServerPlayer player) {
         ACTIVE.remove(player.getUUID());
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "overload", Attributes.MOVEMENT_SPEED, 0.0);
+        OriginBonuses.set(player, "overload", Attributes.MOVEMENT_SPEED, 0.0);
     }
 
     /** true mientras la sobrecarga esta activa (para el multiplicador de daño de aire, ver RacialElemental). */
-    public static boolean isActive(net.minecraft.world.entity.player.Player player) {
+    public static boolean isActive(Player player) {
         return ACTIVE.containsKey(player.getUUID());
     }
 
-    public static float airMultiplier(net.minecraft.world.entity.player.Player player) {
+    public static float airMultiplier(Player player) {
         return isActive(player) ? AIR_MULTIPLIER : 1.0F;
     }
 

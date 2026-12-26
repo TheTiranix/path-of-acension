@@ -1,7 +1,15 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
+import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.favor.FavorManager;
+import com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager;
+import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 
 /**
@@ -29,18 +37,17 @@ public final class PlayerReviveCompat {
         private Handler() {
         }
 
-        @net.minecraftforge.eventbus.api.SubscribeEvent
+        @SubscribeEvent
         public static void onPlayerRevived(team.creative.playerrevive.api.event.PlayerRevivedEvent event) {
-            net.minecraft.world.entity.player.Player player = event.getEntity();
-            player.getCapability(com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                    .ifPresent(raceInfo -> com.tcorigenes.tcorigenes.attributes.RaceAttributeManager.updateAttributes(player, raceInfo.getRace()));
-            player.getCapability(com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
-                    .ifPresent(classInfo -> com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager.updateAttributes(player, classInfo.getPlayerClass()));
+            Player player = event.getEntity();
+            player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
+                    .ifPresent(raceInfo -> RaceAttributeManager.updateAttributes(player, raceInfo.getRace()));
+            player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
+                    .ifPresent(classInfo -> ClassAttributeManager.updateAttributes(player, classInfo.getPlayerClass()));
             if (player.getPersistentData().getBoolean("malnacido_purificado")) {
-                com.tcorigenes.tcorigenes.attributes.RaceAttributeManager.applyPurifiedEffects(player);
             }
-            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                com.tcorigenes.tcorigenes.favor.FavorManager.syncToClient(serverPlayer);
+            if (player instanceof ServerPlayer serverPlayer) {
+                FavorManager.syncToClient(serverPlayer);
             }
         }
     }

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
@@ -15,7 +17,7 @@ public abstract class GravititeSwordNoLaunchMixin {
     @Redirect(method = "m_7579_", at = @At(value = "INVOKE",
             target = "Lcom/aetherteam/aether/item/combat/GravititeSwordItem;launchEntity(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)V"),
             remap = false, require = 0)
-    private void testamentodelacarne$noLaunch(@org.spongepowered.asm.mixin.injection.Coerce Object self,
-            net.minecraft.world.entity.LivingEntity target, net.minecraft.world.entity.LivingEntity attacker) {
+    private void testamentodelacarne$noLaunch(@Coerce Object self,
+            LivingEntity target, LivingEntity attacker) {
     }
 }

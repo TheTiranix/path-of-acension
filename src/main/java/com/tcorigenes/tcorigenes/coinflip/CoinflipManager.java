@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.coinflip;
 
+import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.CloseCoinflipPacket;
 import com.tcorigenes.tcorigenes.networking.packet.CoinflipResultPacket;
@@ -11,6 +12,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -112,7 +114,7 @@ public final class CoinflipManager {
             return;
         }
         markDone(player, key);
-        boolean secret = level.getBlockEntity(pos) instanceof com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity chest && chest.isSecret();
+        boolean secret = level.getBlockEntity(pos) instanceof PrivateChestBlockEntity chest && chest.isSecret();
         if (player.getRandom().nextDouble() >= (secret ? SECRET_CHANCE : CHANCE)) {
             return;
         }
@@ -307,7 +309,7 @@ public final class CoinflipManager {
             for (int i = 0; i < slots.size(); i++) {
                 order.add(i);
             }
-            Collections.shuffle(order, new java.util.Random(level.getRandom().nextLong()));
+            Collections.shuffle(order, new Random(level.getRandom().nextLong()));
             int next = 0;
             for (ItemStack stack : loot) {
                 if (stack.isEmpty() || next >= order.size()) {

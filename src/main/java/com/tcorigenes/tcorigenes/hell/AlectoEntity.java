@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -208,7 +209,7 @@ public class AlectoEntity extends Guardian {
                     }
                     if (prey != null) {
                         prey.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK, 0, false, false));
-                        prey.sendSystemMessage(net.minecraft.network.chat.Component.translatable("tcorigenes.hell.alecto.prey"));
+                        prey.sendSystemMessage(Component.translatable("tcorigenes.hell.alecto.prey"));
                     }
                 } else if (attackTick > 46) {
                     end(8);

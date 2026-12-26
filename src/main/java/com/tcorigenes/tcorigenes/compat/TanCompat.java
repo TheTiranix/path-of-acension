@@ -1,8 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.core.ClimateImmunity;
+import com.tcorigenes.tcorigenes.core.ClimateTuning;
+import com.tcorigenes.tcorigenes.realm.AshenWeather;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.fml.ModList;
+import toughasnails.api.temperature.ITemperature;
 import toughasnails.api.temperature.TemperatureHelper;
 import toughasnails.api.temperature.TemperatureLevel;
 import toughasnails.api.thirst.IThirst;
@@ -24,23 +28,23 @@ public final class TanCompat {
     public static void registerClimate() {
         TemperatureHelper.registerPlayerTemperatureModifier((player, level) -> {
             TemperatureLevel result = level;
-            boolean desert = player.level().dimension() == com.tcorigenes.tcorigenes.realm.AshenWeather.ASHEN;
+            boolean desert = player.level().dimension() == AshenWeather.ASHEN;
             if (desert) { // de dia quema; de noche hace frio, sin llegar a helar; a cubierto se esta mejor
                 boolean open = player.level().canSeeSky(player.blockPosition());
                 result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.COLD : TemperatureLevel.NEUTRAL;
             }
-            double exertion = com.tcorigenes.tcorigenes.core.ClimateTuning.exertion(player);
+            double exertion = ClimateTuning.exertion(player);
             if (exertion >= 0.09 && result.ordinal() < TemperatureLevel.HOT.ordinal() && !(desert && result == TemperatureLevel.COLD)) {
                 result = result.increment(1); // el esfuerzo sostenido entra en calor
             }
             if (result.ordinal() < TemperatureLevel.NEUTRAL.ordinal()) {
-                double warmth = com.tcorigenes.tcorigenes.core.ClimateTuning.warmth(player);
+                double warmth = ClimateTuning.warmth(player);
                 int steps = warmth >= 0.65 ? 2 : warmth >= 0.30 && !desert ? 1 : 0; // el frio del desierto solo lo tapa la ropa de abrigo completa
                 for (int i = 0; i < steps && result.ordinal() < TemperatureLevel.NEUTRAL.ordinal(); i++) {
                     result = result.increment(1);
                 }
             } else if (result.ordinal() > TemperatureLevel.NEUTRAL.ordinal()) {
-                double cool = com.tcorigenes.tcorigenes.core.ClimateTuning.coolness(player);
+                double cool = ClimateTuning.coolness(player);
                 int steps = (cool >= 0.9 ? 2 : cool >= 0.5 ? 1 : 0) - (desert && result == TemperatureLevel.HOT ? 1 : 0); // al sol de Ashen ni la ropa de hielo alcanza del todo
                 for (int i = 0; i < steps && result.ordinal() > TemperatureLevel.NEUTRAL.ordinal(); i++) {
                     result = result.decrement(1);
@@ -52,7 +56,7 @@ public final class TanCompat {
 
     /** Una vez por segundo en Ashen Realm: el cambio se siente enseguida, y al sol da sed y a los quince segundos empieza a quemar (en el resto del mundo, veinte minutos). */
     public static void desert(Player player) {
-        toughasnails.api.temperature.ITemperature body = TemperatureHelper.getTemperatureData(player);
+        ITemperature body = TemperatureHelper.getTemperatureData(player);
         body.setChangeDelayTicks(Math.min(body.getChangeDelayTicks(), 80));
         if (isExtremeHeat(player) && player.level().isDay() && player.level().canSeeSky(player.blockPosition())) {
             body.setExtremityDelayTicks(Math.min(body.getExtremityDelayTicks(), 300));
@@ -63,7 +67,7 @@ public final class TanCompat {
     /** Calor extremo segun Tough As Nails (nivel HOT). */
     public static boolean isExtremeHeat(Player player) {
         return TemperatureHelper.isTemperatureEnabled()
-                && !com.tcorigenes.tcorigenes.core.ClimateImmunity.isHeatImmune(player)
+                && !ClimateImmunity.isHeatImmune(player)
                 && TemperatureHelper.getTemperatureData(player).getLevel() == TemperatureLevel.HOT;
     }
 

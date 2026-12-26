@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.compat.TanCompat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -108,11 +109,6 @@ public final class ClimateTuning {
         return (h & 0xFFFF) / 65535.0;
     }
 
-    /** Temperatura base del bioma (solo para saber si es calido o frio). */
-    public static double biomeTemperature(Player player) {
-        return player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
-    }
-
     /**
      * Pedido de alejandr0: cuanto mas extremo el clima, mas raro es que un bioma lo tenga. Cada bioma tira su propio numero fijo u en [0,1] y la
      * intensidad es 0.7 + 1.3 * u^3: la mayoria de los biomas calidos/frios quedan suaves (0.7-1.0) y pocos llegan a 2.0 (11% pasa de 1.6).
@@ -205,9 +201,9 @@ public final class ClimateTuning {
         float smoothed = EXERTION.getOrDefault(player.getUUID(), 0.0F);
         smoothed += (float) ((pct - smoothed) * 0.12);
         EXERTION.put(player.getUUID(), smoothed);
-        if (pct > 0.0 && com.tcorigenes.tcorigenes.compat.TanCompat.isLoaded()) {
+        if (pct > 0.0 && TanCompat.isLoaded()) {
             // mas esfuerzo, mas rapido se pierde la hidratacion (el Ender Warrior no tiene sed: su sed se rellena aparte)
-            com.tcorigenes.tcorigenes.compat.TanCompat.addThirstExhaustion(player, (float) (pct * 0.2));
+            TanCompat.addThirstExhaustion(player, (float) (pct * 0.2));
         }
     }
 

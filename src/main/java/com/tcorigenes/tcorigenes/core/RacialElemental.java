@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.ability.AutomataOverload;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.core.capability.event.ModEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
@@ -46,7 +47,7 @@ public final class RacialElemental {
             case ENDER_WARRIOR -> convert(event, target, attacker, ModDamageTypes.ENDER_ELEMENTAL, 0.05F);
             case STONE_GIANT -> convert(event, target, attacker, ModDamageTypes.EARTH, 0.10F);
             case AUTOMATA -> convert(event, target, attacker, ModDamageTypes.AIR,
-                    0.10F * com.tcorigenes.tcorigenes.ability.AutomataOverload.airMultiplier((Player) attacker));
+                    0.10F * AutomataOverload.airMultiplier((Player) attacker));
             default -> {
             }
         }

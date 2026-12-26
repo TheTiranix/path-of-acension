@@ -3,8 +3,8 @@ package com.tcorigenes.tcorigenes.faction.entity;
 
 import com.tcorigenes.tcorigenes.faction.Talent;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;

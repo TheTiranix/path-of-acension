@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.hell.LegendarioItem;
+import com.tudominio.testamentodelacarne.AnimaSwordItem;
+import com.tudominio.testamentodelacarne.DualScythe;
 import java.util.Iterator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -40,12 +43,12 @@ public final class SoulboundItems {
 
     /** Pedido de alejandr0: TODA arma ánima es indestructible, no se puede tirar, sacar del inventario ni perder al morir. */
     public static boolean isSoulbound(ItemStack stack) {
-        return hasMarker(stack) || stack.getItem() instanceof com.tudominio.testamentodelacarne.AnimaSwordItem;
+        return hasMarker(stack) || stack.getItem() instanceof AnimaSwordItem;
     }
 
     /** Lo que vuelve al inventario al reaparecer. Los legendarios se pueden tirar o regalar, pero no se pierden al morir. */
     private static boolean staysOnDeath(ItemStack stack) {
-        return isSoulbound(stack) || stack.getItem() instanceof com.tcorigenes.tcorigenes.hell.LegendarioItem;
+        return isSoulbound(stack) || stack.getItem() instanceof LegendarioItem;
     }
 
     @SubscribeEvent
@@ -57,7 +60,7 @@ public final class SoulboundItems {
         Iterator<ItemEntity> it = event.getDrops().iterator();
         while (it.hasNext()) {
             ItemStack stack = it.next().getItem();
-            if (staysOnDeath(stack) && !com.tudominio.testamentodelacarne.DualScythe.isCopy(stack)) {
+            if (staysOnDeath(stack) && !DualScythe.isCopy(stack)) {
                 if (stash == null) {
                     stash = new ListTag();
                 }

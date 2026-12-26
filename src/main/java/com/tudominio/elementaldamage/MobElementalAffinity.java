@@ -5,10 +5,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -40,7 +42,7 @@ public final class MobElementalAffinity {
 
     /** Jefes/mobs clave: SIEMPRE tienen su elemento (primario y secundario), sin el roll de
      *  20%/15% de abajo. No tiene sentido que el Wither o el Warden salgan "sin nada" al azar. */
-    private static final java.util.Set<EntityType<?>> GUARANTEED = java.util.Set.of(
+    private static final Set<EntityType<?>> GUARANTEED = Set.of(
             EntityType.WITHER, EntityType.WARDEN, EntityType.ENDER_DRAGON, EntityType.ELDER_GUARDIAN);
 
     static {
@@ -152,7 +154,7 @@ public final class MobElementalAffinity {
         if (!data.contains(LIST_KEY)) {
             return List.of();
         }
-        ListTag listTag = data.getList(LIST_KEY, net.minecraft.nbt.Tag.TAG_STRING);
+        ListTag listTag = data.getList(LIST_KEY, Tag.TAG_STRING);
         List<ResourceKey<DamageType>> result = new ArrayList<>();
         for (int i = 0; i < listTag.size(); i++) {
             ResourceLocation loc = ResourceLocation.tryParse(listTag.getString(i));

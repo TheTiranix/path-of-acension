@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
+import java.util.List;
 import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
 import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
 import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
-
-import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
-import com.tcorigenes.tcorigenes.heaven.Sight;
 
 /**
  * Tidal Ossuary: un mar negro sobre los huesos de lo que vivia antes. Fosas sin fondo, arrecifes que alumbran, una ciudad con los angulos mal hechos, y muy de
@@ -91,8 +91,8 @@ public final class TidalShape extends Realm {
     }
 
     @Override
-    public java.util.List<Sight> sights(int x, int z, int reach) {
-        java.util.List<Sight> out = super.sights(x, z, reach);
+    public List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = super.sights(x, z, reach);
         for (int i = Math.floorDiv(x - reach, 1150); i <= Math.floorDiv(x + reach, 1150); i++) {
             for (int j = Math.floorDiv(z - reach, 1150); j <= Math.floorDiv(z + reach, 1150); j++) {
                 int[] city = city(i, j);

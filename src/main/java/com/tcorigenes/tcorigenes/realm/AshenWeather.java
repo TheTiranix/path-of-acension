@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -73,7 +74,7 @@ public final class AshenWeather {
     /** Lo que de verdad lo empuja, ya con su resistencia al retroceso. */
     public static double push(LivingEntity body) {
         double wind = wind(body.level());
-        return wind < 0.02 ? 0.0 : wind * Math.max(0.0, 1.0 - body.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)) * exposure(body);
+        return wind < 0.02 ? 0.0 : wind * Math.max(0.0, 1.0 - body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)) * exposure(body);
     }
 
     private static boolean hits(LivingEntity body, Vec3 from, Vec3 to) {

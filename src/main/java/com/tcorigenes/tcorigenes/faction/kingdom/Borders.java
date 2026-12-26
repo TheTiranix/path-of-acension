@@ -5,8 +5,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.social.Reputation;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -191,7 +193,7 @@ public final class Borders {
             return;
         }
         List<Outposts.Outpost> posts = Outposts.near(level, player.getBlockX(), player.getBlockZ(), CELL * WIDE, false);
-        java.util.Set<Kingdom> shown = new java.util.LinkedHashSet<>();
+        Set<Kingdom> shown = new LinkedHashSet<>();
         player.sendSystemMessage(Component.translatable("pa.frontera.mapa", CELL).withStyle(ChatFormatting.YELLOW));
         for (int j = -TALL; j <= TALL; j++) {
             MutableComponent row = Component.empty();

@@ -10,11 +10,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import com.tcorigenes.tcorigenes.realm.TidalShape;
+import java.util.Locale;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
@@ -24,6 +28,7 @@ import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -37,7 +42,7 @@ public final class RealmSky extends DimensionSpecialEffects {
     private enum Kind {
         TIDAL_OSSUARY, SYNTHETIC_WASTELAND, LUNA, ASHEN_REALM;
 
-        final String id = name().toLowerCase(java.util.Locale.ROOT);
+        final String id = name().toLowerCase(Locale.ROOT);
     }
 
     private static final ResourceLocation BOLTS = texture("hell_bolts");
@@ -48,7 +53,7 @@ public final class RealmSky extends DimensionSpecialEffects {
     private final ResourceLocation sky;
     private final ResourceLocation lights;
     /** Solo en la Luna. */
-    @org.jetbrains.annotations.Nullable
+    @Nullable
     private final HeavenLights stars;
 
     private RealmSky(Kind kind) {
@@ -85,7 +90,7 @@ public final class RealmSky extends DimensionSpecialEffects {
 
     @Override
     public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
-        ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        ClientLevel level = Minecraft.getInstance().level;
         if (kind != Kind.ASHEN_REALM || level == null) {
             return color;
         }
@@ -102,7 +107,7 @@ public final class RealmSky extends DimensionSpecialEffects {
     @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
     static final class Depths {
         private static boolean here() {
-            ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            ClientLevel level = Minecraft.getInstance().level;
             return level != null && level.effects() instanceof RealmSky realm && realm.kind == Kind.TIDAL_OSSUARY;
         }
 
@@ -112,7 +117,7 @@ public final class RealmSky extends DimensionSpecialEffects {
             if (event.getCamera().getFluidInCamera() != FogType.WATER || !here()) {
                 return;
             }
-            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / com.tcorigenes.tcorigenes.realm.TidalShape.REALM.sea(), 0.0, 1.0);
+            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / TidalShape.REALM.sea(), 0.0, 1.0);
             float dim = Math.min(1.0F, Mth.lerp(depth, 0.05F, 0.24F) / Math.max(most, 0.001F));
             event.setRed(event.getRed() * dim);
             event.setGreen(event.getGreen() * dim);
@@ -135,7 +140,7 @@ public final class RealmSky extends DimensionSpecialEffects {
     }
 
     @Override
-    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, net.minecraft.client.renderer.LightTexture lightTexture, double camX, double camY, double camZ) {
+    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, LightTexture lightTexture, double camX, double camY, double camZ) {
         return true;
     }
 

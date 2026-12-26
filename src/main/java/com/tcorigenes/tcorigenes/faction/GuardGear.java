@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.faction;
 import com.tcorigenes.tcorigenes.core.WeaponWeights;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Riches;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -152,7 +153,7 @@ public final class GuardGear {
         RandomSource random = guard.getRandom();
         float roll = random.nextFloat();
         int count = roll < 0.02F ? 3 : roll < 0.12F ? 2 : roll < 0.32F ? 1 : 0;
-        List<ItemStack> worn = new java.util.ArrayList<>();
+        List<ItemStack> worn = new ArrayList<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             if (!guard.getItemBySlot(slot).isEmpty()) {
                 worn.add(guard.getItemBySlot(slot));

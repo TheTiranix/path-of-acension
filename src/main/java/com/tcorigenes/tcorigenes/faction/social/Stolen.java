@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.compat.CuriosCompat;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -230,7 +231,7 @@ public final class Stolen {
     }
 
     private static List<ItemStack> carried(ServerPlayer player) {
-        List<ItemStack> all = new java.util.ArrayList<>();
+        List<ItemStack> all = new ArrayList<>();
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             all.add(player.getInventory().getItem(i));
         }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.weapon;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
@@ -60,7 +63,7 @@ public final class WeaponDamageOverrides {
         return total;
     }
 
-    private static double sum(java.util.Collection<AttributeModifier> modifiers) {
+    private static double sum(Collection<AttributeModifier> modifiers) {
         double total = 0.0;
         for (AttributeModifier modifier : modifiers) {
             if (modifier.getOperation() == AttributeModifier.Operation.ADDITION) {
@@ -126,7 +129,7 @@ public final class WeaponDamageOverrides {
         }
         EquipmentSlot slot = event.getSlotType();
         if (slot != EquipmentSlot.MAINHAND) {
-            if (event.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem armorItem && armorItem.getEquipmentSlot() != slot) {
+            if (event.getItemStack().getItem() instanceof ArmorItem armorItem && armorItem.getEquipmentSlot() != slot) {
                 return; // el tooltip pide todas las ranuras: lo de una pieza solo va en la suya
             }
             applyArmor(event, id);
@@ -197,7 +200,7 @@ public final class WeaponDamageOverrides {
                 double toughness = fixed.toughness();
                 ResourceLocation toughnessLike = WeaponBalance.TOUGHNESS_LIKE.get(id);
                 if (Double.isNaN(toughness) && toughnessLike != null
-                        && ForgeRegistries.ITEMS.getValue(toughnessLike) instanceof net.minecraft.world.item.ArmorItem sameAs) {
+                        && ForgeRegistries.ITEMS.getValue(toughnessLike) instanceof ArmorItem sameAs) {
                     toughness = sameAs.getToughness(); // tenacidad igual a la de otra armadura (fiery y wintry = dragonsteel)
                 }
                 event.removeAttribute(Attributes.ARMOR);
@@ -237,7 +240,7 @@ public final class WeaponDamageOverrides {
             double original = originalTotal(scaleRef, Attributes.ATTACK_DAMAGE, BASE_DAMAGE, EquipmentSlot.MAINHAND);
             if (refSpec != null && refSpec.damage != null && !Double.isNaN(original) && original > 0.0) {
                 double factor = refSpec.damage / original;
-                List<AttributeModifier> originals = new java.util.ArrayList<>(event.getOriginalModifiers().get(Attributes.ARMOR));
+                List<AttributeModifier> originals = new ArrayList<>(event.getOriginalModifiers().get(Attributes.ARMOR));
                 event.removeAttribute(Attributes.ARMOR);
                 for (AttributeModifier modifier : originals) {
                     double amount = modifier.getOperation() == AttributeModifier.Operation.ADDITION

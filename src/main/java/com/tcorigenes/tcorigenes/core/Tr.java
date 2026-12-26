@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.core;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 /**
@@ -22,7 +23,7 @@ public final class Tr {
                 sb.append(String.format("%02x", digest[i]));
             }
             return sb.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             return "pa.t.none";
         }
     }

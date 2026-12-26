@@ -1,9 +1,14 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.crafting;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -11,16 +16,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.Level;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -42,7 +43,7 @@ public final class ModCrafting {
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MODID);
 
     public static final RegistryObject<RecipeType<Tier3ShapedRecipe>> TIER3_TYPE = RECIPE_TYPES.register("tier3_crafting",
-            () -> RecipeType.simple(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, "tier3_crafting")));
+            () -> RecipeType.simple(ResourceLocation.fromNamespaceAndPath(MODID, "tier3_crafting")));
     public static final RegistryObject<RecipeSerializer<Tier3ShapedRecipe>> TIER3_SERIALIZER = RECIPE_SERIALIZERS.register("tier3_shaped",
             Tier3ShapedRecipe.Serializer::new);
     public static final RegistryObject<MenuType<Tier3CraftingMenu>> TIER3_MENU = MENUS.register("tier3_crafting",

@@ -5,9 +5,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,13 +29,13 @@ public final class DragonCorpseHarvest {
     }
 
     /** Las partes del dragon (cabeza, cuello, cuerpo, cola) son entidades aparte: el click en una de ellas le llega al dragon por getParent(). */
-    private static net.minecraft.world.entity.Entity ownerOf(net.minecraft.world.entity.Entity target) {
-        if (target instanceof net.minecraftforge.entity.PartEntity<?> part) {
+    private static Entity ownerOf(Entity target) {
+        if (target instanceof PartEntity<?> part) {
             return part.getParent();
         }
         try {
             Object parent = target.getClass().getMethod("getParent").invoke(target);
-            if (parent instanceof net.minecraft.world.entity.Entity entity) {
+            if (parent instanceof Entity entity) {
                 return entity;
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
@@ -42,7 +44,7 @@ public final class DragonCorpseHarvest {
         return target;
     }
 
-    private static boolean isDragonCorpse(net.minecraft.world.entity.Entity target) {
+    private static boolean isDragonCorpse(Entity target) {
         return ownerOf(target) instanceof LivingEntity living && WeakPointAnchor.isDragon(living) && WeakPointAnchor.isCorpse(living);
     }
 

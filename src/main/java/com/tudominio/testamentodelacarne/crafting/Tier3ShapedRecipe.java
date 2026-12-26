@@ -2,9 +2,13 @@
 package com.tudominio.testamentodelacarne.crafting;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
@@ -61,8 +65,8 @@ public class Tier3ShapedRecipe extends ShapedRecipe {
         }
 
         private static Map<String, Ingredient> keyFromJson(JsonObject json) {
-            Map<String, Ingredient> map = new java.util.HashMap<>();
-            for (Map.Entry<String, com.google.gson.JsonElement> entry : json.entrySet()) {
+            Map<String, Ingredient> map = new HashMap<>();
+            for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
                 if (entry.getKey().length() != 1) {
                     throw new JsonSyntaxException("Clave invalida: '" + entry.getKey() + "' (tiene que ser 1 caracter)");
                 }
@@ -123,7 +127,7 @@ public class Tier3ShapedRecipe extends ShapedRecipe {
 
         private static NonNullList<Ingredient> dissolvePattern(String[] pattern, Map<String, Ingredient> key, int width, int height) {
             NonNullList<Ingredient> list = NonNullList.withSize(width * height, Ingredient.EMPTY);
-            java.util.Set<String> unused = new java.util.HashSet<>(key.keySet());
+            Set<String> unused = new HashSet<>(key.keySet());
             unused.remove(" ");
             for (int row = 0; row < pattern.length; row++) {
                 for (int col = 0; col < pattern[row].length(); col++) {

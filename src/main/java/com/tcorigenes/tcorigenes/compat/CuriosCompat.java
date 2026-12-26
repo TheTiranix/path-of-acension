@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
@@ -13,7 +15,7 @@ public final class CuriosCompat {
     }
 
     /** Suma lo que lleva puesto en los slots de Curios: una mochila en la espalda, por ejemplo. */
-    public static void collect(LivingEntity entity, java.util.List<ItemStack> into) {
+    public static void collect(LivingEntity entity, List<ItemStack> into) {
         if (ModList.get().isLoaded("curios")) {
             CuriosApi.getCuriosInventory(entity).ifPresent(handler -> {
                 for (int i = 0; i < handler.getEquippedCurios().getSlots(); i++) {
@@ -26,14 +28,6 @@ public final class CuriosCompat {
     public static boolean isEquipped(LivingEntity entity, Item item) {
         return ModList.get().isLoaded("curios")
                 && CuriosApi.getCuriosInventory(entity).map(handler -> handler.isEquipped(item)).orElse(false);
-    }
-
-    /** Hay algun brazalete (de cualquier material) puesto. */
-    public static boolean hasBracelet(LivingEntity entity) {
-        return ModList.get().isLoaded("curios")
-                && CuriosApi.getCuriosInventory(entity)
-                        .map(handler -> handler.isEquipped(stack -> stack.getItem() instanceof com.tcorigenes.tcorigenes.item.BrazaleteItem))
-                        .orElse(false);
     }
 
     /** Todos los lugares del slot con ese id estan ocupados (ej. guante izquierdo Y derecho en "hands"). */
@@ -55,7 +49,7 @@ public final class CuriosCompat {
     }
 
     /** Gasta 1 de durabilidad a cada pieza con durabilidad puesta en el slot de Curios con ese id (se rompe sola al llegar a cero). */
-    public static void damageItemsInSlot(net.minecraft.world.entity.player.Player player, String slotId) {
+    public static void damageItemsInSlot(Player player, String slotId) {
         if (!ModList.get().isLoaded("curios")) {
             return;
         }

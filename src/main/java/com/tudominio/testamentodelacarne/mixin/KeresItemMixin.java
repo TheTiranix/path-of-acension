@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.core.KeresOvercharge;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -27,7 +28,7 @@ public abstract class KeresItemMixin {
     private void testamentodelacarne$costStart(Level level, LivingEntity entity, ItemStack stack, int remaining, CallbackInfo ci) {
         int elapsed = ((Item) (Object) this).getUseDuration(stack) - remaining;
         testamentodelacarne$cost = elapsed >= 200 ? 7.5F : 5.0F;
-        if (entity instanceof Player player && com.tcorigenes.tcorigenes.core.KeresOvercharge.hold(player, elapsed)) {
+        if (entity instanceof Player player && KeresOvercharge.hold(player, elapsed)) {
             ci.cancel();
         }
     }

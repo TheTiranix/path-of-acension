@@ -7,6 +7,7 @@ import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.favor.client.ClientFavorData;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
+import com.tcorigenes.tcorigenes.progression.client.ClientSkillData;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -102,8 +104,8 @@ public class ProfileScreen extends Screen {
                 Component.translatable("tcorigenes.profile.color." + HudConfig.HEALTH_COLOR.get()));
     }
 
-    private static net.minecraft.resources.ResourceLocation portrait(Deity deity) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/god/" + deity.name().toLowerCase(Locale.ROOT) + ".png");
+    private static ResourceLocation portrait(Deity deity) {
+        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/god/" + deity.name().toLowerCase(Locale.ROOT) + ".png");
     }
 
     private static int godColor(Deity deity) {
@@ -160,7 +162,7 @@ public class ProfileScreen extends Screen {
         line += 13;
         g.drawString(font, Component.translatable("tcorigenes.profile.race", race.getDisplayName()), x + 12, line, 0xFFCCCCCC, false);
         g.drawString(font, Component.translatable("tcorigenes.profile.class", playerClass.getDisplayName()), x + 134, line, 0xFFCCCCCC, false);
-        g.drawString(font, Component.translatable("tcorigenes.profile.level", 1 + com.tcorigenes.tcorigenes.progression.client.ClientSkillData.bought())
+        g.drawString(font, Component.translatable("tcorigenes.profile.level", 1 + ClientSkillData.bought())
                 .withStyle(ChatFormatting.GREEN), x + 134, line + 12, 0xFFFFFFFF, false);
         line += 12;
         g.drawString(font, Component.translatable("tcorigenes.profile.element",

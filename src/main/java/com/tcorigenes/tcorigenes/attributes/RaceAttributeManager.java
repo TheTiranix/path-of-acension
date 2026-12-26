@@ -1,15 +1,20 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.attributes;
 
-import com.tudominio.elementaldamage.ModAttributes;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
+import com.tudominio.elementaldamage.ModAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Bonos base por raza, con los valores exactos que definiste. HUMANO no tiene case: no
@@ -61,35 +66,35 @@ public class RaceAttributeManager {
         AttributeInstance resistEnder = player.getAttribute(ModAttributes.RESIST_ENDER.get());
         AttributeInstance resistEarth = player.getAttribute(ModAttributes.RESIST_EARTH.get());
         AttributeInstance resistAir = player.getAttribute(ModAttributes.RESIST_AIR.get());
-        AttributeInstance spellPower = player.getAttribute(net.minecraftforge.registries.ForgeRegistries.ATTRIBUTES.getValue(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "spell_power")));
+        AttributeInstance spellPower = player.getAttribute(ForgeRegistries.ATTRIBUTES.getValue(
+                ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "spell_power")));
         AttributeInstance critChance = player.getAttribute(ModAttributes.CRIT_CHANCE.get());
         AttributeInstance luck = player.getAttribute(Attributes.LUCK);
         AttributeInstance drawSpeed = player.getAttribute(ModAttributes.DRAW_SPEED.get());
         AttributeInstance knockbackResistance = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        AttributeInstance reach = player.getAttribute(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get());
+        AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
 
         // Limpieza: sacamos todos los modifiers de raza antes de aplicar los de la nueva.
-        removeIfPresent(health, HEALTH_MODIFIER_ID);
-        removeIfPresent(speed, SPEED_MODIFIER_ID);
-        removeIfPresent(attackDamage, ATTACK_DAMAGE_MODIFIER_ID);
-        removeIfPresent(attackSpeed, ATTACK_SPEED_MODIFIER_ID);
-        removeIfPresent(dodge, DODGE_MODIFIER_ID);
-        removeIfPresent(arrowDodge, ARROW_DODGE_MODIFIER_ID);
-        removeIfPresent(resistLight, RESIST_LIGHT_MODIFIER_ID);
-        removeIfPresent(resistLight, RESIST_LIGHT_WEAKNESS_MODIFIER_ID);
-        removeIfPresent(resistFire, RESIST_FIRE_MODIFIER_ID);
-        removeIfPresent(resistLunar, RESIST_LUNAR_MODIFIER_ID);
-        removeIfPresent(resistWater, RESIST_WATER_WEAKNESS_MODIFIER_ID);
-        removeIfPresent(resistEnder, RESIST_ENDER_MODIFIER_ID);
-        removeIfPresent(resistEarth, RESIST_EARTH_MODIFIER_ID);
-        removeIfPresent(resistAir, RESIST_AIR_MODIFIER_ID);
-        removeIfPresent(spellPower, SPELL_POWER_MODIFIER_ID);
-        removeIfPresent(critChance, CRIT_CHANCE_MODIFIER_ID);
-        removeIfPresent(luck, LUCK_MODIFIER_ID);
-        removeIfPresent(drawSpeed, DRAW_SPEED_MODIFIER_ID);
-        removeIfPresent(knockbackResistance, KNOCKBACK_MODIFIER_ID);
-        removeIfPresent(reach, REACH_MODIFIER_ID);
+        OriginBonuses.remove(health, HEALTH_MODIFIER_ID);
+        OriginBonuses.remove(speed, SPEED_MODIFIER_ID);
+        OriginBonuses.remove(attackDamage, ATTACK_DAMAGE_MODIFIER_ID);
+        OriginBonuses.remove(attackSpeed, ATTACK_SPEED_MODIFIER_ID);
+        OriginBonuses.remove(dodge, DODGE_MODIFIER_ID);
+        OriginBonuses.remove(arrowDodge, ARROW_DODGE_MODIFIER_ID);
+        OriginBonuses.remove(resistLight, RESIST_LIGHT_MODIFIER_ID);
+        OriginBonuses.remove(resistLight, RESIST_LIGHT_WEAKNESS_MODIFIER_ID);
+        OriginBonuses.remove(resistFire, RESIST_FIRE_MODIFIER_ID);
+        OriginBonuses.remove(resistLunar, RESIST_LUNAR_MODIFIER_ID);
+        OriginBonuses.remove(resistWater, RESIST_WATER_WEAKNESS_MODIFIER_ID);
+        OriginBonuses.remove(resistEnder, RESIST_ENDER_MODIFIER_ID);
+        OriginBonuses.remove(resistEarth, RESIST_EARTH_MODIFIER_ID);
+        OriginBonuses.remove(resistAir, RESIST_AIR_MODIFIER_ID);
+        OriginBonuses.remove(spellPower, SPELL_POWER_MODIFIER_ID);
+        OriginBonuses.remove(critChance, CRIT_CHANCE_MODIFIER_ID);
+        OriginBonuses.remove(luck, LUCK_MODIFIER_ID);
+        OriginBonuses.remove(drawSpeed, DRAW_SPEED_MODIFIER_ID);
+        OriginBonuses.remove(knockbackResistance, KNOCKBACK_MODIFIER_ID);
+        OriginBonuses.remove(reach, REACH_MODIFIER_ID);
 
         List<Runnable> toApply = new ArrayList<>();
         OriginBonuses.clear(player, "race");
@@ -206,32 +211,12 @@ public class RaceAttributeManager {
             player.setHealth(player.getMaxHealth());
         }
         player.refreshDimensions();
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.tcorigenes.tcorigenes.progression.SkillTreeManager.refresh(serverPlayer);
-        }
-    }
-
-    /** Regeneracion II permanente para el Malnacido purificado. Se re-llama en login/respawn
-     *  porque los MobEffectInstance (a diferencia de los atributos) no persisten solos. */
-    public static void applyPurifiedEffects(Player player) {
-        // La regeneracion ya no es un MobEffect (ver ModEvents, tick del Malnacido purificado).
-    }
-
-    private static void removeIfPresent(AttributeInstance instance, UUID id) {
-        if (instance != null) {
-            instance.removeModifier(id);
+        if (player instanceof ServerPlayer serverPlayer) {
+            SkillTreeManager.refresh(serverPlayer);
         }
     }
 
     private static void add(Player player, List<Runnable> queue, AttributeInstance instance, UUID id, String name, double amount, AttributeModifier.Operation operation) {
-        if (instance == null) {
-            return;
-        }
-        if (operation == AttributeModifier.Operation.MULTIPLY_TOTAL) {
-            // Los % de raza y clase se suman entre si (ver OriginBonuses), no se multiplican.
-            queue.add(() -> OriginBonuses.add(player, "race", instance.getAttribute(), amount));
-        } else {
-            queue.add(() -> instance.addTransientModifier(new AttributeModifier(id, name, amount, operation)));
-        }
+        OriginBonuses.queue(player, "race", queue, instance, id, name, amount, operation);
     }
 }

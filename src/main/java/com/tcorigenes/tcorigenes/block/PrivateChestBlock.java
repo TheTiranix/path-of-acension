@@ -10,12 +10,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Cofre privado de un reino: el que lo abre roba (ver faction.social.Crimes). El que pone un jugador es un cofre comun. */
@@ -50,12 +52,12 @@ public class PrivateChestBlock extends ChestBlock {
     /** Siempre suelto: no se juntan de a dos. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return super.getStateForPlacement(context).setValue(TYPE, net.minecraft.world.level.block.state.properties.ChestType.SINGLE)
+        return super.getStateForPlacement(context).setValue(TYPE, ChestType.SINGLE)
                 .setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction side, BlockState other, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos from) {
-        return super.updateShape(state, side, other, level, pos, from).setValue(TYPE, net.minecraft.world.level.block.state.properties.ChestType.SINGLE);
+    public BlockState updateShape(BlockState state, Direction side, BlockState other, LevelAccessor level, BlockPos pos, BlockPos from) {
+        return super.updateShape(state, side, other, level, pos, from).setValue(TYPE, ChestType.SINGLE);
     }
 }

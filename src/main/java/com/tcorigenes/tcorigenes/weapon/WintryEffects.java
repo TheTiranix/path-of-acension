@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.weapon;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -10,8 +13,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -27,7 +31,7 @@ public final class WintryEffects {
     private WintryEffects() {
     }
 
-    private static boolean isWintry(net.minecraft.world.item.ItemStack stack) {
+    private static boolean isWintry(ItemStack stack) {
         ResourceLocation id = stack.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(stack.getItem());
         return id != null && id.toString().startsWith(PREFIX);
     }
@@ -45,7 +49,7 @@ public final class WintryEffects {
 
     /** Descripcion en el tooltip: armas/herramientas, armadura, y los materiales nuevos. */
     @SubscribeEvent
-    public static void onTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+    public static void onTooltip(ItemTooltipEvent event) {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
         if (id == null || !id.getNamespace().equals("testamentodelacarne")) {
             return;
@@ -59,8 +63,8 @@ public final class WintryEffects {
             key = path;
         }
         if (key != null) {
-            event.getToolTip().add(1, net.minecraft.network.chat.Component.translatable("tooltip.testamentodelacarne." + key)
-                    .withStyle(net.minecraft.ChatFormatting.AQUA));
+            event.getToolTip().add(1, Component.translatable("tooltip.testamentodelacarne." + key)
+                    .withStyle(ChatFormatting.AQUA));
         }
     }
 

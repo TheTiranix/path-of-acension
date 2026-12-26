@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.intro.client;
 
-import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.client.gui.ClassSelectionScreen;
 import com.tcorigenes.tcorigenes.client.gui.OriginInfo;
 import com.tcorigenes.tcorigenes.client.gui.RaceSelectionScreen;
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.intro.IntroAnswersPacket;
 import com.tcorigenes.tcorigenes.intro.IntroContent;
 import com.tcorigenes.tcorigenes.intro.IntroManualPacket;
@@ -13,15 +13,21 @@ import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Introduccion del mundo (estilo Fear and Hunger): cinematica con barras negras donde la camara recorre el cielo, la luna, el mundo y el
@@ -114,14 +120,8 @@ public class IntroScreen extends Screen {
         return (float) Math.toDegrees(Math.asin(Mth.clamp(-Math.cos(theta), -1.0, 1.0)));
     }
 
-    private float moonYaw() {
-        Minecraft mc = Minecraft.getInstance();
-        double theta = mc.level == null ? 0 : mc.level.getTimeOfDay(1.0F) * Math.PI * 2.0;
-        return Math.sin(theta) >= 0 ? -90.0F : 90.0F; // este = -90, oeste = 90
-    }
-
     // camara voladora: una entidad de camara (solo del cliente) que recorre el paisaje alrededor del jugador y de vez en cuando lo enfoca
-    private net.minecraft.world.entity.decoration.ArmorStand cam;
+    private ArmorStand cam;
     private double flyTime = 0;
     private double startAngle;
     private double camX;
@@ -142,7 +142,7 @@ public class IntroScreen extends Screen {
         if (mc.level == null || mc.player == null) {
             return;
         }
-        cam = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        cam = new ArmorStand(EntityType.ARMOR_STAND, mc.level);
         cam.setInvisible(true);
         cam.setNoGravity(true);
         cam.noPhysics = true;
@@ -196,10 +196,10 @@ public class IntroScreen extends Screen {
             for (int dz = -1; dz <= 1; dz++) {
                 int bx = (int) Math.floor(lx) + dx * 8;
                 int bz = (int) Math.floor(lz) + dz * 8;
-                if (!mc.level.hasChunkAt(new net.minecraft.core.BlockPos(bx, 64, bz))) {
+                if (!mc.level.hasChunkAt(new BlockPos(bx, 64, bz))) {
                     continue;
                 }
-                double h = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                double h = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
                 target = Double.isNaN(target) ? h : Math.max(target, h);
             }
         }
@@ -299,7 +299,7 @@ public class IntroScreen extends Screen {
     public void removed() {
         Minecraft mc = Minecraft.getInstance();
         mc.options.hideGui = prevHideGui;
-        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
         LocalPlayer player = mc.player;
         if (player != null) {
             mc.setCameraEntity(player);   // la camara vuelve a ser el jugador (primera persona)
@@ -335,7 +335,7 @@ public class IntroScreen extends Screen {
         }
     }
 
-    private void play(net.minecraft.sounds.SoundEvent sound, float pitch) {
+    private void play(SoundEvent sound, float pitch) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch));
     }
 

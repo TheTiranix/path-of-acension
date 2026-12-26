@@ -1,16 +1,24 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.core.ProgressionTier;
+import com.tcorigenes.tcorigenes.core.SoulboundItems;
+import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import java.lang.reflect.Method;
+import java.util.function.Consumer;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.LoggerFactory;
+import top.theillusivec4.curios.api.CuriosApi;
 
 /**
  * La magia es cosa del Ritualista Arcano. Los demas solo tienen acceso limitado:
@@ -40,7 +48,7 @@ public final class MagicRestrictions {
                 int level = spellLevel(event);
                 if (!castSourceAllowed(player, event)) {
                     if (!player.level().isClientSide()) {
-                        player.displayClientMessage(Component.literal(com.tcorigenes.tcorigenes.core.Tr.s(
+                        player.displayClientMessage(Component.literal(Tr.s(
                                 "Necesitas un baston en alguna mano, o el hechizo imbuido en un item que lleves puesto.")), true);
                     }
                     event.setCanceled(true);
@@ -52,7 +60,7 @@ public final class MagicRestrictions {
                         event.setCanceled(true);
                     }
                 } else if (!(player.isCreative() && player.hasPermissions(2))) {
-                    int tier = com.tcorigenes.tcorigenes.core.ProgressionTier.get(player);
+                    int tier = ProgressionTier.get(player);
                     int cap = MAGE_LEVEL_CAP[Math.min(tier, 4)];
                     if (level > cap) {
                         if (!player.level().isClientSide()) {
@@ -73,7 +81,7 @@ public final class MagicRestrictions {
                     deny(player, "pa.m.mage_ars");
                     event.setCanceled(true);
                 } else if (!(player.isCreative() && player.hasPermissions(2))) {
-                    int allowed = Math.min(3, com.tcorigenes.tcorigenes.core.ProgressionTier.get(player));
+                    int allowed = Math.min(3, ProgressionTier.get(player));
                     int needed = highestGlyphTier(event);
                     if (needed > allowed) {
                         if (!player.level().isClientSide()) {
@@ -87,12 +95,12 @@ public final class MagicRestrictions {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void hook(String className, java.util.function.Consumer<Event> handler) {
+    private static void hook(String className, Consumer<Event> handler) {
         try {
             Class<? extends Event> type = (Class<? extends Event>) Class.forName(className);
-            MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, false, (Class) type, (java.util.function.Consumer) handler);
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, false, (Class) type, (Consumer) handler);
         } catch (ReflectiveOperationException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger(MagicRestrictions.class).warn("No se pudo enganchar {}: {}", className, e.toString());
+            LoggerFactory.getLogger(MagicRestrictions.class).warn("No se pudo enganchar {}: {}", className, e.toString());
         }
     }
 
@@ -128,15 +136,15 @@ public final class MagicRestrictions {
         } catch (ReflectiveOperationException e) {
             return false;
         }
-        return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
+        return CuriosApi.getCuriosInventory(player)
                 .map(handler -> handler.isEquipped(stack -> isStarterBook(stack, spellId))).orElse(false);
     }
 
-    private static boolean isStarterBook(net.minecraft.world.item.ItemStack stack, String spellId) {
-        if (!com.tcorigenes.tcorigenes.core.SoulboundItems.hasMarker(stack) || !stack.hasTag()) {
+    private static boolean isStarterBook(ItemStack stack, String spellId) {
+        if (!SoulboundItems.hasMarker(stack) || !stack.hasTag()) {
             return false;
         }
-        var data = stack.getTag().getCompound("ISB_Spells").getList("data", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var data = stack.getTag().getCompound("ISB_Spells").getList("data", Tag.TAG_COMPOUND);
         for (int i = 0; i < data.size(); i++) {
             var spell = data.getCompound(i);
             if (spell.getBoolean("locked") && spell.getString("id").equals(spellId)) {
@@ -146,11 +154,11 @@ public final class MagicRestrictions {
         return false;
     }
 
-    private static boolean isStaff(net.minecraft.world.item.ItemStack stack) {
+    private static boolean isStaff(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
-        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null) {
             return false;
         }

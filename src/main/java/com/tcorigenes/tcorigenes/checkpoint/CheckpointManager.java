@@ -1,7 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.checkpoint;
 
+import com.tcorigenes.tcorigenes.block.ModBlocks;
+import com.tcorigenes.tcorigenes.block.PlayerRespawnBlock;
+import com.tcorigenes.tcorigenes.networking.Networking;
+import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -11,14 +16,22 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -35,8 +48,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class CheckpointManager {
-    /** 1 dia de Minecraft. */
-    private static final long GRACE_PERIOD_TICKS = 24000;
     /** Espera de una cama recien colocada: 10 minutos (medio dia de Minecraft). */
     private static final long NEW_BED_WAIT_TICKS = 12000;
     /**
@@ -60,7 +71,7 @@ public final class CheckpointManager {
     }
 
     @SubscribeEvent
-    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+    public static void onAttack(LivingAttackEvent event) {
         if (LOADING.contains(event.getEntity().getUUID())) {
             event.setCanceled(true);
         }
@@ -76,15 +87,15 @@ public final class CheckpointManager {
      *  marcado "durmiendo" justo cuando el mundo anterior se cerro podria no generar su primer
      *  punto de guardado nuevo hasta despertarse y volver a dormir una segunda vez. */
     @SubscribeEvent
-    public static void onServerStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
+    public static void onServerStarting(ServerStartingEvent event) {
         SLEEPING_NOW.clear();
         LOADING.clear();
     }
 
     /** Cooperativo: alcanza con UN jugador durmiendo para pasar la noche (y guardar). */
     @SubscribeEvent
-    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
-        event.getServer().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
+    public static void onServerStarted(ServerStartedEvent event) {
+        event.getServer().getGameRules().getRule(GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
                 .set(0, event.getServer());
     }
 
@@ -151,7 +162,7 @@ public final class CheckpointManager {
             player.sendSystemMessage(Component.translatable("pa.msg.d18417f369").withStyle(ChatFormatting.GOLD));
         }
         if (fallen) { // sigue en este mundo: reaparece como en cualquier muerte, no donde cayo
-            server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> teleportToCheckpoint(player, pickFor(player))));
+            server.tell(new TickTask(server.getTickCount(), () -> teleportToCheckpoint(player, pickFor(player))));
         }
     }
 
@@ -164,18 +175,18 @@ public final class CheckpointManager {
             LOADING.add(player.getUUID());
         }
         UUID preferred = preferredIdFor(player);
-        List<com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket.CheckpointEntry> entries = new ArrayList<>();
+        List<OpenCheckpointScreenPacket.CheckpointEntry> entries = new ArrayList<>();
         for (Checkpoint checkpoint : active(server)) {
             String ownerName = server.getPlayerList().getPlayers().stream()
                     .filter(p -> p.getUUID().equals(checkpoint.owner)).findFirst()
                     .map(p -> p.getName().getString())
                     .orElseGet(() -> checkpoint.owner.toString().substring(0, 8));
-            entries.add(new com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket.CheckpointEntry(
+            entries.add(new OpenCheckpointScreenPacket.CheckpointEntry(
                     checkpoint.id, ownerName, checkpoint.dimension.location().toString(), checkpoint.pos,
                     checkpoint.id.equals(preferred), checkpoint.number(), checkpoint.day()));
         }
-        com.tcorigenes.tcorigenes.networking.Networking.sendToPlayer(player,
-                new com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket(entries, loadMode));
+        Networking.sendToPlayer(player,
+                new OpenCheckpointScreenPacket(entries, loadMode));
     }
 
     /** El id preferido guardado del jugador (aunque ya no este activo); null si nunca eligio ninguno. */
@@ -184,7 +195,7 @@ public final class CheckpointManager {
         return persisted.hasUUID(PREFERRED_KEY) ? persisted.getUUID(PREFERRED_KEY) : null;
     }
 
-    private static String bedKey(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, BlockPos pos) {
+    private static String bedKey(ResourceKey<Level> dimension, BlockPos pos) {
         return dimension.location() + "|" + pos.asLong();
     }
 
@@ -225,7 +236,7 @@ public final class CheckpointManager {
     }
 
     /** Jugadores a los que /forcesave les abrio la pantalla: su proxima eleccion guarda donde estan parados, sin cama ni esperas. */
-    private static final java.util.Set<UUID> FORCED_SAVE = new java.util.HashSet<>();
+    private static final Set<UUID> FORCED_SAVE = new HashSet<>();
 
     /** Pedido de alejandr0: comando para abrir la interfaz de guardado pasando todas las restricciones (cama, espera de
      *  1 dia entre saves y de 1 dia en una cama nueva). */
@@ -251,7 +262,7 @@ public final class CheckpointManager {
                     .withStyle(ChatFormatting.RED), false);
             return;
         }
-        for (var entry : force ? java.util.Collections.<String, Long>emptyMap().entrySet() : data.bedPlacedAt.entrySet()) {
+        for (var entry : force ? Collections.<String, Long>emptyMap().entrySet() : data.bedPlacedAt.entrySet()) {
             String prefix = player.level().dimension().location() + "|";
             if (!entry.getKey().startsWith(prefix)) {
                 continue;
@@ -286,7 +297,7 @@ public final class CheckpointManager {
     @SubscribeEvent
     public static void onRespawnBlockPlaced(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !event.getPlacedBlock().is(com.tcorigenes.tcorigenes.block.ModBlocks.PLAYER_RESPAWN_BLOCK.get())) {
+                || !event.getPlacedBlock().is(ModBlocks.PLAYER_RESPAWN_BLOCK.get())) {
             return;
         }
         MinecraftServer server = player.getServer();
@@ -294,7 +305,7 @@ public final class CheckpointManager {
             return;
         }
         if (!hasActiveNear(server, player.level().dimension(), event.getPos(),
-                com.tcorigenes.tcorigenes.block.PlayerRespawnBlock.MAX_RANGE_TO_CHECKPOINT)) {
+                PlayerRespawnBlock.MAX_RANGE_TO_CHECKPOINT)) {
             event.setCanceled(true);
             player.displayClientMessage(Component.translatable("pa.msg.ec90370c1e").withStyle(ChatFormatting.RED), true);
         }
@@ -373,7 +384,7 @@ public final class CheckpointManager {
     }
 
     /** True si hay al menos un punto de guardado activo a `range` bloques de `pos` en esa dimension. */
-    public static boolean hasActiveNear(MinecraftServer server, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+    public static boolean hasActiveNear(MinecraftServer server, ResourceKey<Level> dimension,
                                         BlockPos pos, double range) {
         for (Checkpoint checkpoint : active(server)) {
             if (checkpoint.dimension.equals(dimension) && Math.sqrt(checkpoint.pos.distSqr(pos)) <= range) {
@@ -428,8 +439,8 @@ public final class CheckpointManager {
             level = player.getServer().overworld();
             pos = level.getSharedSpawnPos();
         }
-        if (player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR) {
-            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        if (player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+            player.setGameMode(GameType.SURVIVAL);
         }
         player.teleportTo(level, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, player.getYRot(), player.getXRot());
         player.setHealth(player.getMaxHealth());

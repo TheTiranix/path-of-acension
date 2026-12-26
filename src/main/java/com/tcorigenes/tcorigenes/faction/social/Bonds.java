@@ -13,6 +13,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /** Lo que mueve el vinculo de un habitante con un jugador: regalos, y desde cuando lo acompaña. La charla es Dialogue. */
@@ -137,7 +138,7 @@ public final class Bonds {
             case DEIROS_2 -> stack.is(Items.BLAZE_ROD) || stack.is(Items.MAGMA_CREAM) || stack.is(Items.COOKED_BEEF);
             case LUNA -> stack.is(Items.AMETHYST_SHARD) || stack.is(Items.ENDER_PEARL) || stack.is(Items.GLOWSTONE_DUST) || stack.is(Items.LAPIS_LAZULI);
             case MEIDRIS_1 -> stack.is(Items.HONEY_BOTTLE) || stack.is(Items.SWEET_BERRIES) || stack.is(ItemTags.SAPLINGS);
-            case MEIDRIS_2 -> stack.is(Items.GLOW_BERRIES) || stack.is(ItemTags.SAPLINGS) || Block.byItem(stack.getItem()) == net.minecraft.world.level.block.Blocks.FLOWERING_AZALEA;
+            case MEIDRIS_2 -> stack.is(Items.GLOW_BERRIES) || stack.is(ItemTags.SAPLINGS) || Block.byItem(stack.getItem()) == Blocks.FLOWERING_AZALEA;
             case HEREJE -> stack.is(Items.COOKED_BEEF) || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.IRON_INGOT);
             case TEMPO -> stack.is(Items.CLOCK) || stack.is(Items.REDSTONE);
         };

@@ -5,8 +5,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -61,9 +63,9 @@ final class Interiors {
     private final Map<Integer, Integer> banners = new HashMap<>();
     private final List<int[]> undo = new ArrayList<>();
     /** Las salas de curaciones de siempre. */
-    private final Set<int[]> first = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final Set<int[]> first = Collections.newSetFromMap(new IdentityHashMap<>());
     /** Las salas de armas que tiene que haber si o si. */
-    private final Set<int[]> armed = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final Set<int[]> armed = Collections.newSetFromMap(new IdentityHashMap<>());
     private final int[] turn = new int[Blueprint.Wing.values().length + 1];
 
     private Interiors(Blueprint bp, Walk walk, Random rnd, Style style) {
@@ -332,8 +334,8 @@ final class Interiors {
 
     /** Las de curaciones: las mas cercanas al centro de tamaño comodo, sin quitarle salas al palacio ni usar un puesto de arqueros. */
     private Set<int[]> infirmaries(List<int[]> parts, int size) {
-        Set<int[]> out = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        java.util.Comparator<int[]> near = java.util.Comparator.comparingDouble(p -> Math.hypot(walk.x(p[0]), walk.z(p[0])) + Math.abs(walk.y(p[0]) - 1) * 6 + Math.abs(p.length - 60) * 0.4);
+        Set<int[]> out = Collections.newSetFromMap(new IdentityHashMap<>());
+        Comparator<int[]> near = Comparator.comparingDouble(p -> Math.hypot(walk.x(p[0]), walk.z(p[0])) + Math.abs(walk.y(p[0]) - 1) * 6 + Math.abs(p.length - 60) * 0.4);
         parts.stream().filter(p -> p.length >= 24 && p.length <= 180 && deep(p) >= 2 && wing(p) != Blueprint.Wing.ROYAL && wing(p) != Blueprint.Wing.MILITARY).sorted(near)
                 .limit(bp.wall > 0 ? Math.max(WALLED, INFIRMARIES[size]) : INFIRMARIES[size]).forEach(out::add);
         // las que ya habia no gastaban turno; la que se suma, si: las demas salas quedan como estaban
@@ -352,7 +354,7 @@ final class Interiors {
             return;
         }
         List<int[]> all = parts.stream().filter(p -> p.length >= 9 && p.length <= 220 && !healers.contains(p) && !isFull(p) && tall(p) <= TALLEST)
-                .sorted(java.util.Comparator.comparingDouble(p -> (wing(p) == null ? 1000 + Math.hypot(walk.x(p[0]), walk.z(p[0])) * 2 : wing(p) == Blueprint.Wing.MILITARY ? 0 : 40) + Math.abs(p.length - 60))).toList();
+                .sorted(Comparator.comparingDouble(p -> (wing(p) == null ? 1000 + Math.hypot(walk.x(p[0]), walk.z(p[0])) * 2 : wing(p) == Blueprint.Wing.MILITARY ? 0 : 40) + Math.abs(p.length - 60))).toList();
         for (int apart : new int[] {14, 0, -1}) { // en la ultima vuelta, donde son todas casas chicas, vale cualquier cuarto
             for (int[] p : all) {
                 if (out.size() < WALLED && !out.contains(p) && (apart < 0 || isRoomy(p)) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
@@ -360,7 +362,7 @@ final class Interiors {
                 }
             }
         }
-        List<int[]> main = all.stream().filter(this::isMain).filter(this::isRoomy).sorted(java.util.Comparator.comparingDouble(p -> Math.abs(walk.y(p[0]) - 1) * 3 + Math.abs(p.length - 60) * 0.5)).toList();
+        List<int[]> main = all.stream().filter(this::isMain).filter(this::isRoomy).sorted(Comparator.comparingDouble(p -> Math.abs(walk.y(p[0]) - 1) * 3 + Math.abs(p.length - 60) * 0.5)).toList();
         for (int apart : new int[] {10, 0}) {
             for (int[] p : main) {
                 if (bp.wall > 0 && out.stream().filter(this::isMain).count() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
@@ -473,7 +475,7 @@ final class Interiors {
         if (name != null) {
             int[] b = bounds(cells);
             Arrays.stream(cells).filter(c -> pass(walk.x(c), y, walk.z(c))).boxed()
-                    .min(java.util.Comparator.comparingInt(c -> Math.abs(walk.x(c) * 2 - b[0] - b[1]) + Math.abs(walk.z(c) * 2 - b[2] - b[3])))
+                    .min(Comparator.comparingInt(c -> Math.abs(walk.x(c) * 2 - b[0] - b[1]) + Math.abs(walk.z(c) * 2 - b[2] - b[3])))
                     .ifPresent(c -> bp.place(name, walk.x(c), y, walk.z(c)));
         }
         return centre || kind != Kind.GALLERY ? kind : Kind.GALLERY;
@@ -538,7 +540,7 @@ final class Interiors {
         }
         // en los lugares mas despejados, separadas
         int[] b = bounds(cells);
-        middles.sort(java.util.Comparator.comparingInt(m -> -m[3] * 100 + Math.abs(m[0] * 2 - b[0] - b[1]) + Math.abs(m[2] * 2 - b[2] - b[3])));
+        middles.sort(Comparator.comparingInt(m -> -m[3] * 100 + Math.abs(m[0] * 2 - b[0] - b[1]) + Math.abs(m[2] * 2 - b[2] - b[3])));
         List<int[]> hung = new ArrayList<>();
         for (int[] m : middles) {
             if (hung.size() < 6 && hung.stream().allMatch(h -> Math.abs(h[0] - m[0]) + Math.abs(h[2] - m[2]) >= 8)) {
@@ -1225,7 +1227,7 @@ final class Interiors {
     private void coffers(List<Room> rooms, int size) {
         int secrets = 0;
         List<int[]> taken = new ArrayList<>();
-        for (Room room : rooms.stream().sorted(java.util.Comparator.comparingDouble(this::openness)).toList()) {
+        for (Room room : rooms.stream().sorted(Comparator.comparingDouble(this::openness)).toList()) {
             int[] at = secrets == SECRETS[size] || taken.stream().anyMatch(t -> Math.hypot(t[0] - walk.x(room.cells()[0]), t[1] - walk.z(room.cells()[0])) < 14) ? null
                     : coffer(room.cells(), true);
             if (at != null) {
@@ -1260,7 +1262,7 @@ final class Interiors {
             }
         }
         // libres quedan los de las casas de planta baja
-        open.sort(java.util.Comparator.comparingInt(c -> Math.abs(c[1] - 1) * 40 + (bp.wing(c[0], c[1], c[2]) == null ? 0 : 200) - (int) Math.hypot(c[0], c[2])));
+        open.sort(Comparator.comparingInt(c -> Math.abs(c[1] - 1) * 40 + (bp.wing(c[0], c[1], c[2]) == null ? 0 : 200) - (int) Math.hypot(c[0], c[2])));
         for (int[] c : open.subList(Math.min(FREE[size], open.size()), open.size())) {
             String name = bp.name(bp.get(c[0], c[1], c[2]));
             put(c[0], c[1], c[2], "tcorigenes:private_chest[" + name.replaceAll(".*(facing=[a-z]+).*", "$1") + ",secret=false]");

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.networking.packet;
 
+import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.FriendlyByteBuf;
@@ -38,35 +39,32 @@ public class ChoosePactPacket {
                 return;
             }
 
-            CommandSourceStack source = player.getServer().createCommandSourceStack().withPermission(4);
-            String playerName = player.getGameProfile().getName();
-
             if (this.pactId.equals("sangre")) {
                 if (player.getMaxHealth() > 20.0F) {
                     player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(player.getMaxHealth() - 4.0);
-                    player.getServer().getCommands().performPrefixedCommand(source,
-                            "advancement grant " + playerName + " only testamentodelacarne:otorgar_pacto_sangre");
-                    player.displayClientMessage(Component.translatable("pa.msg.69f6d41f6f"), false);
-                    player.getPersistentData().putBoolean("pacto_elegido", true);
-                    player.getPersistentData().putString(com.tcorigenes.tcorigenes.progression.SkillTreeManager.PACT_KEY, "sangre");
-                    com.tcorigenes.tcorigenes.progression.SkillTreeManager.refresh(player);
+                    seal(player, "sangre", "pa.msg.69f6d41f6f");
                 } else {
                     player.displayClientMessage(Component.translatable("pa.msg.a9f5d3f530"), false);
                 }
             } else if (this.pactId.equals("acero")) {
                 if (player.experienceLevel >= 32) {
                     player.giveExperienceLevels(-32);
-                    player.getServer().getCommands().performPrefixedCommand(source,
-                            "advancement grant " + playerName + " only testamentodelacarne:otorgar_pacto_acero");
-                    player.displayClientMessage(Component.translatable("pa.msg.70cd1af99f"), false);
-                    player.getPersistentData().putBoolean("pacto_elegido", true);
-                    player.getPersistentData().putString(com.tcorigenes.tcorigenes.progression.SkillTreeManager.PACT_KEY, "acero");
-                    com.tcorigenes.tcorigenes.progression.SkillTreeManager.refresh(player);
+                    seal(player, "acero", "pa.msg.70cd1af99f");
                 } else {
                     player.displayClientMessage(Component.translatable("pa.msg.38f0dd27d1"), false);
                 }
             }
         });
         return true;
+    }
+
+    private static void seal(ServerPlayer player, String pact, String message) {
+        CommandSourceStack source = player.getServer().createCommandSourceStack().withPermission(4);
+        player.getServer().getCommands().performPrefixedCommand(source,
+                "advancement grant " + player.getGameProfile().getName() + " only testamentodelacarne:otorgar_pacto_" + pact);
+        player.displayClientMessage(Component.translatable(message), false);
+        player.getPersistentData().putBoolean("pacto_elegido", true);
+        player.getPersistentData().putString(SkillTreeManager.PACT_KEY, pact);
+        SkillTreeManager.refresh(player);
     }
 }

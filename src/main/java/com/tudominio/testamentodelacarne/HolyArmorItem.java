@@ -2,7 +2,7 @@
 package com.tudominio.testamentodelacarne;
 
 import com.tudominio.testamentodelacarne.client.HolyArmorRenderer;
-import com.tudominio.testamentodelacarne.util.HolyArmorMaterial;
+import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.Entity;
@@ -21,7 +21,7 @@ public class HolyArmorItem extends ArmorItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public HolyArmorItem(ArmorItem.Type type) {
-        super(HolyArmorMaterial.INSTANCE, type, new Properties());
+        super(ModArmorMaterials.HOLY, type, new Properties());
     }
 
     @Override

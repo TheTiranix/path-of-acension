@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
+import java.util.List;
 import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
 import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
-
-import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
-import com.tcorigenes.tcorigenes.heaven.Sight;
 
 /**
  * Ashen Realm: un desierto de arena blanca quemada por el sol. Dunas con su cara de viento y su cara de derrumbe, salares, mesetas, un desierto rojo, campos de
@@ -60,8 +60,8 @@ public final class AshenShape extends Realm {
     }
 
     @Override
-    public java.util.List<Sight> sights(int x, int z, int reach) {
-        java.util.List<Sight> out = super.sights(x, z, reach);
+    public List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = super.sights(x, z, reach);
         for (double px = x - reach; px < x + reach + OASIS; px += OASIS) {
             for (double pz = z - reach; pz < z + reach + OASIS; pz += OASIS) {
                 int[] o = oasis(px, pz);

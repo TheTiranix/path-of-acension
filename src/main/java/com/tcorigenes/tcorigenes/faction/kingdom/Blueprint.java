@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,10 +46,10 @@ public final class Blueprint {
 
     private final List<Block> wings = new ArrayList<>();
     /** Celdas de las salas excavadas adentro de un macizo (ver Hollow). */
-    final java.util.BitSet carved = new java.util.BitSet();
+    final BitSet carved = new BitSet();
 
     /** Lugares por los que pregunta un forastero, con donde pararse; el nombre es el de sus textos (pa.habla.lugar). */
-    final java.util.Map<String, List<int[]>> places = new java.util.TreeMap<>();
+    final Map<String, List<int[]>> places = new TreeMap<>();
 
     void place(String name, int x, int y, int z) {
         places.computeIfAbsent(name, n -> new ArrayList<>()).add(new int[] {x, y, z});
@@ -80,7 +81,7 @@ public final class Blueprint {
     /** Columnas reservadas dos veces; solo lo mira el visor para avisar de edificios encimados. */
     int overlaps;
     /** Cuantas salas hay de cada uso; solo lo mira la auditoria. */
-    final java.util.Map<String, Integer> rooms = new java.util.TreeMap<>();
+    final Map<String, Integer> rooms = new TreeMap<>();
     /** Columnas reservadas fuera del contorno; tambien es solo para el visor. */
     int outside;
     private final boolean[] road;
@@ -294,12 +295,6 @@ public final class Blueprint {
 
     public boolean isLand(int x, int z) {
         return inside(x, z) && land[column(x, z)];
-    }
-
-    void setLand(int x, int z) {
-        if (inside(x, z)) {
-            land[column(x, z)] = true;
-        }
     }
 
     // ------------------------------------------------------------------ contorno

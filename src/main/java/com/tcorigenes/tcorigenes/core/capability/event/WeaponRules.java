@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core.capability.event;
 
+import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
+import com.tcorigenes.tcorigenes.core.HeavyArmor;
 import com.tcorigenes.tcorigenes.core.WeaponWeights;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
@@ -9,7 +11,6 @@ import com.tudominio.elementaldamage.ModAttributes;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,8 +39,6 @@ public final class WeaponRules {
     private static final int RITUALISTA_HARD_CAP = 75;
     /** Tope de destreza de todas las clases: si lo que llevas entre ambas manos lo supera, es inusable. */
     private static final int GENERAL_HARD_CAP = 100;
-    private static final UUID DAMAGE_ID = UUID.fromString("77aa0000-0001-4001-8001-000000000001");
-    private static final UUID ATTACK_SPEED_ID = UUID.fromString("77aa0000-0002-4002-8002-000000000002");
     private static final UUID DRAW_SPEED_ID = UUID.fromString("77aa0000-0003-4003-8003-000000000003");
 
     private WeaponRules() {
@@ -121,14 +120,14 @@ public final class WeaponRules {
         boolean penalized = canExceed && WeaponWeights.totalWeight(player) > WeaponWeights.THRESHOLD;
 
         // Se suman con el % de raza y clase (ver OriginBonuses).
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "weight", Attributes.ATTACK_DAMAGE, penalized ? -0.10 : 0.0);
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "weight", Attributes.ATTACK_SPEED, penalized ? -0.15 : 0.0);
+        OriginBonuses.set(player, "weight", Attributes.ATTACK_DAMAGE, penalized ? -0.10 : 0.0);
+        OriginBonuses.set(player, "weight", Attributes.ATTACK_SPEED, penalized ? -0.15 : 0.0);
         setModifier(player.getAttribute(ModAttributes.DRAW_SPEED.get()), DRAW_SPEED_ID, "Peso excesivo (carga)", -0.15, AttributeModifier.Operation.ADDITION, penalized);
 
         // Armaduras pesadas con menos de 80 de fuerza: penalizacion absoluta a la velocidad de movimiento y de ataque (ver HeavyArmor).
-        double heavyPenalty = com.tcorigenes.tcorigenes.core.HeavyArmor.penalty(player);
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "heavy_armor", Attributes.MOVEMENT_SPEED, -heavyPenalty);
-        com.tcorigenes.tcorigenes.attributes.OriginBonuses.set(player, "heavy_armor", Attributes.ATTACK_SPEED, -heavyPenalty);
+        double heavyPenalty = HeavyArmor.penalty(player);
+        OriginBonuses.set(player, "heavy_armor", Attributes.MOVEMENT_SPEED, -heavyPenalty);
+        OriginBonuses.set(player, "heavy_armor", Attributes.ATTACK_SPEED, -heavyPenalty);
     }
 
     private static void setModifier(AttributeInstance attribute, UUID id, String name, double amount, AttributeModifier.Operation op, boolean active) {

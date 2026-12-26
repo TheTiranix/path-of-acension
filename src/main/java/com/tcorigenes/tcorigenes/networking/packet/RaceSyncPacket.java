@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import com.tcorigenes.tcorigenes.client.ClientRaceData;
 import com.tcorigenes.tcorigenes.core.Race;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -42,8 +44,8 @@ public class RaceSyncPacket {
         Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                 {
-                    com.tcorigenes.tcorigenes.client.ClientRaceData.set(playerId, race, purified);
-                    var level = net.minecraft.client.Minecraft.getInstance().level;
+                    ClientRaceData.set(playerId, race, purified);
+                    var level = Minecraft.getInstance().level;
                     if (level != null && level.getPlayerByUUID(playerId) != null) {
                         level.getPlayerByUUID(playerId).refreshDimensions();
                     }

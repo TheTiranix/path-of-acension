@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.compat.EndersoulGlove;
+import com.tcorigenes.tcorigenes.weapon.ArmorSetBonus;
 import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
+import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import java.util.List;
 import java.util.Map;
@@ -12,9 +15,12 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Daño elemental fijo de las armas de mods de terceros (datos en WeaponBalance), a pedido de alejandr0.
@@ -71,7 +77,7 @@ public final class WeaponElemental {
         } else {
             ItemStack weapon = attacker.getMainHandItem();
             id = ForgeRegistries.ITEMS.getKey(weapon.getItem());
-            if (direct instanceof net.minecraft.world.entity.projectile.AbstractArrow && id != null) {
+            if (direct instanceof AbstractArrow && id != null) {
                 WeaponBalance.Spec bow = WeaponBalance.spec(id);
                 shot = bow != null && bow.ranged; // flecha comun disparada con un arco que tiene daño por impacto
             }
@@ -107,7 +113,7 @@ public final class WeaponElemental {
         if (!shot && direct == attacker) {
             applyGlove(attacker, event.getEntity(), spec);
         }
-        if (direct == attacker || direct instanceof net.minecraft.world.entity.projectile.AbstractArrow) {
+        if (direct == attacker || direct instanceof AbstractArrow) {
             applySetBonus(attacker, event.getEntity(), spec, event.getAmount());
         }
         if (spec == null || (spec.ranged && !shot)) {
@@ -138,7 +144,28 @@ public final class WeaponElemental {
                 return;
             }
         }
-        for (WeaponBalance.Extra extra : spec.extras) {
+        applyExtras(attacker, target, spec.extras, converted, absorb, active);
+    }
+
+    /** Set completo de Valkyrie, Phoenix, Neptune, arcane o black steel: daño elemental por golpe (sujeto a la restriccion de elemento). */
+    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec, float hit) {
+        List<WeaponBalance.Extra> extras = ArmorSetBonus.extras(attacker, hit);
+        if (extras.isEmpty()) {
+            return;
+        }
+        ResourceKey<DamageType> converted = ElementalRestriction.converterElement(attacker);
+        ResourceKey<DamageType> active = ElementalRestriction.activeElement(attacker, weaponSpec);
+        if (active == null) {
+            active = extras.get(0).element(); // ni la raza ni el arma tienen elemento: vale el del set
+        }
+        ResourceKey<DamageType> absorb = converted == null ? ElementalRestriction.skillAbsorbElement(attacker, weaponSpec) : null;
+        applyExtras(attacker, target, extras, converted, absorb, active);
+    }
+
+    /** Los elementos que suma el golpe: el convertidor y la habilidad de absorcion mandan; si no, solo el que le funciona a este jugador. */
+    private static void applyExtras(Player attacker, LivingEntity target, List<WeaponBalance.Extra> extras, @Nullable ResourceKey<DamageType> converted,
+                                    @Nullable ResourceKey<DamageType> absorb, @Nullable ResourceKey<DamageType> active) {
+        for (WeaponBalance.Extra extra : extras) {
             if (converted != null) {
                 extra(target, attacker, converted, extra.amount());
             } else if (absorb != null) {
@@ -155,41 +182,13 @@ public final class WeaponElemental {
         }
     }
 
-    /** Set completo de Valkyrie, Phoenix, Neptune, arcane o black steel: daño elemental por golpe (sujeto a la restriccion de elemento). */
-    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec, float hit) {
-        List<WeaponBalance.Extra> extras = com.tcorigenes.tcorigenes.weapon.ArmorSetBonus.extras(attacker, hit);
-        if (extras.isEmpty()) {
-            return;
-        }
-        ResourceKey<DamageType> converted = ElementalRestriction.converterElement(attacker);
-        ResourceKey<DamageType> active = ElementalRestriction.activeElement(attacker, weaponSpec);
-        if (active == null) {
-            active = extras.get(0).element(); // ni la raza ni el arma tienen elemento: vale el del set
-        }
-        ResourceKey<DamageType> absorb = converted == null ? ElementalRestriction.skillAbsorbElement(attacker, weaponSpec) : null;
-        for (WeaponBalance.Extra extra : extras) {
-            if (converted != null) {
-                extra(target, attacker, converted, extra.amount());
-            } else if (absorb != null) {
-                long fireAt = target.level().getGameTime() + PendingElementalHits.SAFE_DELAY_TICKS;
-                if (extra.element().equals(absorb)) {
-                    PendingElementalHits.queue(target, attacker, absorb, extra.amount(), fireAt);
-                } else {
-                    PendingElementalHits.queueNoEffect(target, attacker, absorb, extra.amount(), fireAt);
-                }
-            } else if (extra.element().equals(active)) {
-                extra(target, attacker, extra.element(), extra.amount());
-            }
-        }
-    }
-
     /** Endersoul Hand equipada como guante: +30 de daño elemental ender por golpe (sujeto a la restriccion de elemento). */
     private static void applyGlove(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec) {
-        if (!com.tcorigenes.tcorigenes.compat.EndersoulGlove.isEquipped(attacker)) {
+        if (!EndersoulGlove.isEquipped(attacker)) {
             return;
         }
         ResourceKey<DamageType> converted = ElementalRestriction.converterElement(attacker);
-        ResourceKey<DamageType> element = com.tudominio.elementaldamage.ModDamageTypes.ENDER_ELEMENTAL;
+        ResourceKey<DamageType> element = ModDamageTypes.ENDER_ELEMENTAL;
         if (converted != null) {
             element = converted;
         } else {
@@ -198,7 +197,7 @@ public final class WeaponElemental {
                 return; // el jugador solo puede usar otro elemento
             }
         }
-        extra(target, attacker, element, com.tcorigenes.tcorigenes.compat.EndersoulGlove.ENDER_DAMAGE);
+        extra(target, attacker, element, EndersoulGlove.ENDER_DAMAGE);
     }
 
     private static void extra(LivingEntity target, Player attacker, ResourceKey<DamageType> element, float amount) {
@@ -206,12 +205,6 @@ public final class WeaponElemental {
                 target.level().getGameTime() + PendingElementalHits.SAFE_DELAY_TICKS);
     }
 
-    /**
-     * Devuelve el elemento del golpe que toca (null = normal). La memoria del ultimo golpe se guarda en los datos
-     * persistentes del jugador, por arma (no en el NBT del item: cada cambio de NBT en la mano hace que el cliente
-     * repita la animacion de equipar). Todos los impactos de un mismo ataque (barrido, habilidades de varios
-     * golpes) caen dentro de SWING_GROUP_TICKS y comparten elemento; recien el ataque siguiente avanza el ciclo.
-     */
     /**
      * Los golpes de las habilidades de Celestisynth salen con tipos de daño propios del mod. Cada golpe de una habilidad de varios golpes
      * tiene que avanzar el ciclo (pedido de alejandr0), asi que en esos casos solo se agrupan los que caen en el MISMO tick (un area que
@@ -221,6 +214,12 @@ public final class WeaponElemental {
         return event.getSource().typeHolder().unwrapKey().map(k -> k.location().getNamespace().equals("celestisynth")).orElse(false);
     }
 
+    /**
+     * Devuelve el elemento del golpe que toca (null = normal). La memoria del ultimo golpe se guarda en los datos
+     * persistentes del jugador, por arma (no en el NBT del item: cada cambio de NBT en la mano hace que el cliente
+     * repita la animacion de equipar). Todos los impactos de un mismo ataque (barrido, habilidades de varios
+     * golpes) caen dentro de SWING_GROUP_TICKS y comparten elemento; recien el ataque siguiente avanza el ciclo.
+     */
     private static ResourceKey<DamageType> nextSlot(Player attacker, ResourceLocation itemId, List<ResourceKey<DamageType>> cycle,
             boolean groupSwing, int groupWindowTicks) {
         return cycle.get(nextIndex(attacker, itemId, cycle.size(), groupSwing, groupWindowTicks));
@@ -263,7 +262,7 @@ public final class WeaponElemental {
 
     /** Al aparecer un proyectil de un arma con elemento por proyectil (torbellinos): le toca el siguiente del ciclo. */
     public static void onProjectileSpawn(Entity entity) {
-        if (entity.level().isClientSide() || !(entity instanceof net.minecraft.world.entity.projectile.Projectile projectile)
+        if (entity.level().isClientSide() || !(entity instanceof Projectile projectile)
                 || !(projectile.getOwner() instanceof Player owner)) {
             return;
         }
