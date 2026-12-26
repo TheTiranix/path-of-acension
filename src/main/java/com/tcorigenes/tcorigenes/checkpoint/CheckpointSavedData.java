@@ -22,12 +22,14 @@ public final class CheckpointSavedData extends SavedData {
     UUID initialId;
     /** Proximo numero de save que se le asigna a un punto de guardado nuevo. */
     int nextNumber = 1;
-    /** Tick (overworld) del ultimo save de cama creado: cooldown de 1 dia entre saves. Long.MIN_VALUE = ninguno. */
+    /** Tick (overworld) del ultimo save de cama creado: cooldown entre saves. Long.MIN_VALUE = ninguno. */
     long lastSaveTick = Long.MIN_VALUE;
     /** Cama que es el punto de guardado vigente de cada jugador (la ultima que coloco): "dim|pos". */
     final Map<UUID, String> saveBed = new HashMap<>();
-    /** Camas recien colocadas ("dim|pos" -> tick): hay que esperar 1 dia para poder guardar en ellas. */
+    /** Desde cuando se espera en cada cama nueva ("dim|pos" -> tick) para poder guardar en ella. */
     final Map<String, Long> bedPlacedAt = new HashMap<>();
+    /** Camas colocadas que su dueño todavia no toco ("dim|pos" -> dueño): recien al hacerles click derecho pasan a ser su punto de guardado. */
+    final Map<String, UUID> newBeds = new HashMap<>();
 
     public static CheckpointSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(CheckpointSavedData::load, CheckpointSavedData::new, KEY);
@@ -60,6 +62,10 @@ public final class CheckpointSavedData extends SavedData {
         ListTag saveBeds = tag.getList("save_beds", Tag.TAG_COMPOUND);
         for (int i = 0; i < saveBeds.size(); i++) {
             data.saveBed.put(saveBeds.getCompound(i).getUUID("o"), saveBeds.getCompound(i).getString("k"));
+        }
+        ListTag newBeds = tag.getList("new_beds", Tag.TAG_COMPOUND);
+        for (int i = 0; i < newBeds.size(); i++) {
+            data.newBeds.put(newBeds.getCompound(i).getString("k"), newBeds.getCompound(i).getUUID("o"));
         }
         ListTag beds = tag.getList("beds", Tag.TAG_COMPOUND);
         for (int i = 0; i < beds.size(); i++) {
@@ -98,6 +104,14 @@ public final class CheckpointSavedData extends SavedData {
             saveBeds.add(entry);
         });
         tag.put("save_beds", saveBeds);
+        ListTag newBeds = new ListTag();
+        this.newBeds.forEach((key, owner) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("k", key);
+            entry.putUUID("o", owner);
+            newBeds.add(entry);
+        });
+        tag.put("new_beds", newBeds);
         return tag;
     }
 }

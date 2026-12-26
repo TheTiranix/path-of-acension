@@ -20,7 +20,8 @@ public final class DataEdits {
     /** Recetas que ya no van. */
     private static final Set<String> GONE = Set.of("valoria:sapphire_block", "valoria:sapphire_from_block", "valoria:sapphire_gem_from_smelting",
             "valoria:sapphire_gem_from_blasting", "valoria:deepslate_sapphire_gem_from_smelting", "valoria:deepslate_sapphire_gem_from_blasting",
-            "born_in_chaos_v1:nightmare_mask_k", "born_in_chaos_v1:nightmare_robe_k", "born_in_chaos_v1:nightmare_pantsk", "born_in_chaos_v1:nightmare_boots_k");
+            "born_in_chaos_v1:nightmare_mask_k", "born_in_chaos_v1:nightmare_robe_k", "born_in_chaos_v1:nightmare_pantsk", "born_in_chaos_v1:nightmare_boots_k",
+            "minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots"); // las de Ice and Fire, solo con cadenas
     /** Los sets de Iron's Spellbooks con receta propia nuestra (ver tools/gen_mage_sets.py). */
     private static final List<String> OWN_SETS = List.of("cryomancer_", "shadowwalker_", "pumpkin_", "wandering_magician_", "cultist_");
 
@@ -65,6 +66,9 @@ public final class DataEdits {
         files.replaceAll((id, json) -> {
             if (id.getNamespace().equals("ars_nouveau") && id.getPath().startsWith("battlemage_")) {
                 return JsonParser.parseString(json.toString().replace("\"minecraft:diamond_", "\"testamentodelacarne:sapphire_")); // tambien en el aparato va con zafiro
+            }
+            if (id.getNamespace().equals("ars_nouveau") && (id.getPath().startsWith("arcanist_") || id.getPath().startsWith("sorcerer_"))) {
+                return JsonParser.parseString(json.toString().replace("\"ars_nouveau:magebloom_fiber\"", "\"testamentodelacarne:fragmento_de_memoria\"")); // como en la mesa
             }
             if (!id.getNamespace().equals("valoria")) {
                 return json;

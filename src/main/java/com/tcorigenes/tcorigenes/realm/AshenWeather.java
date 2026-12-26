@@ -29,7 +29,7 @@ public final class AshenWeather {
 
     /** De 0 (calma) a 1 (la peor), sin las rafagas. */
     public static float storm(Level level) {
-        long time = level.getDayTime();
+        long time = level.getGameTime();
         int s = HellShape.hash((int) Math.floorDiv(time, PERIOD), 911, 5);
         double length = 2400 + 3000 * HellShape.rand(s, 1), since = Math.floorMod(time, PERIOD) - (PERIOD - length) * HellShape.rand(s, 2);
         double edge = Mth.clamp(Math.min(since, length - since) / 500.0, 0.0, 1.0);
@@ -57,7 +57,7 @@ public final class AshenWeather {
 
     /** Hacia donde sopla: cada tormenta para un lado, girando de a poco. */
     public static Vec3 way(Level level) {
-        long time = level.getDayTime();
+        long time = level.getGameTime();
         double a = HellShape.rand(HellShape.hash((int) Math.floorDiv(time, PERIOD), 911, 5), 4) * Mth.TWO_PI + 0.4 * Math.sin(time * 0.002);
         return new Vec3(Math.cos(a), 0, Math.sin(a));
     }

@@ -23,6 +23,8 @@ public final class Checkpoint {
     long supersededAtTick = -1;
     /** false = la cama de este save ya no sirve como punto de reaparicion (el jugador puso otra), pero el save sigue en la lista y se puede cargar. */
     boolean respawnEnabled = true;
+    /** Dia de juego (empezando en 1) en que se creo el save. */
+    long day;
     /** Numero de save por orden de creacion (Save 1, Save 2...); no cambia aunque otros saves se borren. 0 = todavia sin asignar. */
     int number = 0;
 
@@ -38,9 +40,13 @@ public final class Checkpoint {
         return this.number;
     }
 
-    /** Dia de juego (empezando en 1) en que se creo el save. */
     public long day() {
-        return this.placedAtTick / 24000L + 1L;
+        return this.day;
+    }
+
+    /** Los saves de antes no lo guardaban: el dia era el tiempo jugado de a 20 minutos. */
+    public static long dayOf(CompoundTag tag) {
+        return tag.contains("day") ? tag.getLong("day") : tag.getLong("placedAt") / 24000L + 1L;
     }
 
     public boolean isActive(long now) {
@@ -56,6 +62,7 @@ public final class Checkpoint {
         tag.putLong("supersededAt", this.supersededAtTick);
         tag.putBoolean("respawn", this.respawnEnabled);
         tag.putInt("number", this.number);
+        tag.putLong("day", this.day);
         return tag;
     }
 
@@ -68,6 +75,7 @@ public final class Checkpoint {
         checkpoint.supersededAtTick = tag.contains("supersededAt") ? tag.getLong("supersededAt") : -1;
         checkpoint.respawnEnabled = !tag.contains("respawn") || tag.getBoolean("respawn");
         checkpoint.number = tag.getInt("number");
+        checkpoint.day = dayOf(tag);
         return checkpoint;
     }
 }

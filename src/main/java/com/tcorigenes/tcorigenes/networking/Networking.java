@@ -27,6 +27,7 @@ import com.tcorigenes.tcorigenes.networking.packet.RaceSyncPacket;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SayPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket;
+import com.tcorigenes.tcorigenes.networking.packet.SleepDebtPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkActionPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
@@ -111,6 +112,7 @@ public class Networking {
         toServer(OpenProfilePacket.class, OpenProfilePacket::toBytes, OpenProfilePacket::new, OpenProfilePacket::handle);
         toClient(RacialStateSyncPacket.class, RacialStateSyncPacket::toBytes, RacialStateSyncPacket::new, RacialStateSyncPacket::handle);
         toClient(ProfileDataPacket.class, ProfileDataPacket::toBytes, ProfileDataPacket::new, ProfileDataPacket::handle);
+        toClient(SleepDebtPacket.class, SleepDebtPacket::toBytes, SleepDebtPacket::new, SleepDebtPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

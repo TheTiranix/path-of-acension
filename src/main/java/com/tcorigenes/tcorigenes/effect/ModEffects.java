@@ -2,9 +2,12 @@
 package com.tcorigenes.tcorigenes.effect;
 
 import com.tcorigenes.tcorigenes.TCOrigenes;
+import com.tcorigenes.tcorigenes.compat.TanCompat;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.alchemy.Potion;
@@ -22,13 +25,28 @@ public final class ModEffects {
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, TCOrigenes.MOD_ID);
     public static final DeferredRegister<Potion> POTIONS = DeferredRegister.create(ForgeRegistries.POTIONS, TCOrigenes.MOD_ID);
 
-    private static final class MarkerEffect extends MobEffect {
+    private static class MarkerEffect extends MobEffect {
         MarkerEffect(int color) {
             super(MobEffectCategory.BENEFICIAL, color);
         }
     }
 
     public static final RegistryObject<MobEffect> AQUATIC_ENZYME = EFFECTS.register("enzima_acuatica", () -> new MarkerEffect(0x2A6BFF));
+
+    /** No tener sed: la barra queda llena mientras dura. */
+    public static final RegistryObject<MobEffect> NO_THIRST = EFFECTS.register("sin_sed", () -> new MarkerEffect(0x3FC9D6) {
+        @Override
+        public boolean isDurationEffectTick(int duration, int amplifier) {
+            return true;
+        }
+
+        @Override
+        public void applyEffectTick(LivingEntity entity, int amplifier) {
+            if (entity instanceof ServerPlayer player && TanCompat.isLoaded()) {
+                TanCompat.fillThirst(player);
+            }
+        }
+    });
 
     /** La falta de aire de la Luna: un poco menos de fuerza y de velocidad. El mareo, el daño y la muerte los pone realm.MoonHazards. */
     public static final RegistryObject<MobEffect> HYPOXIA = EFFECTS.register("hipoxia", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x6F8FC8) {
@@ -41,6 +59,9 @@ public final class ModEffects {
 
     public static final RegistryObject<Potion> AQUATIC_ENZYME_POTION = POTIONS.register("enzima_acuatica",
             () -> new Potion("enzima_acuatica", new MobEffectInstance(AQUATIC_ENZYME.get(), 20 * 60 * 3)));
+
+    public static final RegistryObject<Potion> NO_THIRST_POTION = POTIONS.register("sin_sed",
+            () -> new Potion("sin_sed", new MobEffectInstance(NO_THIRST.get(), 20 * 60 * 8)));
 
     private ModEffects() {
     }

@@ -17,7 +17,9 @@
     "KingdomBlocksMixin",
     "KingdomIntrudersMixin",
     "WardMixin",
-    "LongDaysMixin",
+    "OwnClockMixin",
+    "ServerClockMixin",
+    "TimeCommandMixin",
     "LevelRandomMixin",
     "MobTargetHelperMixin",
     "WeaponRegistryMixin",
@@ -65,6 +67,7 @@
     "EntitySightMixin",
     "BannerSightMixin",
     "BurntSightMixin",
+    "ClientClockMixin",
     "HolyHellRingsMixin"
   ]
 }

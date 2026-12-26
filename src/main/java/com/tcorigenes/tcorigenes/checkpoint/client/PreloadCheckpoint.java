@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.checkpoint.client;
 
+import com.tcorigenes.tcorigenes.checkpoint.Checkpoint;
 import com.tcorigenes.tcorigenes.checkpoint.CheckpointSnapshotter;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -101,7 +102,7 @@ public final class PreloadCheckpoint {
                     CompoundTag tag = list.getCompound(i);
                     UUID id = tag.getUUID("id");
                     if (Files.isDirectory(snapshots.resolve(id.toString()))) {
-                        result.add(new Entry(id, tag.getInt("number"), tag.getLong("placedAt") / 24000L + 1L, false));
+                        result.add(new Entry(id, tag.getInt("number"), Checkpoint.dayOf(tag), false));
                     }
                 }
             } catch (IOException | RuntimeException e) {

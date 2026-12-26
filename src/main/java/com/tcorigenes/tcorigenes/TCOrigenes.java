@@ -59,8 +59,10 @@ import com.tcorigenes.tcorigenes.worldgen.OreLayers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -190,14 +192,16 @@ public class TCOrigenes {
         if (ModList.get().isLoaded("toughasnails")) {
             event.enqueueWork(TanCompat::registerClimate);
         }
-        // Pocion de Enzima Acuatica: pocion rara (awkward) + cristales de prismarina.
-        event.enqueueWork(() -> BrewingRecipeRegistry.addRecipe(
-                StrictNBTIngredient.of(PotionUtils.setPotion(
-                        new ItemStack(Items.POTION), Potions.AWKWARD)),
-                Ingredient.of(Items.PRISMARINE_CRYSTALS),
-                PotionUtils.setPotion(
-                        new ItemStack(Items.POTION),
-                        ModEffects.AQUATIC_ENZYME_POTION.get())));
+        event.enqueueWork(() -> {
+            brew(Items.PRISMARINE_CRYSTALS, ModEffects.AQUATIC_ENZYME_POTION.get());
+            brew(Items.CACTUS, ModEffects.NO_THIRST_POTION.get());
+        });
+    }
+
+    /** Las pociones propias salen de la pocion rara (awkward) y un ingrediente. */
+    private static void brew(Item ingredient, Potion result) {
+        BrewingRecipeRegistry.addRecipe(StrictNBTIngredient.of(PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.AWKWARD)), Ingredient.of(ingredient),
+                PotionUtils.setPotion(new ItemStack(Items.POTION), result));
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {

@@ -45,6 +45,7 @@ import toughasnails.temperature.TemperatureOverlayRenderer;
  */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class HudOverrides {
+    private static final ResourceLocation SANITY = ResourceLocation.fromNamespaceAndPath("sanitydim", "sanitydim.sanity_indicator");
     private static final ResourceLocation ICONS = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/hud_icons.png");
     private static final ResourceLocation VANILLA_ICONS = ResourceLocation.withDefaultNamespace("textures/gui/icons.png"); // las burbujas de aire
     private static final ResourceLocation BAR = tex("bar");
@@ -249,6 +250,27 @@ public final class HudOverrides {
      * tiene su barra, se cancela la capa del aire antes que nadie (prioridad maxima) y las burbujas de vanilla se dibujan a mano (misma cuenta
      * que Gui.renderAir), sobre las filas de barras.
      */
+    /** El cerebro de la cordura solo le hace lugar al casillero de la mano izquierda si tiene algo, y este HUD lo muestra siempre: con la mano vacia lo tapaba. */
+    private static boolean covers(RenderGuiOverlayEvent event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return event.getOverlay().id().equals(SANITY) && player != null && HudConfig.CUSTOM_HUD.get() && player.getOffhandItem().isEmpty() && player.getMainArm() == HumanoidArm.RIGHT;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void beforeSanity(RenderGuiOverlayEvent.Pre event) {
+        if (covers(event)) {
+            event.getGuiGraphics().pose().pushPose();
+            event.getGuiGraphics().pose().translate(-29.0F, 0.0F, 0.0F); // lo mismo que se corre solo
+        }
+    }
+
+    @SubscribeEvent
+    public static void afterSanity(RenderGuiOverlayEvent.Post event) {
+        if (covers(event)) {
+            event.getGuiGraphics().pose().popPose();
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAirOverlay(RenderGuiOverlayEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();

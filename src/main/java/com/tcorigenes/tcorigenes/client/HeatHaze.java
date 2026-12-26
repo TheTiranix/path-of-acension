@@ -2,16 +2,12 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.tcorigenes.tcorigenes.realm.AshenWeather;
-import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -24,17 +20,9 @@ import org.joml.Vector4f;
  * que trae lo suyo. shaders/core/heat_haze.
  */
 public final class HeatHaze {
-    private static ShaderInstance shader;
+    static ShaderInstance shader;
 
     private HeatHaze() {
-    }
-
-    @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    static final class Register {
-        @SubscribeEvent
-        public static void onShaders(RegisterShadersEvent event) throws IOException {
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("tcorigenes", "heat_haze"), DefaultVertexFormat.POSITION_TEX), s -> shader = s);
-        }
     }
 
     private static boolean isShaderpackOn() {

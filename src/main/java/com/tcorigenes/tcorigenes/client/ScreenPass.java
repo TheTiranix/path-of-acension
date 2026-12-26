@@ -11,14 +11,38 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /** Los efectos sobre la imagen ya dibujada: copia lo que hay en pantalla y la vuelve a pintar entera con un shader que lee esa copia (Sampler0, y la profundidad en Sampler1). */
 final class ScreenPass {
     private static RenderTarget before;
 
     private ScreenPass() {
+    }
+
+    /**
+     * Se registran todos aca. Forge distingue a los que escuchan un evento por paquete, nombre corto de la clase y metodo: con un Register adentro de cada efecto llamaba
+     * tantas veces al primero y los otros no cargaban nunca.
+     */
+    @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    static final class Register {
+        @SubscribeEvent
+        public static void onShaders(RegisterShadersEvent event) throws IOException {
+            event.registerShader(load(event, "sun_burn"), shader -> SunGlare.shader = shader);
+            event.registerShader(load(event, "heat_haze"), shader -> HeatHaze.shader = shader);
+            event.registerShader(load(event, "drowsy"), shader -> Drowsy.shader = shader);
+        }
+
+        private static ShaderInstance load(RegisterShadersEvent event, String name) throws IOException {
+            return new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("tcorigenes", name), DefaultVertexFormat.POSITION_TEX);
+        }
     }
 
     static void draw(ShaderInstance shader, boolean depth) {

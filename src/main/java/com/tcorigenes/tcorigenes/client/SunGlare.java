@@ -1,23 +1,19 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.tcorigenes.tcorigenes.effect.ModEffects;
 import com.tcorigenes.tcorigenes.realm.AshenHazards;
 import com.tcorigenes.tcorigenes.realm.AshenWeather;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -46,19 +42,11 @@ public final class SunGlare {
     private static final int MOST = 6;
     private static final List<Spot> SPOTS = new ArrayList<>();
     /** Su json declara la misma mezcla que los de vanilla: si no, el juego le cambia la mezcla a lo que se dibuja despues. */
-    private static ShaderInstance shader;
+    static ShaderInstance shader;
     private static float glare, burn, lids, wereLids;
     private static int clock, blink = -100;
 
     private SunGlare() {
-    }
-
-    @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    static final class Register {
-        @SubscribeEvent
-        public static void onShaders(RegisterShadersEvent event) throws IOException {
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("tcorigenes", "sun_burn"), DefaultVertexFormat.POSITION_TEX), s -> shader = s);
-        }
     }
 
     @SubscribeEvent

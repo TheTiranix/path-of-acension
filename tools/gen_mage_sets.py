@@ -42,7 +42,7 @@ CLOTH, RUNE = f'{IRON}:magic_cloth', f'{IRON}:blood_rune'
 for piece in PIECES:
     # Ars Nouveau en la mesa comun: lo mismo que pedia el aparato, y la Battlemage con piezas de zafiro
     for mage, base in (('sorcerer', 'minecraft:golden_'), ('arcanist', 'minecraft:iron_'), ('battlemage', f'{MOD}:sapphire_')):
-        shaped(f'{mage}_{piece}', f'ars_nouveau:{mage}_{ARS[piece]}', [' F ', 'FXF', ' F '], F='ars_nouveau:magebloom_fiber', X=base + piece)
+        shaped(f'{mage}_{piece}', f'ars_nouveau:{mage}_{ARS[piece]}', [' F ', 'FXF', ' F '], F='ars_nouveau:magebloom_fiber' if mage == 'battlemage' else 'testamentodelacarne:fragmento_de_memoria', X=base + piece)
     write(os.path.join(RECIPES, f'wandering_magician_{piece}.json'), {
         'type': 'minecraft:crafting_shapeless', 'category': 'equipment', 'result': {'item': f'{IRON}:wandering_magician_{piece}'},
         'ingredients': [{'item': f'minecraft:leather_{piece}'}, {'item': f'{IRON}:arcane_essence'}, {'item': 'minecraft:gold_ingot'}, {'item': 'minecraft:gold_ingot'}, {'tag': SILVER[1:]}]})

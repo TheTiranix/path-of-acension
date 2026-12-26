@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.checkpoint;
 
 import com.tcorigenes.tcorigenes.block.ModBlocks;
 import com.tcorigenes.tcorigenes.block.PlayerRespawnBlock;
+import com.tcorigenes.tcorigenes.core.SleepDebt;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import java.util.ArrayList;
@@ -26,12 +27,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -48,14 +54,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class CheckpointManager {
-    /** Espera de una cama recien colocada: 10 minutos (medio dia de Minecraft). */
+    /** Espera de una cama nueva, desde que se la toca por primera vez: 10 minutos. */
     private static final long NEW_BED_WAIT_TICKS = 12000;
-    /**
-     * Cooldown entre saves de cama (pedido de alejandr0): el minimo para que durmiendo en el ultimo tic de la noche
-     * (tic 23459 del dia) se pueda guardar de nuevo en el primer tic de la noche siguiente (tic 12542 del dia que sigue):
-     * 12542 + 24000 - 23459 = 13083 ticks, unos 11 minutos. Como solo se guarda durmiendo y solo se duerme de noche, en la
-     * practica es "hay que esperar a la siguiente noche".
-     */
+    /** Cooldown entre saves de cama (pedido de alejandr0): 10 minutos. Como solo se guarda durmiendo y al dormir se pasa la noche, en la practica es "hay que esperar a la siguiente". */
     private static final long SAVE_COOLDOWN_TICKS = 12000;
     private static final String PREFERRED_KEY = "tc_preferred_checkpoint";
 
@@ -108,7 +109,9 @@ public final class CheckpointManager {
         boolean wasSleeping = SLEEPING_NOW.contains(player.getUUID());
         if (sleepingNow && !wasSleeping) {
             SLEEPING_NOW.add(player.getUUID());
-            openCheckpointScreen(player);
+            if (!SleepDebt.isFainted(player)) {
+                openCheckpointScreen(player);
+            }
         } else if (!sleepingNow && wasSleeping) {
             SLEEPING_NOW.remove(player.getUUID());
         }
@@ -121,6 +124,11 @@ public final class CheckpointManager {
                 && !isSaveBed(player, player.getSleepingPos().get())) {
             player.displayClientMessage(Component.translatable("pa.msg.69a3cef623")
                     .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        long wait = player.getServer() == null ? 0 : player.getSleepingPos().map(bed -> newBedWait(player, bed)).orElse(0L);
+        if (wait > 0) { // en una cama nueva todavia no se puede guardar: que duerma y listo
+            player.displayClientMessage(Component.translatable("pa.msg.6f210f3e3a", describeTicks(wait)).withStyle(ChatFormatting.RED), true);
             return;
         }
         sendCheckpointScreen(player, false);
@@ -199,24 +207,59 @@ public final class CheckpointManager {
         return dimension.location() + "|" + pos.asLong();
     }
 
-    /** Al COLOCAR una cama: se anota (hay que esperar 1 dia para guardar en ella) y la cama anterior
-     *  del jugador deja de ser punto de guardado (se borra su save). */
+    /** La misma para las dos mitades: la de los pies. */
+    private static String bedKey(Level level, BlockPos pos, BlockState bed) {
+        boolean head = bed.hasProperty(BedBlock.PART) && bed.hasProperty(BedBlock.FACING) && bed.getValue(BedBlock.PART) == BedPart.HEAD;
+        return bedKey(level.dimension(), head ? pos.relative(bed.getValue(BedBlock.FACING).getOpposite()) : pos);
+    }
+
+    /** Colocar una cama no cambia nada todavia (pedido de alejandr0): solo se anota de quien es. */
     @SubscribeEvent
     public static void onBedPlaced(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !event.getPlacedBlock().is(BlockTags.BEDS)
                 || player.getServer() == null) {
             return;
         }
-        MinecraftServer server = player.getServer();
-        CheckpointSavedData data = CheckpointSavedData.get(server);
-        data.bedPlacedAt.put(bedKey(player.level().dimension(), event.getPos()), player.level().getGameTime());
-        String previous = data.saveBed.put(player.getUUID(), bedKey(player.level().dimension(), event.getPos()));
+        CheckpointSavedData data = CheckpointSavedData.get(player.getServer());
+        data.newBeds.put(bedKey(player.level(), event.getPos(), event.getPlacedBlock()), player.getUUID());
+        data.setDirty();
+    }
+
+    /** El primer click derecho en una cama que coloco: pasa a ser su punto de guardado, la anterior deja de serlo y empieza la espera para guardar en ella. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBedUsed(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) {
+            return;
+        }
+        BlockState state = player.level().getBlockState(event.getPos());
+        if (!state.is(BlockTags.BEDS)) {
+            return;
+        }
+        CheckpointSavedData data = CheckpointSavedData.get(player.getServer());
+        String key = bedKey(player.level(), event.getPos(), state);
+        if (!data.newBeds.remove(key, player.getUUID())) {
+            return;
+        }
+        data.bedPlacedAt.put(key, player.level().getGameTime());
+        String previous = data.saveBed.put(player.getUUID(), key);
         data.setDirty();
         player.displayClientMessage(Component.translatable(previous != null ? "pa.m.newbed_replace" : "pa.m.newbed")
                 .withStyle(ChatFormatting.GOLD), false);
     }
 
-    /** Solo la ultima cama que colocaste sirve para guardar; sin ninguna registrada (camas de antes del cambio), cualquiera. */
+    /** Cuantos ticks faltan para poder guardar en esa cama, si es nueva. */
+    private static long newBedWait(ServerPlayer player, BlockPos bedPos) {
+        String prefix = player.level().dimension().location() + "|";
+        long now = player.level().getGameTime(), wait = 0;
+        for (var entry : CheckpointSavedData.get(player.getServer()).bedPlacedAt.entrySet()) {
+            if (entry.getKey().startsWith(prefix) && BlockPos.of(Long.parseLong(entry.getKey().substring(prefix.length()))).distManhattan(bedPos) <= 1) {
+                wait = Math.max(wait, NEW_BED_WAIT_TICKS - (now - entry.getValue()));
+            }
+        }
+        return wait;
+    }
+
+    /** Solo la ultima cama que colocaste (y tocaste) sirve para guardar; sin ninguna registrada (camas de antes del cambio), cualquiera. */
     private static boolean isSaveBed(ServerPlayer player, BlockPos bedPos) {
         String key = CheckpointSavedData.get(player.getServer()).saveBed.get(player.getUUID());
         if (key == null) {
@@ -229,8 +272,8 @@ public final class CheckpointManager {
         return BlockPos.of(Long.parseLong(key.substring(prefix.length()))).distManhattan(bedPos) <= 1;
     }
 
-    /** Crea un save de cama nuevo, o si replaceId != null SOBRESCRIBE ese. Respeta el cooldown de 1 dia
-     *  entre saves y la espera de 1 dia de una cama recien colocada. */
+    /** Crea un save de cama nuevo, o si replaceId != null SOBRESCRIBE ese. Respeta el cooldown de 10 minutos
+     *  entre saves y los 10 minutos de una cama nueva. */
     public static void createCheckpoint(ServerPlayer player, BlockPos bedPos, UUID replaceId) {
         createCheckpoint(player, bedPos, replaceId, false);
     }
@@ -239,7 +282,7 @@ public final class CheckpointManager {
     private static final Set<UUID> FORCED_SAVE = new HashSet<>();
 
     /** Pedido de alejandr0: comando para abrir la interfaz de guardado pasando todas las restricciones (cama, espera de
-     *  1 dia entre saves y de 1 dia en una cama nueva). */
+     *  10 minutos entre saves y de 10 en una cama nueva). */
     public static void openForcedSaveScreen(ServerPlayer player) {
         FORCED_SAVE.add(player.getUUID());
         sendCheckpointScreen(player, false);
@@ -262,17 +305,10 @@ public final class CheckpointManager {
                     .withStyle(ChatFormatting.RED), false);
             return;
         }
-        for (var entry : force ? Collections.<String, Long>emptyMap().entrySet() : data.bedPlacedAt.entrySet()) {
-            String prefix = player.level().dimension().location() + "|";
-            if (!entry.getKey().startsWith(prefix)) {
-                continue;
-            }
-            BlockPos placed = BlockPos.of(Long.parseLong(entry.getKey().substring(prefix.length())));
-            if (placed.distManhattan(bedPos) <= 1 && now - entry.getValue() < NEW_BED_WAIT_TICKS) {
-                player.displayClientMessage(Component.translatable("pa.msg.6f210f3e3a", describeTicks(NEW_BED_WAIT_TICKS - (now - entry.getValue())))
-                        .withStyle(ChatFormatting.RED), false);
-                return;
-            }
+        long wait = force ? 0 : newBedWait(player, bedPos);
+        if (wait > 0) {
+            player.displayClientMessage(Component.translatable("pa.msg.6f210f3e3a", describeTicks(wait)).withStyle(ChatFormatting.RED), false);
+            return;
         }
         if (replaceId != null) {
             data.checkpoints.removeIf(c -> c.id.equals(replaceId));
@@ -281,6 +317,7 @@ public final class CheckpointManager {
         Checkpoint created = new Checkpoint(UUID.randomUUID(), player.getUUID(), player.level().dimension(),
                 bedPos.immutable(), now);
         created.number = data.nextNumber++;
+        created.day = server.overworld().getDayTime() / 24000L + 1L;
         data.checkpoints.add(created);
         data.lastSaveTick = now;
         data.setDirty();
@@ -318,6 +355,9 @@ public final class CheckpointManager {
         }
         MinecraftServer server = level.getServer();
         CheckpointSavedData data = CheckpointSavedData.get(server);
+        if (data.newBeds.remove(bedKey(level, event.getPos(), event.getState())) != null) {
+            data.setDirty();
+        }
         List<Checkpoint> removed = new ArrayList<>();
         data.checkpoints.removeIf(checkpoint -> {
             boolean match = checkpoint.dimension.equals(level.dimension()) && checkpoint.pos.equals(event.getPos());

@@ -483,5 +483,27 @@
         "name": "tcorigenes:voice/m_surprised_06"
       }
     ]
+  },
+  "yawn": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_yawn_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_yawn_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_yawn_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_yawn_04"
+      },
+      {
+        "name": "tcorigenes:voice/h_yawn_05"
+      },
+      {
+        "name": "tcorigenes:voice/h_yawn_06"
+      }
+    ]
   }
 }
