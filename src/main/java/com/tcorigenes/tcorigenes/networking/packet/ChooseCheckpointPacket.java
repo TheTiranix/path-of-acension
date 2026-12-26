@@ -43,6 +43,10 @@ public class ChooseCheckpointPacket {
             if (player == null) {
                 return;
             }
+            if (this.load && this.checkpointId == null) {
+                CheckpointManager.staysHere(player);
+                return;
+            }
             boolean forced = !this.load && CheckpointManager.consumeForcedSave(player);
             if (this.checkpointId == null) {
                 if (forced) {
@@ -70,7 +74,7 @@ public class ChooseCheckpointPacket {
                     if (started) {
                         com.tcorigenes.tcorigenes.checkpoint.WorldRestoreManager.markSkipNextLoadScreen(player.getServer());
                     } else {
-                        CheckpointManager.loadFailed(player);
+                        CheckpointManager.staysHere(player);
                     }
                 }
             });

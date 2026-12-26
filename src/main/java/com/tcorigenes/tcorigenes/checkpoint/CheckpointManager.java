@@ -66,8 +66,8 @@ public final class CheckpointManager {
         }
     }
 
-    /** El save elegido no se pudo cargar: se queda en este mundo, y ahi si lo lastiman. */
-    public static void loadFailed(ServerPlayer player) {
+    /** No se cargo ningun save (no eligio, o fallo): se queda en este mundo, y ahi si lo lastiman. */
+    public static void staysHere(ServerPlayer player) {
         LOADING.remove(player.getUUID());
     }
 

@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.core.capability.event;
 
 import com.tcorigenes.tcorigenes.core.WeaponWeights;
+import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tudominio.elementaldamage.ModAttributes;
@@ -80,6 +81,15 @@ public final class WeaponRules {
             event.setCanceled(true);
         } else if (blockedByAnimaRule(player)) {
             player.displayClientMessage(Component.translatable("pa.msg.ee14e29bdb"), true);
+            event.setCanceled(true);
+        }
+    }
+
+    /** Con una ballesta en la mano, o agarrado a una fija, no se pega. */
+    @SubscribeEvent
+    public static void onCrossbowAttack(AttackEntityEvent event) {
+        Player player = event.getEntity();
+        if (player.getMainHandItem().getItem() instanceof CrossbowItem || HeavyCrossbowBlockEntity.isManning(player)) {
             event.setCanceled(true);
         }
     }

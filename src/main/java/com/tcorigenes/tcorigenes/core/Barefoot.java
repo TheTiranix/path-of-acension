@@ -17,7 +17,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
-/** Caminar descalzo lastima: rapido sobre la piedra, de a poco sobre el pasto, la tierra o la madera, y nada sobre lana, musgo o heno. Nunca llega a matar. */
+/** Caminar descalzo por Ashen Realm lastima: rapido sobre la arena al sol o la piedra, de a poco sobre lo demas, y nada sobre lana, musgo o heno. Nunca llega a matar. */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Barefoot {
     private static final ResourceKey<DamageType> SORE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tcorigenes", "barefoot"));
@@ -34,14 +34,14 @@ public final class Barefoot {
                 || ground.is(net.minecraft.world.level.block.Blocks.MOSS_BLOCK) || ground.is(net.minecraft.world.level.block.Blocks.HAY_BLOCK)) {
             return 0.0F;
         }
-        boolean burning = player.level().dimension() == AshenWeather.ASHEN && player.level().isDay() && player.level().canSeeSky(player.blockPosition()); // la arena al sol
+        boolean burning = player.level().isDay() && player.level().canSeeSky(player.blockPosition()); // la arena al sol
         return burning ? 3.0F / ROUGH : 1.0F / (ground.is(BlockTags.MINEABLE_WITH_PICKAXE) ? ROUGH : PLAIN);
     }
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.level().isClientSide || player.tickCount % 5 != 0) {
+        if (event.phase != TickEvent.Phase.END || player.level().isClientSide || player.tickCount % 5 != 0 || player.level().dimension() != AshenWeather.ASHEN) {
             return;
         }
         CompoundTag data = player.getPersistentData();

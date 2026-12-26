@@ -29,7 +29,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * Los bloques duros (troncos, y todo lo que pide herramienta: piedra, minerales, metal) no se rompen a mano limpia, y lastiman. Para salir de ahi, las hojas de
- * los arboles sueltan ramas y los pastos fibra, y con eso se arma el hacha improvisada.
+ * los arboles sueltan ramas y los pastos fibra: con una rama fuerte, un pedernal y una fibra se arma el hacha improvisada.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class BareHands {

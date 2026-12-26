@@ -24,6 +24,7 @@ public class CheckpointScreen extends OriginSelectionScreen<CheckpointScreen.Opt
     }
 
     private final boolean loadMode;
+    private boolean chosen;
 
     public CheckpointScreen(List<CheckpointEntry> entries, boolean loadMode) {
         super(Component.translatable(loadMode ? "pa.m.ck_title_load" : "pa.m.ck_title"), buildOptions(entries, loadMode));
@@ -86,7 +87,17 @@ public class CheckpointScreen extends OriginSelectionScreen<CheckpointScreen.Opt
         if (this.loadMode && option.entry() == null) {
             return; // "Continuar": no hay nada que mandar
         }
+        chosen = true;
         Networking.sendToServer(new ChooseCheckpointPacket(option.entry() == null ? null : option.entry().id(), this.loadMode));
+    }
+
+    /** Otra pantalla la tapo sin que eligiera: se queda en este mundo, y el servidor lo tiene que saber para que lo vuelvan a lastimar. */
+    @Override
+    public void removed() {
+        super.removed();
+        if (loadMode && !chosen && minecraft.getConnection() != null) {
+            Networking.sendToServer(new ChooseCheckpointPacket(null, true));
+        }
     }
 
     @Override

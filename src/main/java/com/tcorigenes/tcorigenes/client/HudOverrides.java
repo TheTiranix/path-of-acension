@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.ability.client.ClientAbilityCooldowns;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
+import com.tcorigenes.tcorigenes.compat.TanCompat;
 import com.tcorigenes.tcorigenes.core.Race;
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -227,9 +229,14 @@ public final class HudOverrides {
             int top = height - gui.leftHeight;
             g.drawManaged(() -> drawArmor(g, player, width / 2 - CENTER_GAP - FRAME_W, top));
             gui.leftHeight += 10;
-        } else if (id.equals(VanillaGuiOverlay.FOOD_LEVEL.id()) && !riding) {
+        } else if (id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())) {
             event.setCanceled(true); // ya la dibujo drawBars
-            gui.rightHeight = ROW1 + 8;
+            if (TanCompat.isLoaded()) {
+                drawTemperature(g, event.getPartialTick(), width, height);
+            }
+            if (!riding) {
+                gui.rightHeight = ROW1 + 8;
+            }
         } else if (id.getNamespace().equals("toughasnails") && id.getPath().contains("thirst") && !riding && thirstOf(player) >= 0) {
             event.setCanceled(true); // idem
             gui.rightHeight = ROW1 + 8;
@@ -261,6 +268,18 @@ public final class HudOverrides {
                 event.getGuiGraphics().blit(VANILLA_ICONS, x - i * 8 - 9, y, i < full ? 16 : 25, 18, 9, 9);
             }
         }
+    }
+
+    /**
+     * Tough As Nails dibuja la temperatura adentro de la capa del hambre, que este HUD cancela, y en el medio, donde va el rombo. Se la dibuja aca, a la derecha
+     * de las barras: el centra el icono (16 px) en el ancho que se le pasa y lo pone 52 px arriba del alto.
+     */
+    private static void drawTemperature(GuiGraphics g, float partial, int width, int height) {
+        int x = width / 2 + CENTER_GAP + FRAME_W + 3;
+        int y = height - (ROW1 + ROW2 - FRAME_H) / 2 - 8;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        toughasnails.temperature.TemperatureOverlayRenderer.renderTemperature(g, partial, (x + 8) * 2, y + 52);
     }
 
     private static void drawBars(GuiGraphics g, LocalPlayer player, int width, int height, boolean riding) {

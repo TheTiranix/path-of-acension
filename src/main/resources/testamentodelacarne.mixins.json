@@ -39,6 +39,7 @@
     "CursiumKeyMixin",
     "DarkMetalArmorTickMixin",
     "CombatRulesMixin",
+    "ApothicArmorMixin",
     "DarkMetalSwordUndeadMixin",
     "EntomophobiaPheromoneClientTickMixin",
     "GravititeSetNoAbilitiesMixin",

@@ -120,6 +120,11 @@ public class HeavyCrossbowBlockEntity extends BlockEntity {
         return user == who;
     }
 
+    public static boolean isManning(LivingEntity who) {
+        return near(who.level(), who.blockPosition(), HOLD + 1.0).stream()
+                .anyMatch(pos -> who.level().getBlockEntity(pos) instanceof HeavyCrossbowBlockEntity crossbow && crossbow.isHeldBy(who));
+    }
+
     public void take(LivingEntity who) {
         user = who;
         sync();

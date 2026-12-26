@@ -17,6 +17,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
@@ -78,6 +80,36 @@ public class HeavyCrossbowRenderer implements BlockEntityRenderer<HeavyCrossbowB
         private Trigger() {
         }
 
+        /**
+         * El click de ataque se lo saca al teclado antes que nadie: Better Combat pega con el arma de la mano sin avisar (no pasa por InteractionKeyMappingTriggered).
+         * Con una ballesta de mano tampoco se pega, pero si se pueden romper bloques.
+         */
+        @SubscribeEvent
+        public static void beforeKeys(TickEvent.ClientTickEvent event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (event.phase != TickEvent.Phase.START || mc.player == null || mc.screen != null || held == null && (!(mc.player.getMainHandItem().getItem() instanceof CrossbowItem)
+                    || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK)) {
+                return;
+            }
+            boolean clicked = false;
+            while (mc.options.keyAttack.consumeClick()) {
+                clicked = true;
+            }
+            if (held != null) {
+                mc.options.keyAttack.setDown(false);
+                if (clicked) {
+                    shoot();
+                }
+            }
+        }
+
+        private static void shoot() {
+            if (wait <= 0 && held.isReady()) {
+                wait = 5;
+                Networking.sendToServer(new HeavyCrossbowPacket(held.getBlockPos()));
+            }
+        }
+
         @SubscribeEvent
         public static void onTick(TickEvent.ClientTickEvent event) {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -122,10 +154,7 @@ public class HeavyCrossbowRenderer implements BlockEntityRenderer<HeavyCrossbowB
             }
             event.setCanceled(true);
             event.setSwingHand(false);
-            if (wait <= 0 && held.isReady()) {
-                wait = 5;
-                Networking.sendToServer(new HeavyCrossbowPacket(held.getBlockPos()));
-            }
+            shoot();
         }
     }
 }
