@@ -53,7 +53,22 @@ public final class CheckpointManager {
      *  guardado en cada tick mientras sigue dormido. */
     private static final Set<UUID> SLEEPING_NOW = new HashSet<>();
 
+    /** Quienes estan eligiendo que save cargar: el mundo sigue corriendo atras y lo van a perder igual, asi que hasta que se cargue nada los lastima. */
+    private static final Set<UUID> LOADING = new HashSet<>();
+
     private CheckpointManager() {
+    }
+
+    @SubscribeEvent
+    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (LOADING.contains(event.getEntity().getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** El save elegido no se pudo cargar: se queda en este mundo, y ahi si lo lastiman. */
+    public static void loadFailed(ServerPlayer player) {
+        LOADING.remove(player.getUUID());
     }
 
     /** Mismo motivo que WorldRestoreManager#onServerStarting: SLEEPING_NOW es estatico y sobrevive
@@ -63,6 +78,7 @@ public final class CheckpointManager {
     @SubscribeEvent
     public static void onServerStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
         SLEEPING_NOW.clear();
+        LOADING.clear();
     }
 
     /** Cooperativo: alcanza con UN jugador durmiendo para pasar la noche (y guardar). */
@@ -108,20 +124,34 @@ public final class CheckpointManager {
             return;
         }
         MinecraftServer server = player.getServer();
+        boolean fallen = server.isSingleplayerOwner(player.getGameProfile()) && (player.isDeadOrDying() || PlayerReviveBridge.isDown(player));
+        if (fallen) {
+            // Cuando cae el grupo entero el mundo se cierra con el jugador muerto. Si entra muerto, la pantalla de muerte tapa la de elegir save y al segundo
+            // cuenta otra vez como grupo caido (WorldRestoreManager) y vuelve al menu: un bucle sin salida.
+            PlayerReviveBridge.clear(player);
+            player.deathTime = 0;
+            player.setHealth(player.getMaxHealth());
+        }
         CheckpointSavedData data = CheckpointSavedData.get(server);
-        if (!data.initialSnapshotTaken) {
+        if (CheckpointSnapshotter.initialPath(server) == null) {
             // Primera vez que se entra al mundo con el mod: save inicial automatico, al que se vuelve
             // si el grupo cae antes de guardar en ninguna cama.
-            data.initialSnapshotTaken = true;
-            data.setDirty();
-            CheckpointSnapshotter.takeSnapshotAsync(server, CheckpointSnapshotter.INITIAL_ID);
+            if (data.initialId == null) {
+                data.initialId = UUID.randomUUID();
+                data.setDirty();
+            }
+            CheckpointSnapshotter.takeSnapshotAsync(server, data.initialId);
         }
         if (WorldRestoreManager.consumeSkipNextLoadScreen(server)) {
             player.sendSystemMessage(Component.translatable("pa.msg.0b34a60545").withStyle(ChatFormatting.GOLD));
         } else if (!active(server).isEmpty()) {
             sendCheckpointScreen(player, true);
+            return;
         } else {
             player.sendSystemMessage(Component.translatable("pa.msg.d18417f369").withStyle(ChatFormatting.GOLD));
+        }
+        if (fallen) { // sigue en este mundo: reaparece como en cualquier muerte, no donde cayo
+            server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> teleportToCheckpoint(player, pickFor(player))));
         }
     }
 
@@ -129,6 +159,9 @@ public final class CheckpointManager {
         MinecraftServer server = player.getServer();
         if (server == null) {
             return;
+        }
+        if (loadMode) {
+            LOADING.add(player.getUUID());
         }
         UUID preferred = preferredIdFor(player);
         List<com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket.CheckpointEntry> entries = new ArrayList<>();

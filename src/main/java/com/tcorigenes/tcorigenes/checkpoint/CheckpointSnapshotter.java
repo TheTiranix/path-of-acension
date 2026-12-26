@@ -24,8 +24,8 @@ public final class CheckpointSnapshotter {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final String SNAPSHOTS_DIR_NAME = "checkpoint_snapshots";
 
-    /** Id fijo del save inicial automatico (no es un punto de cama: no aparece en la lista). */
-    public static final UUID INITIAL_ID = new UUID(0L, 1L);
+    /** Las copias que se estan haciendo ahora. */
+    private static final java.util.Set<UUID> COPYING = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private CheckpointSnapshotter() {
     }
@@ -43,22 +43,78 @@ public final class CheckpointSnapshotter {
         return snapshotsDir(server).resolve(checkpointId.toString());
     }
 
+    /** El save inicial automatico de este mundo (no es un punto de cama: no aparece en la lista), o null si no tiene o todavia se esta copiando. */
+    public static Path initialPath(MinecraftServer server) {
+        UUID id = CheckpointSavedData.get(server).initialId;
+        Path path = id == null ? null : snapshotPathFor(server, id);
+        return path != null && Files.isDirectory(path) ? path : null;
+    }
+
     /** Guarda todo (sincronico, es un evento raro) y despues copia el mundo entero a la carpeta del
      *  snapshot en un hilo aparte, para no congelar el server con mundos grandes. */
     public static void takeSnapshotAsync(MinecraftServer server, UUID checkpointId) {
+        if (!COPYING.add(checkpointId)) {
+            return;
+        }
         server.saveEverything(false, true, true);
+        // como /save-off: si el juego escribe mientras se copia, un chunk puede quedar cortado en la copia, y al cargarla se regenera de cero
+        server.getAllLevels().forEach(level -> level.noSave = true);
         Path worldRoot = server.getWorldPath(LevelResource.ROOT);
         Path dest = snapshotPathFor(server, checkpointId);
         Thread thread = new Thread(() -> {
+            // se copia con otro nombre: la carpeta definitiva solo existe si la copia termino
+            Path partial = dest.resolveSibling(checkpointId + ".parcial");
             try {
-                copyTree(worldRoot, dest);
+                deleteTree(partial);
+                copyTree(worldRoot, partial);
+                deleteTree(dest);
+                rename(partial, dest);
                 LOGGER.info("[tcorigenes] Punto de guardado {}: copia del mundo lista en {}", checkpointId, dest);
             } catch (IOException e) {
                 LOGGER.error("[tcorigenes] No se pudo copiar el mundo para el punto de guardado {}", checkpointId, e);
+            } finally {
+                COPYING.remove(checkpointId);
+                if (!isCopying()) {
+                    server.getAllLevels().forEach(level -> level.noSave = false);
+                }
             }
         }, "tcorigenes-checkpoint-snapshot");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** En Windows el antivirus puede tener abierto por un momento un archivo recien copiado, y asi la carpeta no se deja renombrar. */
+    private static void rename(Path from, Path to) throws IOException {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                Files.move(from, to);
+                return;
+            } catch (IOException e) {
+                if (attempt >= 60) {
+                    throw e;
+                }
+                pause(500);
+            }
+        }
+    }
+
+    public static boolean isCopying() {
+        return !COPYING.isEmpty();
+    }
+
+    /** Espera a que terminen las copias, hasta un minuto: el mundo se esta por guardar y cerrar, y una copia a medio hacer saldria mezclada. */
+    public static void awaitCopies() {
+        for (int i = 0; i < 600 && isCopying(); i++) {
+            pause(100);
+        }
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public static void deleteSnapshot(MinecraftServer server, UUID checkpointId) {

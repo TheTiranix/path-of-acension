@@ -88,11 +88,13 @@ public final class PreloadCheckpoint {
 
     static List<Entry> readEntries(Path gameDir, String levelId) {
         List<Entry> result = new ArrayList<>();
+        UUID initial = null;
         Path snapshots = gameDir.resolve("checkpoint_snapshots");
         Path dat = gameDir.resolve("saves").resolve(levelId).resolve("data").resolve("tcorigenes_checkpoints.dat");
         if (Files.isRegularFile(dat)) {
             try {
                 CompoundTag root = NbtIo.readCompressed(dat.toFile());
+                initial = root.getCompound("data").hasUUID("initial_id") ? root.getCompound("data").getUUID("initial_id") : null;
                 ListTag list = root.getCompound("data").getList("checkpoints", Tag.TAG_COMPOUND);
                 for (int i = 0; i < list.size(); i++) {
                     CompoundTag tag = list.getCompound(i);
@@ -106,8 +108,8 @@ public final class PreloadCheckpoint {
             }
         }
         result.sort(Comparator.comparingInt(Entry::number));
-        if (Files.isDirectory(snapshots.resolve(CheckpointSnapshotter.INITIAL_ID.toString()))) {
-            result.add(0, new Entry(CheckpointSnapshotter.INITIAL_ID, 0, 1, true));
+        if (initial != null && Files.isDirectory(snapshots.resolve(initial.toString()))) {
+            result.add(0, new Entry(initial, 0, 1, true));
         }
         return result;
     }

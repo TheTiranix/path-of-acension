@@ -14,8 +14,8 @@ public final class CheckpointSavedData extends SavedData {
     private static final String KEY = "tcorigenes_checkpoints";
 
     final List<Checkpoint> checkpoints = new ArrayList<>();
-    /** Ya se tomo el save inicial automatico de este mundo (ver CheckpointManager#onLogin). */
-    boolean initialSnapshotTaken = false;
+    /** El save inicial de ESTE mundo. Antes habia uno solo para todos: salir de un mundo sin camas lo pisaba con el principio de otro. */
+    java.util.UUID initialId;
     /** Proximo numero de save que se le asigna a un punto de guardado nuevo. */
     int nextNumber = 1;
     /** Tick (overworld) del ultimo save de cama creado: cooldown de 1 dia entre saves. Long.MIN_VALUE = ninguno. */
@@ -35,7 +35,7 @@ public final class CheckpointSavedData extends SavedData {
         for (int i = 0; i < list.size(); i++) {
             data.checkpoints.add(Checkpoint.load(list.getCompound(i)));
         }
-        data.initialSnapshotTaken = tag.getBoolean("initial_snapshot");
+        data.initialId = tag.hasUUID("initial_id") ? tag.getUUID("initial_id") : null;
         data.nextNumber = Math.max(1, tag.getInt("next_number"));
         // saves de antes de que existiera la numeracion: se numeran por orden de creacion
         List<Checkpoint> unnumbered = new ArrayList<>();
@@ -71,7 +71,9 @@ public final class CheckpointSavedData extends SavedData {
             list.add(checkpoint.save(new CompoundTag()));
         }
         tag.put("checkpoints", list);
-        tag.putBoolean("initial_snapshot", this.initialSnapshotTaken);
+        if (this.initialId != null) {
+            tag.putUUID("initial_id", this.initialId);
+        }
         tag.putInt("next_number", this.nextNumber);
         if (this.lastSaveTick != Long.MIN_VALUE) {
             tag.putLong("last_save", this.lastSaveTick);

@@ -59,13 +59,17 @@ public final class WorldRestoreManager {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         MinecraftServer server = event.getServer();
-        if (!server.isSingleplayer() || server.getServerDirectory().toPath().resolve(MARKER_FILE).toFile().exists()) {
+        if (!server.isSingleplayer()) {
             return;
         }
-        Path initial = CheckpointSnapshotter.snapshotPathFor(server, CheckpointSnapshotter.INITIAL_ID);
+        CheckpointSnapshotter.awaitCopies(); // antes que nada: si se va a cargar un save, el mundo que se copia esta por ser reemplazado
+        if (server.getServerDirectory().toPath().resolve(MARKER_FILE).toFile().exists()) {
+            return;
+        }
+        Path initial = CheckpointSnapshotter.initialPath(server);
         boolean noBeds = CheckpointManager.active(server).isEmpty();
         writeMarker(server, server.getWorldPath(LevelResource.ROOT),
-                noBeds && Files.isDirectory(initial) ? initial : null, CheckpointSnapshotter.autosavePath(server), false);
+                noBeds ? initial : null, CheckpointSnapshotter.autosavePath(server), false);
     }
 
     /** El mundo ya se guardo y cerro: se restaura ACA, en el hilo del server, para que el cliente no pueda entrar antes de que termine. */
@@ -115,6 +119,10 @@ public final class WorldRestoreManager {
             server.getPlayerList().broadcastSystemMessage(Component.translatable("pa.msg.f7469cc66c").withStyle(ChatFormatting.DARK_RED), false);
             return;
         }
+        if (CheckpointSnapshotter.isCopying()) {
+            return; // el save al que hay que volver todavia se esta copiando: se vuelve a mirar en un segundo
+        }
+        PlayerReviveBridge.finishAllDown(server);
         if (!CheckpointManager.active(server).isEmpty()) {
             // Con saves de cama solo se los saca al menu: al volver a entrar se elige uno de la lista.
             restoring = true;
@@ -123,8 +131,8 @@ public final class WorldRestoreManager {
                     .withStyle(ChatFormatting.DARK_RED), false);
             return;
         }
-        Path initial = CheckpointSnapshotter.snapshotPathFor(server, CheckpointSnapshotter.INITIAL_ID);
-        if (Files.isDirectory(initial)) {
+        Path initial = CheckpointSnapshotter.initialPath(server);
+        if (initial != null) {
             beginRestore(server, initial, Component.translatable("pa.m.wipe_no_bed"));
             return;
         }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.checkpoint;
 
+import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.fml.ModList;
@@ -43,6 +44,22 @@ public final class PlayerReviveBridge {
             }
         }
         return revived;
+    }
+
+    /** Lo levanta sin los efectos ni la vida de una revivida: quien llama le pone la vida. */
+    static void clear(ServerPlayer player) {
+        if (isDown(player)) {
+            player.getCapability(team.creative.playerrevive.PlayerRevive.BLEEDING).ifPresent(team.creative.playerrevive.api.IBleeding::revive);
+        }
+    }
+
+    /** Remata a los caidos: ya no queda nadie que los levante, y asi ven la pantalla de muerte antes de volver al menu. */
+    static void finishAllDown(MinecraftServer server) {
+        for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+            if (isDown(player)) {
+                team.creative.playerrevive.server.PlayerReviveServer.kill(player);
+            }
+        }
     }
 
     /** True si NINGUN jugador conectado esta consciente: todos estan caidos o ya murieron de verdad

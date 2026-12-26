@@ -69,6 +69,8 @@ public class ChooseCheckpointPacket {
                             net.minecraft.network.chat.Component.translatable("pa.m.loading_save", checkpoint.number()));
                     if (started) {
                         com.tcorigenes.tcorigenes.checkpoint.WorldRestoreManager.markSkipNextLoadScreen(player.getServer());
+                    } else {
+                        CheckpointManager.loadFailed(player);
                     }
                 }
             });
