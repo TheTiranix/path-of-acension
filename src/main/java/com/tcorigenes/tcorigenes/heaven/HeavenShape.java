@@ -887,6 +887,25 @@ public final class HeavenShape {
         return out;
     }
 
+    private static final String[] RUINS = {"heaven_broken_temple", "heaven_broken_arch", "heaven_fallen_head", "heaven_hand", "heaven_bell_tower", "heaven_crater", "heaven_sword", "heaven_stone_circle"};
+
+    /** Lo que hay a unos reach bloques: el trono, lo que quedo en pie en las ruinas y las islas de mas alla. */
+    public static List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = new ArrayList<>();
+        out.add(new Sight("heaven_throne", 0, 0));
+        int end = END_R / CELL + 1;
+        for (int i = Math.max(-end, Math.floorDiv(x - reach, CELL)); i <= Math.min(end, Math.floorDiv(x + reach, CELL)); i++) {
+            for (int j = Math.max(-end, Math.floorDiv(z - reach, CELL)); j <= Math.min(end, Math.floorDiv(z + reach, CELL)); j++) {
+                Ruin ruin = ruinAt(i, j);
+                if (ruin != null && ruin.kind >= 0) {
+                    out.add(new Sight(RUINS[ruin.kind], (int) ruin.x, (int) ruin.z));
+                }
+            }
+        }
+        HeavenIsles.sights(x, z, reach, out);
+        return out;
+    }
+
     static Ruin ruinAt(int i, int j) {
         Random rnd = new Random(hash(i, 11, j) * 31L + 5);
         double x = (i + 0.5) * CELL + (rnd.nextDouble() - 0.5) * 44;

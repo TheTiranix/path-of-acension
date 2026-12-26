@@ -6,7 +6,6 @@ import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -48,7 +47,7 @@ public final class Bonds {
         npc.mind().addBond(player, amount);
         ((ServerLevel) npc.level()).sendParticles(amount > 0 ? ParticleTypes.HEART : ParticleTypes.ANGRY_VILLAGER,
                 npc.getX(), npc.getEyeY() + 0.5, npc.getZ(), Mth.clamp(Math.abs(amount) / 2, 1, 6), 0.3, 0.2, 0.3, 0.0);
-        npc.playSound(amount > 0 ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_NO, 0.8F, npc.isFemale() ? 1.25F : 0.85F);
+        (amount > 0 ? Voices.YES : Voices.NO).from(npc);
     }
 
     private static int companions(ServerPlayer player) {

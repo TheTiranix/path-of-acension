@@ -21,8 +21,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Pedidos de alejandr0. Divine Solar Armor (set completo de Solar Crystal): inmune al fuego, al frio y al calor.
- * Divine Lunar Armor (set completo de Lunar Stone): inmune al frio, al calor y al wither (NO al fuego).
+ * Pedidos de alejandr0. Los cuatro sets divinos completos dan clemencia climatica (inmune al frio y al calor). Ademas, la solar es inmune al fuego y a la lava;
+ * la lunar, al wither y a los efectos que consumen como el (WASTING); la primal, al aturdimiento de tierra (ver ElementalDamageEvents) y al retroceso; y la
+ * polar (Divine Winter) tiene resistencia al hielo y es inmune a la lentitud. Lo mismo dice DivineArmorTooltip: si cambia algo aca, va tambien alla.
  * Ademas, toda inmunidad al fuego (efecto, set solar, criatura inmune) da inmunidad al calor (hipertermia de Tough As
  * Nails y su desgaste de sed extra, ver TanCompat#isExtremeHeat).
  */
@@ -32,7 +33,17 @@ public final class ClimateImmunity {
     private static final String LUNAR = "lunar_stone_";
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
+    /** Los que van comiendo la vida o la curacion de a poco, como el wither. */
+    private static final java.util.Set<String> WASTING = java.util.Set.of("minecraft:wither", "cataclysm:abyssal_burn", "cataclysm:abyssal_curse", "eeeabsmobs:erode_effect",
+            "irons_spellbooks:blight", "sculkhorde:corroded", "morerelics:corrosion", "alexscaves:irradiated");
+    private static final java.util.UUID ROOTED = java.util.UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000051");
+
     private ClimateImmunity() {
+    }
+
+    private static boolean isWasting(MobEffect effect) {
+        ResourceLocation id = ForgeRegistries.MOB_EFFECTS.getKey(effect);
+        return id != null && WASTING.contains(id.toString());
     }
 
     private static boolean wearsSet(Player player, String namespace, String prefix) {
@@ -70,9 +81,12 @@ public final class ClimateImmunity {
         return wearsSet(player, "celestisynth", LUNAR);
     }
 
-    /** Divine Winter o Divine Primal: el clima no les hace nada, como a las otras dos divinas. */
-    public static boolean wearsWinterOrPrimalSet(Player player) {
-        return wearsSet(player, "testamentodelacarne", "divine_winter_") || wearsSet(player, "testamentodelacarne", "divine_primal_");
+    public static boolean wearsPolarSet(Player player) {
+        return wearsSet(player, "testamentodelacarne", "divine_winter_");
+    }
+
+    public static boolean wearsPrimalSet(Player player) {
+        return wearsSet(player, "testamentodelacarne", "divine_primal_");
     }
 
     public static boolean wearsYetiSet(Player player) {
@@ -105,7 +119,7 @@ public final class ClimateImmunity {
     }
 
     public static boolean wearsImmunitySet(Player player) {
-        return wearsSolarSet(player) || wearsLunarSet(player) || wearsWinterOrPrimalSet(player);
+        return wearsSolarSet(player) || wearsLunarSet(player) || wearsPolarSet(player) || wearsPrimalSet(player);
     }
 
     public static boolean isFireImmune(Player player) {
@@ -133,6 +147,14 @@ public final class ClimateImmunity {
         if (isWitherImmune(player)) {
             player.removeEffect(MobEffects.WITHER);
         }
+        if (wearsLunarSet(player)) {
+            player.getActiveEffects().stream().map(MobEffectInstance::getEffect).filter(ClimateImmunity::isWasting).toList().forEach(player::removeEffect);
+        }
+        boolean polar = wearsPolarSet(player);
+        if (polar) {
+            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        }
+        root(player, wearsPrimalSet(player));
         if (wearsIgnitiumSet(player)) {
             refresh(player, MobEffects.FIRE_RESISTANCE);
         }
@@ -145,8 +167,23 @@ public final class ClimateImmunity {
         if (solar) {
             refresh(player, MobEffects.FIRE_RESISTANCE);
         }
-        refresh(player, ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.fromNamespaceAndPath("toughasnails", "ice_resistance")));
+        if (polar) {
+            refresh(player, ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.fromNamespaceAndPath("toughasnails", "ice_resistance")));
+        }
         refresh(player, ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.fromNamespaceAndPath("toughasnails", "climate_clemency")));
+    }
+
+    /** Nada lo mueve: 100% de resistencia al retroceso mientras lleve la primal. */
+    private static void root(Player player, boolean on) {
+        var resistance = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+        if (resistance == null || (resistance.getModifier(ROOTED) != null) == on) {
+            return;
+        }
+        if (on) {
+            resistance.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ROOTED, "Divine Primal", 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        } else {
+            resistance.removeModifier(ROOTED);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -177,8 +214,11 @@ public final class ClimateImmunity {
 
     @SubscribeEvent
     public static void onEffectApplicable(MobEffectEvent.Applicable event) {
-        if (event.getEntity() instanceof Player player && event.getEffectInstance().getEffect() == MobEffects.WITHER
-                && isWitherImmune(player)) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        MobEffect effect = event.getEffectInstance().getEffect();
+        if (effect == MobEffects.WITHER && isWitherImmune(player) || isWasting(effect) && wearsLunarSet(player) || effect == MobEffects.MOVEMENT_SLOWDOWN && wearsPolarSet(player)) {
             event.setResult(Event.Result.DENY);
         }
     }

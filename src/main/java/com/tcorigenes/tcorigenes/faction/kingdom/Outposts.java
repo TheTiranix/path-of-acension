@@ -31,6 +31,8 @@ public final class Outposts {
     /** Hasta donde se busca tierra enemiga para poner una. */
     private static final int[] SCOUT = {110, 220, 330};
     private static final int AWAY = 70;
+    /** Hasta cuantas celdas a la redonda busca /locate. */
+    private static final int FAR = 24;
     private static final int STEEP = 7;
 
     /** owner la construyo; rival es el que la quiere. */
@@ -87,6 +89,36 @@ public final class Outposts {
             }
         }
         return out;
+    }
+
+    /** La mas cercana, para /locate. Va de adentro hacia afuera y corta apenas sabe que no puede haber otra mas cerca: cada lugar nuevo cuesta calcularlo. */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos nearest(ServerLevel level, int x, int z) {
+        if (!Atlas.hasGroundCities(level)) {
+            return null;
+        }
+        Outposts all = of(level);
+        int cx = Math.floorDiv(x >> 4, CELL);
+        int cz = Math.floorDiv(z >> 4, CELL);
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (int ring = 0; ring <= FAR && least > (ring - 1) * CELL * 16; ring++) {
+            for (int i = -ring; i <= ring; i++) {
+                for (int j = -ring; j <= ring; j += Math.abs(i) == ring ? 1 : 2 * ring) {
+                    int cellX = cx + i;
+                    int cellZ = cz + j;
+                    Optional<Outpost> one = all.known.computeIfAbsent(ChunkPos.asLong(cellX, cellZ), k -> Optional.ofNullable(all.find(cellX, cellZ)));
+                    if (one.isPresent()) {
+                        double away = Math.hypot(one.get().center.getX() - x, one.get().center.getZ() - z);
+                        if (away < least) {
+                            least = away;
+                            best = one.get().center;
+                        }
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     @org.jetbrains.annotations.Nullable

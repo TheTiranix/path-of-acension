@@ -118,6 +118,7 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, "diablillo", 1.1F));
         com.tcorigenes.tcorigenes.realm.RealmCreature.TYPES.forEach((species, type) ->
                 event.registerEntityRenderer(type.get(), context -> new com.tcorigenes.tcorigenes.client.hell.GuardianRenderer<>(context, species.id, species.scale)));
+        event.registerEntityRenderer(ModEntityTypes.METEOR.get(), com.tcorigenes.tcorigenes.client.MeteorRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];

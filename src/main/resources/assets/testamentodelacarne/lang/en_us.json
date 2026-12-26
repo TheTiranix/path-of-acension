@@ -279,5 +279,10 @@
   "item.testamentodelacarne.divine_winter_helmet": "Divine Winter Helmet",
   "item.testamentodelacarne.divine_winter_chestplate": "Divine Winter Chestplate",
   "item.testamentodelacarne.divine_winter_leggings": "Divine Winter Leggings",
-  "item.testamentodelacarne.divine_winter_boots": "Divine Winter Boots"
+  "item.testamentodelacarne.divine_winter_boots": "Divine Winter Boots",
+  "item.testamentodelacarne.neon_ingot": "Neon Ingot",
+  "item.testamentodelacarne.neon_helmet": "Neon Helmet",
+  "item.testamentodelacarne.neon_chestplate": "Neon Chestplate",
+  "item.testamentodelacarne.neon_leggings": "Neon Leggings",
+  "item.testamentodelacarne.neon_boots": "Neon Boots"
 }

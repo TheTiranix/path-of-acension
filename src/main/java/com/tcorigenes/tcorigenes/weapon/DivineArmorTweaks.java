@@ -51,13 +51,13 @@ public final class DivineArmorTweaks {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000023"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000024")};
 
-    /** 10% de resistencia al retroceso por pieza (pedido de alejandr0) en las armaduras de gravitite, fiery, wintry y dragonsteel. */
+    /** 10% de resistencia al retroceso por pieza (pedido de alejandr0) en las armaduras de gravitite, fiery, wintry, neon y dragonsteel. */
     private static final UUID[] KNOCKBACK_IDS = {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000031"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000032"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000033"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000034")};
-    private static final String[] KNOCKBACK_SETS = {"aether:gravitite_", "twilightforest:fiery_", "testamentodelacarne:wintry_",
+    private static final String[] KNOCKBACK_SETS = {"aether:gravitite_", "twilightforest:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_",
             "iceandfire:dragonsteel_"};
 
     /** Que magia sube cada una. */

@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    {
+      "item": "mekanism:ingot_osmium"
+    },
+    {
+      "item": "mekanism:ingot_osmium"
+    },
+    {
+      "item": "tcorigenes:neon_cyan"
+    },
+    {
+      "item": "tcorigenes:sky_crystal"
+    }
+  ],
+  "result": {
+    "item": "testamentodelacarne:neon_ingot",
+    "count": 4
+  }
+}

@@ -144,6 +144,15 @@ public final class ModEntityTypes {
                     .noSave()
                     .build("spell_bolt"));
 
+    public static final RegistryObject<EntityType<com.tcorigenes.tcorigenes.realm.MeteorEntity>> METEOR = ENTITY_TYPES.register("meteorito",
+            () -> EntityType.Builder.<com.tcorigenes.tcorigenes.realm.MeteorEntity>of(com.tcorigenes.tcorigenes.realm.MeteorEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(20)
+                    .updateInterval(20)
+                    .noSave()
+                    .fireImmune()
+                    .build("meteorito"));
+
     private ModEntityTypes() {
     }
 

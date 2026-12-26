@@ -11,10 +11,10 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
-/** La armadura wintry: placas oscuras con filos de hielo que brillan (texturas wintry_layer_1 y 2, de tools/armor_models/wintry.py). */
+/** Las armaduras wintry (placas de hielo claro con filos de oro) y neon (placas oscuras con filos celestes): la misma forma, y las dos brillan. Texturas de tools/armor_models/wintry.py. */
 public class WintryArmorItem extends ArmorItem {
-    public WintryArmorItem(ArmorItem.Type type) {
-        super(WintryArmorMaterial.INSTANCE, type, new Properties());
+    public WintryArmorItem(WintryArmorMaterial material, ArmorItem.Type type) {
+        super(material, type, new Properties());
     }
 
     @Override

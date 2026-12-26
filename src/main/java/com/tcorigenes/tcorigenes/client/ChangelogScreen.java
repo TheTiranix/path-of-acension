@@ -61,7 +61,7 @@ public final class ChangelogScreen extends Screen {
                 if (line.startsWith("## ")) {
                     out.append(Component.literal(line.substring(3)).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
                 } else {
-                    String[] parts = line.replaceFirst("^- ", "• ").replace("`", "").split("\\*\\*");
+                    String[] parts = line.replaceFirst("^( *)- ", "$1• ").replace("`", "").split("\\*\\*");
                     for (int i = 0; i < parts.length; i++) {
                         out.append(Component.literal(parts[i]).withStyle(i % 2 == 1 ? ChatFormatting.WHITE : ChatFormatting.GRAY));
                     }

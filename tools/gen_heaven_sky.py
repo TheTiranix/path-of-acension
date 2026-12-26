@@ -177,11 +177,11 @@ def heaven_clouds(d, RIFT):
     return mix(dark, light, lit ** 1.3), 0.85 * body
 
 
-LIGHTS = 64                         # lado de cada dibujo de la lamina; 4 x 3. El mismo orden que RiftSky: 7 cuerpos, y en el resto las estrellas y la fugaz
+LIGHTS = 64                         # lado de cada dibujo de la lamina; 4 x 3. El mismo orden que RiftSky: 7 cuerpos, y en el resto las estrellas, la fugaz y el cometa
 
 
 def lights():
-    """Galaxias, cumulos y nebulosas vistos de frente (RiftSky los inclina y los hace girar), estrellas con destello en cruz y la cola de la fugaz."""
+    """Galaxias, cumulos y nebulosas vistos de frente (RiftSky los inclina y los hace girar), estrellas con destello en cruz, la cola de la fugaz y el cometa."""
     r = np.random.default_rng(404)
     s = (np.arange(LIGHTS) + 0.5) / LIGHTS * 2 - 1
     x, y = np.meshgrid(s, s)
@@ -234,6 +234,20 @@ def lights():
     # la fugaz: la cabeza a la derecha y la cola que se apaga
     tail = np.linspace(0, 1, 64)[None] ** 2 * np.clip(1 - np.abs(np.arange(5) - 2)[:, None] / (0.6 + 1.9 * np.linspace(0, 1, 64)[None]), 0, 1)
     out[2 * LIGHTS + 32:2 * LIGHTS + 37, :64] = np.rint(tail * 16)[..., None] / 16 * np.array((226, 238, 255))
+    # el cometa, al lado: la cabeza verdosa a la derecha, la cola de gas derecha y azul, y la de polvo, ancha, dorada y torcida
+    cy, cx = np.mgrid[0:32, 0:192]
+    back = np.clip((176 - cx) / 176, 0, 1)                  # 0 en la cabeza, 1 en la punta de la cola
+    behind = smooth(182, 172, cx)
+    comet = np.zeros((32, 192, 3))
+    grit = 0.82 + 0.35 * fbm(np.stack([cx / 9.0, cy / 2.6, np.full(cx.shape, 3.3)], -1), 3)
+    dust = np.exp(-(((cy - 16.5 - 9 * back ** 1.6) / (1.8 + 6.5 * back ** 0.8)) ** 2)) * (1 - back) ** 1.5 * behind * grit
+    gas = np.exp(-(((cy - 15.5 + 5 * back) / (1.0 + 1.6 * back)) ** 2)) * (1 - back) ** 0.9 * behind * grit
+    comet = screen(comet, (255, 214, 150), 0.62 * dust)
+    comet = screen(comet, (110, 170, 255), 0.85 * gas)
+    head = np.hypot(cx - 176, cy - 15.5)
+    comet = screen(comet, (120, 255, 214), 0.75 * np.exp(-((head / 6.0) ** 2)))
+    comet = screen(comet, (255, 255, 255), 1.0 * np.exp(-((head / 2.4) ** 2)))
+    out[2 * LIGHTS + 32:, 64:] = np.clip(np.rint(comet / 11) * 11, 0, 255)
     return out
 
 

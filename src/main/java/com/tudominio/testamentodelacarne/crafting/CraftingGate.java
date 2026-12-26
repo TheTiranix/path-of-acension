@@ -38,7 +38,7 @@ public final class CraftingGate {
     private static final String[] TIER2_MARKERS = {"dark_metal", "darkmetal", "gravitite", "zanite", "netherite"};
     private static final List<String> TIER3_PREFIXES = List.of(
             "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_", "cataclysm:black_steel_",
-            "iceandfire:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "twilightforest:fiery_");
+            "iceandfire:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "twilightforest:fiery_");
     private static final Map<ResourceLocation, Integer> CACHE = new HashMap<>();
 
     private CraftingGate() {

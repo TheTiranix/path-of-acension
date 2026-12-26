@@ -40,6 +40,14 @@ public final class DimensionTravelCommand {
             int stop = HELL_STOPS.indexOf(StringArgumentType.getString(c, "lugar"));
             return player != null && stop >= 0 && HellEvents.visit(player, stop) ? 1 : missing(c.getSource());
         })));
+        dispatcher.register(Commands.literal("luna").requires(s -> s.hasPermission(2)).then(Commands.literal("meteoritos").executes(c -> { // hace empezar la lluvia
+            var moon = c.getSource().getServer().getLevel(com.tcorigenes.tcorigenes.realm.MoonHazards.MOON);
+            if (moon == null) {
+                return missing(c.getSource());
+            }
+            com.tcorigenes.tcorigenes.realm.MoonHazards.force(moon);
+            return 1;
+        })));
         for (String realm : List.of("tidal_ossuary", "synthetic_wasteland", "luna", "ashen_realm")) {
             dispatcher.register(Commands.literal(realm).requires(s -> s.hasPermission(2)).executes(c -> {
                 ServerPlayer player = c.getSource().getPlayer();

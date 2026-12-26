@@ -51,6 +51,14 @@ def rock(palette, seed, coarse=4, fine=8, speck=0.35, wx=1):
     return tones(palette, spread(noise(seed, coarse, wx) + 0.6 * noise(seed + 1, fine, wx) + speck * grain(seed + 2)) ** 1.15)
 
 
+def smooth(color, seed, swing, widest):
+    """Casi liso: un solo color con un vaiven chico. Sin manchas mas anchas que widest pixeles, que son las que al repetirse arman una cuadricula."""
+    waves, f = np.fft.fft2(grain(seed)), np.fft.fftfreq(16)
+    waves[np.hypot(f[:, None], f[None]) < 1 / widest] = 0
+    v = np.fft.ifft2(waves).real
+    return hexes(color)[0] + swing * np.clip(v / v.std(), -2, 2)[..., None]
+
+
 def cracks(picture, seed, dark, light=None, count=3, length=11):
     """Grietas que caminan; con luz del lado de abajo."""
     rng = np.random.default_rng(seed)
@@ -354,24 +362,16 @@ art('rebar', '''
 ..ccdcccdcccc...''', {'r': '8a4a2c', 's': '5a3422', 'c': '4a4c58', 'd': '33343e'})
 
 # ------------------------------------------------------------------ la Luna: gris sobre gris
-DUST = hexes('7d7d83 8a8a90 95959b a1a1a6 aeaeb2')
-dust = rock(DUST, 151, 3, 8, 0.75)
-for x, y, r in ((4, 5, 1.6), (11, 11, 2.2), (13, 3, 1.1)):
-    d = np.hypot((XX - x + 8) % 16 - 8, (YY - y + 8) % 16 - 8)
-    dust[d < r] = DUST[0] * 0.92
-    dust[(d >= r) & (d < r + 1) & (YY > y)] = DUST[4]
-save('moon_dust', dust)
-MOON = hexes('55555c 616168 6d6d74 7a7a80 88888d')
-rocky = cracks(rock(MOON, 161, 4, 8, 0.4), 162, MOON[0] * 0.85, MOON[4], 2, 9)
+save('moon_dust', smooth('939398', 151, 3.2, 4))
+save('bright_moon_dust', smooth('b1b1b5', 157, 3.2, 4))
+rocky = smooth('6d6d73', 161, 4, 6)
 save('moon_rock', rocky)
-save('bright_moon_dust', dust * 0.35 + rock(hexes('b4b4b8 bebec2 c8c8cb d2d2d4'), 157, 3, 8, 0.8) * 0.65)
-MARE = hexes('26262c 2e2e35 37373f 414149 4c4c55')
-save('moon_basalt', cracks(rock(MARE, 171, 4, 8, 0.5), 172, MARE[0] * 0.8, MARE[4], 2, 8))
+save('moon_basalt', smooth('37373e', 171, 3.2, 6))
 ore = rocky.copy()
 rng = np.random.default_rng(183)
 for x, y, r in ((4, 4, 2.0), (11, 3, 1.5), (8, 9, 2.1), (13, 12, 1.7), (3, 12, 1.6)):
     d = np.hypot(XX - x, (YY - y) * 1.15) + 0.7 * grain(int(x * 31 + y))
-    ore[d < r + 1.1] = MOON[0] * 0.75
+    ore[d < r + 1.1] = hexes('404045')[0]
     lump = d < r
     ore[lump] = tones(hexes('14161c 1e222b 2c323f'), grain(184))[lump]
     ore[(np.abs(XX - x + 1) < 1) & (np.abs(YY - y + 1) < 1)] = hexes('6f86a8')[0]
@@ -501,6 +501,38 @@ art('ember_brush', '''
 ......ttt.......
 .....ttttt......''', {'e': 'ff8a2a', 't': '8a7458'})
 
+# el oasis: verde agua, palmeras rosadas de tronco marfil
+turf = smooth('2f8f86', 401, 8, 5)
+turf[grain(403) > 0.965] = hexes('f7c873')[0]
+turf[grain(404) > 0.975] = hexes('e88ab8')[0]
+save('oasis_turf', turf)
+bark = smooth('d9cbb4', 411, 6, 5)
+for y in range(0, 16, 4):  # los anillos que dejan las hojas viejas
+    bark[y] = hexes('a8937c')[0] + 5 * (grain(412)[y] - 0.5)[:, None]
+    bark[y + 1] = hexes('ece2d0')[0]
+save('oasis_palm_log', bark)
+ring = np.hypot(XX - 7.5, YY - 7.5)
+save('oasis_palm_log_top', np.where((ring > 6.6)[..., None], hexes('a8937c')[0], tones(hexes('e8dcc6 d6c5a9 c6b295'), 0.5 + 0.49 * np.sin(ring * 1.9))))
+leaf = tones(hexes('8f2f63 b8447a d8608f f084a0 ffb0a8'), spread(noise(421, 4) + 0.5 * np.abs(np.sin((XX + YY) * 0.785)) + 0.3 * grain(422)))
+save('oasis_palm_fronds', leaf, np.where((grain(423) < 0.20) & (np.abs(np.sin((XX + YY) * 0.785)) < 0.8), 0, 255))
+art('oasis_lily', '''
+................
+.....a...a......
+....aba.aba.....
+..a.abbabba.a...
+.aba.abgba.aba..
+.abbaggyggabba..
+..abbgyyygbba...
+...aaggyggaa....
+.....abgba......
+......asa.......
+.......s........
+..t....s....t...
+..tt...s...tt...
+...tt..s..tt....
+....tttstttt....
+......tst.......''', {'a': 'b79bff', 'b': 'e6dcff', 'g': 'ffc85a', 'y': 'fff3b8', 's': '2f8f86', 't': '46b09c'})
+
 # ------------------------------------------------------------------ fichas: como se arma cada bloque, con que se saca y como se llama
 CUBE, GLOWING, PILLAR, PLANT, TALL = range(5)
 BLOCKS = {
@@ -522,8 +554,11 @@ BLOCKS = {
     'sun_crystal_cluster': (PLANT, 'Racimo de cristal solar', 'Sun Crystal Cluster'), 'sky_crystal_cluster': (PLANT, 'Racimo de cristal celeste', 'Sky Crystal Cluster'),
     'ashen_cactus': (GLOWING, 'Cactus ceniciento', 'Ashen Cactus'), 'cactus_bloom': (PLANT, 'Flor de cactus ceniciento', 'Ashen Cactus Bloom'),
     'glass_reed': (PLANT, 'Junco de vidrio', 'Glass Reed'), 'eye_bulb': (PLANT, 'Bulbo ojo', 'Eye Bulb'), 'ember_brush': (PLANT, 'Zarza de brasa', 'Ember Brush'),
+    'oasis_turf': (CUBE, 'Césped del oasis', 'Oasis Turf'), 'oasis_palm_log': (PILLAR, 'Tronco de palmera marfil', 'Ivory Palm Log'), 'oasis_palm_fronds': (CUBE, 'Hojas de palmera marfil', 'Ivory Palm Fronds'),
+    'oasis_lily': (PLANT, 'Lirio del oasis', 'Oasis Lily'),
 }
-SHOVEL = {'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
+TURNED = {'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
+SHOVEL = {'oasis_turf', 'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
 
 
 def write(path, data):
@@ -553,7 +588,9 @@ for name, (kind, es, en) in BLOCKS.items():
     own, picture, model = 'tcorigenes:' + name, 'tcorigenes:block/realm/' + name, 'tcorigenes:block/' + name
     states, item = {'': {'model': model}}, {'parent': model}
     if kind == CUBE:
-        write(f'assets/tcorigenes/models/block/{name}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': picture}})
+        write(f'assets/tcorigenes/models/block/{name}.json', {'parent': 'minecraft:block/cube_all', **({'render_type': 'minecraft:cutout_mipped'} if name == 'oasis_palm_fronds' else {}), 'textures': {'all': picture}})
+        if name in TURNED:
+            states = {'': [{'model': model, 'x': x, 'y': y} for x in (0, 90) for y in (0, 90, 180, 270)]}
     elif kind == GLOWING:
         end = picture + '_top' if name + '_top' in done else picture
         write(f'assets/tcorigenes/models/block/{name}.json', {'parent': 'tcorigenes:block/realm/glow_cube', 'textures': {
@@ -577,7 +614,7 @@ for name, (kind, es, en) in BLOCKS.items():
                                                                                            {'function': 'minecraft:explosion_decay'}]}]}
     write(f'data/tcorigenes/loot_tables/blocks/{name}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [drop]}]})
     if kind not in (PLANT, TALL):
-        tag(f"data/minecraft/tags/blocks/mineable/{'shovel' if name in SHOVEL else 'axe' if name == 'ashen_cactus' else 'pickaxe'}.json", own)
+        tag(f"data/minecraft/tags/blocks/mineable/{'shovel' if name in SHOVEL else 'axe' if name in ('ashen_cactus', 'oasis_palm_log') else 'hoe' if name == 'oasis_palm_fronds' else 'pickaxe'}.json", own)
 save('nothing', np.zeros((16, 16, 3)), np.zeros((16, 16)))
 with open(os.path.join(TEX, 'server_rack.png.mcmeta'), 'w', newline='\n') as out:
     out.write('{"animation": {"frametime": 9}}\n')
@@ -585,6 +622,7 @@ with open(os.path.join(TEX, 'server_rack_glow.png.mcmeta'), 'w', newline='\n') a
     out.write('{"animation": {"frametime": 9}}\n')
 tag('data/minecraft/tags/blocks/needs_diamond_tool.json', 'tcorigenes:black_steel_ore')
 tag('data/minecraft/tags/blocks/sand.json', 'tcorigenes:ashen_sand')
+tag('data/minecraft/tags/blocks/leaves.json', 'tcorigenes:oasis_palm_fronds')
 for kind in ('blocks', 'items'):
     tag(f'data/forge/tags/{kind}/ores.json', 'tcorigenes:black_steel_ore')
 lump = np.clip(1.25 - np.hypot(XX - 7.5, (YY - 8) * 1.1) / 7 + 0.5 * noise(301, 5) - 0.25 * noise(302, 8), 0, 1.6)

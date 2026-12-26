@@ -45,7 +45,8 @@
     "GravititeSwordNoLaunchMixin",
     "BurntFireNoDamageMixin",
     "LightningNoFireMixin",
-    "ColmilloClimbMixin"
+    "ColmilloClimbMixin",
+    "LocateLandmarksMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

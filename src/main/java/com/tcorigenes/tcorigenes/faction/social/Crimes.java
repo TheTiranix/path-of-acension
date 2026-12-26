@@ -14,7 +14,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.MobCategory;
@@ -85,7 +84,7 @@ public final class Crimes {
         }
         ((ServerLevel) npc.level()).sendParticles(npc.mind().fights() ? ParticleTypes.ANGRY_VILLAGER : ParticleTypes.SPLASH,
                 npc.getX(), npc.getEyeY() + 0.4, npc.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
-        npc.playSound(npc.mind().fights() ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_HURT, 1.2F, npc.isFemale() ? 1.25F : 0.85F);
+        (npc.mind().fights() ? Voices.NO : Voices.SCREAM).from(npc);
         String how = npc.isGuard() ? "guardia" : npc.mind().fights() ? "valiente" : "miedoso";
         player.displayClientMessage(Component.translatable("pa.crimen." + how, npc.getName()), true);
     }

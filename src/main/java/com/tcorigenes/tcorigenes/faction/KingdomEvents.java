@@ -31,6 +31,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -139,11 +140,24 @@ public final class KingdomEvents {
         }
     }
 
-    /** Las flechas de un arquero pasan de largo a los de su bando. */
+    /** El animal que monta uno de los suyos (o el propio), si no es justo a quien persigue. */
+    private static boolean isOurMount(FactionNpcEntity npc, Entity animal) {
+        return npc.getTarget() != animal && animal.getPassengers().stream().anyMatch(rider -> rider == npc || rider instanceof FactionNpcEntity other && other != npc.getTarget() && npc.isAlliedTo(other));
+    }
+
+    /** Nadie lastima sin querer al animal en el que va montado un compañero: ni de un barrido, ni de un flechazo, ni con un hechizo. */
+    @SubscribeEvent
+    public static void onMountAttacked(LivingAttackEvent event) {
+        if (event.getSource().getEntity() instanceof FactionNpcEntity npc && isOurMount(npc, event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Las flechas de un arquero pasan de largo a los de su bando y a sus monturas. */
     @SubscribeEvent
     public static void onArrow(ProjectileImpactEvent event) {
         if (event.getProjectile().getOwner() instanceof FactionNpcEntity archer && event.getRayTraceResult() instanceof EntityHitResult hit
-                && archer.isAlliedTo(hit.getEntity())) {
+                && (archer.isAlliedTo(hit.getEntity()) || isOurMount(archer, hit.getEntity()))) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         }
     }

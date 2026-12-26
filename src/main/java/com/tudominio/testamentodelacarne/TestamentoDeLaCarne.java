@@ -128,6 +128,11 @@ public class TestamentoDeLaCarne {
                         output.accept((ItemLike) ModItems.WINTRY_CHESTPLATE.get());
                         output.accept((ItemLike) ModItems.WINTRY_LEGGINGS.get());
                         output.accept((ItemLike) ModItems.WINTRY_BOOTS.get());
+                        output.accept((ItemLike) ModItems.NEON_INGOT.get());
+                        output.accept((ItemLike) ModItems.NEON_HELMET.get());
+                        output.accept((ItemLike) ModItems.NEON_CHESTPLATE.get());
+                        output.accept((ItemLike) ModItems.NEON_LEGGINGS.get());
+                        output.accept((ItemLike) ModItems.NEON_BOOTS.get());
                         output.accept((ItemLike) ModItems.WINTRY_SWORD.get());
                         output.accept((ItemLike) ModItems.WINTRY_PICKAXE.get());
                         output.accept((ItemLike) ModItems.WINTRY_AXE.get());

@@ -707,6 +707,14 @@ public class FactionNpcEntity extends PathfinderMob {
         return hasRestriction() && !isPassenger() && !mind.isAcquainted() && Math.floorMod(getUUID().hashCode() >>> 7, 100) >= keep;
     }
 
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
+        if (isGuard() && byPlayer) {
+            GuardGear.drop(this);
+        }
+    }
+
     /** Un guardia no lastima a otro de los suyos sin querer, le pegue como le pegue: un barrido, un virote o un hechizo. A un vecino si. */
     @Override
     public boolean hurt(DamageSource source, float amount) {

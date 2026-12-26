@@ -1,5 +1,5 @@
 """La Divine Winter Armor: placas de hielo templado con filos de oro. Hombreras de tres laminas, peto con quilla, escarcelas, rodilleras,
-guanteletes de campana, casco abierto con crin de oro y corona de hielo.
+puños en la muñeca, casco abierto con crin de oro y corona de hielo.
 Referencias: arneses goticos de Kunz Lochner y Lorenz Helmschmied (hombreras de laminas, peto con quilla, escarcelas), y cristales de hielo.
 
 Uso:  python tools/armor_models/divine_winter.py [vista.png]
@@ -94,24 +94,27 @@ def build():
     spike(m, 'head', 4.7, 30.8, -3.4, 1.2, 2.4, (0, 0, -34), 'corona_lado')
     # ---- torso
     m.box('body', (-4, 12, -2), (8, 12, 4), [plate(lames=6), clear('bottom')], .5, name='coraza')
-    m.box('body', (-4, 16.4, -3.6), (8, 6, 2), [plate(), *hem(-.5, 0), rect('front', GOLD, 0, 0, .5, 99), rect('front', GOLD, 7.5, 0, 8, 99), rect('front', GOLD, 0, 0, 8, .5)], .22, (4, 0, 0), name='peto')
-    m.box('body', (-3, 13.6, -3.2), (6, 3, 1), [plate(lames=3), rect('front', GOLD, 2.5, 0, 3.5, 99), pat(PALE, lambda x, y: (y % 3 == 0) & (np.abs(x - 5.5) < 1), faces='front')], .22, name='abdomen')
+    # el peto: dos placas que se encuentran en una quilla y bajan en V; abajo se afina hacia la cintura
+    m.sym('body', (-.1, 18.6, -3.3), (4.2, 3.9, 1.6), [plate(), *hem(-.5, 0)], .16, (6, -13, 9), (0, 20.4, -2.5), name='pectoral')
+    m.box('body', (-3.4, 20.9, -3.2), (6.8, 1.5, 1.2), [plate()], .14, (10, 0, 0), name='escote')
+    m.box('body', (-.5, 17.4, -4.1), (1, 4.6, 1), [gold], .02, (5, 0, 0), name='quilla')
+    m.box('body', (-3.2, 15.9, -3.1), (6.4, 2.6, 1.3), [plate(lames=3)], .14, (7, 0, 0), name='costillar')
+    m.box('body', (-2.5, 13.5, -2.9), (5, 2.7, 1), [plate(lames=3)], .14, name='abdomen')
     m.box('body', (-3.6, 15.4, 1.9), (7.2, 7, 1.4), [plate(lames=5), rect('back', GOLD, 3.1, 0, 4.1, 99), *hem(-.5, 0)], .2, name='espaldar')
     m.box('body', (-4.4, 22.8, -3), (8.8, 2, 6), [plate(), *hem(0, .5), rivets(6, 2), clear('top', 1.2, 1, 7.6, 5)], .16, name='gorguera')
     m.box('body', (-4, 11.6, -2), (8, 1.5, 4), [gold, pat(BRONZE, lambda x, y: (x % 4 == 0) & (y == 1))], .74, name='cinto')
     m.box('body', (-1.2, 11.1, -3.7), (2.4, 2.4, 1), [gold, stamp('front', 0, 1, ['.gg.', 'gccg', '.gg.'], {'g': GLOW, 'c': CORE}, True)], .06, (0, 0, 45), name='hebilla')
-    # ---- brazos: hombrera de tres laminas con filo, codera y guantelete
-    m.sym('arm', (4, 12, -2), (4, 12, 4), [plate(lames=6), clear('bottom')], .34, name='brazal')
+    # ---- brazos: hombrera de tres laminas (las dos de arriba con filo), codera y puño
+    m.sym('arm', (4, 14.2, -2), (4, 9.8, 4), [plate(lames=5), clear('bottom')], .34, name='brazal')  # hasta la muñeca: la mano queda libre
     m.sym('arm', (3.6, 21.6, -3.2), (5.8, 3, 6.4), [plate(), *hem(-1, 0), rivets(6, 2), rect('top', GOLD, 0, 0, 99, .5), rect('top', GOLD, 0, 5.9, 99, 6.4)], .22, (0, 0, 10), (5, 22, 0), name='hombrera')
     m.sym('arm', (4.6, 19.6, -2.9), (4.6, 3, 5.8), [plate(), *hem(-1, 0)], .16, (0, 0, 5), (5, 22, 0), name='hombrera_media')
-    m.sym('arm', (4.8, 17.8, -2.6), (3.9, 2.6, 5.2), [plate(), *hem(-.5, 0)], .12, (0, 0, 2), (5, 22, 0), name='hombrera_baja')
+    m.sym('arm', (4.8, 17.8, -2.6), (3.9, 2.6, 5.2), [plate()], .12, (0, 0, 2), (5, 22, 0), name='hombrera_baja')
     m.sym('arm', (3.4, 23.2, -3.4), (1, 3, 6.8), [plate(), rows(GOLD, 0, .5, shade=False)], .1, (0, 0, 16), (4, 23, 0), name='guardacuello')
     spike(m, 'arm', 7.4, 24.2, -1.7, 1.5, 2.8, (-10, 0, -20), 'cristal_a')
     spike(m, 'arm', 8.6, 23.4, .9, 1.7, 3.6, (8, 0, -34), 'cristal_b')
     spike(m, 'arm', 6.2, 24.5, 1.4, 1.1, 2.0, (14, 0, -8), 'cristal_c')
-    m.sym('arm', (7.6, 15.9, -1.4), (1, 2.6, 2.8), [gold, stamp('right', 0, 1, ['.gg.', 'gccg', '.gg.'], {'g': GLOW, 'c': CORE}, True)], .12, name='codera')
-    m.sym('arm', (3.7, 12.6, -2.4), (4.6, 3, 4.8), [plate(), rows(GOLD, 0, .6, shade=False), pat(PALE, lambda x, y: y == 0), *hem(-.5, 0)], .34, name='guantelete')
-    m.sym('arm', (4.2, 11.7, -2.5), (3.6, 1.6, 1), [plate(lames=2)], .2, name='nudillos')
+    m.sym('arm', (7.6, 16.3, -1.4), (1, 2.6, 2.8), [gold, stamp('right', 0, 1, ['.gg.', 'gccg', '.gg.'], {'g': GLOW, 'c': CORE}, True)], .12, name='codera')
+    m.sym('arm', (3.7, 14.2, -2.4), (4.6, 2, 4.8), [plate(), *hem(-.5, 0), clear('bottom')], .30, name='puño')
     # ---- piernas: escarcelas colgadas del cinto, quijotes y rodillera con cresta
     m.sym('leg', (0, 3, -2), (4, 9, 4), [plate(lames=9), rect(('right', 'left'), GOLD, 1.7, 0, 2.2, 99)], .36, name='quijote')
     m.sym('leg', (.1, 8, -3.2), (3.8, 4.4, 1), [plate(lames=4), *hem(-1, 0), rect('front', GOLD, 0, 0, .4, 99), rect('front', GOLD, 3.4, 0, 3.8, 99)], .2, (-7, 0, 0), (2, 12, -2.4), name='escarcela')

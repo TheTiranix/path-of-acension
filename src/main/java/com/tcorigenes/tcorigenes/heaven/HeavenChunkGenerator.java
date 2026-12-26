@@ -69,6 +69,11 @@ public class HeavenChunkGenerator extends ChunkGenerator {
         return HeavenShape.draw(chunkX, chunkZ);
     }
 
+    /** Las obras que hay a unos reach bloques (ver Landmarks). */
+    public List<Sight> sights(int x, int z, int reach) {
+        return HeavenShape.sights(x, z, reach);
+    }
+
     protected int lowest() {
         return HeavenCanvas.MIN_Y;
     }

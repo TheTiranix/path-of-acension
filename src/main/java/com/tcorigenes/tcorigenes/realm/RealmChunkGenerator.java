@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
@@ -92,6 +93,11 @@ public final class RealmChunkGenerator extends HeavenChunkGenerator {
     @Override
     protected String loot(int x, int z) {
         return "tcorigenes:chests/" + zones.name;
+    }
+
+    @Override
+    public List<Sight> sights(int x, int z, int reach) {
+        return zones.realm.sights(x, z, reach);
     }
 
     @Override

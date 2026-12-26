@@ -5,6 +5,8 @@ import com.tcorigenes.tcorigenes.TCOrigenes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -27,6 +29,11 @@ public final class ModEffects {
     }
 
     public static final RegistryObject<MobEffect> AQUATIC_ENZYME = EFFECTS.register("enzima_acuatica", () -> new MarkerEffect(0x2A6BFF));
+
+    /** La falta de aire de la Luna: un poco menos de fuerza y de velocidad. El mareo, el daño y la muerte los pone realm.MoonHazards. */
+    public static final RegistryObject<MobEffect> HYPOXIA = EFFECTS.register("hipoxia", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x6F8FC8) {
+    }.addAttributeModifier(Attributes.ATTACK_DAMAGE, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000061", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000062", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL));
 
     public static final RegistryObject<Potion> AQUATIC_ENZYME_POTION = POTIONS.register("enzima_acuatica",
             () -> new Potion("enzima_acuatica", new MobEffectInstance(AQUATIC_ENZYME.get(), 20 * 60 * 3)));

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.faction.social.Voices;
 import java.util.Comparator;
 import java.util.EnumSet;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 /** Civil miedoso que vio un crimen: corre gritando hasta el guardia mas cercano (o, si no hay, hasta cualquier vecino) y le cuenta. */
@@ -63,7 +63,7 @@ class CallForHelpGoal extends Goal {
             witness.getNavigation().moveTo(listener, 1.4);
         }
         if (ticks++ % 50 == 0) {
-            witness.playSound(SoundEvents.VILLAGER_HURT, 1.6F, 1.35F);
+            Voices.SCREAM.from(witness);
         }
         double far = witness.distanceToSqr(listener);
         if (far < 9.0 || far < 100.0 && witness.getSensing().hasLineOfSight(listener)) {

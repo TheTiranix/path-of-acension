@@ -343,32 +343,36 @@ final class Interiors {
     }
 
     /**
-     * Las salas de armas que tiene que haber si o si, de tamaño comodo y separadas: dos en la muralla (o en lo mas centrico si no hay lugar) y, aparte, dos en
-     * los edificios principales, lo mas cerca de la calle que se pueda.
+     * Las salas de armas que tiene que haber si o si, de tamaño comodo y separadas: dos en la muralla (o en lo mas centrico si no hay lugar o no hay muralla) y,
+     * en las amuralladas, aparte, dos en los edificios principales, lo mas cerca de la calle que se pueda.
      */
     private void armories(List<int[]> parts, Set<int[]> healers) {
         Set<int[]> out = armed;
-        if (bp.wall <= 0) {
+        if (bp.wall <= 0 && !bp.armed) {
             return;
         }
-        List<int[]> all = parts.stream().filter(p -> p.length >= 20 && p.length <= 220 && deep(p) >= 2 && !healers.contains(p) && !isFull(p) && tall(p) <= TALLEST)
+        List<int[]> all = parts.stream().filter(p -> p.length >= 9 && p.length <= 220 && !healers.contains(p) && !isFull(p) && tall(p) <= TALLEST)
                 .sorted(java.util.Comparator.comparingDouble(p -> (wing(p) == null ? 1000 + Math.hypot(walk.x(p[0]), walk.z(p[0])) * 2 : wing(p) == Blueprint.Wing.MILITARY ? 0 : 40) + Math.abs(p.length - 60))).toList();
-        for (int apart : new int[] {14, 0}) {
+        for (int apart : new int[] {14, 0, -1}) { // en la ultima vuelta, donde son todas casas chicas, vale cualquier cuarto
             for (int[] p : all) {
-                if (out.size() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
+                if (out.size() < WALLED && !out.contains(p) && (apart < 0 || isRoomy(p)) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
                     out.add(p);
                 }
             }
         }
-        List<int[]> main = all.stream().filter(this::isMain).sorted(java.util.Comparator.comparingDouble(p -> Math.abs(walk.y(p[0]) - 1) * 3 + Math.abs(p.length - 60) * 0.5)).toList();
+        List<int[]> main = all.stream().filter(this::isMain).filter(this::isRoomy).sorted(java.util.Comparator.comparingDouble(p -> Math.abs(walk.y(p[0]) - 1) * 3 + Math.abs(p.length - 60) * 0.5)).toList();
         for (int apart : new int[] {10, 0}) {
             for (int[] p : main) {
-                if (out.stream().filter(this::isMain).count() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
+                if (bp.wall > 0 && out.stream().filter(this::isMain).count() < WALLED && !out.contains(p) && out.stream().allMatch(o -> Math.hypot(walk.x(o[0]) - walk.x(p[0]), walk.z(o[0]) - walk.z(p[0])) >= apart)) {
                     out.add(p);
                 }
             }
         }
         out.forEach(this::redo);
+    }
+
+    private boolean isRoomy(int[] cells) {
+        return cells.length >= 20 && deep(cells) >= 2;
     }
 
     private boolean isMain(int[] cells) {

@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
@@ -85,6 +86,18 @@ public final class HellChunkGenerator extends HeavenChunkGenerator {
     @Override
     protected String loot(int x, int z) {
         return "tcorigenes:chests/hell_wastes";
+    }
+
+    /** Donde espera cada guardian, segun STOP_NAMES. */
+    @Override
+    public List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = HellWastes.sights(x, z, reach);
+        out.add(new Sight("hell_caronte", HellShape.STOPS[2][0], HellShape.STOPS[2][2]));
+        out.add(new Sight("hell_cerbero", HellShape.KENNEL_X, HellShape.KENNEL_Z));
+        out.add(new Sight("hell_minos", HellShape.CITY_X, HellShape.CITY_Z));
+        out.add(new Sight("hell_alecto", HellShape.NEST_CX, HellShape.NEST_CZ));
+        out.add(new Sight("hell_deiros", HellShape.STOPS[11][0], HellShape.STOPS[11][2]));
+        return out;
     }
 
     @Override

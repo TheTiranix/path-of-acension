@@ -25,7 +25,7 @@ public final class SyntheticShape extends Realm {
     private static final int TILE = 24;
 
     private SyntheticShape() {
-        super(0, 255, "synthetic_wasteland", "synthetic_grid", "synthetic_foundry", "synthetic_storm");
+        super(0, 255, 230, 631, "synthetic_wasteland", "synthetic_grid", "synthetic_foundry", "synthetic_storm");
     }
 
     // ---------------------------------------------------------------- que hay en cada lugar
@@ -67,21 +67,6 @@ public final class SyntheticShape extends Realm {
     @Override
     public int biome(int x, int y, int z) {
         return grid(x, z) > 0.5 ? 1 : foundry(x, z) > 0.5 ? 2 : storm(x, z) > 0.5 ? 3 : 0;
-    }
-
-    @Override
-    public java.util.List<String> sights() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int i = -5; i < 5; i++) {
-            for (int j = -5; j < 5; j++) {
-                int s = hash(i, seed + 631, j), x = (int) ((i + 0.15 + 0.7 * rand(s, 1)) * 230), z = (int) ((j + 0.15 + 0.7 * rand(s, 2)) * 230);
-                String what = landmark(x, z, s);
-                if (what != null) {
-                    out.add(what + " " + x + " " + z);
-                }
-            }
-        }
-        return out;
     }
 
     private static double split(double x, double z) {
@@ -370,7 +355,8 @@ public final class SyntheticShape extends Realm {
 
     // ---------------------------------------------------------------- lo grande
 
-    private String landmark(int x, int z, int s) {
+    @Override
+    String landmark(int x, int z, int s) {
         double pick = rand(s, 3), near = 0;
         for (int k = 0; k < 8; k++) {
             near += fault(x + 34 * Math.cos(k * 0.785), z + 34 * Math.sin(k * 0.785));
@@ -379,25 +365,25 @@ public final class SyntheticShape extends Realm {
             return null;
         }
         if (grid(x, z) > 0.5) {
-            return pick < 0.3 ? "nucleo" : null;
+            return pick < 0.3 ? "synthetic_core" : null;
         }
         if (foundry(x, z) > 0.4) {
-            return pick < 0.55 ? "fabrica" : pick < 0.85 ? "torres" : null;
+            return pick < 0.55 ? "synthetic_factory" : pick < 0.85 ? "synthetic_cooling_towers" : null;
         }
         if (storm(x, z) > 0.3) {
-            return pick < 0.72 ? "tesla" : pick < 0.9 ? "cabeza" : null;
+            return pick < 0.72 ? "synthetic_tesla_coil" : pick < 0.9 ? "synthetic_head" : null;
         }
-        return pick < 0.20 ? "cabeza" : pick < 0.36 ? "tesla" : pick < 0.50 ? "mano" : pick < 0.60 ? "torres" : null;
+        return pick < 0.20 ? "synthetic_head" : pick < 0.36 ? "synthetic_tesla_coil" : pick < 0.50 ? "synthetic_claw" : pick < 0.60 ? "synthetic_cooling_towers" : null;
     }
 
     private void build(Brush b, String what, int x, int z, int s) {
         double y = top(x, z), turn = rand(s, 4) * 6.28;
         switch (what) {
-            case "nucleo" -> nucleus(b, x, (int) Math.round(y), z, s);
-            case "fabrica" -> factory(b, x, (int) Math.round(y), z, s);
-            case "torres" -> cooling(b, x, y, z, s);
-            case "tesla" -> tesla(b, x, y, z, s);
-            case "cabeza" -> head(b, x, y, z, s, turn);
+            case "synthetic_core" -> nucleus(b, x, (int) Math.round(y), z, s);
+            case "synthetic_factory" -> factory(b, x, (int) Math.round(y), z, s);
+            case "synthetic_cooling_towers" -> cooling(b, x, y, z, s);
+            case "synthetic_tesla_coil" -> tesla(b, x, y, z, s);
+            case "synthetic_head" -> head(b, x, y, z, s, turn);
             default -> claw(b, x, y, z, s, turn);
         }
     }

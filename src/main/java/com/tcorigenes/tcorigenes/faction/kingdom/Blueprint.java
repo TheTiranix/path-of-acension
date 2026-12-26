@@ -93,6 +93,8 @@ public final class Blueprint {
     final List<int[]> cots = new ArrayList<>();
     /** A cuanto del centro esta la muralla (medido como far), o 0 si no hay; y donde cae la puerta de cada lado: x, z, y 1 si esta hecha o 0 si ese lado quedo abierto. */
     double wall;
+    /** Si tiene que tener sus dos salas de armas aunque no haya muralla. */
+    boolean armed;
     final List<int[]> gates = new ArrayList<>();
     /** Con que se construyen las herrerias, o null si aca no van. */
     Interiors.Style smithy;

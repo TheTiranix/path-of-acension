@@ -1,21 +1,39 @@
-# 0.4.149
+# 0.4.150
 
-## Menú
-- **Novedades:** en el menú principal y en la pausa hay un botón para leer los cambios de la versión que estás usando.
-
-## Siervo de la Luna
-- **La cordura funcionaba al revés:** ahora sube de noche bajo la luz de la luna y baja de día bajo el sol. La luna la llena en unos 3 minutos; el sol tarda un día entero en vaciarla. Bajo techo no influye ninguno de los dos.
-- **Los guardias y los magos que corrompés ahora te obedecen.** Van contra lo que atacás, con la mano o con magia, y contra el que te ataca. En modo agresivo también atacan a los guardias que te persiguen y a los de un reino que te odia, no solo a los monstruos.
+## La Luna
+- **Suelo liso:** el polvo, la roca y el basalto lunar ya no forman una cuadrícula.
+- **Cielo nuevo:** más galaxias, nubes de color apenas marcadas, estrellas que titilan y, de vez en cuando, un cometa.
+- **Lluvias de meteoritos:** cada unos diez minutos. Te sacan vida según lo cerca que caigan, dejan cráteres en el suelo lunar y no atraviesan un techo.
+- **Hipoxia:** a los 3 minutos sin aire pegás y caminás un poco menos y te mareás; a los 5 empieza a bajarte la vida y a los 7 te mata. Se va al salir de la Luna.
+- **Mineral de acero negro:** solo aparece entre las capas 5 y 40.
 
 ## Ashen Realm
-- **Las dos lunas van más altas:** ya no se esconden detrás de las mesas ni se cortan en el horizonte.
+- **Oasis:** un bioma chico y muy raro, el único lugar con agua de toda la dimensión, con palmeras, flores y peces.
+- **Las dos lunas se ven más lejanas.**
 
-## Ciudades
-- **Preguntá por los edificios:** en "¿Dónde queda...?" los habitantes ahora saben indicarte la sala de armas, la herrería y los edificios propios de su ciudad: el castillo, la catedral, el mercado, el molino, la arena, la pirámide y muchos más. Van del más cercano al más lejano.
-- **Pater 1:** la puerta de la torre de la villa ya no queda flotando en medio de la entrada. Había otras iguales en Pater 2, los dos Deiros, Meidris y el reino hereje: ninguna queda suelta. También se arregla en las ciudades que ya tenías.
+## Heaven
+- **Cometas:** cruzan el cielo cada tanto, y las estrellas fugaces se notan más.
 
-## Íconos
-- **Divine Winter Armor:** cada pieza se veía como dos íconos aplastados en el mismo casillero.
+## Armaduras
+- **Neon Armor (nueva):** protege igual que la wintry y la fiery. Se hace con lingotes de neón y una pieza de gravitite.
+- **Wintry Armor:** ahora es celeste claro con bordes dorados.
+- **Divine Winter Armor:** el pecho es menos cuadrado, las manos quedan libres y hay menos líneas doradas en los brazos.
+- **Set completo de las divinas** (está explicado en cada pieza). Todas mantienen la clemencia climática, y además:
+  - Solar: inmune al fuego, a la lava y al calor.
+  - Lunar: inmune al Wither y a los efectos que consumen como él.
+  - Primal: inmune al aturdimiento de tierra y 100% de resistencia al retroceso.
+  - Polar (Divine Winter): resistencia al hielo e inmune a la lentitud.
+- **Osmium y zanite:** las pecheras protegen 7,5 y los pantalones 5,5. El acero de Mekanism, que vale lo mismo, también.
+
+## Ciudades y guardias
+- **Botín:** al matar a un guardia hay 20% de chances de que suelte una pieza de su equipo, 10% de que suelte dos y 2% de tres, siempre bastante gastadas.
+- **Voces:** los habitantes ya no hacen ruidos de aldeano.
+- **Armadura de cobre:** los guardias usan la de Ice and Fire en lugar de la de bronce.
+- **Monturas:** los guardias ya no lastiman a los animales que montan sus compañeros.
+- **Salas de armas:** todas las ciudades tienen al menos dos, menos las aldeas sin muralla.
+
+## Comandos
+- **`/locate structure`** encuentra todas las estructuras del mod: avanzadas, pirámides, bases lunares, ruinas de Heaven, torres de Hell y las demás.
 
 ## Instalación
 Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Si venís de la 0.4.147 o de una anterior, hacé antes una copia de tu mundo: uno que abras con esta versión ya no abre con esas.

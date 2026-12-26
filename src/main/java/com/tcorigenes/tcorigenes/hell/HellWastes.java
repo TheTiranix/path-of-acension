@@ -11,7 +11,10 @@ import static com.tcorigenes.tcorigenes.hell.HellShape.smooth;
 import static com.tcorigenes.tcorigenes.hell.HellShape.sq;
 
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 import com.tcorigenes.tcorigenes.hell.HellShape.Limb;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * El Infierno lejos del cuerpo de Deiros: no termina nunca, y es distinto en cada mundo. Es donde cayeron los otros angeles que lo siguieron. Todo en
@@ -146,59 +149,62 @@ public final class HellWastes {
         return (int) Math.round(top(x, z));
     }
 
-    /** Que obra le toca a un lugar segun el terreno; se dibuja entera y el lienzo recorta lo que no es de este chunk. */
-    private static void landmark(HellShape h, int x, int z, int s) {
-        int y = floor(x, z);
-        double pick = rand(s, 4), turn = rand(s, 5) * Math.PI * 2;
-        if (y < LAKE + 1) {
-            if (pick < 0.2) {
-                volcano(h, x, z, s);
-            } else if (pick < 0.45) {
-                impaled(h, x, LAKE - 14, z, s, turn);
+    /** Las obras que hay a unos reach bloques, y los lugares de los guardianes. */
+    public static List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = new ArrayList<>();
+        for (int i = Math.floorDiv(x - reach, CELL); i <= Math.floorDiv(x + reach, CELL); i++) {
+            for (int j = Math.floorDiv(z - reach, CELL); j <= Math.floorDiv(z + reach, CELL); j++) {
+                int s = hash(i, seed + 201, j);
+                int px = (int) ((i + 0.25 + 0.5 * rand(s, 1)) * CELL), pz = (int) ((j + 0.25 + 0.5 * rand(s, 2)) * CELL);
+                String what = rand(s, 3) < 0.86 && wild(px, pz) > 0.9 ? kind(px, pz, s) : null;
+                if (what != null) {
+                    out.add(new Sight(what, px, pz));
+                }
             }
-            return;
+        }
+        return out;
+    }
+
+    /** Que obra le toca a un lugar segun el terreno, o null. El nombre es el que busca /locate. */
+    private static String kind(int x, int z, int s) {
+        double pick = rand(s, 4);
+        if (floor(x, z) < LAKE + 1) {
+            return pick < 0.2 ? "hell_volcano" : pick < 0.45 ? "hell_impaled" : null;
         }
         HellShape.Zone zone = zone(x, z);
         if (peaks(x, z) > 0.45) {
-            if (pick < 0.4) {
-                tower(h, x, y, z, s);
-            } else if (pick < 0.75) {
-                volcano(h, x, z, s);
-            } else {
-                impaled(h, x, y, z, s, turn);
+            return pick < 0.4 ? "hell_tower" : pick < 0.75 ? "hell_volcano" : "hell_impaled";
+        }
+        if (zone == HellShape.Zone.FROST) {
+            return pick < 0.6 ? "hell_drowned" : pick < 0.8 ? "hell_ribs" : "hell_impaled";
+        }
+        if (zone == HellShape.Zone.FLESH) {
+            return pick < 0.4 ? "hell_maw" : pick < 0.7 ? "hell_eye" : "hell_hand";
+        }
+        return pick < 0.17 ? "hell_stakes" : pick < 0.31 ? "hell_tower" : pick < 0.46 ? "hell_pit" : pick < 0.60 ? "hell_gate" : pick < 0.72 ? "hell_skull"
+                : pick < 0.86 ? "hell_ribs" : pick < 0.94 ? "hell_hand" : "hell_impaled";
+    }
+
+    /** Se dibuja entera y el lienzo recorta lo que no es de este chunk. */
+    private static void landmark(HellShape h, int x, int z, int s) {
+        String what = kind(x, z, s);
+        int y = floor(x, z);
+        double turn = rand(s, 5) * Math.PI * 2;
+        switch (what == null ? "" : what) {
+            case "hell_volcano" -> volcano(h, x, z, s);
+            case "hell_impaled" -> impaled(h, x, y < LAKE + 1 ? LAKE - 14 : y, z, s, turn);
+            case "hell_tower" -> tower(h, x, y, z, s);
+            case "hell_drowned" -> drowned(h, x, y, z, s, turn);
+            case "hell_ribs" -> ribs(h, x, z, s, turn);
+            case "hell_maw" -> maw(h, x, y, z, s);
+            case "hell_eye" -> stare(h, x, y, z, s);
+            case "hell_hand" -> hand(h, x, y, z, s, turn);
+            case "hell_stakes" -> stakes(h, x, y, z, s);
+            case "hell_pit" -> pit(h, x, y, z, s);
+            case "hell_gate" -> gate(h, x, y, z, s);
+            case "hell_skull" -> skull(h, x, y, z, s);
+            default -> {
             }
-        } else if (zone == HellShape.Zone.FROST) {
-            if (pick < 0.6) {
-                drowned(h, x, y, z, s, turn);
-            } else if (pick < 0.8) {
-                ribs(h, x, z, s, turn);
-            } else {
-                impaled(h, x, y, z, s, turn);
-            }
-        } else if (zone == HellShape.Zone.FLESH) {
-            if (pick < 0.4) {
-                maw(h, x, y, z, s);
-            } else if (pick < 0.7) {
-                stare(h, x, y, z, s);
-            } else {
-                hand(h, x, y, z, s, turn);
-            }
-        } else if (pick < 0.17) {
-            stakes(h, x, y, z, s);
-        } else if (pick < 0.31) {
-            tower(h, x, y, z, s);
-        } else if (pick < 0.46) {
-            pit(h, x, y, z, s);
-        } else if (pick < 0.60) {
-            gate(h, x, y, z, s);
-        } else if (pick < 0.72) {
-            skull(h, x, y, z, s);
-        } else if (pick < 0.86) {
-            ribs(h, x, z, s, turn);
-        } else if (pick < 0.94) {
-            hand(h, x, y, z, s, turn);
-        } else {
-            impaled(h, x, y, z, s, turn);
         }
     }
 

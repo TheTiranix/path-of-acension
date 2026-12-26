@@ -329,7 +329,7 @@ public final class Preview {
         String out = a[1];
         if (REALM != null) {
             com.tcorigenes.tcorigenes.realm.Realm.seed = Integer.getInteger("semilla", 0); // la que saca MapUpdate de la del mundo
-            System.out.println(REALM.sights());
+            for (var sight : REALM.sights(0, 0, 3000)) System.out.println(sight.name() + " " + sight.x() + " " + Math.round(REALM.top(sight.x(), sight.z())) + " " + sight.z());
             for (int k = 0; k < REALM.biomes.length; k++) search: for (int r = 0; r < 60; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j += Math.abs(i) == r ? 1 : Math.max(1, 2 * r)) { // donde hay de cada bioma
                 boolean all = true;
                 for (int q = 0; q < 9; q++) all &= REALM.biome(i * 64 + (q % 3 - 1) * 60, 64, j * 64 + (q / 3 - 1) * 60) == k;

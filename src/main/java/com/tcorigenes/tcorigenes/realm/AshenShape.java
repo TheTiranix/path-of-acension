@@ -6,6 +6,7 @@ import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
 
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 
 /**
  * Ashen Realm: un desierto de arena blanca quemada por el sol. Dunas con su cara de viento y su cara de derrumbe, salares, mesetas, un desierto rojo, campos de
@@ -19,9 +20,57 @@ public final class AshenShape extends Realm {
     private static final short CACTUS = own("ashen_cactus"), BLOOM = own("cactus_bloom[waterlogged=false]"), REED = own("glass_reed[waterlogged=false]"), EYE = own("eye_bulb[waterlogged=false]"), BRUSH = own("ember_brush[waterlogged=false]");
     private static final short YELLOW = id("sand"), YELLOW_STONE = id("sandstone"), RED = id("red_sand"), RED_STONE = id("red_sandstone"), CLAY = id("orange_terracotta"), BROWN = id("terracotta"), PALE = id("white_terracotta");
     private static final short BEDROCK = id("bedrock"), BONE = id("bone_block[axis=y]"), GOLD = id("gold_block"), WATER = id("water"), CHEST = id("chest[facing=north]"), CALCITE = id("calcite");
+    private static final short TURF = own("oasis_turf"), LOG = own("oasis_palm_log[axis=y]"), FROND = own("oasis_palm_fronds"), LILY = own("oasis_lily[waterlogged=false]"), FRUIT = id("pearlescent_froglight[axis=y]");
+    private static final short FAN = own("lumen_fan[waterlogged=false]"), DEEP_FAN = own("lumen_fan[waterlogged=true]"), DEEP_REED = own("glass_reed[waterlogged=true]");
 
     private AshenShape() {
-        super(0, 255, "ashen_dunes", "ashen_salt_flats", "ashen_red_waste", "ashen_crystal_fields", "ashen_mesas");
+        super(0, 255, 300, 531, "ashen_dunes", "ashen_salt_flats", "ashen_red_waste", "ashen_crystal_fields", "ashen_mesas", "ashen_oasis");
+    }
+
+    // ---------------------------------------------------------------- el oasis
+
+    /** Uno cada tantisimo: el lado de su celda, cuanto mide la laguna y hasta donde llega el verde. Es el unico lugar con agua. */
+    private static final double OASIS = 2600, LAKE = 27, GREEN = 74;
+    private static final double ISLET_X = 9, ISLET_Z = -7;
+
+    /** El oasis de esa celda: {x, z, semilla}, o null. */
+    private static int[] oasis(double x, double z) {
+        int i = (int) Math.floor(x / OASIS), j = (int) Math.floor(z / OASIS), s = hash(i, seed + 505, j);
+        return rand(s, 3) > 0.5 ? null : new int[] {(int) ((i + 0.15 + 0.7 * rand(s, 1)) * OASIS), (int) ((j + 0.15 + 0.7 * rand(s, 2)) * OASIS), s};
+    }
+
+    private static double away(int[] o, double x, double z) {
+        return o == null ? 1e9 : Math.hypot(x - o[0], z - o[1]);
+    }
+
+    /** Lo mismo, con el borde irregular. */
+    private static double shore(int[] o, double x, double z) {
+        return away(o, x, z) * (1 + 0.20 * noise(x / 19, z / 19, 506) + 0.07 * noise(x / 6, z / 6, 507));
+    }
+
+    /** Hasta donde llega el agua: en un bajo, para que las dunas lo rodeen. */
+    private static int water(int[] o) {
+        return (int) Math.round(70 + 12 * noise(o[0] / 420.0, o[1] / 420.0, seed + 515) + 4 * noise(o[0] / 130.0, o[1] / 130.0, seed + 516));
+    }
+
+    /** 1 donde esta verde, 0 en el desierto. */
+    private static double lush(double x, double z) {
+        int[] o = oasis(x, z);
+        return away(o, x, z) > GREEN * 1.5 ? 0 : ease(GREEN, GREEN * 0.72, shore(o, x, z));
+    }
+
+    @Override
+    public java.util.List<Sight> sights(int x, int z, int reach) {
+        java.util.List<Sight> out = super.sights(x, z, reach);
+        for (double px = x - reach; px < x + reach + OASIS; px += OASIS) {
+            for (double pz = z - reach; pz < z + reach + OASIS; pz += OASIS) {
+                int[] o = oasis(px, pz);
+                if (o != null) {
+                    out.add(new Sight("ashen_oasis", o[0], o[1]));
+                }
+            }
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- que hay en cada lugar
@@ -67,27 +116,20 @@ public final class AshenShape extends Realm {
         if (salt > 0) {
             h = lerp(h, base - 7 + 0.45 * noise(x / 50, z / 50, 523), salt);
         }
+        int[] o = oasis(x, z);
+        double away = away(o, x, z);
+        if (away < GREEN * 1.6) {
+            double t = shore(o, x, z) / LAKE, level = water(o);
+            double low = t < 1 ? level - 0.7 - 6.5 * (1 - t * t) + 8.5 * ease(6.5, 2, Math.hypot(x - o[0] - ISLET_X, z - o[1] - ISLET_Z)) // con su islote
+                    : level + 0.8 + 2.4 * ease(1, 2.4, t) + 1.1 * noise(x / 13, z / 13, 508) * ease(1.15, 1.7, t);
+            h = lerp(h, low, ease(GREEN * 1.6, GREEN * 0.9, away));
+        }
         return h;
     }
 
     @Override
     public int biome(int x, int y, int z) {
-        return salt(x, z) > 0.5 ? 1 : crystals(x, z) > 0.5 ? 3 : red(x, z) > 0.5 ? 2 : mesas(x, z) > 0.5 ? 4 : 0;
-    }
-
-    @Override
-    public java.util.List<String> sights() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int i = -6; i < 6; i++) {
-            for (int j = -6; j < 6; j++) {
-                int s = hash(i, seed + 531, j), x = (int) ((i + 0.15 + 0.7 * rand(s, 1)) * 300), z = (int) ((j + 0.15 + 0.7 * rand(s, 2)) * 300);
-                String what = landmark(x, z, s);
-                if (what != null) {
-                    out.add(what + " " + x + " " + z);
-                }
-            }
-        }
-        return out;
+        return lush(x, z) > 0.3 ? 5 : salt(x, z) > 0.5 ? 1 : crystals(x, z) > 0.5 ? 3 : red(x, z) > 0.5 ? 2 : mesas(x, z) > 0.5 ? 4 : 0;
     }
 
     @Override
@@ -100,20 +142,32 @@ public final class AshenShape extends Realm {
                 double red = red(x, z) + 0.35 * (grain - 0.5), salt = salt(x, z) + 0.25 * (grain - 0.5), warm = noise(x / 95.0, z / 95.0, 524) + 0.5 * noise(x / 24.0, z / 24.0, 525) + 0.45 * (grain - 0.5);
                 boolean rust = red > 0.5, bare = slope > 3.4 + grain && mesas(x, z) > 0.05;
                 short loose = rust ? RED : salt > 0.5 ? SALT : warm > 0.42 ? YELLOW : SAND;
-                double tilt = 2.2 * noise(x / 70.0, z / 70.0, 526);
+                double tilt = 2.2 * noise(x / 70.0, z / 70.0, 526), lush = lush(x, z);
+                int[] o = lush > 0 ? oasis(x, z) : null;
+                int water = o == null ? minY : water(o);
+                boolean green = top > water && lush > 0.35 + 0.5 * grain && shore(o, x, z) > LAKE * 1.07; // en la orilla queda una playita
+                loose = lush > 0.5 ? top < water - 2 && grain < 0.5 ? CALCITE : YELLOW : loose;
+                bare &= lush < 0.2;
                 for (int y = 0; y <= Math.min(maxY, top); y++) {
                     short block;
                     if (y < 1 + (hash(x, y, z) & 1)) {
                         block = BEDROCK;
                     } else if (!bare && top - y < 4) {
-                        block = loose;
+                        block = green && y == top ? TURF : loose;
                     } else { // capas de colores en la roca
                         int layer = Math.floorMod(hash((int) Math.floor((y + tilt) / 2.4), 527, 0), 12);
                         block = rust ? layer < 4 ? RED_STONE : layer < 7 ? CLAY : layer < 10 ? BROWN : PALE : layer < 7 ? STONE : layer < 9 ? YELLOW_STONE : layer < 11 ? PALE : CALCITE;
                     }
                     b.c.set(x, y, z, block);
                 }
+                for (int y = top + 1; y <= water; y++) {
+                    b.c.set(x, y, z, WATER);
+                }
             }
+        }
+        int[] o = oasis(b.c.x0 + 8, b.c.z0 + 8);
+        if (away(o, b.c.x0 + 8, b.c.z0 + 8) < GREEN + 40) {
+            oasis(b, o);
         }
         spots(b.c, 300, 90, 531, (x, z, s) -> {
             String what = landmark(x, z, s);
@@ -140,6 +194,18 @@ public final class AshenShape extends Realm {
 
     private void weed(Brush b, int x, int z, int s) {
         double pick = rand(s, 3), dense = field(x, z, 150, 540);
+        if (lush(x, z) > 0.4) {
+            double kind = rand(s, 4);
+            int deep = water(oasis(x, z)) - (int) Math.round(top(x, z));
+            if (deep > 0) {
+                if (pick < 0.30 && x >= b.c.x0 && x < b.c.x0 + 16 && z >= b.c.z0 && z < b.c.z0 + 16) {
+                    b.c.set(x, water(oasis(x, z)) - deep + 1, z, deep == 1 || kind < 0.3 ? DEEP_REED : DEEP_FAN);
+                }
+            } else if (pick < 0.62) {
+                set(b, x, z, 1, kind < 0.34 ? LILY : kind < 0.66 ? REED : kind < 0.86 ? FAN : kind < 0.94 ? EYE : BRUSH);
+            }
+            return;
+        }
         if (crystals(x, z) > 0.4) {
             if (pick < 0.16) {
                 set(b, x, z, 1, noise(x / 60.0, z / 60.0, 541) > 0 ? SUN_CLUSTER : SKY_CLUSTER);
@@ -158,7 +224,7 @@ public final class AshenShape extends Realm {
 
     private void growth(Brush b, int x, int z, int s) {
         double y = top(x, z), pick = rand(s, 3), slope = Math.abs(top(x + 3, z) - top(x - 3, z)) + Math.abs(top(x, z + 3) - top(x, z - 3));
-        if (slope > 7) {
+        if (slope > 7 || lush(x, z) > 0) {
             return;
         }
         if (crystals(x, z) > 0.45) {
@@ -247,26 +313,28 @@ public final class AshenShape extends Realm {
 
     // ---------------------------------------------------------------- lo que quedo
 
-    /** Que hay en ese lugar, o null. */
-    private String landmark(int x, int z, int s) {
+    @Override
+    String landmark(int x, int z, int s) {
+        if (away(oasis(x, z), x, z) < GREEN + 95) {
+            return null; // ahi va el oasis
+        }
         double pick = rand(s, 3), slope = Math.abs(top(x + 25, z) - top(x - 25, z)) + Math.abs(top(x, z + 25) - top(x, z - 25));
         if (mesas(x, z) > 0.35) {
-            return pick < 0.5 ? "arco" : null;
+            return pick < 0.5 ? "ashen_arch" : null;
         }
         if (salt(x, z) > 0.5) {
-            return pick < 0.35 ? "reloj" : pick < 0.6 ? "oasis" : null;
+            return pick < 0.35 ? "ashen_sundial" : null;
         }
-        return pick < 0.20 && slope < 34 ? "piramide" : pick < 0.36 ? "gusano" : pick < 0.52 ? "coloso" : pick < 0.64 ? "reloj" : pick < 0.70 ? "oasis" : pick < 0.80 ? "arco" : null;
+        return pick < 0.20 && slope < 34 ? "ashen_pyramid" : pick < 0.36 ? "ashen_worm" : pick < 0.52 ? "ashen_colossus" : pick < 0.64 ? "ashen_sundial" : pick < 0.75 ? "ashen_arch" : null;
     }
 
     private void build(Brush b, String what, int x, int z, int s) {
         double y = top(x, z), turn = rand(s, 4) * 6.28;
         switch (what) {
-            case "piramide" -> pyramid(b, x, z, s);
-            case "gusano" -> worm(b, x, y, z, s, turn);
-            case "coloso" -> colossus(b, x, y, z, s, turn);
-            case "reloj" -> sundial(b, x, y, z, s);
-            case "oasis" -> oasis(b, x, y, z, s);
+            case "ashen_pyramid" -> pyramid(b, x, z, s);
+            case "ashen_worm" -> worm(b, x, y, z, s, turn);
+            case "ashen_colossus" -> colossus(b, x, y, z, s, turn);
+            case "ashen_sundial" -> sundial(b, x, y, z, s);
             default -> arch(b, x, y, z, s, turn);
         }
     }
@@ -407,26 +475,54 @@ public final class AshenShape extends Realm {
         }
     }
 
-    private void oasis(Brush b, int x, double y, int z, int s) {
-        double r = 9 + 6 * rand(s, 5);
-        int level = (int) Math.round(y) - 2;
-        b.solid(x - r - 3, level - 6, z - r - 3, x + r + 3, level + 14, z + r + 3, (px, py, pz) -> Math.hypot(px - x, pz - z) - r * (1 + 0.22 * noise(px / 6, pz / 6, 552)) - (py - level) * 0.55, (px, py, pz, depth) ->
-                py > level ? HeavenCanvas.AIR : depth < 1.4 || py < level - 4 ? CALCITE : WATER);
+    /** Las palmeras alrededor del agua, una en el islote, unas piedras y cristales. */
+    private void oasis(Brush b, int[] o) {
+        int s = o[2];
         for (int i = 0; i < 26; i++) {
-            double a = i * 2.4, d = r + 2 + 5 * rand(s, 60 + i), px = x + d * Math.cos(a), pz = z + d * Math.sin(a);
-            if (px >= b.c.x0 && px < b.c.x0 + 16 && pz >= b.c.z0 && pz < b.c.z0 + 16) {
-                for (int py = level + 14; py > level - 2; py--) {
-                    int bx = (int) Math.floor(px), bz = (int) Math.floor(pz);
-                    if (b.c.get(bx, py - 1, bz) != HeavenCanvas.AIR && b.c.get(bx, py - 1, bz) != WATER) {
-                        b.c.set(bx, py, bz, rand(s, 90 + i) < 0.7 ? REED : EYE);
-                        break;
-                    }
-                }
+            double a = i * 2.4 + 0.5 * rand(s, 100 + i), d = LAKE * (1.12 + 1.15 * Math.pow(rand(s, 130 + i), 1.4)), x = o[0] + d * Math.cos(a), z = o[1] + d * Math.sin(a);
+            if (top(x, z) > water(o)) {
+                palm(b, x, z, 8 + 7 * rand(s, 160 + i), a + Math.PI + 1.2 * (rand(s, 190 + i) - 0.5), hash(s, i, 7));
             }
         }
+        palm(b, o[0] + ISLET_X, o[1] + ISLET_Z, 12, 2.1, hash(s, 77, 7));
+        for (int i = 0; i < 5; i++) {
+            double a = i * 1.257 + rand(s, 20 + i), d = LAKE * (1.5 + 0.7 * rand(s, 30 + i)), x = o[0] + d * Math.cos(a), z = o[1] + d * Math.sin(a), y = top(x, z), r = 1.4 + 1.6 * rand(s, 40 + i);
+            if (i < 3) {
+                b.ball(x, y + 0.2 * r, z, r * 1.25, r, r, Brush.plain(STONE));
+            } else {
+                spire(b, x, y, z, hash(s, i, 9), 0.42, SKY);
+            }
+        }
+    }
+
+    /** Una palmera que se tuerce hacia el agua, con hojas largas que caen y frutos que alumbran. */
+    private void palm(Brush b, double x, double z, double h, double lean, int s) {
+        if (Math.abs(x - b.c.x0 - 8) > 28 || Math.abs(z - b.c.z0 - 8) > 28) {
+            return;
+        }
+        double y = top(x, z), out = 2 + 4 * rand(s, 1), px = x, py = y - 2, pz = z;
+        for (int k = 1; k <= 7; k++) {
+            double t = k / 7.0, nx = x + out * t * t * Math.cos(lean), nz = z + out * t * t * Math.sin(lean), ny = y + h * t;
+            b.limb(px, py, pz, 1.0 - 0.36 * (t - 0.14), nx, ny, nz, 1.0 - 0.36 * t, Brush.plain(LOG));
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
+        int leaves = 8 + (int) (2 * rand(s, 2));
+        for (int i = 0; i < leaves; i++) {
+            double a = i * Math.PI * 2 / leaves + rand(s, 3), length = 5.6 + 2.4 * rand(s, 10 + i), lift = 1.6 + 1.2 * rand(s, 20 + i), ax = px, ay = py + 0.6, az = pz;
+            for (int k = 1; k <= 6; k++) {
+                double u = k / 6.0, bx = px + length * u * Math.cos(a), bz = pz + length * u * Math.sin(a), by = py + 0.6 + lift * 2.2 * u - (lift * 2.2 + 3.2) * u * u;
+                b.limb(ax, ay, az, 0.72 - 0.1 * u, bx, by, bz, 0.66 - 0.12 * u, (qx, qy, qz, depth) -> b.c.get(qx, qy, qz) == HeavenCanvas.AIR ? FROND : (short) -1);
+                ax = bx;
+                ay = by;
+                az = bz;
+            }
+        }
+        b.ball(px, py + 0.8, pz, 1.5, 1.1, 1.5, Brush.plain(FROND));
         for (int i = 0; i < 3; i++) {
-            double a = i * 2.1 + rand(s, 6), px = x + (r + 6) * Math.cos(a), pz = z + (r + 6) * Math.sin(a);
-            cactus(b, (int) px, top(px, pz), (int) pz, hash(s, i, 3), rand(s, 7 + i));
+            double a = i * 2.1 + rand(s, 4);
+            b.set(px + 1.3 * Math.cos(a) + 0.5, py - 0.6, pz + 1.3 * Math.sin(a) + 0.5, FRUIT);
         }
     }
 

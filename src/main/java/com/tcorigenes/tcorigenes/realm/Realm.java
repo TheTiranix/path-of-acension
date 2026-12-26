@@ -2,7 +2,10 @@
 package com.tcorigenes.tcorigenes.realm;
 
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 import com.tcorigenes.tcorigenes.hell.HellShape;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * El dibujo de una dimension sin fin, distinta en cada mundo. Sin clases de Minecraft, para verla con tools/heaven_preview sin abrir el juego. La pasa a
@@ -16,10 +19,15 @@ public abstract class Realm {
     public final int maxY;
     /** Los biomas, en el orden que devuelve biome. */
     public final String[] biomes;
+    /** Lado de la celda de las obras grandes, y su semilla. */
+    private final int cell;
+    private final int salt;
 
-    Realm(int minY, int maxY, String... biomes) {
+    Realm(int minY, int maxY, int cell, int salt, String... biomes) {
         this.minY = minY;
         this.maxY = maxY;
+        this.cell = cell;
+        this.salt = salt;
         this.biomes = biomes;
     }
 
@@ -45,9 +53,19 @@ public abstract class Realm {
         return minY;
     }
 
-    /** Lugares que vale la pena mirar cerca del centro, para el visor y las pruebas: "nombre x z". */
-    public java.util.List<String> sights() {
-        return java.util.List.of();
+    /** Que obra grande le toca a ese lugar, o null. El nombre es el que busca /locate. */
+    abstract String landmark(int x, int z, int s);
+
+    /** Las obras que hay a unos reach bloques. */
+    public List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = new ArrayList<>();
+        spots(x, z, reach, cell, salt, (px, pz, s) -> {
+            String what = landmark(px, pz, s);
+            if (what != null) {
+                out.add(new Sight(what, px, pz));
+            }
+        });
+        return out;
     }
 
     static short id(String state) {
@@ -79,7 +97,10 @@ public abstract class Realm {
 
     /** Llama a spot por cada celda cuya obra, de hasta reach bloques, puede tocar este chunk. */
     static void spots(HeavenCanvas c, int size, int reach, int salt, Spot spot) {
-        int x = c.x0 + 8, z = c.z0 + 8, r = reach + 8;
+        spots(c.x0 + 8, c.z0 + 8, reach + 8, size, salt, spot);
+    }
+
+    private static void spots(int x, int z, int r, int size, int salt, Spot spot) {
         for (int i = Math.floorDiv(x - r, size) - 1; i <= Math.floorDiv(x + r, size); i++) {
             for (int j = Math.floorDiv(z - r, size) - 1; j <= Math.floorDiv(z + r, size); j++) {
                 int s = HellShape.hash(i, seed + salt, j);

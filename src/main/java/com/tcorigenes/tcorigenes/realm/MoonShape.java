@@ -21,7 +21,7 @@ public final class MoonShape extends Realm {
     private static final double[][] CRATERS = {{620, 90, 168, 62}, {250, 30, 66, 60}, {92, 9, 24, 66}, {34, 3, 7, 60}};
 
     private MoonShape() {
-        super(0, 223, "moon_highlands", "moon_mare", "moon_abandoned");
+        super(0, 223, 430, 351, "moon_highlands", "moon_mare", "moon_abandoned");
     }
 
     private static double mare(double x, double z) {
@@ -79,19 +79,6 @@ public final class MoonShape extends Realm {
     }
 
     @Override
-    public java.util.List<String> sights() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int i = -2; i < 2; i++) {
-            for (int j = -2; j < 2; j++) {
-                int s = hash(i, seed + 351, j), x = (int) ((i + 0.15 + 0.7 * rand(s, 1)) * 430), z = (int) ((j + 0.15 + 0.7 * rand(s, 2)) * 430);
-                double pick = rand(s, 3);
-                out.add((pick < 0.16 ? "monolito " : pick < 0.36 ? "modulo " : pick < 0.66 ? "base " : pick < 0.86 ? "antena " : "nada ") + x + " " + Math.round(top(x, z)) + " " + z);
-            }
-        }
-        return out;
-    }
-
-    @Override
     public int biome(int x, int y, int z) {
         return mare(x, z) > 0.5 ? 1 : 0;
     }
@@ -130,7 +117,7 @@ public final class MoonShape extends Realm {
         ores(b);
         rays(b, tops);
         spots(b.c, 26, 6, 350, (x, z, s) -> scatter(b, x, z, s));
-        spots(b.c, 430, 60, 351, (x, z, s) -> landmark(b, x, z, s));
+        spots(b.c, 430, 60, 351, (x, z, s) -> build(b, x, z, s));
         return b.c;
     }
 
@@ -141,11 +128,14 @@ public final class MoonShape extends Realm {
             if (rand(s, 10 + k) > VEINS[k]) {
                 continue;
             }
-            double x = b.c.x0 + 2 + 12 * rand(s, 20 + k), z = b.c.z0 + 2 + 12 * rand(s, 30 + k), y = 6 + 58 * Math.min(rand(s, 40 + k), rand(s, 50 + k));
+            double x = b.c.x0 + 2 + 12 * rand(s, 20 + k), z = b.c.z0 + 2 + 12 * rand(s, 30 + k), y = LOW + 1 + (HIGH - LOW - 2) * rand(s, 40 + k);
             double a = rand(s, 60 + k) * 6.28, n = 0.7 + 1.1 * rand(s, 70 + k);
-            b.limb(x, y, z, 0.95, x + n * Math.cos(a), y + rand(s, 80 + k) - 0.5, z + n * Math.sin(a), 0.85, (px, py, pz, depth) -> b.c.get(px, py, pz) == HeavenCanvas.AIR ? (short) -1 : ORE);
+            b.limb(x, y, z, 0.95, x + n * Math.cos(a), y + rand(s, 80 + k) - 0.5, z + n * Math.sin(a), 0.85, (px, py, pz, depth) -> py < LOW || py > HIGH || b.c.get(px, py, pz) == HeavenCanvas.AIR ? (short) -1 : ORE);
         }
     }
+
+    /** El acero negro solo sale entre estas dos capas. */
+    private static final int LOW = 5, HIGH = 40;
 
     /** Cuantas veces aparece cada una de las cuatro vetas que puede tener un chunk. */
     private static final double[] VEINS = {0.9, 0.54, 0.3, 0.12};
@@ -193,19 +183,22 @@ public final class MoonShape extends Realm {
 
     // ---------------------------------------------------------------- lo que dejaron
 
-    private void landmark(Brush b, int x, int z, int s) {
+    @Override
+    String landmark(int x, int z, int s) {
         double pick = rand(s, 3), slope = Math.abs(top(x + 9, z) - top(x - 9, z)) + Math.abs(top(x, z + 9) - top(x, z - 9));
+        return pick < 0.16 ? "moon_monolith" : slope > 7 || pick > 0.86 ? null : pick < 0.36 ? "moon_lander" : pick < 0.66 ? "moon_base" : "moon_antenna";
+    }
+
+    private void build(Brush b, int x, int z, int s) {
+        String what = landmark(x, z, s);
         int y = (int) Math.round(top(x, z));
-        if (pick < 0.16) {
-            monolith(b, x, y, z, s);
-        } else if (slope > 7 || pick > 0.86) {
-            return;
-        } else if (pick < 0.36) {
-            lander(b, x, y, z, s);
-        } else if (pick < 0.66) {
-            base(b, x, y, z, s);
-        } else {
-            dish(b, x, y, z, s);
+        switch (what == null ? "" : what) {
+            case "moon_monolith" -> monolith(b, x, y, z, s);
+            case "moon_lander" -> lander(b, x, y, z, s);
+            case "moon_base" -> base(b, x, y, z, s);
+            case "moon_antenna" -> dish(b, x, y, z, s);
+            default -> {
+            }
         }
     }
 

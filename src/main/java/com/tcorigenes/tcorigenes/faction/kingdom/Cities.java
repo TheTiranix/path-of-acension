@@ -34,6 +34,7 @@ public final class Cities {
                 default -> Sewers.dig(bp, deep, "stone_bricks*4|mossy_stone_bricks*3|cracked_stone_bricks*2", "mossy_stone_brick", "water[level=0]", "lantern");
             }
         }
+        bp.armed = size > 0 || id.equals("pater_2"); // solo se salvan las aldeas sin muralla
         finish(bp, id, size, seed);
         return bp;
     }

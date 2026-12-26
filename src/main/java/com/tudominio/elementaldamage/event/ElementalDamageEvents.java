@@ -252,6 +252,9 @@ public class ElementalDamageEvents {
         if (!ElementalProcCooldowns.isReady(attacker, ElementalProcCooldowns.Kind.EARTH, now)) {
             return;
         }
+        if (target instanceof Player player && com.tcorigenes.tcorigenes.core.ClimateImmunity.wearsPrimalSet(player)) {
+            return; // Divine Primal: la tierra no la aturde
+        }
         int stunTicks = Math.min(Math.round(baseDamage * 1.0F), 3 * 20);
         if (stunTicks <= 0) {
             return;

@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 /**
  * Los cielos rotos de Heaven (noche con via lactea) y de Hell (tormenta roja con manchas cian): una herida de luz y tentaculos que cuelgan (texturas de
  * tools/gen_heaven_sky.py). Es un cubo alrededor de la camara; los tentaculos van en otro mas cerca que se mece apenas, y la luz de la herida late. En Hell,
- * ademas, caen rayos; en Heaven titilan las estrellas, giran las galaxias, pasan fugaces y se corren las pocas nubes (HeavenLights).
+ * ademas, caen rayos; en Heaven titilan las estrellas, giran las galaxias, pasan fugaces y algun cometa, y se corren las pocas nubes (HeavenLights).
  */
 @EventBusSubscriber(modid = "tcorigenes", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RiftSky extends DimensionSpecialEffects {
@@ -55,7 +55,7 @@ public final class RiftSky extends DimensionSpecialEffects {
         sky = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_sky.png");
         strands = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/" + name + "_strands.png");
         bolts = name.equals("hell") ? ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/environment/hell_bolts.png") : null;
-        lights = name.equals("heaven") ? new HeavenLights() : null;
+        lights = name.equals("heaven") ? HeavenLights.heaven() : null;
     }
 
     @SubscribeEvent

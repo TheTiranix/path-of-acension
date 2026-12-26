@@ -89,6 +89,11 @@ public final class RealmBlocks {
         plant("glass_reed", 0, false);
         plant("eye_bulb", 5, false);
         plant("ember_brush", 6, false);
+        cube("oasis_turf", MapColor.WARPED_NYLIUM, 0.6F, SoundType.MOSS, 0);
+        pillar("oasis_palm_log", MapColor.QUARTZ, 2.0F, SoundType.WOOD);
+        add("oasis_palm_fronds", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(0.2F).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false));
+        plant("oasis_lily", 0, false);
     }
 
     private RealmBlocks() {

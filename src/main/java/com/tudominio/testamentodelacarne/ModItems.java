@@ -319,13 +319,25 @@ public class ModItems {
             "wintry_ingot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
 
     private static RegistryObject<Item> wintryArmor(String piece, net.minecraft.world.item.ArmorItem.Type type) {
-        return ITEMS.register("wintry_" + piece, () -> new WintryArmorItem(type));
+        return ITEMS.register("wintry_" + piece, () -> new WintryArmorItem(com.tudominio.testamentodelacarne.util.WintryArmorMaterial.INSTANCE, type));
     }
 
     public static final RegistryObject<Item> WINTRY_HELMET = wintryArmor("helmet", net.minecraft.world.item.ArmorItem.Type.HELMET);
     public static final RegistryObject<Item> WINTRY_CHESTPLATE = wintryArmor("chestplate", net.minecraft.world.item.ArmorItem.Type.CHESTPLATE);
     public static final RegistryObject<Item> WINTRY_LEGGINGS = wintryArmor("leggings", net.minecraft.world.item.ArmorItem.Type.LEGGINGS);
     public static final RegistryObject<Item> WINTRY_BOOTS = wintryArmor("boots", net.minecraft.world.item.ArmorItem.Type.BOOTS);
+
+    /** La Neon Armor: el dibujo que tenia la wintry, y la misma proteccion. */
+    public static final RegistryObject<Item> NEON_INGOT = ITEMS.register("neon_ingot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+
+    private static RegistryObject<Item> neonArmor(String piece, net.minecraft.world.item.ArmorItem.Type type) {
+        return ITEMS.register("neon_" + piece, () -> new WintryArmorItem(com.tudominio.testamentodelacarne.util.WintryArmorMaterial.NEON, type));
+    }
+
+    public static final RegistryObject<Item> NEON_HELMET = neonArmor("helmet", net.minecraft.world.item.ArmorItem.Type.HELMET);
+    public static final RegistryObject<Item> NEON_CHESTPLATE = neonArmor("chestplate", net.minecraft.world.item.ArmorItem.Type.CHESTPLATE);
+    public static final RegistryObject<Item> NEON_LEGGINGS = neonArmor("leggings", net.minecraft.world.item.ArmorItem.Type.LEGGINGS);
+    public static final RegistryObject<Item> NEON_BOOTS = neonArmor("boots", net.minecraft.world.item.ArmorItem.Type.BOOTS);
 
     /** Divine Winter y Divine Primal, hermanas de la solar y la lunar de Celestisynth: de hielo y de tierra. */
     public static final java.util.List<RegistryObject<Item>> DIVINE = new java.util.ArrayList<>();

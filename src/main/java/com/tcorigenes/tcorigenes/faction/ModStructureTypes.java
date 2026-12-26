@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomStructure;
+import com.tcorigenes.tcorigenes.realm.Landmarks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -22,7 +23,9 @@ public final class ModStructureTypes {
 
     public static void register(IEventBus modEventBus) {
         modEventBus.addListener((RegisterEvent event) ->
-                event.register(Registries.STRUCTURE_TYPE, helper ->
-                        helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "kingdom"), KINGDOM)));
+                event.register(Registries.STRUCTURE_TYPE, helper -> {
+                    helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "kingdom"), KINGDOM);
+                    helper.register(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "landmark"), Landmarks.TYPE);
+                }));
     }
 }

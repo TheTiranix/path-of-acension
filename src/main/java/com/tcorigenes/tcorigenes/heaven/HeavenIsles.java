@@ -89,6 +89,27 @@ public final class HeavenIsles {
         return new Isle((int) x, (int) z, radius, (int) clamp(altitude(x, z) + 70 * (rnd.nextDouble() - 0.5), 132, 270), rnd.nextInt(4) == 0 ? CRYSTAL : rnd.nextInt(3) == 0 ? GRAVES : MEADOW, rnd.nextInt() >>> 4);
     }
 
+    /** Las islas con algo encima que hay a unos reach bloques. */
+    static void sights(int x, int z, int reach, java.util.List<Sight> out) {
+        for (int i = Math.floorDiv(x - reach, CELL); i <= Math.floorDiv(x + reach, CELL); i++) {
+            for (int j = Math.floorDiv(z - reach, CELL); j <= Math.floorDiv(z + reach, CELL); j++) {
+                Isle isle = isle(i, j);
+                String what = isle == null ? null : switch (isle.kind) {
+                    case RUINS -> "heaven_ruins";
+                    case CRYSTAL -> "heaven_crystals";
+                    case GRAVES -> "heaven_graves";
+                    case TEMPLE -> "heaven_temple";
+                    case SPIRE -> "heaven_spire";
+                    case RING -> "heaven_ring";
+                    default -> null;
+                };
+                if (what != null) {
+                    out.add(new Sight(what, isle.x, isle.z));
+                }
+            }
+        }
+    }
+
     void draw() {
         int mx = c.x0 + 8, mz = c.z0 + 8;
         for (int x = c.x0; x < c.x0 + 16; x++) {

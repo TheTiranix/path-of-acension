@@ -46,7 +46,7 @@ public final class GuardGear {
             "testamentodelacarne:wintry_battleaxe");
 
     /** Metales que no son de ningun reino en particular: cada tanto un guardia lleva uno de estos en vez del comun o del bueno de su ciudad. */
-    private static final List<Suit> COMMON = List.of(suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword", "mekanismtools:bronze_axe", "vtaw_mw:iron_halberd"),
+    private static final List<Suit> COMMON = List.of(suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword", "iceandfire:copper_axe", "vtaw_mw:iron_halberd"),
             suit("iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "basicweapons:iron_spear"));
     private static final List<Suit> FINE = List.of(suit("mekanismtools:osmium_%s", "mekanismtools:osmium_sword", "mekanismtools:osmium_axe", "vtaw_mw:diamond_halberd"),
             suit("aether:obsidian_%s", "minecraft:diamond_sword", "vtaw_mw:diamond_battleaxe", "basicweapons:diamond_spear"),
@@ -78,7 +78,7 @@ public final class GuardGear {
                     suit("valoria:samurai_%s", "valoria:samurai_katana", "vtaw_mw:diamond_katana"),
                     suit("testamentodelacarne:black_steel_%s", "testamentodelacarne:black_steel_katana", "testamentodelacarne:black_steel_glaive"));
             case DEIROS_1 -> new Armory(suit("more_useful_copper:copper_%s", "basicweapons:stone_spear", "more_useful_copper:copper_axe", "more_useful_copper:copper_sword"),
-                    suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword", "mekanismtools:bronze_axe", "basicweapons:diamond_spear"), BLACK_STEEL);
+                    suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword", "iceandfire:copper_axe", "basicweapons:diamond_spear"), BLACK_STEEL);
             case DEIROS_2 -> new Armory(suit("minecraft:chainmail_%s", "vtaw_mw:iron_battleaxe", "minecraft:iron_sword"),
                     suit("born_in_chaos_v1:dark_metal_armor_%s", "born_in_chaos_v1:sharpened_dark_metal_sword", "vtaw_mw:diamond_battleaxe"), BLACK_STEEL);
             case LUNA -> new Armory(suit("iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "basicweapons:iron_spear"),
@@ -89,7 +89,7 @@ public final class GuardGear {
                     suit("twilightforest:steeleaf_%s", "twilightforest:steeleaf_sword", "testamentodelacarne:steeleaf_katana"), ARCANE);
             case HEREJE -> new Armory(suit("minecraft:chainmail_%s", "minecraft:iron_axe", "vtaw_mw:iron_battleaxe", "basicweapons:iron_hammer"),
                     suit("testamentodelacarne:dark_chainmail_%s", "vtaw_mw:diamond_battleaxe", "mekanismtools:steel_axe"), BLACK_STEEL);
-            case TEMPO -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword"), suit("mekanismtools:bronze_%s", "mekanismtools:bronze_sword"), ARCANE);
+            case TEMPO -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword"), suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword"), ARCANE);
         };
     }
 
@@ -97,7 +97,7 @@ public final class GuardGear {
         return guard.level() instanceof ServerLevel level ? Riches.at(level, guard.getX(), guard.getZ()) : 0;
     }
 
-    /** Viste a un guardia, que ya tiene que estar en su lugar. Siempre lo mismo para el mismo guardia, y nada de esto cae al morir. */
+    /** Viste a un guardia, que ya tiene que estar en su lugar. Siempre lo mismo para el mismo guardia. Lo que cae al morir lo decide drop. */
     public static void equip(FactionNpcEntity guard) {
         dress(guard, guard.getKingdom(), riches(guard), RandomSource.create(guard.getUUID().getLeastSignificantBits()));
         giveOffhand(guard);
@@ -145,6 +145,26 @@ public final class GuardGear {
             put(guard, SLOTS[i], String.format(suit.armor, piece), "minecraft:iron_" + PIECES[i]);
         }
         put(guard, EquipmentSlot.MAINHAND, suit.weapons.get(random.nextInt(suit.weapons.size())), "minecraft:iron_sword");
+    }
+
+    /** Al morir a manos de un jugador: 20% de soltar una pieza de lo que llevaba, 10% de dos y 2% de tres, todo bastante gastado. */
+    public static void drop(FactionNpcEntity guard) {
+        RandomSource random = guard.getRandom();
+        float roll = random.nextFloat();
+        int count = roll < 0.02F ? 3 : roll < 0.12F ? 2 : roll < 0.32F ? 1 : 0;
+        List<ItemStack> worn = new java.util.ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (!guard.getItemBySlot(slot).isEmpty()) {
+                worn.add(guard.getItemBySlot(slot));
+            }
+        }
+        for (int i = 0; i < count && !worn.isEmpty(); i++) {
+            ItemStack piece = worn.remove(random.nextInt(worn.size())).copy();
+            if (piece.isDamageableItem()) {
+                piece.setDamageValue((int) (piece.getMaxDamage() * (0.70F + 0.22F * random.nextFloat())));
+            }
+            guard.spawnAtLocation(piece);
+        }
     }
 
     public static void giveBow(FactionNpcEntity guard) {

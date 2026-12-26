@@ -17,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
@@ -174,7 +173,7 @@ public final class Customs {
                 visit.hailed = true;
                 visit.spot = player.blockPosition();
                 say(guard, visit.why);
-                guard.playSound(SoundEvents.VILLAGER_AMBIENT, 1.4F, guard.isFemale() ? 1.1F : 0.75F);
+                Voices.HAIL.from(guard);
                 player.displayClientMessage(Component.translatable("pa.revision.aviso", guard.getName()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             } else if (far < visit.closest - 0.5) {
                 visit.closest = far;

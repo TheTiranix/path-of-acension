@@ -7,6 +7,7 @@ import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
 
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
 
 /**
  * Tidal Ossuary: un mar negro sobre los huesos de lo que vivia antes. Fosas sin fondo, arrecifes que alumbran, una ciudad con los angulos mal hechos, y muy de
@@ -25,7 +26,7 @@ public final class TidalShape extends Realm {
     private static final short CHEST = id("chest[facing=north]"), SPAR = id("stripped_warped_hyphae[axis=y]"), PLANK = id("warped_planks");
 
     private TidalShape() {
-        super(0, 255, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city");
+        super(0, 255, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city");
     }
 
     @Override
@@ -89,17 +90,21 @@ public final class TidalShape extends Realm {
     }
 
     @Override
-    public java.util.List<String> sights() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int i = -2; i < 2; i++) {
-            for (int j = -2; j < 2; j++) {
-                int[] c = city(i, j);
-                if (c != null) {
-                    out.add("ciudad " + c[0] + " " + c[1]);
+    public java.util.List<Sight> sights(int x, int z, int reach) {
+        java.util.List<Sight> out = super.sights(x, z, reach);
+        for (int i = Math.floorDiv(x - reach, 1150); i <= Math.floorDiv(x + reach, 1150); i++) {
+            for (int j = Math.floorDiv(z - reach, 1150); j <= Math.floorDiv(z + reach, 1150); j++) {
+                int[] city = city(i, j);
+                if (city != null) {
+                    out.add(new Sight("tidal_city", city[0], city[1]));
                 }
-                double[] d = isle(i, j);
-                if (d != null) {
-                    out.add("isla " + (int) d[0] + " " + (int) d[1]);
+            }
+        }
+        for (int i = Math.floorDiv(x - reach, 560); i <= Math.floorDiv(x + reach, 560); i++) {
+            for (int j = Math.floorDiv(z - reach, 560); j <= Math.floorDiv(z + reach, 560); j++) {
+                double[] isle = isle(i, j);
+                if (isle != null) {
+                    out.add(new Sight("tidal_isle", (int) isle[0], (int) isle[1]));
                 }
             }
         }
@@ -138,7 +143,7 @@ public final class TidalShape extends Realm {
             }
         }
         cities(b);
-        spots(b.c, 240, 95, 430, (x, z, s) -> landmark(b, x, z, s));
+        spots(b.c, 240, 95, 430, (x, z, s) -> build(b, x, z, s));
         spots(b.c, 34, 16, 431, (x, z, s) -> growth(b, x, z, s));
         spots(b.c, 5, 1, 432, (x, z, s) -> weed(b, x, z, s));
         isles(b);
@@ -147,30 +152,30 @@ public final class TidalShape extends Realm {
 
     // ---------------------------------------------------------------- los huesos
 
-    private void landmark(Brush b, int x, int z, int s) {
-        if (town(x, z) > 0) {
-            return;
+    @Override
+    String landmark(int x, int z, int s) {
+        if (town(x, z) > 0 || top(x, z) > SEA - 30) {
+            return null;
         }
-        double pick = rand(s, 3), deep = trench(x, z), y = top(x, z), turn = rand(s, 4) * 6.28;
-        if (y > SEA - 30) {
-            return;
+        double pick = rand(s, 3);
+        if (trench(x, z) > 0.5) {
+            return pick < 0.75 ? "tidal_tentacles" : "tidal_smokers";
         }
-        if (deep > 0.5) {
-            if (pick < 0.75) {
-                tentacles(b, x, y, z, s);
-            } else {
-                smokers(b, x, z, s);
+        return pick < 0.50 ? "tidal_leviathan" : pick < 0.66 ? "tidal_skull" : pick < 0.80 ? "tidal_smokers" : pick < 0.92 ? "tidal_monolith" : "tidal_wreck";
+    }
+
+    private void build(Brush b, int x, int z, int s) {
+        String what = landmark(x, z, s);
+        double y = top(x, z), turn = rand(s, 4) * 6.28;
+        switch (what == null ? "" : what) {
+            case "tidal_tentacles" -> tentacles(b, x, y, z, s);
+            case "tidal_smokers" -> smokers(b, x, z, s);
+            case "tidal_leviathan" -> leviathan(b, x, y, z, s, turn);
+            case "tidal_skull" -> skull(b, x, y + 4, z, 13 + 8 * rand(s, 5), turn, s);
+            case "tidal_monolith" -> monolith(b, x, z, s);
+            case "tidal_wreck" -> wreck(b, x, y, z, s, turn);
+            default -> {
             }
-        } else if (pick < 0.50) {
-            leviathan(b, x, y, z, s, turn);
-        } else if (pick < 0.66) {
-            skull(b, x, y + 4, z, 13 + 8 * rand(s, 5), turn, s);
-        } else if (pick < 0.80) {
-            smokers(b, x, z, s);
-        } else if (pick < 0.92) {
-            monolith(b, x, z, s);
-        } else {
-            wreck(b, x, y, z, s, turn);
         }
     }
 

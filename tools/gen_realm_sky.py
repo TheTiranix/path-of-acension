@@ -83,6 +83,8 @@ def moon(d, face):
     img = np.full(d.shape, 2.0)
     img = g.screen(img, (62, 64, 92), way * 0.55 * (1 - 0.75 * dust))
     img = g.screen(img, (96, 72, 70), way ** 3 * 0.32 * (1 - dust))
+    for shift, tint, power in ((710, (74, 44, 150), 0.38), (745, (20, 104, 132), 0.32), (780, (150, 56, 92), 0.26), (815, (150, 92, 40), 0.22)):  # bruma de colores, apenas
+        img = g.screen(img, tint, np.clip(g.fbm((d + 0.6 * warp) * 1.5 + shift, 5) - 0.10, 0, 1) ** 1.3 * power)
     g.stars(img, d, np.clip(0.42 - 0.42 * way, 0, 1), 70 + face, 0.030)
     return img
 

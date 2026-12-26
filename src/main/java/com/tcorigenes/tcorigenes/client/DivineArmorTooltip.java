@@ -16,10 +16,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/** Los cuatro sets divinos: el nombre y la linea CELESTIAL GRADE en letras de arcoiris que van cambiando de color. */
+/** Los cuatro sets divinos: el nombre y la linea CELESTIAL GRADE en letras de arcoiris que van cambiando de color, y lo que da el set completo (ver ClimateImmunity). */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class DivineArmorTooltip {
     private DivineArmorTooltip() {
+    }
+
+    /** Cual de las cuatro es, como en los textos tooltip.tcorigenes.divine. */
+    private static String which(ItemStack stack) {
+        String path = ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
+        return path.startsWith("solar_crystal_") ? "solar" : path.startsWith("lunar_stone_") ? "lunar" : path.startsWith("divine_primal_") ? "primal" : "polar";
+    }
+
+    private static Either<FormattedText, TooltipComponent> line(String key, net.minecraft.ChatFormatting color) {
+        return Either.left(Component.translatable("tooltip.tcorigenes.divine." + key).withStyle(color));
     }
 
     private static boolean isDivine(ItemStack stack) {
@@ -68,5 +78,8 @@ public final class DivineArmorTooltip {
                 }
             }
         }
+        String which = which(event.getItemStack());
+        elements.addAll(Math.min(2, elements.size()), List.of(line("full", net.minecraft.ChatFormatting.GOLD), line("climate", net.minecraft.ChatFormatting.YELLOW),
+                line(which + ".1", net.minecraft.ChatFormatting.YELLOW), line(which + ".2", net.minecraft.ChatFormatting.YELLOW), line(which + ".3", net.minecraft.ChatFormatting.YELLOW)));
     }
 }

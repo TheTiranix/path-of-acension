@@ -28,7 +28,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (humo, la ciudad contra el horizonte y rayos), la Luna (estrellas, la
+ * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (humo, la ciudad contra el horizonte y rayos), la Luna (estrellas, galaxias, algun cometa, la
  * Tierra y un sol chico) y Ashen Realm (de dia, un sol enorme sobre un cielo quemado; de noche, estrellas y dos lunas), y el color de la luz en cada una.
  * Texturas de tools/gen_realm_sky.py.
  */
@@ -47,12 +47,16 @@ public final class RealmSky extends DimensionSpecialEffects {
     private final Kind kind;
     private final ResourceLocation sky;
     private final ResourceLocation lights;
+    /** Solo en la Luna. */
+    @org.jetbrains.annotations.Nullable
+    private final HeavenLights stars;
 
     private RealmSky(Kind kind) {
         super(Float.NaN, true, SkyType.NORMAL, false, false);
         this.kind = kind;
         this.sky = texture(kind.id + "_sky");
         this.lights = texture(kind.id + "_lights");
+        this.stars = kind == Kind.LUNA ? HeavenLights.moon() : null;
     }
 
     private static ResourceLocation texture(String name) {
@@ -176,6 +180,8 @@ public final class RealmSky extends DimensionSpecialEffects {
                 case TIDAL_OSSUARY -> watcher(pose, time);
                 case SYNTHETIC_WASTELAND -> storm(pose, time);
                 default -> {
+                    stars.draw(pose, time);
+                    RenderSystem.setShader(GameRenderer::getPositionTexShader);
                     sprite(pose, 0, 2, -38.0F, 34.0F, 30.0F, 1.0F, false);
                     sprite(pose, 1, 2, 128.0F, 47.0F, 26.0F, 1.0F, true);
                 }
@@ -229,8 +235,8 @@ public final class RealmSky extends DimensionSpecialEffects {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         // las lunas no se ponen: dan una vuelta chica bien arriba del horizonte, asi no las tapan las mesas; lo mas alto, a medianoche
         float swing = turn * Mth.DEG_TO_RAD, pale = 1.0F - 0.72F * day;
-        sprite(pose, 1, 3, 40.0F + 16.0F * Mth.sin(swing), 52.0F - 8.0F * Mth.cos(swing), 25.0F, pale, false);
-        sprite(pose, 2, 3, -30.0F + 12.0F * Mth.sin(swing), 44.0F - 6.0F * Mth.cos(swing), 14.0F, pale, false); // la chica, colorada
+        sprite(pose, 1, 3, 40.0F + 16.0F * Mth.sin(swing), 52.0F - 8.0F * Mth.cos(swing), 16.0F, pale, false);
+        sprite(pose, 2, 3, -30.0F + 12.0F * Mth.sin(swing), 44.0F - 6.0F * Mth.cos(swing), 9.0F, pale, false); // la chica, colorada
         float haze = 1.0F + 0.03F * Mth.sin(time * 0.09F) + 0.02F * Mth.sin(time * 0.23F);
         orbit(pose, 0, turn, 4.0F, 52.0F * haze, 0.85F, true);
         orbit(pose, 0, turn, 4.0F, 46.0F, 1.0F, false);

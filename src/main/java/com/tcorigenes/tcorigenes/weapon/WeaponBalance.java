@@ -680,9 +680,11 @@ public final class WeaponBalance {
             // Fiery (Twilight Forest): como la de gravitite pero 2 mas de proteccion por pieza y 1000 usos mas (2500)
             ARMOR_FIXED.put(rl("twilightforest:fiery_" + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("twilightforest:fiery_" + piece));
-            // Wintry (nuestra): igual que la fiery pero fria
-            ARMOR_FIXED.put(rl("testamentodelacarne:wintry_" + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
-            EXACT_DURABILITY.add(rl("testamentodelacarne:wintry_" + piece));
+            // Wintry y Neon (nuestras): igual que la fiery
+            for (String set : new String[] {"testamentodelacarne:wintry_", "testamentodelacarne:neon_"}) {
+                ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
+                EXACT_DURABILITY.add(rl(set + piece));
+            }
             // Dragon scale armor (Ice and Fire, todos los colores): iguales a las de fiery (2.5 veces el diamante, 5 de tenacidad,
             // 2500 usos).
             double dragonDefense = diamondDefenseOf(piece) * 2.5;
@@ -751,11 +753,11 @@ public final class WeaponBalance {
             // Ghost Warrior (EEEAB's Mobs): iguales a las de Skymetal e Ignitium (ademas son inmunes al wither, ver ClimateImmunity).
             ARMOR_FIXED.put(rl("eeeabsmobs:ghost_warrior_" + piece),
                     new ArmorFixed(cataclysmDefense, 20, 0, rl("minecraft:diamond_" + piece)));
-            // Osmium (Mekanism Tools): 2.5 casco y botas, 6 pechera, 5 pantalones, 1 de tenacidad; durabilidad proporcional (exacta).
+            // Osmium (Mekanism Tools): 2.5 casco y botas, 7.5 pechera, 5.5 pantalones, 1 de tenacidad; durabilidad proporcional (exacta).
             double osmiumDefense = switch (piece) {
                 case "helmet" -> 2.5;
-                case "chestplate" -> 6;
-                case "leggings" -> 5;
+                case "chestplate" -> 7.5;
+                case "leggings" -> 5.5;
                 default -> 2.5;
             };
             ARMOR_FIXED.put(rl("mekanismtools:osmium_" + piece),

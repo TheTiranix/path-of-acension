@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "tcorigenes:block/oasis_palm_log"
+    },
+    "axis=x": {
+      "model": "tcorigenes:block/oasis_palm_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "tcorigenes:block/oasis_palm_log",
+      "x": 90
+    }
+  }
+}

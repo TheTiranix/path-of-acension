@@ -139,7 +139,7 @@ public final class Dialogue {
     private void send(Component said) {
         turn++;
         Crime crime = mind.crimeOf(player);
-        npc.playSound(npc.getRandom().nextBoolean() ? SoundEvents.VILLAGER_AMBIENT : SoundEvents.VILLAGER_TRADE, 0.5F, npc.isFemale() ? 1.25F : 0.85F);
+        Voices.TALK.from(npc);
         Networking.sendToPlayer(player, new TalkPacket(npc.getId(), turn, mind.bond(player), Reputation.get(player, npc.getKingdom()), mind.personality().ordinal(), mind.mood().ordinal(),
                 crime == null ? -1 : crime.ordinal(), npc.isGuard() ? Bonds.GUARD_FRIEND : Bonds.FRIEND, said,
                 choices.stream().map(c -> new TalkPacket.Option(c.kind, c.text, c.enabled)).toList()));
