@@ -267,65 +267,75 @@ art('salt_thorn', '''
 ......bbc.......
 ......bb........''', {'a': '9fb2c6', 'b': '3b4a60', 'c': '26324a'})
 
-# ------------------------------------------------------------------ Synthetic Wasteland: metal muerto y luz
-SCRAP = hexes('15151b 1d1d25 262730 31323d 40404c')
-scrap = rock(SCRAP, 71, 5, 8, 0.8)
-scrap[grain(73) > 0.965] = hexes('7a4a2a')[0]
-scrap[grain(74) > 0.975] = hexes('8a93a6')[0]
+# ------------------------------------------------------------------ Synthetic Wasteland: una fabrica muerta, de hierro remachado, bronce, oxido y hollin
+def rivets(picture, light, dark, at=((2, 2), (13, 2), (2, 13), (13, 13))):
+    for x, y in at:
+        picture[y, x] = light
+        picture[y + 1 if y < 15 else 0, x] = dark
+    return picture
+
+
+def cog(cx, cy, r, teeth, hub, turn=0.0):
+    """Donde hay engranaje: el aro con dientes, cuatro rayos y el eje."""
+    d, a = np.hypot(XX - cx, YY - cy), np.arctan2(YY - cy, XX - cx) + turn
+    rim = r + np.where(np.sin(a * teeth) > 0, 1.3, 0)
+    return ((d <= rim) & (d > r * 0.62)) | (d <= hub) | ((d <= r) & (np.minimum(np.abs(np.sin(a)), np.abs(np.cos(a))) * d < 0.75))
+
+
+SCRAP = hexes('2c2622 3b332c 4b4138 5b4f43 6c5e4f')
+scrap = rock(SCRAP, 71, 6, 8, 0.9)
+scrap[grain(73) > 0.93] = hexes('a4592c')[0]
+scrap[grain(74) > 0.965] = hexes('8d8b86')[0]
 save('scrap_ground', scrap)
-RUST = hexes('2a1612 41211a 5c3021 7a4229 98583a')
-rust = panel(rock(RUST, 81, 4, 8, 0.45), RUST[4], RUST[0], hexes('b07a50')[0])
-patch = spread(noise(83, 4)) > 0.68
-rust = np.where(patch[..., None], tones(hexes('2b2f3a 39404d 4a5362'), noise(84, 8)), rust)
+RUST = hexes('4f2614 6b3419 87451f a25a29 bb7136')
+rust = rock(RUST, 81, 8, 8, 0.75, 1)  # sin marco ni manchas grandes: tapiza paredes enteras y no se tiene que notar que se repite
+rust[grain(85) > 0.96] = hexes('d08a4c')[0]
+rust[grain(86) > 0.97] = hexes('77716a')[0]
 save('rusted_plating', rust)
-ALLOY = hexes('1c212b 232a36 2b3442 344050')
-alloy = panel(rock(ALLOY, 91, 4, 8, 0.25), hexes('52627a')[0], hexes('10131a')[0], hexes('6e819c')[0])
-alloy[8] = hexes('141821')[0]
-alloy[9] = hexes('45536a')[0]
-save('alloy_plating', alloy)
+IRON = hexes('4d4c4a 595856 656461 71706c')
+alloy = panel(rock(IRON, 91, 4, 8, 0.25), hexes('8b8a85')[0], hexes('302f2e')[0], hexes('a5a39c')[0])
+alloy[7], alloy[8] = hexes('3a3938')[0], hexes('85837d')[0]
+alloy[(grain(92) > 0.95) & (YY > 8)] = hexes('8a5430')[0]
+save('alloy_plating', rivets(alloy, hexes('b4b1a8')[0], hexes('343332')[0], ((2, 2), (13, 2), (2, 11), (13, 11))))
 stripes = ((XX + YY) // 4) % 2 == 0
-save('hazard_plating', np.where(stripes[..., None], tones(hexes('b8851a d9a326 f0bf3e'), spread(noise(95, 5) + 0.6 * grain(96))), tones(hexes('15161b 1c1d24 26272f'), noise(97, 5))))
-grate = np.where((YY % 4 < 2)[..., None], hexes('0c0e13')[0], hexes('4a5668')[0])
-grate[YY % 4 == 2] = hexes('6d7d95')[0]
-save('vent_grate', panel(grate, hexes('5d6d85')[0], hexes('1a1f29')[0]))
-board = rock(hexes('06131a 081a22 0a212a 0d2932'), 101, 4, 8, 0.4)
-way = np.zeros((16, 16), bool)
-for line in (((0, 3), (6, 3), (9, 6), (9, 10), (15, 10)), ((3, 15), (3, 9), (5, 7)), ((12, 0), (12, 4), (15, 4)), ((0, 12), (2, 12)), ((7, 15), (7, 12), (11, 12), (13, 14), (13, 15))):
-    for (x0, y0), (x1, y1) in zip(line, line[1:]):
-        for t in range(17):
-            way[round(y0 + (y1 - y0) * t / 16), round(x0 + (x1 - x0) * t / 16)] = True
-circuit = np.where(way[..., None], hexes('1f6a63')[0], board)
-for x, y in ((5, 7), (12, 4), (2, 12), (9, 10), (11, 12)):
-    circuit[y, x] = hexes('e0b060')[0]
-save('circuit_board', circuit)
-for name, seed, dark, mid, light in (('neon_cyan', 111, '0a1a22', '12c8e6', 'c8fbff'), ('neon_magenta', 113, '1e0a1e', 'e81fb0', 'ffd0f4'), ('neon_amber', 115, '22150a', 'ff8a1a', 'ffe9b0')):
-    base = np.broadcast_to(hexes(dark)[0], (16, 16, 3)) * (0.8 + 0.5 * noise(seed, 5)[..., None])
-    line = np.zeros((16, 16))
-    for k in (3, 12):
-        line[k] = line[:, k] = 1
-    line[7:9, 7:9] = 1
-    halo = np.maximum.reduce([np.roll(line, s, a) for s in (-1, 1) for a in (0, 1)])
-    light_map = np.where((line > 0)[..., None], hexes(light)[0], hexes(mid)[0])
-    glow(name, base, light_map, (line > 0) | (halo > 0))
-# un armario de servidores: tres cuadros con otras lucecitas prendidas
-rack = np.zeros((48, 16, 3))
-lamps = np.zeros((48, 16), bool)
-for f in range(3):
-    one = panel(np.where((YY % 4 == 3)[..., None], hexes('0a0c11')[0], tones(hexes('171b24 1c212c 222835'), noise(121, 6))), hexes('3b475a')[0], hexes('0a0c11')[0])
-    rng = np.random.default_rng(130 + f)
-    for y in range(1, 15, 4):
-        for x in range(3, 13):
-            if rng.random() < 0.42:
-                one[y, x] = hexes(['27e6c3', '27e6c3', '3aa8ff', 'ff5a3a'][rng.integers(4)])[0]
-                lamps[f * 16 + y, x] = True
-    rack[f * 16:f * 16 + 16] = one
-glow('server_rack', rack, rack, lamps)
+worn = np.where(stripes[..., None], tones(hexes('9c7426 b58a30 c79c3f'), spread(noise(95, 5) + 0.6 * grain(96))), tones(hexes('262320 302c28 3a3530'), noise(97, 5)))
+save('hazard_plating', np.where((spread(noise(98, 6) + 0.5 * grain(99)) > 0.84)[..., None], tones(RUST, noise(100, 8)), worn))
+grate = np.where((YY % 4 < 2)[..., None], hexes('15120f')[0], hexes('66615a')[0])
+grate[YY % 4 == 2] = hexes('8b857b')[0]
+save('vent_grate', panel(grate, hexes('7b756b')[0], hexes('28241f')[0]))
+# chapa estriada: rombos chicos en relieve, para un lado y para el otro
+tread = rock(hexes('3f3a35 49443e 534d46'), 101, 4, 8, 0.3)
+for k in range(16):
+    x, y, side = (k % 4) * 4 + (k // 4 % 2) * 2, (k // 4) * 4, 1 if (k + k // 4) % 2 else -1
+    for t in range(3):
+        tread[(y + t) % 16, (x + side * t) % 16] = hexes('7d756a')[0]
+        tread[(y + t + 1) % 16, (x + side * t) % 16] = hexes('2b2723')[0]
+save('circuit_board', tread)
+BRASS = hexes('7a5522 936a2b ab8036 c49745')
+save('brass_plating', rivets(panel(rock(BRASS, 104, 3, 8, 0.2), hexes('e0b765')[0], hexes('4c3314')[0], hexes('f3d68c')[0]), hexes('f6dd9a')[0], hexes('5c3f18')[0]))
+wood = tones(hexes('4a3320 583d26 66482d'), spread(noise(106, 8, 4) + 0.3 * grain(107)))
+wood[YY % 5 == 4] = hexes('33220f')[0]
+wheel = cog(7.5, 7.5, 5.0, 8, 1.6)
+gear = np.where(np.roll(wheel, 1, 0)[..., None], hexes('2a1c0e')[0], wood)
+gear = np.where(wheel[..., None], tones(hexes('8a8072 a79c8a c2b7a2'), np.clip(1.05 - (XX + YY) / 30, 0, 0.99)), gear)
+gear[7:9, 7:9] = hexes('5b3a18')[0]
+save('gear_casing', panel(gear, hexes('9a7a44')[0], hexes('38270f')[0], hexes('c9a35e')[0]))
+rows = YY // 4
+seam = (YY % 4 == 3) | ((XX + 4 * (rows % 2)) % 8 == 7)
+one = np.random.default_rng(108).uniform(0, 1, (4, 3))[rows, ((XX + 4 * (rows % 2)) // 8) % 2]
+sooty = tones(hexes('4a2d22 5b382a 6d4432 7f513b'), np.clip(0.75 * one + 0.25 * noise(109, 8), 0, 0.99)) * (0.72 + 0.4 * noise(110, 3)[..., None])
+save('sooty_bricks', np.where(seam[..., None], hexes('2c2420')[0], sooty))
+# los tubos de luz: un marco de hierro con el vidrio en el medio
+for name, seed, dark, mid, light in (('neon_cyan', 111, '2a2c2c', '3f9fae', 'a8dfe4'), ('neon_magenta', 113, '2c292b', 'a8457f', 'e6a9cc'), ('neon_amber', 115, '2e2a25', 'd8812a', 'ffd68a')):
+    base = panel(np.broadcast_to(hexes(dark)[0], (16, 16, 3)) * (0.85 + 0.4 * noise(seed, 5)[..., None]), hexes('77716a')[0], hexes('1d1a17')[0], hexes('9a938a')[0])
+    tube, core = (XX > 3) & (XX < 12) & (YY % 5 != 0) & (YY > 1) & (YY < 15), (XX > 5) & (XX < 10) & (YY % 5 > 1) & (YY % 5 < 4)
+    glow(name, base, np.where(core[..., None], hexes(light)[0], hexes(mid)[0]), tube)
 coil = np.where((YY % 3 == 0)[..., None], hexes('3a1c10')[0], tones(hexes('8a4a22 b8662e e08c46'), np.clip(1 - np.abs(XX - 6.5) / 8, 0, 0.99)))
-coil[:, :2] = coil[:, 14:] = hexes('1b1f29')[0]
+coil[:, :2] = coil[:, 14:] = hexes('2b2724')[0]
 save('tesla_coil', coil)
-save('tesla_coil_top', panel(np.where((np.abs(np.hypot(XX - 7.5, YY - 7.5) - 4.5) < 1.2)[..., None], hexes('c8763a')[0], tones(ALLOY, noise(141, 4))), hexes('52627a')[0], hexes('10131a')[0]))
+save('tesla_coil_top', panel(np.where((np.abs(np.hypot(XX - 7.5, YY - 7.5) - 4.5) < 1.2)[..., None], hexes('c8763a')[0], tones(IRON, noise(141, 4))), hexes('8b8a85')[0], hexes('28241f')[0]))
 core = np.clip(1.15 - np.hypot(XX - 7.5, YY - 7.5) / 9 + 0.35 * noise(143, 5), 0, 0.99)
-save('tesla_core', tones(hexes('2a3cc0 3f7bff 6fc4ff b8f0ff ffffff'), core))
+save('tesla_core', tones(hexes('8a3a10 cc641a f59a35 ffd384 fff6dc'), core))
 art('wire_sprout', '''
 ................
 ...........a....
@@ -342,7 +352,7 @@ art('wire_sprout', '''
 .....kkkkk......
 ......kkk.......
 ......rkk.......
-.....rkkkr......''', {'a': '39ffe0', 'b': 'ff4fd0', 'k': '2a2f3c', 'r': '6a3a24'})
+.....rkkkr......''', {'a': 'd98a45', 'b': 'c9a35e', 'k': '3a332d', 'r': '6a3a24'})
 art('rebar', '''
 ................
 ..r.............
@@ -541,10 +551,11 @@ BLOCKS = {
     'abyssal_flesh': (CUBE, 'Carne abisal', 'Abyssal Flesh'), 'leviathan_bone': (PILLAR, 'Hueso de leviatán', 'Leviathan Bone'), 'lumen_coral': (GLOWING, 'Coral lumínico', 'Lumen Coral'), 'gloom_coral': (GLOWING, 'Coral sombrío', 'Gloom Coral'),
     'lumen_fan': (PLANT, 'Abanico lumínico', 'Lumen Fan'), 'abyss_kelp': (TALL, 'Alga abisal', 'Abyss Kelp'), 'lure_stalk': (PLANT, 'Tallo señuelo', 'Lure Stalk'),
     'tube_worms': (PLANT, 'Gusanos de tubo', 'Tube Worms'), 'salt_thorn': (PLANT, 'Espino de sal', 'Salt Thorn'),
-    'scrap_ground': (CUBE, 'Suelo de chatarra', 'Scrap Ground'), 'rusted_plating': (CUBE, 'Chapa oxidada', 'Rusted Plating'), 'alloy_plating': (CUBE, 'Chapa de aleación', 'Alloy Plating'),
-    'hazard_plating': (CUBE, 'Chapa de peligro', 'Hazard Plating'), 'vent_grate': (CUBE, 'Rejilla de ventilación', 'Vent Grate'), 'circuit_board': (CUBE, 'Placa de circuitos', 'Circuit Board'),
-    'neon_cyan': (GLOWING, 'Neón cian', 'Cyan Neon'), 'neon_magenta': (GLOWING, 'Neón magenta', 'Magenta Neon'), 'neon_amber': (GLOWING, 'Neón ámbar', 'Amber Neon'),
-    'server_rack': (GLOWING, 'Armario de servidores', 'Server Rack'), 'tesla_coil': (PILLAR, 'Bobina de Tesla', 'Tesla Coil'), 'tesla_core': (CUBE, 'Núcleo de Tesla', 'Tesla Core'),
+    'scrap_ground': (CUBE, 'Suelo de chatarra', 'Scrap Ground'), 'rusted_plating': (CUBE, 'Chapa oxidada', 'Rusted Plating'), 'alloy_plating': (CUBE, 'Chapa de hierro remachada', 'Riveted Iron Plating'),
+    'hazard_plating': (CUBE, 'Chapa de peligro', 'Hazard Plating'), 'vent_grate': (CUBE, 'Rejilla de ventilación', 'Vent Grate'), 'circuit_board': (CUBE, 'Chapa estriada', 'Tread Plating'),
+    'brass_plating': (CUBE, 'Chapa de bronce', 'Brass Plating'), 'gear_casing': (CUBE, 'Caja de engranajes', 'Gear Casing'), 'sooty_bricks': (CUBE, 'Ladrillos con hollín', 'Sooty Bricks'),
+    'neon_cyan': (GLOWING, 'Tubo de neón cian', 'Cyan Neon Tube'), 'neon_magenta': (GLOWING, 'Tubo de neón magenta', 'Magenta Neon Tube'), 'neon_amber': (GLOWING, 'Tubo de luz ámbar', 'Amber Light Tube'),
+    'tesla_coil': (PILLAR, 'Bobina de cobre', 'Copper Coil'), 'tesla_core': (CUBE, 'Núcleo incandescente', 'Glowing Core'),
     'wire_sprout': (PLANT, 'Brote de cables', 'Wire Sprout'), 'rebar': (PLANT, 'Hierros retorcidos', 'Twisted Rebar'),
     'moon_dust': (CUBE, 'Polvo lunar', 'Moon Dust'), 'bright_moon_dust': (CUBE, 'Polvo lunar claro', 'Bright Moon Dust'), 'moon_rock': (CUBE, 'Roca lunar', 'Moon Rock'), 'moon_basalt': (CUBE, 'Basalto lunar', 'Moon Basalt'),
     'black_steel_ore': (CUBE, 'Mineral de acero negro', 'Black Steel Ore'), 'impact_glass': (CUBE, 'Vidrio de impacto', 'Impact Glass'),
@@ -557,7 +568,7 @@ BLOCKS = {
     'oasis_turf': (CUBE, 'Césped del oasis', 'Oasis Turf'), 'oasis_palm_log': (PILLAR, 'Tronco de palmera marfil', 'Ivory Palm Log'), 'oasis_palm_fronds': (CUBE, 'Hojas de palmera marfil', 'Ivory Palm Fronds'),
     'oasis_lily': (PLANT, 'Lirio del oasis', 'Oasis Lily'),
 }
-TURNED = {'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
+TURNED = {'scrap_ground', 'rusted_plating', 'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
 SHOVEL = {'oasis_turf', 'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
 
 
@@ -616,10 +627,6 @@ for name, (kind, es, en) in BLOCKS.items():
     if kind not in (PLANT, TALL):
         tag(f"data/minecraft/tags/blocks/mineable/{'shovel' if name in SHOVEL else 'axe' if name in ('ashen_cactus', 'oasis_palm_log') else 'hoe' if name == 'oasis_palm_fronds' else 'pickaxe'}.json", own)
 save('nothing', np.zeros((16, 16, 3)), np.zeros((16, 16)))
-with open(os.path.join(TEX, 'server_rack.png.mcmeta'), 'w', newline='\n') as out:
-    out.write('{"animation": {"frametime": 9}}\n')
-with open(os.path.join(TEX, 'server_rack_glow.png.mcmeta'), 'w', newline='\n') as out:
-    out.write('{"animation": {"frametime": 9}}\n')
 tag('data/minecraft/tags/blocks/needs_diamond_tool.json', 'tcorigenes:black_steel_ore')
 tag('data/minecraft/tags/blocks/sand.json', 'tcorigenes:ashen_sand')
 tag('data/minecraft/tags/blocks/leaves.json', 'tcorigenes:oasis_palm_fronds')

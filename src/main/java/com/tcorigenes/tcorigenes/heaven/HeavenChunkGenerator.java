@@ -1,12 +1,14 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -37,6 +39,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -154,25 +158,49 @@ public class HeavenChunkGenerator extends ChunkGenerator {
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState randomState, StructureManager structures, ChunkAccess chunk) {
         HeavenCanvas canvas = paint(chunk.getPos().x, chunk.getPos().z);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = lowest(); y <= highest(); y++) {
-            for (int z = canvas.z0; z < canvas.z0 + 16; z++) {
-                for (int x = canvas.x0; x < canvas.x0 + 16; x++) {
-                    short id = canvas.get(x, y, z);
-                    if (id == HeavenCanvas.AIR) {
-                        continue;
-                    }
-                    BlockState state = state(id);
-                    chunk.setBlockState(pos.set(x, y, z), state, false);
-                    if (state.getBlock() instanceof StairBlock || state.getBlock() instanceof CrossCollisionBlock || state.getBlock() instanceof WallBlock) {
-                        chunk.markPosForPostprocessing(pos); // las esquinas de las escaleras y las uniones de las vallas se arman cuando ya estan los vecinos
-                    }
-                    if (state.hasBlockEntity()) {
-                        chunk.setBlockEntityNbt(blockEntity(state, x, y, z));
-                    }
+        LevelChunkSection[] sections = chunk.getSections(); // derecho a las secciones: con chunk.setBlockState el mar de Tidal Ossuary tardaba el triple
+        for (int i = 0; i < sections.length; i++) {
+            int bottom = chunk.getSectionYFromSectionIndex(i) << 4;
+            short only = only(canvas, bottom);
+            if (only == HeavenCanvas.AIR) {
+                continue;
+            } else if (only > 0) { // de un solo bloque, casi siempre agua: se guarda como un valor y no como 4096
+                sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state(only), PalettedContainer.Strategy.SECTION_STATES), sections[i].getBiomes());
+                continue;
+            }
+            LevelChunkSection section = sections[i];
+            section.acquire();
+            for (int cell = 0; cell < 4096; cell++) {
+                int x = canvas.x0 + (cell & 15), y = bottom + (cell >> 8), z = canvas.z0 + (cell >> 4 & 15);
+                short id = canvas.get(x, y, z);
+                if (id == HeavenCanvas.AIR) {
+                    continue;
+                }
+                BlockState state = state(id);
+                pos.set(x, y, z);
+                section.setBlockState(x & 15, y & 15, z & 15, state, false);
+                if (state.getBlock() instanceof StairBlock || state.getBlock() instanceof CrossCollisionBlock || state.getBlock() instanceof WallBlock) {
+                    chunk.markPosForPostprocessing(pos); // las esquinas de las escaleras y las uniones de las vallas se arman cuando ya estan los vecinos
+                }
+                if (state.hasBlockEntity()) {
+                    chunk.setBlockEntityNbt(blockEntity(state, x, y, z));
                 }
             }
+            section.release();
         }
+        Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /** El unico bloque de esos 16 de alto, o -1 si hay mas de uno. */
+    private static short only(HeavenCanvas canvas, int bottom) {
+        short first = canvas.get(canvas.x0, bottom, canvas.z0);
+        for (int cell = 1; cell < 4096; cell++) {
+            if (canvas.get(canvas.x0 + (cell & 15), bottom + (cell >> 8), canvas.z0 + (cell >> 4 & 15)) != first) {
+                return -1;
+            }
+        }
+        return first;
     }
 
     private CompoundTag blockEntity(BlockState state, int x, int y, int z) {

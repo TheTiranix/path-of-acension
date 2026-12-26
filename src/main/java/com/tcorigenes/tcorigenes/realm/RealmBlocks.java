@@ -55,19 +55,21 @@ public final class RealmBlocks {
         plant("lure_stalk", 11, false);
         plant("tube_worms", 4, false);
         plant("salt_thorn", 0, false);
-        cube("scrap_ground", MapColor.COLOR_GRAY, 0.9F, SoundType.GRAVEL, 0);
+        cube("scrap_ground", MapColor.TERRACOTTA_BROWN, 0.9F, SoundType.GRAVEL, 0);
         cube("rusted_plating", MapColor.TERRACOTTA_ORANGE, 3.0F, SoundType.COPPER, 0);
         cube("alloy_plating", MapColor.COLOR_GRAY, 4.0F, SoundType.NETHERITE_BLOCK, 0);
         cube("hazard_plating", MapColor.COLOR_YELLOW, 4.0F, SoundType.NETHERITE_BLOCK, 0);
         cube("vent_grate", MapColor.METAL, 3.0F, SoundType.COPPER, 0);
-        cube("circuit_board", MapColor.TERRACOTTA_CYAN, 2.0F, SoundType.COPPER, 0);
-        cube("neon_cyan", MapColor.COLOR_CYAN, 1.0F, SoundType.GLASS, 13);
-        cube("neon_magenta", MapColor.COLOR_MAGENTA, 1.0F, SoundType.GLASS, 13);
-        cube("neon_amber", MapColor.COLOR_ORANGE, 1.0F, SoundType.GLASS, 13);
-        cube("server_rack", MapColor.COLOR_BLACK, 3.0F, SoundType.METAL, 4);
+        cube("circuit_board", MapColor.TERRACOTTA_GRAY, 3.0F, SoundType.METAL, 0); // la chapa estriada: conserva el nombre de antes para los mundos que ya la tienen
+        cube("brass_plating", MapColor.GOLD, 3.0F, SoundType.COPPER, 0);
+        cube("gear_casing", MapColor.PODZOL, 3.0F, SoundType.COPPER, 0);
+        cube("sooty_bricks", MapColor.TERRACOTTA_BROWN, 2.5F, SoundType.DEEPSLATE_BRICKS, 0);
+        cube("neon_cyan", MapColor.COLOR_CYAN, 1.0F, SoundType.GLASS, 8);
+        cube("neon_magenta", MapColor.COLOR_MAGENTA, 1.0F, SoundType.GLASS, 8);
+        cube("neon_amber", MapColor.COLOR_ORANGE, 1.0F, SoundType.GLASS, 11);
         pillar("tesla_coil", MapColor.COLOR_ORANGE, 3.0F, SoundType.COPPER);
         cube("tesla_core", MapColor.COLOR_LIGHT_BLUE, 2.0F, SoundType.GLASS, 15);
-        plant("wire_sprout", 4, false);
+        plant("wire_sprout", 0, false);
         plant("rebar", 0, false);
         cube("moon_dust", MapColor.COLOR_LIGHT_GRAY, 0.6F, SoundType.SAND, 0);
         cube("bright_moon_dust", MapColor.WOOL, 0.6F, SoundType.SAND, 0);
@@ -97,6 +99,17 @@ public final class RealmBlocks {
     }
 
     private RealmBlocks() {
+    }
+
+    /** En los mundos que ya tenian armarios de servidores, que no existen mas, queda chapa oxidada. */
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "tcorigenes")
+    static final class Gone {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onMissing(net.minecraftforge.registries.MissingMappingsEvent event) {
+            net.minecraft.resources.ResourceLocation rust = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tcorigenes", "rusted_plating");
+            event.getMappings(net.minecraftforge.registries.ForgeRegistries.Keys.BLOCKS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(rust)));
+            event.getMappings(net.minecraftforge.registries.ForgeRegistries.Keys.ITEMS, "tcorigenes").stream().filter(m -> m.getKey().getPath().equals("server_rack")).forEach(m -> m.remap(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(rust)));
+        }
     }
 
     /** Hay que nombrar la clase durante el alta para que se llenen los registros. */

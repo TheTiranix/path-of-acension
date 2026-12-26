@@ -17,7 +17,6 @@
     "tcorigenes:neon_cyan",
     "tcorigenes:neon_magenta",
     "tcorigenes:neon_amber",
-    "tcorigenes:server_rack",
     "tcorigenes:tesla_coil",
     "tcorigenes:tesla_core",
     "tcorigenes:moon_rock",
@@ -30,6 +29,9 @@
     "tcorigenes:cracked_salt",
     "tcorigenes:sun_crystal",
     "tcorigenes:sky_crystal",
-    "tcorigenes:abyssal_flesh"
+    "tcorigenes:abyssal_flesh",
+    "tcorigenes:brass_plating",
+    "tcorigenes:gear_casing",
+    "tcorigenes:sooty_bricks"
   ]
 }

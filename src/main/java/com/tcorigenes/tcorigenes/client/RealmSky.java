@@ -28,7 +28,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (humo, la ciudad contra el horizonte y rayos), la Luna (estrellas, galaxias, algun cometa, la
+ * Los cielos de Tidal Ossuary (nubes negras y, cada tanto, un ojo), Synthetic Wasteland (un techo de humo y, cada tanto, un relampago), la Luna (estrellas, galaxias, algun cometa, la
  * Tierra y un sol chico) y Ashen Realm (de dia, un sol enorme sobre un cielo quemado; de noche, estrellas y dos lunas que lo cruzan), y el color de la luz en cada una.
  * Texturas de tools/gen_realm_sky.py.
  */
@@ -112,7 +112,7 @@ public final class RealmSky extends DimensionSpecialEffects {
             if (event.getCamera().getFluidInCamera() != FogType.WATER || !here()) {
                 return;
             }
-            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / 150.0, 0.0, 1.0);
+            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / com.tcorigenes.tcorigenes.realm.TidalShape.REALM.sea(), 0.0, 1.0);
             float dim = Math.min(1.0F, Mth.lerp(depth, 0.05F, 0.24F) / Math.max(most, 0.001F));
             event.setRed(event.getRed() * dim);
             event.setGreen(event.getGreen() * dim);
@@ -149,8 +149,8 @@ public final class RealmSky extends DimensionSpecialEffects {
                 colors.add(0.022F, 0.046F, 0.075F);
             }
             case SYNTHETIC_WASTELAND -> {
-                colors.mul(1.0F, 0.94F, 1.08F);
-                colors.add(0.055F * open + 0.02F, 0.035F * open + 0.02F, 0.085F * open + 0.03F);
+                colors.mul(1.06F, 0.97F, 0.86F);
+                colors.add(0.21F * open + 0.02F, 0.165F * open + 0.018F, 0.115F * open + 0.015F);
             }
             case LUNA -> { // sin aire no hay luz que rebote: o da el sol o esta negro
                 float hard = open * open * open * 0.98F;
@@ -206,15 +206,15 @@ public final class RealmSky extends DimensionSpecialEffects {
         sprite(pose, 0, 1, Math.floorMod(roll >>> 9, 360), 26.0F + Math.floorMod(roll >>> 19, 16), 44.0F * (0.25F + 0.75F * open), open * (0.40F + 0.05F * Mth.sin(time * 0.07F)), true);
     }
 
-    /** Los rayos de Hell, en cian, contra el humo. */
+    /** Los rayos de Hell, apagados y calidos, detras del humo. */
     private void storm(PoseStack pose, float time) {
-        float beat = 70.0F;
+        float beat = 260.0F;
         long roll = Mth.floor(time / beat) * 132897987541L ^ 0x5DEECE66DL;
-        float since = time % beat - Math.floorMod(roll >>> 9, 40), light = since < 0.0F ? 0.0F : (float) Math.exp(-since * 0.26F);
+        float since = time % beat - Math.floorMod(roll >>> 9, 200), light = since < 0.0F ? 0.0F : (float) Math.exp(-since * 0.26F);
         if (light < 0.02F) {
             return;
         }
-        RenderSystem.setShaderColor(0.45F, 0.9F, 1.0F, light);
+        RenderSystem.setShaderColor(1.0F, 0.74F, 0.46F, light * 0.7F);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(Math.floorMod(roll >>> 21, 360)));
         RiftSky.cube(pose.last().pose(), BOLTS, 95.0F);

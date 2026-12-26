@@ -43,34 +43,16 @@ def tidal(d, face):
 
 
 def synthetic(d, face):
+    """Un techo de humo: ocre y sucio contra el horizonte, marron arriba, con vetas de hollin y el sol apenas adivinado detras."""
     up = d[..., 1]
-    az = np.arctan2(d[..., 0], -d[..., 2])
     warp = np.stack([g.fbm(d * 2.0 + s, 4) for s in (5.1, 11.7, 25.4)], axis=-1)
     smog = g.fbm((d + 0.4 * warp) * np.array([1.8, 5.5, 1.8]) + 420, 5)
-    tone = np.array([(7, 7, 15), (13, 12, 26), (24, 18, 40), (42, 26, 58), (70, 36, 74), (108, 50, 82), (150, 72, 80), (196, 108, 76)], float)
-    img = g.ramp(tone, 0.76 - 1.05 * np.clip(up, 0, 1) ** 0.62 + 0.20 * smog)
-    img = g.screen(img, (20, 120, 140), np.exp(-((g.noise(d * 1.3 + 77) + 0.1) / 0.16) ** 2) * g.smooth(0.0, 0.25, up) * 0.32 * np.clip(0.5 + smog, 0, 1))
-    for at, tint, wide in ((0.6, (90, 230, 255), 0.012), (2.4, (255, 90, 210), 0.009), (-1.5, (90, 230, 255), 0.007), (-2.7, (255, 180, 90), 0.010)):  # haces que suben
-        off = np.angle(np.exp(1j * (az - at)))
-        beam = np.exp(-(off / wide) ** 2) + 0.32 * np.exp(-(off / (wide * 6)) ** 2)
-        img = g.screen(img, tint, beam * np.exp(-np.clip(up, 0, 1) * 2.1) * (up > -0.05) * 0.75)
-    # la ciudad contra el horizonte, en dos planos; la de atras se pierde en el humo
-    flat = up / np.maximum(1e-3, np.hypot(d[..., 0], d[..., 2]))
-    for layer, (count, tall, shade, lamps) in enumerate(((150, 0.20, (52, 28, 58), 0.10), (96, 0.13, (13, 11, 20), 0.22))):
-        cell = np.floor((az / (2 * np.pi) + 0.5) * count).astype(int) % count
-        inner = (az / (2 * np.pi) + 0.5) * count % 1
-        r = np.random.default_rng(900 + layer)
-        high = tall * (0.18 + r.random(count) ** 2.2) * (0.5 + 0.9 * np.abs(np.sin(np.arange(count) * 0.21 + layer)))
-        spike = r.random(count) < 0.14
-        roof = high[cell] + np.where(spike[cell] & (np.abs(inner - 0.5) < 0.07), tall * 0.42, 0) - np.where(np.abs(inner - 0.5) > 0.36, high[cell] * 0.22, 0)
-        wall = flat < roof
-        img = np.where(wall[..., None], np.array(shade, float) + 18 * np.clip(1 - np.abs(flat[..., None]) * 9, 0, 1), img)
-        rows, cols = np.floor(flat * 150).astype(int), np.floor(inner * 6).astype(int)
-        lit = ((rows * 73856093 ^ cols * 19349663 ^ cell * 83492791) % 1000) / 1000 < lamps
-        color = np.array([(255, 190, 110), (110, 230, 255), (255, 110, 210)], float)[(cell * 7 + layer) % 3]
-        img = np.where((wall & lit & (rows % 2 == 0) & (cols % 2 == 1) & (flat > 0.004))[..., None], color * (0.42 + 0.4 * layer), img)
-        beacon = spike[cell] & (np.abs(inner - 0.5) < 0.09) & (np.abs(flat - high[cell] - tall * 0.42) < 0.006)
-        img = np.where(beacon[..., None], np.array((255, 60, 50), float), img)
+    soot = g.fbm((d + 0.26 * warp) * np.array([1.9, 7.5, 1.9]) + 470, 5)
+    tone = np.array([(30, 25, 22), (46, 37, 31), (66, 51, 41), (92, 68, 51), (122, 87, 60), (152, 108, 71), (178, 131, 87), (198, 154, 108)], float)
+    img = g.ramp(tone, 0.80 - 0.80 * np.clip(up, 0, 1) ** 0.70 + 0.17 * smog)
+    img = g.mix(img, (34, 29, 27), g.smooth(-0.15, 0.55, soot) * 0.62 * g.smooth(-0.05, 0.16, up))
+    off = np.arccos(np.clip((d * (np.array([0.62, 0.30, -0.72]) / np.linalg.norm([0.62, 0.30, -0.72]))).sum(-1), -1, 1))
+    img = g.screen(img, (190, 120, 62), (0.55 * np.exp(-(off / 0.10) ** 4) + 0.38 * np.exp(-(off / 0.42) ** 2)) * np.clip(0.75 - 0.9 * np.clip(soot, 0, 1), 0, 1))
     return img
 
 

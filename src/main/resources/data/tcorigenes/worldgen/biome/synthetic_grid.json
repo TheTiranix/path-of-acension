@@ -3,10 +3,10 @@
   "downfall": 0.0,
   "has_precipitation": false,
   "effects": {
-    "sky_color": 1577503,
-    "fog_color": 1972792,
-    "water_color": 2058848,
-    "water_fog_color": 666152,
+    "sky_color": 4864558,
+    "fog_color": 9597264,
+    "water_color": 7038016,
+    "water_fog_color": 3025432,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,

@@ -1,20 +1,24 @@
-# 0.4.151
+# 0.4.152
 
-## Ashen Realm
-- **Tormentas de arena:** cada una tiene su fuerza. Las más fuertes te levantan y te llevan volando, según tu resistencia al retroceso. Si te estrellan contra un bloque, perdés vida de acuerdo a la velocidad, y cada tanto el viento se corta y te deja caer. Bajo techo o detrás de una pared casi no se sienten.
-- **Día y noche:** el paso de uno a otro es el doble de largo, y las dos lunas salen al anochecer, cruzan el cielo y se ponen al amanecer.
-- **Calor y frío:** de día, al sol, el calor es extremo: da sed y en segundos empieza a quemar. De noche hace frío, sin llegar a helar.
-- **Espejismo:** lo que está lejos se ve borroso y tiembla por el calor, y al sol se le notan los rayos.
-- **No mires al sol:** sin nada en la cabeza te encandila, se te cierran los párpados y te quema la vista. Donde te dio el sol queda una pupila chamuscada que tarda en irse, y ves borroso.
+## Synthetic Wasteland, rehecha
+- **Otra estética:** industrial y abandonada, con hierro remachado, bronce, óxido y ladrillo con hollín. Casi no quedan luces y ya no están las ciudades del fondo ni los bloques de servidores.
+- **Fábricas enormes:** naves de cien bloques con cintas, prensas, calderas y pasarelas, chimeneas altísimas, engranajes del tamaño de una casa y una torre por donde se sube.
+- **Puentes larguísimos:** unen una fábrica con otra a cincuenta bloques del suelo, algunos de más de 700. Se sube por las torres con escalera, y hay tramos caídos.
+- **Ruinas más chicas:** santuarios, arcos rotos y campanarios, al estilo de Heaven.
+- **Bloques nuevos:** chapa de bronce, caja de engranajes y ladrillos con hollín. Los que ya había cambian de dibujo.
+- **Tubo de neón cian:** se consigue en los cofres y adentro de las fábricas enormes.
 
-## Supervivencia
-- **Pies descalzos:** caminar sin nada en los pies lastima, sobre todo en la piedra y en la arena caliente. No llega a matarte.
-- **Manos limpias:** los troncos, la piedra y los minerales ya no se rompen a mano, y si insistís te lastiman.
-- **Rama débil y rama fuerte:** salen al romper hojas de los árboles. La **fibra vegetal**, de los pastos, los helechos y las enredaderas.
-- **Hacha improvisada:** se arma con una de cada una. Es muy lenta y alcanza para talar unos tres árboles medianos.
+## Tidal Ossuary
+- **Océanos de 500 bloques de profundidad**, con tentáculos que suben cientos de bloques desde las fosas.
+- **Islas bajas:** apenas asoman del agua, que ahora llega cerca del límite de construcción.
 
-## Combate
-- **Los enemigos pegan de frente:** antes de golpear tienen que mirarte. Ya no te lastiman dándote la espalda.
+## Rendimiento
+- **Terreno nuevo:** las dimensiones propias se generan más rápido, sobre todo donde hay mucho mar.
+
+## Comandos
+- **`/locate structure`** encuentra también las fábricas enormes, los puentes, los santuarios, los arcos y los campanarios de Synthetic Wasteland.
 
 ## Instalación
-Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Si venís de la 0.4.147 o de una anterior, hacé antes una copia de tu mundo: uno que abras con esta versión ya no abre con esas.
+Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Lo que ya exploraste de Synthetic Wasteland y de Tidal Ossuary queda como estaba, y se nota el corte con lo nuevo. Para verlas enteras, con el juego cerrado y una copia del mundo hecha, borrá las carpetas `dimensions/tcorigenes/synthetic_wasteland` y `dimensions/tcorigenes/tidal_ossuary` de tu mundo: ahí adentro se pierde lo que hayas construido.
+
+Si venís de la 0.4.147 o de una anterior, uno de tus mundos que abras con esta versión ya no abre con esas.

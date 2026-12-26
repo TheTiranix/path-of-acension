@@ -15,7 +15,8 @@ import com.tcorigenes.tcorigenes.heaven.Sight;
  */
 public final class TidalShape extends Realm {
     public static final TidalShape REALM = new TidalShape();
-    private static final int SEA = 150;
+    /** El mundo termina en 591: el agua llega casi arriba de todo y el fondo comun queda a quinientos bloques. */
+    private static final int SEA = 570;
 
     private static final short STONE = own("abyssal_stone"), SILT = own("abyssal_silt"), BRICKS = own("cyclopean_bricks"), GLYPH = own("cyclopean_glyph"), LUMEN = own("lumen_coral"), GLOOM = own("gloom_coral");
     private static final short BONE = own("leviathan_bone[axis=y]"), BONE_X = own("leviathan_bone[axis=x]"), BONE_Z = own("leviathan_bone[axis=z]");
@@ -26,7 +27,7 @@ public final class TidalShape extends Realm {
     private static final short CHEST = id("chest[facing=north]"), SPAR = id("stripped_warped_hyphae[axis=y]"), PLANK = id("warped_planks");
 
     private TidalShape() {
-        super(0, 255, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city");
+        super(0, 591, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city");
     }
 
     @Override
@@ -81,8 +82,8 @@ public final class TidalShape extends Realm {
             double a = Math.atan2(z - isle[1], x - isle[0]), r = isle[2] * (1 + 0.28 * noise(Math.cos(a) * 1.7 + 5, Math.sin(a) * 1.7 + 5, (int) isle[3] & 4095));
             double t = Math.hypot(x - isle[0], z - isle[1]) / r;
             if (t < 4) {
-                double land = SEA + 2 + 7 * Math.max(0, 1 - t) + 3 * noise(x / 15, z / 15, 415) * ease(1.1, 0.7, t);
-                double slope = t < 1 ? land : SEA + 2 - (SEA - 40) * (1 - Math.exp(-(t - 1) * 1.55)) + 5 * noise(x / 12, z / 12, 416) * Math.min(1, t - 1);
+                double land = SEA + 1.5 + 2.2 * Math.max(0, 1 - t) + 1.2 * noise(x / 15, z / 15, 415) * ease(1.1, 0.7, t); // apenas asoman
+                double slope = t < 1 ? land : SEA + 1.5 - (SEA - 40) * (1 - Math.exp(-(t - 1) * 1.55)) + 5 * noise(x / 12, z / 12, 416) * Math.min(1, t - 1);
                 h = Math.max(h, slope);
             }
         }
@@ -267,12 +268,13 @@ public final class TidalShape extends Realm {
     private void tentacles(Brush b, int x, double y, int z, int s) {
         int n = 3 + (int) (4 * rand(s, 6));
         for (int i = 0; i < n; i++) {
-            double a = i * 6.28 / n + rand(s, 10 + i), px = x + 9 * Math.cos(a), pz = z + 9 * Math.sin(a), py = y - 4, r = 4.2 + 2.6 * rand(s, 20 + i), goal = (rand(s, 30 + i) < 0.3 ? SEA + 12 : 60 + 60 * rand(s, 40 + i)) - y;
+            double a = i * 6.28 / n + rand(s, 10 + i), px = x + 9 * Math.cos(a), pz = z + 9 * Math.sin(a), py = y - 4, r = 4.2 + 2.6 * rand(s, 20 + i), goal = (rand(s, 30 + i) < 0.3 ? SEA + 10 : 70 + 260 * rand(s, 40 + i) * rand(s, 40 + i)) - y;
             double lean = 0.35 + 0.5 * rand(s, 50 + i), spin = (rand(s, 60 + i) - 0.5) * 0.5;
-            int steps = 16;
+            int steps = 16 + (int) (goal / 30);
+            double thin = Math.pow(0.90, 16.0 / steps);
             for (int k = 0; k < steps; k++) {
                 double t = (k + 1.0) / steps, curl = t > 0.72 ? (t - 0.72) * 9 : 0;
-                double nx = px + 7 * lean * Math.cos(a), nz = pz + 7 * lean * Math.sin(a), ny = py + goal / steps * (curl > 0 ? Math.cos(curl * 1.3) * 1.2 : 1.05), nr = Math.max(0.6, r * 0.90);
+                double nx = px + 7 * lean * Math.cos(a), nz = pz + 7 * lean * Math.sin(a), ny = py + goal / steps * (curl > 0 ? Math.cos(curl * 1.3) * 1.2 : 1.05), nr = Math.max(0.6, r * thin);
                 double ux = -Math.cos(a), uz = -Math.sin(a), hx = px, hz = pz, hr = r;
                 b.limb(px, py, pz, r, nx, ny, nz, nr, (bx, by, bz, depth) -> {
                     double face = ((bx - hx) * ux + (bz - hz) * uz) / Math.max(1, hr); // las ventosas, del lado de adentro
@@ -500,7 +502,7 @@ public final class TidalShape extends Realm {
     private void dead(Brush b, double x, double z, double r, int s) {
         double pick = rand(s, 6), y = top(x, z);
         for (int i = 0; i < r / 3.2; i++) { // arboles que hace mucho que no lo son
-            double a = i * 2.4 + rand(s, 7), d = r * (0.25 + 0.6 * rand(s, 100 + i)), px = x + d * Math.cos(a), pz = z + d * Math.sin(a), py = top(px, pz), h = 5 + 8 * rand(s, 200 + i), b1 = rand(s, 300 + i) * 6.28;
+            double a = i * 2.4 + rand(s, 7), d = r * (0.25 + 0.6 * rand(s, 100 + i)), px = x + d * Math.cos(a), pz = z + d * Math.sin(a), py = top(px, pz), h = 4 + 6 * rand(s, 200 + i), b1 = rand(s, 300 + i) * 6.28;
             b.limb(px, py - 1, pz, 0.9, px + 1.6 * Math.cos(b1), py + h, pz + 1.6 * Math.sin(b1), 0.55, Brush.plain(TRUNK));
             for (int k = 0; k < 3; k++) {
                 double c = b1 + 2.1 * k, sy = py + h * (0.55 + 0.17 * k), mx = px + 1.2 * Math.cos(b1), mz = pz + 1.2 * Math.sin(b1);
@@ -509,7 +511,7 @@ public final class TidalShape extends Realm {
         }
         if (pick < 0.36) { // un faro que ya no avisa nada
             b.pipe(x, z, 5.5, y - 8, y + 2, 0, STONEWORK);
-            double h = 24 + 8 * rand(s, 8);
+            double h = 12 + 3 * rand(s, 8);
             b.solid(x - 5, y + 2, z - 5, x + 5, y + h, z + 5, (px, py, pz) -> {
                 double d = Math.hypot(px - x, pz - z), w = 4.4 - 1.5 * (py - y) / h;
                 return Math.max(d - w, w - 1.5 - d);
