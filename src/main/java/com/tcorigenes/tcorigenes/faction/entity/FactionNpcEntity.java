@@ -134,6 +134,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private BlockPos post;
     /** Cuantas miradas seguidas lleva sin ver a su blanco. */
     private int unseen;
+    /** Hasta cuándo sigue sonando lo último que dijo ({@link com.tcorigenes.tcorigenes.faction.social.Voices}). */
+    public int voiceUntil;
     @Nullable
     private BlockPos bed;
     /** Anda de paso: se va cuando no queda ningun jugador cerca. */

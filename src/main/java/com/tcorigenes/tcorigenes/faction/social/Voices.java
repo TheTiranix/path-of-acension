@@ -33,8 +33,15 @@ public enum Voices {
         this.volume = volume;
     }
 
-    /** Cada uno tiene su tono, siempre el mismo. */
+    /** Lo que dura una voz: hasta entonces el mismo habitante no dice otra encima. */
+    private static final int LENGTH = 12;
+
+    /** Cada uno tiene su tono, siempre el mismo. El grito es lo unico que tapa a otra voz. */
     public void from(FactionNpcEntity npc) {
+        if (npc.tickCount < npc.voiceUntil && this != SCREAM) {
+            return;
+        }
+        npc.voiceUntil = npc.tickCount + LENGTH;
         SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(npc.isFemale() ? her : him);
         if (sound != null) {
             npc.playSound(sound, volume, (npc.isFemale() ? herPitch : hisPitch) * (0.92F + 0.16F * Math.floorMod(npc.getUUID().hashCode() >>> 5, 100) / 100.0F));
