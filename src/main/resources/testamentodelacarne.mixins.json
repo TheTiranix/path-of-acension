@@ -62,6 +62,7 @@
     "BarcaHandsMixin",
     "CampfireSmokeMixin",
     "EntitySightMixin",
-    "BannerSightMixin"
+    "BannerSightMixin",
+    "BurntSightMixin"
   ]
 }

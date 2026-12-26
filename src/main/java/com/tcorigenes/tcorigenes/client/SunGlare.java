@@ -18,8 +18,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterShadersEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -109,7 +107,8 @@ public final class SunGlare {
         SPOTS.add(new Spot(x, y, 0.12F, clock));
     }
 
-    private static void draw(float partialTick) {
+    /** Ver BurntSightMixin. Con el mundo y no en RenderGuiEvent: Gnetum guarda la interfaz y la repite varios cuadros, y el mundo pintado ahi adentro se veia a 5 FPS. */
+    public static void draw(float partialTick) {
         if (shader == null || burn < 0.01F && glare < 0.01F) {
             return;
         }
@@ -122,19 +121,5 @@ public final class SunGlare {
             shader.safeGetUniform("Spot" + i).set(spot == null ? 0.0F : spot.x, spot == null ? 0.0F : spot.y, spot == null ? 0.0F : spot.depth * seen, spot == null ? 0.0F : (clock - spot.last + partialTick) / 20.0F);
         }
         ScreenPass.draw(shader, false);
-    }
-
-    @SubscribeEvent
-    public static void onGui(RenderGuiEvent.Pre event) {
-        event.getGuiGraphics().flush();
-        draw(event.getPartialTick());
-    }
-
-    /** Con la interfaz escondida no hay evento de interfaz, y tapar la quemadura con F1 seria trampa. */
-    @SubscribeEvent
-    public static void onStage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) {
-            draw(event.getPartialTick());
-        }
     }
 }
