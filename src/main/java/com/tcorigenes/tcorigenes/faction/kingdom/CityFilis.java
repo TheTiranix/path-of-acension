@@ -182,6 +182,7 @@ final class CityFilis {
     // ------------------------------------------------------------------ castillo
 
     private static void castle(Kit k) {
+        k.place("castillo", 0, 1, 42);
         // foso, recinto con muralla blanca y torre central; el frente mira al sur
         for (int x = -40; x <= 40; x++) {
             for (int z = -42; z <= 40; z++) {
@@ -383,6 +384,7 @@ final class CityFilis {
     // ------------------------------------------------------------------ pagoda y santuario
 
     private static void pagoda(Kit k, int floors) {
+        k.place("pagoda", 0, 1, 2);
         k.wing(Blueprint.Wing.SACRED, -11, 0, -22, 11, 60, 6);
         Kit p = k.at(0, 0, -10, 0);
         p.box(-9, 1, -9, 9, 1, 9, "polished_andesite");
@@ -444,6 +446,7 @@ final class CityFilis {
 
     /** Santuario: camino de torii rojos, linternas y salon elevado. El frente es el primer torii. */
     private static void shrine(Kit k) {
+        k.place("santuario", 0, 1, 7);
         k.wing(Blueprint.Wing.SACRED, -14, 0, -32, 14, 30, 8);
         k.box(-2, 0, -12, 2, 0, 6, STONEWAY);
         for (int z = 5; z >= -10; z -= 3) {
@@ -629,6 +632,7 @@ final class CityFilis {
     }
 
     private static void teaHouse(Kit k) {
+        k.place("casa_te", 0, 2, 0);
         k.box(-4, 1, -5, 4, 1, 3, "dark_oak_planks");
         k.posts(-4, -5, 4, 3, 0, 1, POST);
         k.walls(-3, 2, -4, 3, 4, 1, WHITE);

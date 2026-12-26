@@ -276,6 +276,7 @@ final class CityLuna {
 
     /** Academia: portal, dos minaretes, patio con estanque rodeado de celdas y sala con cupula al fondo. */
     private static void academy(Kit k, int half, boolean grand) {
+        k.place("academia", 0, 1, 2);
         int d = 48;
         int h = grand ? 28 : 24;
         if (grand) {
@@ -398,6 +399,7 @@ final class CityLuna {
 
     /** Mausoleo octogonal con gran cupula acanalada. */
     private static void tomb(Kit k) {
+        k.place("mausoleo", 0, 1, 17);
         k.wing(Blueprint.Wing.SACRED, -16, 0, -16, 16, 60, 16);
         k.cyl(0, 0, 15, 0, 1, "cut_sandstone*3|smooth_sandstone");
         for (int y = 2; y <= 16; y++) {
@@ -469,6 +471,7 @@ final class CityLuna {
 
     /** Observatorio: tambor de tres pisos, cuadrante gigante hundido, esfera y cupula abierta con telescopio. */
     private static void observatory(Kit k) {
+        k.place("observatorio", 0, 1, 21);
         int r = 17;
         k.cyl(0, 0, r + 2, 0, 0, PAVE);
         k.cyl(0, 0, r + 2, 1, 1, "cut_sandstone");
@@ -565,6 +568,7 @@ final class CityLuna {
 
     /** Bazar techado: cuadricula de cupulas chicas sobre arcos, con puestos. */
     private static void bazaar(Kit k, int nx, int nz) {
+        k.place("bazar", 0, 1, 0);
         for (int i = -nx; i <= nx; i++) {
             for (int j = -nz; j <= nz; j++) {
                 Kit c = k.at(i * 8, 0, j * 7, 0);
@@ -608,6 +612,7 @@ final class CityLuna {
 
     /** Jardin de cuatro partes con canales, hileras de arboles y pabellon central. */
     private static void charbagh(Kit k, int hx, int hz) {
+        k.place("jardines", 0, 1, 0);
         k.box(-hx, 0, -hz, hx, 0, hz, "cut_sandstone*2|smooth_sandstone");
         k.walls(-hx, 1, -hz, hx, 2, hz, BRICK);
         k.battlement(-hx, -hz, hx, hz, 3, "sandstone_slab[type=bottom]");
@@ -669,6 +674,7 @@ final class CityLuna {
     }
 
     private static void caravanserai(Kit k) {
+        k.place("posada", 0, 1, 2);
         k.box(-12, 0, -24, 12, 0, 0, PAVE);
         k.box(-12, 1, -24, 12, 7, 0, "mud_bricks*3|packed_mud*2|smooth_sandstone");
         k.air(-7, 1, -19, 7, 7, -5);

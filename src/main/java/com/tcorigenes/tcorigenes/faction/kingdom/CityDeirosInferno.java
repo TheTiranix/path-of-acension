@@ -215,6 +215,7 @@ final class CityDeirosInferno {
     // ------------------------------------------------------------------ ciudadela
 
     private static void citadel(Kit k) {
+        k.place("ciudadela", 0, 1, 38);
         k.wing(Blueprint.Wing.ROYAL, -38, 0, -38, 38, 60, 38);
         k.cyl(0, 0, 38, 0, 0, STREET);
         for (int i = 0; i < 4; i++) {
@@ -351,6 +352,7 @@ final class CityDeirosInferno {
 
     /** Torre fuerte de villa o aldea: aguja con cuatro contrafuertes y puerta con cuernos. */
     private static void spire(Kit k, int r, int h, int tip, boolean big) {
+        k.place("torreon", 0, 1, r + 6);
         k.cyl(0, 0, r + 4, 0, 1, BLACK);
         needle(k, 0, 0, r, 1, h, tip, BLACK);
         k.cyl(0, 0, r - 1, 1, 1, "polished_blackstone_bricks*3|red_nether_bricks");
@@ -387,6 +389,7 @@ final class CityDeirosInferno {
 
     /** Foso de pelea hundido con gradas y jaulas. */
     private static void arena(Kit k, int r) {
+        k.place("arena", 0, 1, r + 2);
         int pit = r - 11;
         k.cyl(0, 0, r, 0, 0, BLACK);
         k.cyl(0, 0, pit, -6, 0, "air");
@@ -430,6 +433,7 @@ final class CityDeirosInferno {
 
     /** Forja: nave con chimeneas, canal de lava y crisoles. */
     private static void forge(Kit k) {
+        k.place("herreria", 0, 1, 3);
         k.box(-20, 0, -28, 20, 0, 0, "polished_blackstone_bricks*3|deepslate_bricks*2");
         k.walls(-20, 1, -28, 20, 12, 0, BLACK);
         k.walls(-20, 6, -28, 20, 6, 0, BLOOD);
@@ -558,6 +562,7 @@ final class CityDeirosInferno {
 
     /** Torre de hechicero: cuerpo retorcido con balcon y cupula de garras. */
     private static void warlock(Kit k) {
+        k.place("torre_hechicero", 0, 1, 2);
         Kit c = k.at(0, 0, -6, 0);
         int h = 22;
         c.cyl(0, 0, 6, 0, 0, BLACK);

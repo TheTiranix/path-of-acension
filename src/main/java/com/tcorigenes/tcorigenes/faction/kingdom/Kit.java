@@ -435,6 +435,11 @@ final class Kit {
         return this;
     }
 
+    /** La entrada de un edificio que la gente sabe indicar (ver Dialogue): el nombre es el de pa.habla.lugar. */
+    void place(String name, int x, int y, int z) {
+        bp.place(name, wx(x, z), oy + y, wz(x, z));
+    }
+
     /** Esta parte se corrigio: en las ciudades ya hechas se pone como va ahora. */
     void redone(int x0, int y0, int z0, int x1, int y1, int z1) {
         bp.redone.add(new int[] {Math.min(wx(x0, z0), wx(x1, z1)), oy + y0, Math.min(wz(x0, z0), wz(x1, z1)), Math.max(wx(x0, z0), wx(x1, z1)), oy + y1, Math.max(wz(x0, z0), wz(x1, z1))});

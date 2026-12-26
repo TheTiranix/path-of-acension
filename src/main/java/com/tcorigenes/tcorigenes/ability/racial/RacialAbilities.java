@@ -2,10 +2,13 @@
 package com.tcorigenes.tcorigenes.ability.racial;
 
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import java.util.ArrayList;
@@ -54,6 +57,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -408,7 +412,10 @@ public final class RacialAbilities {
 
     /** Los sirvientes obedecen como los lobos: se les puede decir que se queden, que sigan o que ataquen (click derecho con la mano vacia). */
     private static void addServantGoals(Mob mob, UUID owner) {
-        Predicate<LivingEntity> enemy = target -> target instanceof Enemy && !isServant(target) && !target.getUUID().equals(owner);
+        if (mob instanceof FactionNpcEntity npc) {
+            npc.serve();
+        }
+        Predicate<LivingEntity> enemy = target -> isFoe(target, owner);
         mob.targetSelector.addGoal(1, new OwnerTargetGoal(mob, owner, true));
         mob.targetSelector.addGoal(2, new OwnerTargetGoal(mob, owner, false));
         mob.targetSelector.addGoal(3, new ModeGatedTargetGoal(mob, enemy));
@@ -421,6 +428,19 @@ public final class RacialAbilities {
         } catch (RuntimeException ignored) {
             // algun mod con cerebro propio: se deja como esta
         }
+    }
+
+    /** Para el modo agresivo: los monstruos, el que esta peleando contra el dueño o sus sirvientes, y los guardias de un reino que lo busca o lo odia. */
+    private static boolean isFoe(LivingEntity target, UUID owner) {
+        if (isServant(target) || target.getUUID().equals(owner)) {
+            return false;
+        }
+        LivingEntity prey = target instanceof Mob mob ? mob.getTarget() : null;
+        if (target instanceof Enemy || prey != null && (prey.getUUID().equals(owner) || isServantOf(prey, owner))) {
+            return true;
+        }
+        return target instanceof FactionNpcEntity npc && npc.isGuard() && npc.level().getPlayerByUUID(owner) instanceof ServerPlayer player
+                && (npc.getKingdom().hates(player) || npc.mind().isAfter(player));
     }
 
     /**
@@ -657,6 +677,14 @@ public final class RacialAbilities {
             } catch (IllegalArgumentException ignored) {
                 // marca corrupta: se ignora
             }
+        }
+    }
+
+    /** El juego anota a quien le pego un jugador solo con golpes y flechas: asi los sirvientes tambien van contra lo que ataca con magia. */
+    @SubscribeEvent
+    public static void onServantOwnerHits(LivingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && EnderWarriorSize.raceOf(player) == Race.SIERVO_DE_LA_LUNA) {
+            player.setLastHurtMob(event.getEntity());
         }
     }
 

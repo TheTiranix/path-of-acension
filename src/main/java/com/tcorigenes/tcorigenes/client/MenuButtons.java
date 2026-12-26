@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.core.Tr;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -19,7 +20,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.ModListScreen;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,8 +49,10 @@ public final class MenuButtons {
         if (!(event.getScreen() instanceof TitleScreen screen)) {
             return;
         }
-        Component version = Component.literal("Path of Ascension Core " + ModList.get().getModContainerById("testamentodelacarne").orElseThrow().getModInfo().getVersion());
-        event.addListener(new StringWidget(X, Y - 18, 200, 9, version, Minecraft.getInstance().font).alignLeft().setColor(0xB0A0A0));
+        Component version = Component.literal("Path of Ascension Core " + ChangelogScreen.version());
+        int versionWidth = Minecraft.getInstance().font.width(version);
+        event.addListener(new StringWidget(X, Y - 18, versionWidth, 9, version, Minecraft.getInstance().font).setColor(0xB0A0A0));
+        event.addListener(new MenuButton(X + versionWidth + 8, Y - 21, 66, 14, Component.literal(Tr.s("Novedades")), null, b -> Minecraft.getInstance().setScreen(new ChangelogScreen(screen))));
         String lang = labelLanguage();
         for (int i = 0; i < IDS.length; i++) {
             Button vanilla = find(screen, KEYS[i]);

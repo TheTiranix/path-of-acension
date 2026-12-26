@@ -402,6 +402,7 @@ final class CityPaterSky {
     }
 
     private static void acropolis(Kit k) {
+        k.place("acropolis", 0, 1, 4);
         k.wing(Blueprint.Wing.ROYAL, -35, 0, -73, 35, 7, 1);
         k.wing(Blueprint.Wing.SACRED, -35, 8, -73, 35, 45, 1);
         // terraza de 8 de alto con contrafuertes, escalinata y propileos
@@ -455,6 +456,7 @@ final class CityPaterSky {
 
     /** Templo circular con cupula azul. */
     private static void tholos(Kit k) {
+        k.place("templo_cupula", 0, 1, 12);
         k.wing(Blueprint.Wing.SACRED, -10, 0, -10, 10, 30, 10);
         for (int i = 0; i < 3; i++) {
             k.cyl(0, 0, 10 - i, 1 + i, 1 + i, "quartz_block");
@@ -488,6 +490,7 @@ final class CityPaterSky {
 
     /** Basilica con gran cupula dorada sobre tambor de ventanas, medias cupulas y torres en las esquinas. */
     private static void basilica(Kit k) {
+        k.place("basilica", 0, 1, 2);
         k.box(-18, 0, -36, 18, 0, 0, PAVE);
         k.box(-17, 1, -35, 17, 14, -1, MARBLE);
         k.air(-15, 1, -33, 15, 13, -3);
@@ -558,6 +561,7 @@ final class CityPaterSky {
 
     /** Teatro en semicirculo, abierto hacia el frente. */
     private static void theatre(Kit k, int r) {
+        k.place("teatro", 0, 1, -4);
         int inner = 8;
         for (int x = -r; x <= r; x++) {
             for (int z = -r - 5; z <= -5; z++) {
@@ -595,6 +599,7 @@ final class CityPaterSky {
 
     /** Portico largo de dos pisos que enmarca el agora. */
     private static void stoa(Kit k, int half) {
+        k.place("portico", 0, 1, 2);
         k.box(-half, 0, -9, half, 0, 0, PAVE);
         for (int f = 0; f < 2; f++) {
             int y = f * 7;
@@ -628,6 +633,7 @@ final class CityPaterSky {
     // ------------------------------------------------------------------ esculturas
 
     private static void colossus(Kit k) {
+        k.place("coloso", 0, 1, 10);
         for (int i = 0; i < 4; i++) {
             k.box(-8 + i, 1 + i, -8 + i, 8 - i, 1 + i, 8 - i, i == 3 ? "polished_diorite" : "quartz_block");
         }

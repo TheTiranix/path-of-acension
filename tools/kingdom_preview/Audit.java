@@ -21,6 +21,12 @@ public final class Audit {
                         bp.wall > 0 && (arms < 2 || heal < 2 || bp.rooms.getOrDefault("HERRERIA", 0) < 1) ? "<<< FALTA " + bp.rooms : ""); if (args.length > 2) { Walk w = new Walk(bp); for (int c = 0; c < w.kinds.length; c++) if (bp.name(bp.get(w.x(c), w.y(c), w.z(c))).contains("lava_cauldron")) System.out.println("   fragua en " + w.x(c) + " " + w.y(c) + " " + w.z(c)); } }
             return;
         }
+        if (args[0].equals("lugares")) { // que sabe indicar la gente en cada ciudad; se marca lo que no tiene una celda pisable de la calle a menos de 4 bloques
+            for (String city : ALL) for (int size = 0; size < 3; size++) { Blueprint bp = plan(city, size, Long.parseLong(args[1])); Walk w = new Walk(bp); List<String> bad = new ArrayList<>();
+                bp.places.forEach((name, all) -> { for (int[] p : all) { boolean near = false; for (int x = -4; x <= 4; x++) for (int y = -3; y <= 3; y++) for (int z = -4; z <= 4; z++) { int a = p[0] + x, b = p[1] + y, c = p[2] + z; near |= Math.abs(a) < bp.radius && Math.abs(c) < bp.radius && b >= bp.minY && b < bp.maxY && w.zone[w.cell(a, b, c)] == w.street; } if (!near) bad.add(name + " en " + Arrays.toString(p)); } });
+                System.out.println(city + " " + size + ": " + bp.places.entrySet().stream().map(e -> e.getKey() + (e.getValue().size() > 1 ? " x" + e.getValue().size() : "")).toList() + (bad.isEmpty() ? "" : "  <<< SIN ACCESO " + bad)); }
+            return;
+        }
         boolean detail = args.length > 3;
         for (String city : args[0].equals("todas") ? ALL : args[0].split(",")) {
             for (int size : args[1].equals("todos") ? new int[] {0, 1, 2} : new int[] {Integer.parseInt(args[1])}) {
@@ -60,7 +66,7 @@ public final class Audit {
                     List<String> masses = new ArrayList<>(), jumps = new ArrayList<>(), bare = new ArrayList<>();
                     int solid = masses(w, masses), hops = jumps(w, jumps), empty = bare(w, bare), ladders = 0;
                     for (int c = 0; c < w.kinds.length; c++) if (w.kinds[c] == Walk.LADDER && w.at(w.x(c), w.y(c) - 1, w.z(c)) != Walk.LADDER) ladders++;
-                    List<String> gates = gates(w); if (!gates.isEmpty()) { System.out.println("           puertas de valla sueltas=" + gates.size()); if (detail) gates.forEach(System.out::println); }
+                    List<String> gates = gates(w); if (!gates.isEmpty()) { System.out.println("           puertas sueltas=" + gates.size()); if (detail) gates.forEach(System.out::println); }
                     List<String> steep = new ArrayList<>(); int blocked = climbs(w, steep);
                     System.out.printf("           macizos=%d (%d bloques) saltos=%d salas vacias=%d escaleras de mano=%d escalinatas cortadas=%d%n", masses.size(), solid, hops, empty, ladders, blocked);
                     if (detail) steep.forEach(System.out::println);
@@ -71,15 +77,22 @@ public final class Audit {
         }
     }
 
-    /** Puertas de valla que de algun costado no se apoyan en nada: quedan flotando en medio del paso. */
+    /** Los bloques de esa linea, dos para cada lado. */
+    private static String row(Walk w, int x, int y, int z, boolean along) {
+        StringBuilder out = new StringBuilder();
+        for (int d = -2; d <= 2; d++) out.append(Blueprint.base(w.bp.name(w.bp.get(x + (along ? d : 0), y, z + (along ? 0 : d))))).append(d < 2 ? "," : "");
+        return out.toString();
+    }
+
+    /** Puertas (comunes y de valla) que de algun costado no se apoyan en nada: quedan flotando en medio del paso. */
     static List<String> gates(Walk w) {
         List<String> out = new ArrayList<>();
         for (int c = 0; c < w.kinds.length; c++) {
             if (w.kinds[c] != Walk.DOOR) continue;
             int x = w.x(c), y = w.y(c), z = w.z(c); String s = w.bp.name(w.bp.get(x, y, z));
-            if (!Blueprint.base(s).endsWith("_fence_gate")) continue;
+            if (!Blueprint.base(s).endsWith("_fence_gate") && !(Blueprint.base(s).endsWith("_door") && s.contains("half=lower"))) continue;
             boolean along = s.contains("facing=south") || s.contains("facing=north");
-            for (int side = -1; side <= 1; side += 2) { byte k = w.at(x + (along ? side : 0), y, z + (along ? 0 : side)); if (Walk.open(k) && k != Walk.DOOR) { out.add("   puerta de valla suelta en " + x + " " + y + " " + z); break; } }
+            for (int side = -1; side <= 1; side += 2) { byte k = w.at(x + (along ? side : 0), y, z + (along ? 0 : side)); if (Walk.open(k) && k != Walk.DOOR) { out.add("   puerta suelta (" + Blueprint.base(s) + ") en " + x + " " + y + " " + z + " mira " + (along ? "z" : "x") + " | " + row(w, x, y, z, along) + " | arriba " + row(w, x, y + 1, z, along) + " | dintel " + row(w, x, y + 2, z, along)); break; } }
         }
         return out;
     }

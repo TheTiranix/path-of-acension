@@ -170,6 +170,7 @@ final class CityDeirosBadlands {
     }
 
     private static void pyramid(Kit k, int half, int terraces) {
+        k.place("piramide", 0, 1, half + 5);
         k.wing(Blueprint.Wing.SACRED, -half, 0, -half, half, 60, half);
         int h = terraces * 3;
         int top = half - terraces * 3;
@@ -256,6 +257,7 @@ final class CityDeirosBadlands {
 
     /** Templo empinado al estilo de Tikal: frente en z=0, una sola escalinata y cresteria alta. */
     private static void steepTemple(Kit k, int bodies) {
+        k.place("templo_alto", 0, 1, 2);
         k.wing(Blueprint.Wing.SACRED, -18, 0, -58, 18, 80, 2);
         int h = bodies * 4;
         int cz = -h - 10;
@@ -360,6 +362,7 @@ final class CityDeirosBadlands {
 
     /** Juego de pelota en forma de I, con aros de piedra y gradas. Centrado en el origen, largo en z. */
     private static void ballCourt(Kit k) {
+        k.place("juego_pelota", 0, 1, 0);
         k.box(-11, 0, -26, 11, 0, 26, SACBE);
         k.box(-3, 0, -18, 3, 0, 18, "orange_terracotta*3|smooth_red_sandstone");
         for (int s : new int[] {-1, 1}) {
@@ -427,6 +430,7 @@ final class CityDeirosBadlands {
 
     /** Templo de los guerreros: escalinata, atlantes gigantes y sala de las mil columnas. */
     private static void warriors(Kit k) {
+        k.place("templo_guerreros", 0, 1, 2);
         k.wing(Blueprint.Wing.MILITARY, -23, 0, -38, 23, 20, 2);
         k.box(-22, 0, -37, 22, 0, 0, SACBE);
         for (int x = -20; x <= 20; x += 5) {
@@ -529,6 +533,7 @@ final class CityDeirosBadlands {
 
     /** Pozo natural de agua con terraza, enredaderas y escalera. */
     private static void cenote(Kit k, int r) {
+        k.place("cenote", 0, 1, r + 4);
         k.ring(0, 0, r + 2, 3, 0, 0, CREAM);
         k.ring(0, 0, r + 1, 1.5, -13, 0, "smooth_red_sandstone*3|orange_terracotta*2|terracotta*2|yellow_terracotta");
         k.cyl(0, 0, r, -14, -14, "clay|gravel");

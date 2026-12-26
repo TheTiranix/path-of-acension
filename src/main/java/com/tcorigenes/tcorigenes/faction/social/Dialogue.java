@@ -11,6 +11,7 @@ import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,6 +56,8 @@ public final class Dialogue {
     /** Con menos vinculo que esto el medico cobra. */
     private static final int FREE_CURE = 15;
     private static final int CURE_PRICE = 2;
+    /** Cuantos lugares se ofrecen juntos: con las dos respuestas de siempre son nueve, las que se eligen con las teclas 1 a 9. */
+    private static final int PLACES = 7;
     /** Dias que espera a que le traigan lo que pidio. */
     private static final int FAVOR_DAYS = 3;
     /** A que se dedica cada vecino. */
@@ -332,7 +335,7 @@ public final class Dialogue {
             places.remove("alcantarilla"); // eso se le cuenta solo a un amigo
         }
         if (!places.isEmpty()) {
-            add(Kind.ASK, "lugar", () -> where(places));
+            add(Kind.ASK, "lugar", () -> where(places, 0));
         }
         add(Kind.ASK, "rumor", () -> ask(Component.translatable("pa.habla.rumor." + rumor())));
         add(Kind.ASK, "opinas", () -> ask(opinion()));
@@ -346,15 +349,21 @@ public final class Dialogue {
         return Math.floorMod(npc.getUUID().hashCode() + memory.rumors++, Talks.BOOK.rumores());
     }
 
-    private void where(Map<String, BlockPos> places) {
+    /** De a PLACES, del mas cercano al mas lejano. */
+    private void where(Map<String, BlockPos> places, int from) {
         choices.clear();
-        places.forEach((name, pos) -> {
-            Component place = Component.translatable("pa.habla.lugar." + name);
+        List<Map.Entry<String, BlockPos>> near = places.entrySet().stream().sorted(Comparator.comparingDouble(e -> e.getValue().distSqr(npc.blockPosition()))).toList();
+        int to = Math.min(from + PLACES, near.size());
+        near.subList(from, to).forEach(e -> {
+            Component place = Component.translatable("pa.habla.lugar." + e.getKey());
             choices.add(new Choice(Kind.ASK, place, true, () -> {
-                Guide.show(player, pos);
-                ask(way(place, pos));
+                Guide.show(player, e.getValue());
+                ask(way(place, e.getValue()));
             }));
         });
+        if (near.size() > PLACES) {
+            add(Kind.ASK, "otros_lugares", () -> where(places, to < near.size() ? to : 0));
+        }
         add(Kind.TALK, "volver", () -> root(line("algo_mas")));
         send(line("buscas"));
     }

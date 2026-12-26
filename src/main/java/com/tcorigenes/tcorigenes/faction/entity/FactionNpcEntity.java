@@ -16,6 +16,7 @@ import com.tcorigenes.tcorigenes.faction.social.Mind;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,12 +46,15 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -419,6 +423,25 @@ public class FactionNpcEntity extends PathfinderMob {
         setOrders(null);
     }
 
+    /**
+     * Lo corrompio un Siervo de la Luna: deja de ser guardia, soldado o vecino. Le quedan las metas de pelear; contra quien, lo deciden las ordenes del dueño
+     * (ver RacialAbilities). Con las de antes seguia buscando al criminal, que solia ser su propio dueño, y no obedecia.
+     */
+    public void serve() {
+        soldier = false;
+        roams = false;
+        stopFighting();
+        clearRestriction();
+        keepOnly(goalSelector, goal -> goal instanceof FloatGoal || goal instanceof CastGoal || goal instanceof ShootFromPostGoal || goal instanceof MeleeAttackGoal
+                || goal instanceof OpenDoorGoal || goal instanceof WaterAvoidingRandomStrollGoal || goal instanceof LookAtPlayerGoal || goal instanceof RandomLookAroundGoal);
+        keepOnly(targetSelector, goal -> goal instanceof HurtByTargetGoal);
+    }
+
+    /** De a una: removeAllGoals no frena la que esta andando, y se queda para siempre con el movimiento o el blanco tomado. */
+    private static void keepOnly(GoalSelector selector, Predicate<Goal> keep) {
+        selector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(keep.negate()).toList().forEach(selector::removeGoal);
+    }
+
     /** El porton que va a cuidar mientras no tenga con quien pelear, o null. */
     public void guard(@Nullable BlockPos gate) {
         post = gate;
@@ -711,7 +734,9 @@ public class FactionNpcEntity extends PathfinderMob {
         if (level().isClientSide()) {
             return;
         }
-        mind.tick();
+        if (!RacialAbilities.isServant(this)) {
+            mind.tick();
+        }
         if (roams && tickCount % 100 == 0) {
             wander();
         }

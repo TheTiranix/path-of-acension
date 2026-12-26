@@ -99,7 +99,40 @@ final class Finish {
         Interiors.furnish(bp, f.walk, rnd, style, size);
         f.adorn();
         f.lightRooms(lantern);
+        while (f.dropLooseDoor()) {
+            // sacar una hoja puede dejar suelta a la de al lado
+        }
         f.settle();
+    }
+
+    /** Una puerta que de un costado no se apoya en nada queda flotando en medio del paso: se saca y el paso queda abierto. */
+    private boolean dropLooseDoor() {
+        boolean any = false;
+        for (int c = 0; c < walk.kinds.length; c++) {
+            if (walk.kinds[c] != Walk.DOOR) {
+                continue;
+            }
+            int x = walk.x(c);
+            int y = walk.y(c);
+            int z = walk.z(c);
+            String door = bp.name(bp.get(x, y, z));
+            if (!door.contains("_door[") || !door.contains("half=lower")) {
+                continue;
+            }
+            int dx = door.contains("facing=north") || door.contains("facing=south") ? 1 : 0;
+            if (isGap(x - dx, y, z - 1 + dx) || isGap(x + dx, y, z + 1 - dx)) {
+                put(x, y, z, "air");
+                put(x, y + 1, z, "air");
+                bp.redone.add(new int[] {x, y, z, x, y + 1, z});
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private boolean isGap(int x, int y, int z) {
+        byte kind = walk.at(x, y, z);
+        return Walk.open(kind) && kind != Walk.DOOR;
     }
 
     /** El que quedo adentro de un adorno, en el aire o sobre una tapa pasa al lugar libre mas cercano; si no hay, no va nadie. */

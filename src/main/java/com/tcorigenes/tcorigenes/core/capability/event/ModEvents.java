@@ -195,8 +195,10 @@ public class ModEvents {
         return world.isDay() && world.canSeeSky(player.blockPosition());
     }
 
-    /** Cordura: la luz del sol la baja (al cielo abierto) y la de la luna la sube (0,5% de la barra por segundo). */
+    /** Cordura: la luz de la luna la sube 0,5% de la barra por segundo. */
     private static final float LUNAR_SANITY_PER_SECOND = 0.005F;
+    /** Y la del sol, a cielo abierto, la baja: con el multiplicador (1,2) y lo que suma la luz en la config de sanitydim, un dia entero al sol vacia la barra. */
+    private static final float SOLAR_SANITY_PER_SECOND = 0.0033F;
     /** Luz de cielo (0 a 15) minima para que cuente como "luz de la luna": bajo hojas o un techo fino llega de sobra, en una cueva o bajo techo no. */
     private static final int MOONLIGHT_MIN_SKY_LIGHT = 8;
 
@@ -218,7 +220,7 @@ public class ModEvents {
         if (isMoonlit(player)) {
             com.tcorigenes.tcorigenes.compat.SanityCompat.add(serverPlayer, LUNAR_SANITY_PER_SECOND);
         } else if (isSunExposed(player)) {
-            com.tcorigenes.tcorigenes.compat.SanityCompat.add(serverPlayer, -LUNAR_SANITY_PER_SECOND);
+            com.tcorigenes.tcorigenes.compat.SanityCompat.add(serverPlayer, -SOLAR_SANITY_PER_SECOND);
         }
     }
 

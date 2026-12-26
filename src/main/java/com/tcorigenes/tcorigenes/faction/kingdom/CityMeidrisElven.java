@@ -315,6 +315,7 @@ final class CityMeidrisElven {
 
     /** Santuario de la villa: una torre de loto en un estanque. */
     private static void lotusShrine(Kit k) {
+        k.place("santuario", 0, 1, 26);
         k.wing(Blueprint.Wing.SACRED, -12, 0, -12, 12, 40, 12);
         k.ring(0, 0, 24, 10, -3, -3, "clay|mud");
         k.ring(0, 0, 24, 9, -2, 0, "water[level=0]");
@@ -355,6 +356,7 @@ final class CityMeidrisElven {
 
     /** Arbol gigante con escalera caracol, casa en la plataforma y copa enorme. y = altura de la plataforma. */
     private static void giantTree(Kit k, int h, int y) {
+        k.place("arbol_gigante", 0, 1, 9);
         k.limb(0, -2, 0, 0, h * 0.5, 0, 4.2, 3, BARK);
         k.limb(0, h * 0.5, 0, 0, h, 0, 3, 1.8, BARK);
         for (int i = 0; i < 7; i++) {

@@ -31,7 +31,12 @@ final class Smithy {
         int people = bp.people.size();
         int stands = bp.stands.size();
         int fixes = bp.redone.size();
+        java.util.Map<String, List<int[]>> places = new java.util.TreeMap<>();
+        bp.places.forEach((name, all) -> places.put(name, new ArrayList<>(all)));
         lot.build().accept(k);
+        bp.places.clear();
+        bp.places.putAll(places);
+        k.place("herreria", 0, 1, 1);
         bp.people.subList(people, bp.people.size()).clear();
         bp.stands.subList(stands, bp.stands.size()).clear();
         bp.redone.subList(fixes, bp.redone.size()).clear();

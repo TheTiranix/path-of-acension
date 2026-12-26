@@ -205,6 +205,7 @@ final class CityHeretic {
     }
 
     private static void meadHall(Kit k, int h, int d) {
+        k.place("salon_hidromiel", 0, 1, 4);
         k.wing(Blueprint.Wing.ROYAL, -h - 2, 0, -d - 2, h + 2, 30, 3);
         int back = 1 - d;
         k.box(-h - 2, 0, back - 2, h + 2, 0, 2, STONE);
@@ -350,6 +351,7 @@ final class CityHeretic {
     }
 
     private static void smithy(Kit k) {
+        k.place("herreria", 0, 1, 1);
         k.box(-6, 0, -12, 6, 0, 0, STONE);
         for (int x = -6; x <= 6; x += 4) {
             k.box(x, 1, 0, x, 4, 0, LOG);
@@ -379,6 +381,7 @@ final class CityHeretic {
 
     /** Torre de duelas: seis techos superpuestos con dragones, sin altar. Frente en z=0. */
     private static void staveTower(Kit k) {
+        k.place("torre_dragones", 0, 1, 3);
         k.wing(Blueprint.Wing.SACRED, -9, 0, -20, 9, 60, 4);
         Kit c = k.at(0, 0, -11, 0);
         c.box(-11, 0, -11, 11, 1, 11, STONE);
@@ -456,6 +459,7 @@ final class CityHeretic {
 
     /** Los colosos que tiraron abajo: un torso sin cabeza, una cabeza enterrada y una mano. */
     private static void brokenGods(Kit k) {
+        k.place("dioses_rotos", 0, 1, 0);
         k.cyl(0, 0, 24, 0, 0, "gravel*2|cobblestone*2|coarse_dirt*2|natural*2");
         // torso de pie, cortado en diagonal
         k.box(-12, 1, -16, -2, 3, -8, STONE);
@@ -520,6 +524,7 @@ final class CityHeretic {
     private static void fjord(Kit k, double scale, int[] piers, int ship) {
         int radius = k.bp.radius;
         int shore = (int) Math.round(-56 * scale);
+        k.place("muelles", shore + 3, 1, piers[0]);
         double cx = -84 * scale;
         double rx = 27 * scale;
         double rz = 100 * scale;

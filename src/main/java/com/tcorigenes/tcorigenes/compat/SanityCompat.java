@@ -10,7 +10,8 @@ import org.apache.logging.log4j.Logger;
 
 /**
  * Puente con "Sanity: Descent Into Madness" (cordura estilo Don't Starve), por reflexion para no depender del mod al compilar.
- * La cordura va de 0 a 1; addSanity aplica los multiplicadores de la config del mod (positivo y negativo).
+ * Aca la cordura va de 0 (loco) a 1 (cuerdo). El mod la guarda al reves (0 = cuerdo, 1 = loco), asi que se da vuelta en get y en add.
+ * addSanity aplica los multiplicadores de la config del mod (positivo y negativo).
  */
 public final class SanityCompat {
     private static final Logger LOGGER = LogManager.getLogger();
@@ -51,7 +52,7 @@ public final class SanityCompat {
         float[] out = {-1.0F};
         player.getCapability(capability).ifPresent(cap -> {
             try {
-                out[0] = (Float) getSanity.invoke(cap);
+                out[0] = 1.0F - (Float) getSanity.invoke(cap);
             } catch (ReflectiveOperationException | RuntimeException ignored) {
                 // sin lectura: se informa -1
             }
@@ -79,7 +80,7 @@ public final class SanityCompat {
         player.getCapability(capability).ifPresent(cap -> {
             found[0] = true;
             try {
-                addSanity.invoke(null, cap, fraction, player);
+                addSanity.invoke(null, cap, -fraction, player);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 logOnce("[Sanity] addSanity fallo", e);
             }

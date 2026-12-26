@@ -185,6 +185,7 @@ final class CityPaterPlains {
     }
 
     private static void castle(Kit k) {
+        k.place("castillo", 0, 1, 3);
         // recinto de 53 x 43 con cuatro torres y barbacana; adentro la torre del homenaje y el gran salon
         k.box(-26, 0, -41, 26, 0, 0, "cobblestone*3|gravel*2|polished_andesite|stone_bricks");
         k.box(-3, 0, 0, 3, 0, 3, STREET);
@@ -341,6 +342,7 @@ final class CityPaterPlains {
 
     /** Torre fortificada de la villa. */
     private static void keepTower(Kit k) {
+        k.place("torreon", 0, 1, 1);
         k.wing(Blueprint.Wing.ROYAL, -7, 0, -15, 7, 22, -1);
         k.box(-6, 0, -14, 6, 0, -2, "stone_bricks");
         k.walls(-7, 1, -15, 7, 3, -1, STONE);
@@ -360,7 +362,12 @@ final class CityPaterPlains {
             k.b(x, 20, -1, "blue_wall_banner[facing=south]");
         }
         k.arch(0, 1, 1, 4, -2, -1, "air");
+        for (int s : new int[] {-1, 1}) { // el arco mide tres: sin esto la puerta queda suelta en el medio
+            k.box(s, 1, -2, s, 3, -2, STONE);
+        }
+        k.box(0, 3, -2, 0, 4, -2, "glass_pane");
         k.door(0, 1, -2, "dark_oak");
+        k.redone(-1, 1, -2, 1, 4, -2);
         k.box(-1, 0, -1, 1, 0, 0, STREET);
         for (int y = 1; y <= 21; y++) {
             k.b(5, y, -13, "ladder[facing=south]");
@@ -385,6 +392,7 @@ final class CityPaterPlains {
     // ------------------------------------------------------------------ catedral
 
     private static void cathedral(Kit k) {
+        k.place("catedral", 0, 1, 3);
         k.wing(Blueprint.Wing.SACRED, -18, 0, -53, 18, 42, 1);
         k.box(-10, 0, -50, 10, 0, 0, "polished_andesite|polished_diorite|smooth_stone");
         k.box(-17, 0, -38, 17, 0, -28, "polished_andesite|polished_diorite|smooth_stone");
@@ -524,6 +532,7 @@ final class CityPaterPlains {
 
     /** Iglesia de la villa. */
     private static void church(Kit k) {
+        k.place("iglesia", 0, 1, 2);
         k.wing(Blueprint.Wing.SACRED, -7, 0, -31, 7, 26, 1);
         k.box(-6, 0, -30, 6, 0, 0, "polished_andesite|smooth_stone");
         k.walls(-6, 1, -30, 6, 10, -5, PALE);
@@ -573,6 +582,7 @@ final class CityPaterPlains {
     // ------------------------------------------------------------------ edificios civiles
 
     private static void townHall(Kit k) {
+        k.place("ayuntamiento", 0, 1, 2);
         house(k.at(0, 0, 0, 0), 8, 15, 3);
         Kit t = k.at(0, 0, -7, 0);
         t.box(-2, 13, -2, 2, 27, 2, PLASTER);
@@ -649,6 +659,7 @@ final class CityPaterPlains {
     }
 
     private static void inn(Kit k) {
+        k.place("posada", 0, 1, 2);
         house(k, 6, 14, 3);
         k.box(-5, 3, 1, 5, 3, 1, "spruce_slab[type=top]");
         k.b(3, 2, 1, "oak_wall_sign[facing=south]");
@@ -657,6 +668,7 @@ final class CityPaterPlains {
     }
 
     private static void market(Kit k, int d) {
+        k.place("mercado", d - 3, 1, 0);
         well(k);
         String[] wool = {"red", "blue", "yellow", "white", "green", "orange", "light_blue", "purple"};
         int i = 0;
@@ -694,6 +706,7 @@ final class CityPaterPlains {
     }
 
     private static void windmill(Kit k) {
+        k.place("molino", 0, 1, 7);
         k.cyl(0, 0, 5, 0, 0, "cobblestone");
         k.revolve(0, 0, 1, 16, t -> 5 - 1.8 * t, "cobblestone*2|stone_bricks");
         for (int y = 5; y < 17; y++) {

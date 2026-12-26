@@ -227,8 +227,10 @@ public final class RealmSky extends DimensionSpecialEffects {
             dome(pose.last().pose(), day, dusk);
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        orbit(pose, 1, turn + 166.0F, 24.0F, 25.0F, 1.0F - 0.72F * day, false); // la luna grande
-        orbit(pose, 2, turn + 205.0F, -21.0F, 12.0F, 1.0F - 0.72F * day, false); // la chica, colorada, va atras
+        // las lunas no se ponen: dan una vuelta chica bien arriba del horizonte, asi no las tapan las mesas; lo mas alto, a medianoche
+        float swing = turn * Mth.DEG_TO_RAD, pale = 1.0F - 0.72F * day;
+        sprite(pose, 1, 3, 40.0F + 16.0F * Mth.sin(swing), 52.0F - 8.0F * Mth.cos(swing), 25.0F, pale, false);
+        sprite(pose, 2, 3, -30.0F + 12.0F * Mth.sin(swing), 44.0F - 6.0F * Mth.cos(swing), 14.0F, pale, false); // la chica, colorada
         float haze = 1.0F + 0.03F * Mth.sin(time * 0.09F) + 0.02F * Mth.sin(time * 0.23F);
         orbit(pose, 0, turn, 4.0F, 52.0F * haze, 0.85F, true);
         orbit(pose, 0, turn, 4.0F, 46.0F, 1.0F, false);

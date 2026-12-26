@@ -191,6 +191,7 @@ final class CityMeidrisForest {
     // ------------------------------------------------------------------ arbol sagrado
 
     private static void sacredOak(Kit k, double s) {
+        k.place("roble_sagrado", 0, 1, (int) (14 * s));
         k.wing(Blueprint.Wing.SACRED, -15, 0, -15, 15, 50, 15);
         String bark = "oak_wood[axis=y]*5|stripped_oak_wood[axis=y]|mossy_cobblestone";
         int h = (int) (34 * s);
@@ -285,6 +286,7 @@ final class CityMeidrisForest {
 
     /** Gran salon redondo: tres anillos de postes, fogon central y techo de 28 bloques. */
     private static void greatHall(Kit k, int r) {
+        k.place("gran_salon", 0, 1, 2);
         k.wing(Blueprint.Wing.ROYAL, -r - 2, 0, -r * 2 - 6, r + 2, 40, 4);
         Kit c = k.at(0, 0, -r - 2, 0);
         c.cyl(0, 0, r + 2, 0, 0, "packed_mud*3|gravel|coarse_dirt");
@@ -349,6 +351,7 @@ final class CityMeidrisForest {
 
     /** Torre de piedra seca de doble muro, abierta arriba, con galerias. Frente en z=0. */
     private static void broch(Kit k, int r, int h) {
+        k.place("torre_piedra", 0, 1, 2);
         k.wing(Blueprint.Wing.MILITARY, -r - 2, 0, -r * 2 - 4, r + 2, h, 3);
         Kit c = k.at(0, 0, -r - 1, 0);
         c.cyl(0, 0, r + 1, 0, 0, DRYSTONE);
@@ -388,6 +391,7 @@ final class CityMeidrisForest {
 
     /** Circulo de piedras con dinteles y cinco trilitos alrededor de un altar. */
     private static void stoneCircle(Kit k, int r) {
+        k.place("circulo_piedras", 0, 1, 5);
         k.cyl(0, 0, r - 2, 0, 0, "natural*5|moss_block*2|coarse_dirt");
         int n = r < 12 ? 10 : r < 16 ? 14 : 18;
         double prevX = 0;
@@ -428,6 +432,7 @@ final class CityMeidrisForest {
 
     /** Tumulo con fachada de cuarzo, corredor y camara. Frente en z=0. */
     private static void mound(Kit k, int r) {
+        k.place("tumulo", 0, 1, 2);
         k.wing(Blueprint.Wing.SACRED, -r, 0, -r * 2 - 2, r, 14, 1);
         Kit c = k.at(0, 0, -r - 1, 0);
         for (int x = -r; x <= r; x++) {
@@ -480,6 +485,7 @@ final class CityMeidrisForest {
 
     /** Lago con casas redondas sobre pilotes unidas por pasarelas. */
     private static void crannog(Kit k, int rx, int rz) {
+        k.place("casas_lago", 0, 1, rz + 4);
         for (int x = -rx - 3; x <= rx + 3; x++) {
             for (int z = -rz - 3; z <= rz + 3; z++) {
                 double a = Math.atan2((double) z / rz, (double) x / rx);

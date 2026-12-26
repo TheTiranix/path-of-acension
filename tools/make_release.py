@@ -38,6 +38,9 @@ def main():
         mod_version = next(line.split('=')[1].strip() for line in f if line.startswith('mod_version='))
     if version not in ('dev', 'v' + mod_version):
         sys.exit('gradle.properties dice mod_version=%s: es la que se ve en el menu, cambiala y recompila' % mod_version)
+    with open(os.path.join(ROOT, 'src/main/resources/assets/tcorigenes/changelog.md'), encoding='utf8') as f:
+        if version != 'dev' and f.readline().strip() != '# ' + mod_version:
+            sys.exit('changelog.md no es de la %s: es lo que se lee en el boton Novedades y en GitHub' % mod_version)
     out_dir = os.path.join(ROOT, 'build', 'release')
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, 'PathOfAscension-configs-%s.zip' % version)

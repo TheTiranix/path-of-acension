@@ -459,7 +459,8 @@ final class Interiors {
             case INFIRMARY -> "curaciones";
             case SUITE, BANQUET -> "palacio";
             case ORATORY -> "templo";
-            case GUARD, ARMORY -> "cuartel";
+            case GUARD -> "cuartel";
+            case ARMORY -> "armeria";
             case LIBRARY -> "biblioteca";
             case KITCHEN -> "cocina";
             case STORE -> "deposito";
