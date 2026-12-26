@@ -53,11 +53,6 @@ public class TalkScreen extends Screen {
         }
     }
 
-    /** Al que le esta hablando no se le dibuja el nombre: a esa distancia tapa todo, y ya esta escrito aca. */
-    public static boolean isWith(FactionNpcEntity npc) {
-        return Minecraft.getInstance().screen instanceof TalkScreen open && open.talk.npc() == npc.getId();
-    }
-
     private FactionNpcEntity npc() {
         return minecraft.level != null && minecraft.level.getEntity(talk.npc()) instanceof FactionNpcEntity npc ? npc : null;
     }

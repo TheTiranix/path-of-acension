@@ -71,6 +71,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -336,7 +337,6 @@ public class FactionNpcEntity extends PathfinderMob {
         } while (guard && isFeminine(name) == man); // entre los guardias, cuatro de cada cinco son hombres
         this.entityData.set(FEMALE, isFeminine(name));
         setCustomName(Component.literal(name));
-        setCustomNameVisible(true);
         if (guard) {
             bonus(Attributes.MAX_HEALTH, GUARD_BONUS, 20.0D);
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
@@ -787,6 +787,24 @@ public class FactionNpcEntity extends PathfinderMob {
         if (NpcRaces.of(this) == Race.ANGEL && !onGround() && getDeltaMovement().y < -0.08) {
             setDeltaMovement(getDeltaMovement().multiply(1.0, 0.7, 1.0)); // planea, como los jugadores angel
         }
+    }
+
+    /**
+     * Quieto en el piso o acostado, uno de cada cuatro ticks: ver con que bloques choca al caer es lo que mas pesa de una ciudad en calma. Si le sacan el piso
+     * empieza a caer a lo sumo tres ticks despues; si algo lo empuja ya no esta quieto.
+     */
+    @Override
+    public void travel(Vec3 input) {
+        if (!level().isClientSide() && (tickCount + getId()) % 4 != 0 && isStill(input)) {
+            return;
+        }
+        super.travel(input);
+    }
+
+    private boolean isStill(Vec3 input) {
+        Vec3 speed = getDeltaMovement();
+        return (onGround() || isSleeping()) && input.lengthSqr() < 1.0E-7 && speed.horizontalDistanceSqr() < 1.0E-7 && speed.y <= 0.0 && speed.y > -0.1
+                && hurtTime == 0 && !isPassenger() && !isVehicle() && !isInWater() && !isInLava();
     }
 
     @Override

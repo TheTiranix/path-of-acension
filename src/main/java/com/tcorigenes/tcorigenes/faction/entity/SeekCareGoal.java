@@ -79,7 +79,7 @@ class SeekCareGoal extends Goal {
         ticks += 2;
         boolean there = npc.isSleeping() || (cot != null ? Beds.lie(npc, cot, SEEN) : room.closerToCenterThan(npc.position(), 4.0));
         if (!there) {
-            if (ticks % 20 < 2 || npc.getNavigation().isDone()) {
+            if (ticks % 20 == 2) {
                 npc.getNavigation().moveTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5, 0.9);
             }
         } else if (ticks % 60 < 2) {

@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.hell.Guardian;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.event.TickEvent;
@@ -48,9 +51,14 @@ public final class MobLevelDisplay {
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(mc.player, eye, end,
                 mc.player.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(1.0),
                 entity -> entity instanceof Mob && entity.isAlive() && !entity.isSpectator(), RANGE * RANGE);
-        if (hit != null) {
+        if (hit != null && !(hit.getEntity() instanceof FactionNpcEntity && isBehindWall(mc, eye, hit.getLocation()))) {
             targetedId = hit.getEntity().getId();
         }
+    }
+
+    /** El nombre se dibuja a traves de las paredes: a la gente de los reinos hay que verla (un vidrio no tapa). */
+    private static boolean isBehindWall(Minecraft mc, Vec3 eye, Vec3 at) {
+        return mc.level.clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() != HitResult.Type.MISS;
     }
 
     @SubscribeEvent

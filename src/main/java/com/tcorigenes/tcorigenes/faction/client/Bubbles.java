@@ -18,7 +18,8 @@ public final class Bubbles {
     private static final int WIDTH = 130;
     private static final double FARTHEST = 18.0;
 
-    private record Said(Component line, long from, long until) {
+    /** rows: ya partido en renglones; hacerlo en cada cuadro costaba mas que dibujarlo. */
+    private record Said(List<FormattedCharSequence> rows, long from, long until) {
     }
 
     private static final Map<Integer, Said> SAID = new HashMap<>();
@@ -31,7 +32,7 @@ public final class Bubbles {
         if (game.level != null) {
             long now = game.level.getGameTime();
             SAID.values().removeIf(s -> s.until < now || s.from > now);
-            SAID.put(npc, new Said(line, now, now + 40 + Math.min(80, game.font.width(line) / 3)));
+            SAID.put(npc, new Said(game.font.split(line, WIDTH), now, now + 40 + Math.min(80, game.font.width(line) / 3)));
         }
     }
 
@@ -52,7 +53,7 @@ public final class Bubbles {
             return;
         }
         Font font = game.font;
-        List<FormattedCharSequence> rows = font.split(said.line, WIDTH);
+        List<FormattedCharSequence> rows = said.rows;
         pose.pushPose();
         // arriba del nombre
         pose.translate(0.0F, npc.getNameTagOffsetY() + 0.32F, 0.0F);

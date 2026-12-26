@@ -85,7 +85,7 @@ class SleepGoal extends Goal {
         ticks += 2; // los objetivos corren tick por medio
         if (Beds.lie(npc, bed, SEEN)) {
             lay = true;
-        } else if (ticks % 20 < 2 || npc.getNavigation().isDone()) {
+        } else if (ticks % 20 == 2) { // una busqueda por segundo: el que no puede llegar hacia una en cada vuelta, y eso era la mitad del gasto de la noche
             npc.getNavigation().moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, 0.75);
         }
     }
