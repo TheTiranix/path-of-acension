@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,6 +19,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.ModListScreen;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +49,8 @@ public final class MenuButtons {
         if (!(event.getScreen() instanceof TitleScreen screen)) {
             return;
         }
+        Component version = Component.literal("Path of Ascension Core " + ModList.get().getModContainerById("testamentodelacarne").orElseThrow().getModInfo().getVersion());
+        event.addListener(new StringWidget(X, Y - 18, 200, 9, version, Minecraft.getInstance().font).alignLeft().setColor(0xB0A0A0));
         String lang = labelLanguage();
         for (int i = 0; i < IDS.length; i++) {
             Button vanilla = find(screen, KEYS[i]);

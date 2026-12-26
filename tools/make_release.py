@@ -34,6 +34,10 @@ ROOT_FILES = [
 
 def main():
     version = sys.argv[1] if len(sys.argv) > 1 else 'dev'
+    with open(os.path.join(ROOT, 'gradle.properties'), encoding='utf8') as f:
+        mod_version = next(line.split('=')[1].strip() for line in f if line.startswith('mod_version='))
+    if version not in ('dev', 'v' + mod_version):
+        sys.exit('gradle.properties dice mod_version=%s: es la que se ve en el menu, cambiala y recompila' % mod_version)
     out_dir = os.path.join(ROOT, 'build', 'release')
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, 'PathOfAscension-configs-%s.zip' % version)
