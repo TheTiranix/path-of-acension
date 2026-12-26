@@ -6,45 +6,39 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/**
- * Las voces de los habitantes: gente de otros mods del pack (los comerciantes de Iron's Spells y la reina de las valquirias del Aether), nada de aldeanos. Si
- * falta el mod, se quedan callados.
- */
-public enum Voices {
-    TALK("irons_spellbooks:entity.generic.trader.yes", 0.95F, "aether:entity.valkyrie_queen.interact", 1.10F, 0.5F),
-    YES("irons_spellbooks:entity.generic.trader.yes", 1.05F, "aether:entity.valkyrie_queen.interact", 1.22F, 0.8F),
-    NO("irons_spellbooks:entity.generic.trader.no", 0.95F, "irons_spellbooks:entity.generic.trader.no", 1.45F, 0.8F),
-    /** El guardia que para a alguien en la puerta. */
-    HAIL("valoria:mob.haunted_merchant.no", 0.95F, "aether:entity.valkyrie_queen.interact", 0.95F, 1.3F),
-    /** Pide ayuda a los gritos. */
-    SCREAM("agony:entity.scream_drown", 1.0F, "agony:entity.scream_drown", 1.35F, 1.2F);
+import java.util.Locale;
 
-    private final ResourceLocation him;
-    private final ResourceLocation her;
-    private final float hisPitch;
-    private final float herPitch;
+/** Las voces de los habitantes: grabaciones de personas (de quien son, en THIRD_PARTY_NOTICES.md), con varias tomas para cada cosa en sounds.json. */
+public enum Voices {
+    TALK(0.5F),
+    YES(0.8F),
+    NO(0.8F),
+    /** El guardia que para a alguien en la puerta. */
+    HAIL(1.3F),
+    /** Pide ayuda a los gritos. */
+    SCREAM(1.2F);
+
+    /** Lo que dura la voz mas larga: hasta entonces el mismo habitante no dice otra encima. */
+    private static final int LENGTH = 24;
+
     private final float volume;
 
-    Voices(String him, float hisPitch, String her, float herPitch, float volume) {
-        this.him = new ResourceLocation(him);
-        this.hisPitch = hisPitch;
-        this.her = new ResourceLocation(her);
-        this.herPitch = herPitch;
+    Voices(float volume) {
         this.volume = volume;
     }
 
-    /** Lo que dura una voz: hasta entonces el mismo habitante no dice otra encima. */
-    private static final int LENGTH = 12;
+    public String sound(boolean female) {
+        return "voice." + (female ? "her." : "him.") + name().toLowerCase(Locale.ROOT);
+    }
 
-    /** Cada uno tiene su tono, siempre el mismo. El grito es lo unico que tapa a otra voz. */
+    /** Cada uno tiene su tono, siempre el mismo. El grito tapa a las otras voces, pero no a otro grito. */
     public void from(FactionNpcEntity npc) {
-        if (npc.tickCount < npc.voiceUntil && this != SCREAM) {
+        if (npc.tickCount < npc.voiceUntil && (this != SCREAM || npc.voice == SCREAM)) {
             return;
         }
+        npc.voice = this;
         npc.voiceUntil = npc.tickCount + LENGTH;
-        SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(npc.isFemale() ? her : him);
-        if (sound != null) {
-            npc.playSound(sound, volume, (npc.isFemale() ? herPitch : hisPitch) * (0.92F + 0.16F * Math.floorMod(npc.getUUID().hashCode() >>> 5, 100) / 100.0F));
-        }
+        SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("tcorigenes", sound(npc.isFemale())));
+        npc.playSound(sound, volume, 0.92F + 0.16F * Math.floorMod(npc.getUUID().hashCode() >>> 5, 100) / 100.0F);
     }
 }

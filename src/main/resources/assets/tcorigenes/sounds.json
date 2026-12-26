@@ -293,5 +293,195 @@
         "name": "tcorigenes:dim/ashen_far3"
       }
     ]
+  },
+  "voice.him.talk": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_ehem_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_04"
+      }
+    ]
+  },
+  "voice.her.talk": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/r_anime_ah"
+      },
+      {
+        "name": "tcorigenes:voice/r_anime_eh"
+      },
+      {
+        "name": "tcorigenes:voice/r_anime_uh"
+      },
+      {
+        "name": "tcorigenes:voice/r_anime_haa"
+      },
+      {
+        "name": "tcorigenes:voice/r_hello"
+      },
+      {
+        "name": "tcorigenes:voice/r_okay_normal"
+      }
+    ]
+  },
+  "voice.him.yes": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_mmhmm_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_mmhmm_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_mmhmm_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_mmhmm_04"
+      },
+      {
+        "name": "tcorigenes:voice/h_mmhmm_05"
+      },
+      {
+        "name": "tcorigenes:voice/h_haha_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_haha_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_haha_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_haha_04"
+      }
+    ]
+  },
+  "voice.her.yes": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/r_laugh"
+      },
+      {
+        "name": "tcorigenes:voice/r_small_single_laugh"
+      }
+    ]
+  },
+  "voice.him.no": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_ugh_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_ugh_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_ugh_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_ugh_04"
+      },
+      {
+        "name": "tcorigenes:voice/h_ugh_05"
+      }
+    ]
+  },
+  "voice.her.no": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/r_annoyed_grumble"
+      },
+      {
+        "name": "tcorigenes:voice/r_sigh1"
+      },
+      {
+        "name": "tcorigenes:voice/r_sigh2"
+      }
+    ]
+  },
+  "voice.him.hail": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_ehem_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_ehem_04"
+      }
+    ]
+  },
+  "voice.her.hail": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/m_ehem_01"
+      },
+      {
+        "name": "tcorigenes:voice/m_ehem_02"
+      },
+      {
+        "name": "tcorigenes:voice/m_ehem_03"
+      },
+      {
+        "name": "tcorigenes:voice/m_ehem_04"
+      }
+    ]
+  },
+  "voice.him.scream": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/h_surprised_01"
+      },
+      {
+        "name": "tcorigenes:voice/h_surprised_02"
+      },
+      {
+        "name": "tcorigenes:voice/h_surprised_03"
+      },
+      {
+        "name": "tcorigenes:voice/h_surprised_04"
+      },
+      {
+        "name": "tcorigenes:voice/h_surprised_05"
+      },
+      {
+        "name": "tcorigenes:voice/h_surprised_06"
+      }
+    ]
+  },
+  "voice.her.scream": {
+    "sounds": [
+      {
+        "name": "tcorigenes:voice/r_anime_wah"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_01"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_02"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_03"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_04"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_05"
+      },
+      {
+        "name": "tcorigenes:voice/m_surprised_06"
+      }
+    ]
   }
 }

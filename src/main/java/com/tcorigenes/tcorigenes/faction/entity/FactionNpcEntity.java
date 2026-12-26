@@ -13,6 +13,7 @@ import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
+import com.tcorigenes.tcorigenes.faction.social.Voices;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.List;
 import java.util.UUID;
@@ -134,7 +135,9 @@ public class FactionNpcEntity extends PathfinderMob {
     private BlockPos post;
     /** Cuantas miradas seguidas lleva sin ver a su blanco. */
     private int unseen;
-    /** Hasta cuándo sigue sonando lo último que dijo ({@link com.tcorigenes.tcorigenes.faction.social.Voices}). */
+    /** Lo último que dijo y hasta cuándo sigue sonando. */
+    @Nullable
+    public Voices voice;
     public int voiceUntil;
     @Nullable
     private BlockPos bed;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.hell;
 
+import com.tcorigenes.tcorigenes.faction.social.Voices;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -25,6 +26,10 @@ public final class ModSounds {
         for (String bed : List.of("hell.loop", "hell.flesh.loop", "hell.frost.loop", "hell.fire.loop", "hell.additions", "heaven.loop", "heaven.ruins.loop", "heaven.additions",
                 "tidal.loop", "tidal.additions", "synthetic.loop", "synthetic.additions", "moon.loop", "ashen.loop", "ashen.additions")) {
             add(bed);
+        }
+        for (Voices voice : Voices.values()) {
+            add(voice.sound(false));
+            add(voice.sound(true));
         }
     }
 
