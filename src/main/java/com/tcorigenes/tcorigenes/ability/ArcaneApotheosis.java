@@ -168,6 +168,9 @@ public final class ArcaneApotheosis {
 
     @SubscribeEvent
     public static void onLand(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) {
+            return; // en un jugador, la copia del cliente tiene el mismo numero y borraria la del servidor antes del golpe
+        }
         Volley volley = FLYING.remove(event.getEntity());
         if (volley == null || --volley.flying > 0 || volley.hit) {
             return;
