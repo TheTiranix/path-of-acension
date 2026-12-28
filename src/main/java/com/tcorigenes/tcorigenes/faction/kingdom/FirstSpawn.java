@@ -29,7 +29,7 @@ public final class FirstSpawn {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int[] KINGDOMS = {4, 3, 2};
     /** Hasta donde se busca desde el centro del mundo, y de a cuanto. */
-    private static final int REACH = 6000, STEP = 100;
+    private static final int REACH = 4000, STEP = 100;
     /** Lo mas cerca que puede quedar de una ciudad; si asi no hay lugar, un poco mas cerca. */
     private static final int[] AWAY = {260, 130};
     /** Cuantas fronteras se prueban, de la mas pareja en adelante, y cuantos lugares alrededor de cada una. */
