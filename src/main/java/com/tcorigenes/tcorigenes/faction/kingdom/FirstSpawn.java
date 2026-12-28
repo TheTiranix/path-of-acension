@@ -23,13 +23,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.slf4j.Logger;
 
-/** El mundo empieza en la frontera donde se juntan los territorios de cuatro reinos distintos, en tierra firme. Solo en mundos nuevos. */
+/** El mundo empieza en la frontera donde se juntan los territorios de cuatro reinos distintos, en tierra firme; si en ese mundo no se juntan cuatro, donde se junten tres o dos. Solo en mundos nuevos. */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class FirstSpawn {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int KINGDOMS = 4;
+    private static final int[] KINGDOMS = {4, 3, 2};
     /** Hasta donde se busca desde el centro del mundo, y de a cuanto. */
-    private static final int REACH = 4000, STEP = 100;
+    private static final int REACH = 6000, STEP = 100;
     /** Lo mas cerca que puede quedar de una ciudad; si asi no hay lugar, un poco mas cerca. */
     private static final int[] AWAY = {260, 130};
     /** Cuantas fronteras se prueban, de la mas pareja en adelante, y cuantos lugares alrededor de cada una. */
@@ -44,10 +44,11 @@ public final class FirstSpawn {
             return;
         }
         long start = System.nanoTime();
+        Atlas.cities(level, 0, 0, REACH + 2500, false); // pide todas a la vez; de a una tarda medio minuto
         List<KingdomPiece> cities = Atlas.cities(level, 0, 0, REACH + 2500, true);
         BlockPos dry = cities == null ? null : find(level, cities);
         if (dry == null) {
-            LOGGER.info("[tcorigenes] Sin una frontera de {} reinos cerca del centro: el mundo empieza donde siempre", KINGDOMS);
+            LOGGER.info("[tcorigenes] Sin fronteras entre reinos cerca del centro: el mundo empieza donde siempre ({} ms)", (System.nanoTime() - start) / 1_000_000);
             return;
         }
         event.getSettings().setSpawn(dry, 0.0F);
@@ -56,7 +57,7 @@ public final class FirstSpawn {
             level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(MiscOverworldFeatures.BONUS_CHEST)
                     .ifPresent(chest -> chest.value().place(level, level.getChunkSource().getGenerator(), level.random, dry));
         }
-        LOGGER.info("[tcorigenes] El mundo empieza en {}, frontera de {} ({} ms)", dry.toShortString(), forces(cities, dry.getX(), dry.getZ()).keySet(), (System.nanoTime() - start) / 1_000_000);
+        LOGGER.info("[tcorigenes] El mundo empieza en {}, frontera de {} ({} ciudades, {} ms)", dry.toShortString(), forces(cities, dry.getX(), dry.getZ()).keySet(), cities.size(), (System.nanoTime() - start) / 1_000_000);
     }
 
     /** Cuanto manda cada reino en ese lugar; solo los que llegan. */
@@ -73,11 +74,13 @@ public final class FirstSpawn {
 
     @Nullable
     private static BlockPos find(ServerLevel level, List<KingdomPiece> cities) {
-        for (int away : AWAY) {
-            for (BlockPos border : borders(cities, away)) {
-                BlockPos dry = dry(level, cities, border, away);
-                if (dry != null) {
-                    return dry;
+        for (int kingdoms : KINGDOMS) {
+            for (int away : AWAY) {
+                for (BlockPos border : borders(cities, kingdoms, away)) {
+                    BlockPos dry = dry(level, cities, border, away);
+                    if (dry != null) {
+                        return dry;
+                    }
                 }
             }
         }
@@ -88,14 +91,14 @@ public final class FirstSpawn {
         return cities.stream().anyMatch(c -> Math.hypot(x - c.center().getX(), z - c.center().getZ()) < c.radius() + away);
     }
 
-    /** Los lugares donde los cuatro que mas mandan lo hacen lo mas parejo posible, del mejor al peor. */
-    private static List<BlockPos> borders(List<KingdomPiece> cities, int away) {
+    /** Los lugares donde se juntan esa cantidad de reinos, del mas parejo al menos. */
+    private static List<BlockPos> borders(List<KingdomPiece> cities, int kingdoms, int away) {
         Map<BlockPos, Double> found = new HashMap<>();
         for (int x = -REACH; x <= REACH; x += STEP) {
             for (int z = -REACH; z <= REACH; z += STEP) {
                 List<Double> forces = forces(cities, x, z).values().stream().sorted(Collections.reverseOrder()).toList();
-                if (forces.size() >= KINGDOMS && !isNearCity(cities, x, z, away)) {
-                    found.put(new BlockPos(x, 0, z), forces.get(0) - forces.get(KINGDOMS - 1) + Math.hypot(x, z) / REACH * 0.03); // entre dos iguales, el mas cercano al centro
+                if (forces.size() >= kingdoms && !isNearCity(cities, x, z, away)) {
+                    found.put(new BlockPos(x, 0, z), forces.get(0) - forces.get(kingdoms - 1) + Math.hypot(x, z) / REACH * 0.03); // entre dos iguales, el mas cercano al centro
                 }
             }
         }

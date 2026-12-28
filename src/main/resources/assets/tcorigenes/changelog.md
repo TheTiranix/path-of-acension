@@ -54,7 +54,7 @@
 - **Rata humana:** más angosta, con menos alcance, menos hambre y sed y el doble de estamina. Lo que lleva en la mano tiene su tamaño real. Los médicos y los guardias no la ayudan hasta conocerla.
 - **Incansable:** efecto de poción nuevo. La estamina baja un 20 % más lento por nivel; desde el nivel 10 no baja.
 - **Montar:** si matan a tu animal, caés y perdés 4 de vida. A los habitantes les pasa lo mismo.
-- **Mundo nuevo:** aparecés en la frontera entre cuatro reinos.
+- **Mundo nuevo:** aparecés en la frontera entre cuatro reinos. Si en ese mundo no se juntan cuatro, donde se junten tres o dos.
 - **Tidal Ossuary:** más oscuro cuanto más profundo.
 - **Ashen Realm:** no siempre hay polvo, y el calor borroso también se ve con shaders.
 - **Máscara de gas:** ya no ocupa el lugar del casco. Va en la ranura Head de Curios, también con click derecho, y se puede usar junto con un casco.
