@@ -1,0 +1,115 @@
+// Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
+package com.tcorigenes.tcorigenes.faction.kingdom;
+
+import com.mojang.logging.LogUtils;
+import com.tcorigenes.tcorigenes.faction.Kingdom;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
+import net.minecraft.server.level.PlayerRespawnLogic;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.slf4j.Logger;
+
+/** El mundo empieza en la frontera donde se juntan los territorios de cuatro reinos distintos, en tierra firme. Solo en mundos nuevos. */
+@EventBusSubscriber(modid = "tcorigenes")
+public final class FirstSpawn {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int KINGDOMS = 4;
+    /** Hasta donde se busca desde el centro del mundo, y de a cuanto. */
+    private static final int REACH = 4000, STEP = 100;
+    /** Lo mas cerca que puede quedar de una ciudad. */
+    private static final int AWAY = 260;
+
+    private FirstSpawn() {
+    }
+
+    @SubscribeEvent
+    public static void onCreate(LevelEvent.CreateSpawnPosition event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
+            return;
+        }
+        long start = System.nanoTime();
+        List<KingdomPiece> cities = Atlas.cities(level, 0, 0, REACH + 2500, true);
+        BlockPos border = cities == null ? null : border(cities);
+        BlockPos dry = border == null ? null : dry(level, cities, border);
+        if (dry == null) {
+            LOGGER.info("[tcorigenes] Sin una frontera de {} reinos cerca del centro: el mundo empieza donde siempre", KINGDOMS);
+            return;
+        }
+        event.getSettings().setSpawn(dry, 0.0F);
+        event.setCanceled(true);
+        if (level.getServer().getWorldData().worldGenOptions().generateBonusChest()) {
+            level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(MiscOverworldFeatures.BONUS_CHEST)
+                    .ifPresent(chest -> chest.value().place(level, level.getChunkSource().getGenerator(), level.random, dry));
+        }
+        LOGGER.info("[tcorigenes] El mundo empieza en {}, frontera de {} ({} ms)", dry.toShortString(), forces(cities, dry.getX(), dry.getZ()).keySet(), (System.nanoTime() - start) / 1_000_000);
+    }
+
+    /** Cuanto manda cada reino en ese lugar; solo los que llegan. */
+    private static Map<Kingdom, Double> forces(List<KingdomPiece> cities, int x, int z) {
+        Map<Kingdom, Double> out = new EnumMap<>(Kingdom.class);
+        for (KingdomPiece city : cities) {
+            double force = Territory.force(city, x, z);
+            if (force > 0.0) {
+                out.merge(city.kingdom(), force, Math::max);
+            }
+        }
+        return out;
+    }
+
+    /** El lugar donde los cuatro que mas mandan lo hacen lo mas parejo posible. */
+    @Nullable
+    private static BlockPos border(List<KingdomPiece> cities) {
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (int x = -REACH; x <= REACH; x += STEP) {
+            for (int z = -REACH; z <= REACH; z += STEP) {
+                List<Double> forces = forces(cities, x, z).values().stream().sorted(Collections.reverseOrder()).toList();
+                if (forces.size() < KINGDOMS) {
+                    continue;
+                }
+                double uneven = forces.get(0) - forces.get(KINGDOMS - 1) + Math.hypot(x, z) / REACH * 0.03; // entre dos iguales, el mas cercano al centro
+                if (uneven < least) {
+                    least = uneven;
+                    best = new BlockPos(x, 0, z);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** En tierra firme, sin agua encima, y afuera de las ciudades. */
+    @Nullable
+    private static BlockPos dry(ServerLevel level, List<KingdomPiece> cities, BlockPos around) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        for (int i = 0; i < 400; i++) {
+            double far = 18.0 * Math.sqrt(i);
+            int x = around.getX() + (int) (far * Math.cos(i * 2.4)), z = around.getZ() + (int) (far * Math.sin(i * 2.4));
+            if (cities.stream().anyMatch(c -> Math.hypot(x - c.center().getX(), z - c.center().getZ()) < c.radius() + AWAY)) {
+                continue;
+            }
+            int ground = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+            if (ground <= level.getSeaLevel() || ground < generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, random)) {
+                continue;
+            }
+            BlockPos at = PlayerRespawnLogic.getSpawnPosInChunk(level, new ChunkPos(x >> 4, z >> 4));
+            if (at != null) {
+                return at;
+            }
+        }
+        return null;
+    }
+}

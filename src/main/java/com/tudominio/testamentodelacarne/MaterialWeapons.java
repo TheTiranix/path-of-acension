@@ -40,15 +40,15 @@ public final class MaterialWeapons {
             // multiplicador = daño de la espada del material / 7 (espada de diamante)
             new Material("zanite", "Zanite", 6.5 / 7.0, 1024, "aether:zanite_gemstone"), // zanite = osmium
             new Material("gravitite", "Gravitite", 34.0 / 7.0, 1300, "testamentodelacarne:gravitite_gem"),
-            // black steel y arcane: 34 de daño la espada basica (34 / 7 del diamante) y 100000 usos (pedido de alejandr0)
-            new Material("black_steel", "Black Steel", 34.0 / 7.0, 6062, "cataclysm:black_steel_ingot"),
+            // black steel y arcane: el daño lo pone WeaponBalance.forgeSteels (el 90% del dracgium)
+            new Material("black_steel", "Black Steel", 225.0 / 7.0, 6062, "cataclysm:black_steel_ingot"),
             new Material("knightmetal", "Knightmetal", 1.0, 1500, "twilightforest:knightmetal_ingot"),
             new Material("steeleaf", "Steeleaf", 1.0, 1100, "twilightforest:steeleaf_ingot"),
             // fiery: espada de 50 (como dragonsteel antes) y 1000 usos mas que las herramientas de netherite (2031 + 1000)
             new Material("fiery", "Fiery", 50.0 / 7.0, 3031, "twilightforest:fiery_ingot"),
             // zafiro: espada de 9 de daño (9/7 del diamante) con 100 usos mas que el diamante (1561 + 100), se craftea con el sapphire_gem de Ice and Fire
             new Material("sapphire", "Sapphire", 9.0 / 7.0, 1661, "iceandfire:sapphire_gem"),
-            new Material("arcane", "Arcane", 34.0 / 7.0, 6062, "irons_spellbooks:arcane_salvage"),
+            new Material("arcane", "Arcane", 225.0 / 7.0, 6062, "irons_spellbooks:arcane_salvage"),
             // diascite (Sculk Horde): al nivel del dark metal (espada de 10 de daño, 1800 usos)
             new Material("diascite", "Diascite", 10.0 / 7.0, 1800, "sculkhorde:diascite"),
             // dark metal: su espada (la de Born in Chaos) es de 10; un escalon entre el zafiro y el netherite o la gravitite, que se hacen con estas

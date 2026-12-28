@@ -35,6 +35,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -354,7 +355,8 @@ public class KingdomPiece extends StructurePiece {
     // ------------------------------------------------------------------ plano ya traducido a bloques del juego
 
     /** Una parte de una ciudad. Sin barrios, edge es la distancia de cada columna de afuera a la ciudad (0 adentro, 127 lejos); con barrios lo sabe town. */
-    record Plan(Blueprint bp, BlockState[] states, @Nullable byte[] edge, @Nullable Town town, int part, int cx, int cz) {
+    /** shelves: las librerias buenas que puede haber, y fine, cuantas de cada diez lo son. */
+    record Plan(Blueprint bp, BlockState[] states, List<BlockState> shelves, int fine, @Nullable byte[] edge, @Nullable Town town, int part, int cx, int cz) {
         /** 0 si la columna es de esta parte; si es de afuera y esta es la parte mas cercana, a cuantos bloques queda; si no, 127. */
         int edge(int x, int z) {
             if (town != null) {
@@ -453,7 +455,24 @@ public class KingdomPiece extends StructurePiece {
             int n = r * 2 + 1;
             edge = Town.distances(n, i -> bp.isLand(i % n - r, i / n - r), null);
         }
-        return new Plan(bp, states, edge, town, part, town == null ? 0 : Suburbs.centerX(part, size), town == null ? 0 : Suburbs.centerZ(part, size));
+        int rich = Integer.parseInt(biome.substring(cut + 1));
+        List<BlockState> shelves = SHELVES.get(rich).stream().map(name -> new ResourceLocation("apotheosis", name)).filter(BuiltInRegistries.BLOCK::containsKey).map(name -> BuiltInRegistries.BLOCK.get(name).defaultBlockState()).toList();
+        return new Plan(bp, states, shelves, SHELVES_IN_TEN[rich], edge, town, part, town == null ? 0 : Suburbs.centerX(part, size), town == null ? 0 : Suburbs.centerZ(part, size));
+    }
+
+    /** En las ciudades lejanas, entre las librerias comunes hay de las de Apotheosis, mejores cuanto mas lejos. */
+    private static final List<List<String>> SHELVES = List.of(List.of(), List.of(), List.of("hellshelf", "seashelf", "sightshelf"),
+            List.of("infused_hellshelf", "infused_seashelf", "blazing_hellshelf", "glowing_hellshelf", "crystal_seashelf", "heart_seashelf", "deepshelf", "endshelf", "sightshelf"));
+    private static final int[] SHELVES_IN_TEN = {0, 0, 3, 4};
+
+    /** Lo que va en ese lugar: una libreria puede ser de las buenas, siempre la misma para el mismo lugar. */
+    private static BlockState at(Plan plan, short id, BlockPos pos) {
+        BlockState state = plan.states[id];
+        if (state == null || !state.is(Blocks.BOOKSHELF) || plan.shelves.isEmpty()) {
+            return state;
+        }
+        long roll = Mth.getSeed(pos) >>> 7;
+        return Math.floorMod(roll, 10) < plan.fine ? plan.shelves.get((int) Math.floorMod(roll / 10, (long) plan.shelves.size())) : state;
     }
 
     /** El bioma del centro, igual para todos los chunks de la ciudad, y que tan lejos esta del spawn. */
@@ -483,7 +502,7 @@ public class KingdomPiece extends StructurePiece {
         }
         short id = plan.bp.get(dx, dy, dz);
         if (!isEarth(plan, pos)) {
-            return id > Blueprint.NATURAL ? plan.states[id] : null;
+            return id > Blueprint.NATURAL ? at(plan, id, pos) : null;
         }
         if (id != Blueprint.NATURAL && dy < 0) {
             return soil();
@@ -522,7 +541,7 @@ public class KingdomPiece extends StructurePiece {
     void redo(ServerLevel level, Plan plan, BlockPos pos) {
         int dy = pos.getY() - center.getY();
         short id = plan.bp.get(pos.getX() - center.getX(), dy, pos.getZ() - center.getZ());
-        BlockState wanted = id == Blueprint.EMPTY && dy > 0 ? Blocks.AIR.defaultBlockState() : id == Blueprint.EMPTY || id == Blueprint.NATURAL ? null : plan.states[id];
+        BlockState wanted = id == Blueprint.EMPTY && dy > 0 ? Blocks.AIR.defaultBlockState() : id == Blueprint.EMPTY || id == Blueprint.NATURAL ? null : at(plan, id, pos);
         BlockState now = level.getBlockState(pos);
         if (wanted != null && wanted != now && (level.getBlockEntity(pos) == null || now.getBlock() instanceof AbstractBannerBlock || isUntouched(level.getBlockEntity(pos)))
                 && !(wanted.getBlock() instanceof WallBannerBlock && !(now.isAir() && wanted.canSurvive(level, pos)))
@@ -658,7 +677,7 @@ public class KingdomPiece extends StructurePiece {
             if (id == Blueprint.NATURAL || id == Blueprint.EMPTY && dy == 0) {
                 put(level, at, natural);
             } else if (id != Blueprint.EMPTY) {
-                put(level, at, plan.states[id]);
+                put(level, at, at(plan, id, at));
                 loot(level, plan, at, plan.states[id], random);
             } else if (dy > 0) {
                 put(level, at, Blocks.AIR.defaultBlockState());
@@ -719,8 +738,8 @@ public class KingdomPiece extends StructurePiece {
         for (int dy = bp.top(dx, dz); dy >= bp.minY; dy--) {
             short id = bp.get(dx, dy, dz);
             if (id != Blueprint.EMPTY) {
-                BlockState state = id == Blueprint.NATURAL ? Blocks.GRASS_BLOCK.defaultBlockState() : plan.states[id];
-                put(level, at.setY(y0 + dy), state);
+                BlockState state = id == Blueprint.NATURAL ? Blocks.GRASS_BLOCK.defaultBlockState() : at(plan, id, at.setY(y0 + dy));
+                put(level, at, state);
                 loot(level, plan, at, state, random);
             }
         }
@@ -756,7 +775,7 @@ public class KingdomPiece extends StructurePiece {
             short id = plan.bp.get(dx, dy, dz);
             BlockState state = level.getBlockState(at.setY(center.getY() + dy));
             if (id > Blueprint.NATURAL) {
-                BlockState wanted = plan.states[id];
+                BlockState wanted = at(plan, id, at);
                 if (state.getBlock() != wanted.getBlock() && !(state.is(BlockTags.ICE) && wanted.is(Blocks.WATER))) {
                     put(level, at, wanted);
                 }

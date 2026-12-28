@@ -752,7 +752,7 @@ public final class Repairs extends SavedData {
 
     /** Un tablon para subir. */
     public static boolean scaffold(FactionNpcEntity npc, BlockPos pos) {
-        Repairs repairs = LEVELS.get(npc.level());
+        Repairs repairs = npc.level() instanceof ServerLevel level ? of(level) : null;
         if (repairs == null || !repairs.level.getBlockState(pos).canBeReplaced()) {
             return false;
         }

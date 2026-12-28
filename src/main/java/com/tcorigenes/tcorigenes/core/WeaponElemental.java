@@ -130,7 +130,7 @@ public final class WeaponElemental {
             applyGlove(attacker, event.getEntity(), spec);
         }
         if (direct == attacker || isShot(event)) {
-            applySetBonus(attacker, event.getEntity(), spec, event.getAmount());
+            applySetBonus(attacker, event.getEntity(), spec);
         }
         if (spec == null || (spec.ranged && !shot)) {
             return; // un arco solo cuenta por el impacto de su proyectil
@@ -164,8 +164,8 @@ public final class WeaponElemental {
     }
 
     /** Set completo de Valkyrie, Phoenix, Neptune, arcane o black steel: daño elemental por golpe (sujeto a la restriccion de elemento). */
-    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec, float hit) {
-        List<WeaponBalance.Extra> extras = ArmorSetBonus.extras(attacker, hit);
+    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec) {
+        List<WeaponBalance.Extra> extras = ArmorSetBonus.extras(attacker);
         if (extras.isEmpty()) {
             return;
         }

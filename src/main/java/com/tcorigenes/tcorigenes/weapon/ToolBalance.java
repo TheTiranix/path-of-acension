@@ -11,13 +11,14 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Velocidad y nivel de minado de las herramientas (pedido de alejandr0), respecto del diamante (velocidad 8, nivel 3):
- * zafiro +3% y el mismo nivel; dark metal +10% y un nivel mas; netherite y gravitite +15% y el nivel del dark metal; fiery y wintry +20% y
- * un nivel mas que el dark metal. Los tiers propios (zafiro, dark metal, wintry) ya traen la velocidad exacta; la de los tiers de otros
+ * zafiro +3% y el mismo nivel; dark metal +10% y nivel 4; netherite y gravitite +15% y nivel 5; fiery y wintry +20% y nivel 6; arcane y
+ * black steel, la velocidad del dracgium y nivel 7, como el. Los tiers propios (zafiro, dark metal, wintry) ya traen la velocidad exacta; la de los tiers de otros
  * mods (netherite, gravitite, fiery) no se puede cambiar en el tier, asi que se corrige al romper el bloque.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class ToolBalance {
     public static final double DIAMOND_SPEED = 8.0;
+    private static final ResourceLocation DRACGIUM = ResourceLocation.fromNamespaceAndPath("iceandfire", "dragonsteel_fire_pickaxe");
 
     /** speedFactor: multiplo de la velocidad del diamante; level: nivel de minado que se muestra (diamante = 3). */
     public record Stat(double speedFactor, int level) {
@@ -48,11 +49,14 @@ public final class ToolBalance {
         if (s.startsWith("testamentodelacarne:dark_metal_")) {
             return new Stat(1.10, 4);
         }
-        if (s.startsWith("minecraft:netherite_") || s.startsWith("aether:gravitite_")) {
-            return new Stat(1.15, 4);
+        if (s.startsWith("minecraft:netherite_") || s.startsWith("mekanismtools:netherite_") || s.startsWith("aether:gravitite_")) {
+            return new Stat(1.15, 5);
         }
         if (s.startsWith("twilightforest:fiery_") || s.startsWith("testamentodelacarne:wintry_")) {
-            return new Stat(1.20, 5);
+            return new Stat(1.20, 6);
+        }
+        if (s.startsWith("iceandfire:dragonsteel_") || s.startsWith("testamentodelacarne:arcane_") || s.startsWith("cataclysm:black_steel_")) {
+            return new Stat(ForgeRegistries.ITEMS.getValue(DRACGIUM) instanceof TieredItem pick ? pick.getTier().getSpeed() / DIAMOND_SPEED : 2.6, 7);
         }
         return null;
     }

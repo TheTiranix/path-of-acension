@@ -40,6 +40,7 @@ import com.tcorigenes.tcorigenes.networking.packet.TirePacket;
 import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TomeReadPacket;
+import com.tcorigenes.tcorigenes.networking.packet.TumblePacket;
 import com.tcorigenes.tcorigenes.networking.packet.WeakPointAimPacket;
 import com.tcorigenes.tcorigenes.progression.network.BuyPointPacket;
 import com.tcorigenes.tcorigenes.progression.network.SkillSyncPacket;
@@ -128,6 +129,7 @@ public class Networking {
         toClient(KnowledgePacket.class, KnowledgePacket::toBytes, KnowledgePacket::new, KnowledgePacket::handle);
         toServer(StudyPacket.class, StudyPacket::toBytes, StudyPacket::new, StudyPacket::handle);
         toServer(TomeReadPacket.class, TomeReadPacket::toBytes, TomeReadPacket::new, TomeReadPacket::handle);
+        toClient(TumblePacket.class, TumblePacket::toBytes, TumblePacket::new, TumblePacket::handle);
         toClient(DamagePopPacket.class, DamagePopPacket::toBytes, DamagePopPacket::new, DamagePopPacket::handle);
     }
 

@@ -3,7 +3,9 @@ package com.tcorigenes.tcorigenes.faction.entity;
 
 import com.tcorigenes.tcorigenes.block.PrivateChestBlock;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -24,14 +26,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
-/** El guardia que no tiene por donde llegar al que persigue, o al que encerraron, se abre paso con el pico, el hacha o la pala. */
+/** El guardia que no tiene por donde llegar al que persigue, o al que encerraron, se abre paso con el pico, el hacha o la pala. El gigante tiene en cuenta su altura, y rompe el doble de rapido. */
 class BreachGoal extends Goal {
     /** Marca la herramienta en la otra mano, por si el mundo se guarda a mitad de camino. */
     static final String TOOL = "pa_brecha";
     private static final double REACH = 4.5;
     private static final int LONGEST = 160;
     /** Consultas quieto antes de romper: van tick por medio, son dos segundos. */
-    private static final int STILL = 20;
+    private static final int STILL = 20, GIANT_STILL = 7;
     private static final double NEAR = 20.0;
     /** Mas duro que esto (obsidiana reforzada, piedra base) no lo intenta. */
     private static final float HARDEST = 60.0F;
@@ -55,7 +57,7 @@ class BreachGoal extends Goal {
             return false;
         }
         LivingEntity target = npc.getTarget();
-        if (target != null && !(target instanceof Player && npc.distanceToSqr(target) < NEAR * NEAR) && !isEnclosed()) {
+        if (target != null && !((target instanceof Player || npc.isSoldier() || npc.isHunting()) && npc.distanceToSqr(target) < NEAR * NEAR) && !isEnclosed()) {
             return false; // ni por un zombi del otro lado de la muralla, ni cruzando media ciudad en linea recta
         }
         if (target != null) {
@@ -65,7 +67,7 @@ class BreachGoal extends Goal {
                 from = npc.position();
                 return false;
             }
-            if (++stuck < STILL) {
+            if (++stuck < (tall() > 2 ? GIANT_STILL : STILL)) {
                 return false;
             }
             block = towards(target);
@@ -93,7 +95,7 @@ class BreachGoal extends Goal {
 
     private void begin() {
         BlockState state = npc.level().getBlockState(block);
-        needed = Mth.clamp((int) (state.getDestroySpeed(npc.level(), block) * 14.0F), 8, LONGEST);
+        needed = Mth.clamp((int) (state.getDestroySpeed(npc.level(), block) * (tall() > 2 ? 7.0F : 14.0F)), 8, LONGEST);
         ticks = 0;
         ItemStack tool = new ItemStack(state.is(BlockTags.MINEABLE_WITH_AXE) ? Items.IRON_AXE : state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? Items.IRON_SHOVEL : Items.IRON_PICKAXE);
         tool.getOrCreateTag().putBoolean(TOOL, true);
@@ -162,6 +164,11 @@ class BreachGoal extends Goal {
 
     // ------------------------------------------------------------------ que bloque
 
+    /** Cuantos bloques de alto ocupa. */
+    private int tall() {
+        return Mth.ceil(npc.getBbHeight() - 0.05F);
+    }
+
     private boolean isBreakable(BlockPos pos) {
         BlockState state = npc.level().getBlockState(pos);
         float hard = state.getDestroySpeed(npc.level(), pos);
@@ -178,8 +185,13 @@ class BreachGoal extends Goal {
         if (Math.hypot(dx, dz) > 1.2) {
             BlockPos front = feet.relative(ahead);
             // para subir hace falta lugar sobre la cabeza; para bajar, sacar el escalon de adelante
-            BlockPos[] order = dy > 1.0 ? new BlockPos[] {feet.above(2), front.above(2), front.above()} : dy < -1.0 ? new BlockPos[] {front.above(), front, front.below()}
-                    : new BlockPos[] {front.above(), front};
+            List<BlockPos> order = new ArrayList<>();
+            if (dy > 1.0) {
+                order.add(feet.above(tall()));
+            }
+            for (int up = dy > 1.0 ? tall() : tall() - 1; up >= (dy > 1.0 ? 1 : dy < -1.0 ? -1 : 0); up--) {
+                order.add(front.above(up));
+            }
             for (BlockPos pos : order) {
                 if (isBreakable(pos)) {
                     return pos;
@@ -187,8 +199,8 @@ class BreachGoal extends Goal {
             }
         } else if (dy < -1.0 && isBreakable(feet.below())) {
             return feet.below();
-        } else if (dy > 1.0 && isBreakable(feet.above(2))) {
-            return feet.above(2);
+        } else if (dy > 1.0 && isBreakable(feet.above(tall()))) {
+            return feet.above(tall());
         }
         for (Vec3 from : new Vec3[] {npc.getEyePosition(), npc.position().add(0.0, 0.5, 0.0)}) {
             BlockHitResult hit = npc.level().clip(new ClipContext(from, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, npc));
@@ -208,8 +220,12 @@ class BreachGoal extends Goal {
         BlockPos feet = npc.blockPosition();
         for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockPos next = feet.relative(side);
-            boolean level = !isShut(next) && !isShut(next.above());
-            boolean step = !isShut(feet.above(2)) && !isShut(next.above()) && !isShut(next.above(2));
+            boolean level = true;
+            boolean step = !isShut(feet.above(tall()));
+            for (int up = 0; up < tall(); up++) {
+                level &= !isShut(next.above(up));
+                step &= !isShut(next.above(up + 1));
+            }
             if (level || step) {
                 return false;
             }
@@ -221,7 +237,7 @@ class BreachGoal extends Goal {
     private BlockPos wayOut() {
         BlockPos any = null;
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            for (int up = 1; up >= 0; up--) {
+            for (int up = tall() - 1; up >= 0; up--) {
                 BlockPos pos = npc.blockPosition().relative(side).above(up);
                 if (isBreakable(pos)) {
                     if (npc.level() instanceof ServerLevel level && !Repairs.isOwn(level, pos)) {

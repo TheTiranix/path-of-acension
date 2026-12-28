@@ -57,7 +57,10 @@
     "KnownRecipeBookMixin",
     "KnownResultMixin",
     "KnownSmithingMixin",
-    "RatEatingMixin"
+    "RatEatingMixin",
+    "SwingGoalMixin",
+    "SwingBrainMixin",
+    "SwingOnceMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",
@@ -81,6 +84,7 @@
     "DarkMetalModelMixin",
     "DarkMetalTextureMixin",
     "RatHandMixin",
-    "TirelessMixin"
+    "TirelessMixin",
+    "JeiOrderMixin"
   ]
 }

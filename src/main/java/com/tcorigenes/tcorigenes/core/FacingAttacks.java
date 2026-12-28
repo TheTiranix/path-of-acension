@@ -17,14 +17,15 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class FacingAttacks {
     /** Grados a cada lado del frente del cuerpo. */
-    private static final float FRONT = 65.0F, BEHIND = 100.0F;
+    static final float FRONT = 65.0F;
+    private static final float BEHIND = 100.0F;
     private static final float HUGE = 2.0F;
 
     private FacingAttacks() {
     }
 
     /** Cuantos grados hay entre el frente del cuerpo y ese blanco. */
-    private static float off(LivingEntity mob, LivingEntity target) {
+    static float off(LivingEntity mob, LivingEntity target) {
         Vec3 to = target.position().subtract(mob.position());
         return to.horizontalDistanceSqr() < 0.09 ? 0.0F : Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - mob.yBodyRot));
     }

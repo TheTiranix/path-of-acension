@@ -28,6 +28,8 @@
     "minecraft:light_weighted_pressure_plate",
     "minecraft:heavy_weighted_pressure_plate",
     "minecraft:copper_block",
+    "minecraft:bookshelf",
+    "minecraft:chiseled_bookshelf",
     "minecraft:waxed_copper_block",
     "tcorigenes:heavy_crossbow_wood",
     "tcorigenes:heavy_crossbow_iron",
@@ -79,6 +81,50 @@
     },
     {
       "id": "mekanism:block_bronze",
+      "required": false
+    },
+    {
+      "id": "apotheosis:hellshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:seashelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:infused_hellshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:infused_seashelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:blazing_hellshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:glowing_hellshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:crystal_seashelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:heart_seashelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:deepshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:endshelf",
+      "required": false
+    },
+    {
+      "id": "apotheosis:sightshelf",
       "required": false
     }
   ]

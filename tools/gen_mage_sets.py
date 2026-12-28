@@ -61,10 +61,10 @@ for piece, pattern in (('helmet', ['CCC', 'DRD']), ('chestplate', ['CRC', 'DCD',
     shaped(f'cultist_{piece}', f'{IRON}:cultist_{piece}', pattern, C=CLOTH, R=RUNE, D=METAL)
 HAY, LEATHER = 'minecraft:hay_block', 'minecraft:leather'
 straw = dict(C=CLOTH, I='minecraft:iron_ingot', Z='minecraft:lapis_lazuli')
-shaped('scarecrow_helmet', f'{IRON}:pumpkin_helmet', [' C ', 'CHC', 'IPZ'], H='minecraft:leather_helmet', P='minecraft:carved_pumpkin', **straw)
-shaped('scarecrow_chestplate', f'{IRON}:pumpkin_chestplate', ['HZH', 'CLC', 'CIC'], H=HAY, L=LEATHER, **straw)
-shaped('scarecrow_leggings', f'{IRON}:pumpkin_leggings', ['HLH', 'CZC', 'LIL'], H=HAY, L=LEATHER, **straw)
-shaped('scarecrow_boots', f'{IRON}:pumpkin_boots', ['HZH', 'CIC'], H=HAY, **straw)
+shaped('scarecrow_helmet', f'{IRON}:pumpkin_helmet', ['CZC', 'CPC', 'I I'], P='minecraft:carved_pumpkin', **straw)
+shaped('scarecrow_chestplate', f'{IRON}:pumpkin_chestplate', ['H H', 'CZC', 'CIC'], H=HAY, **straw)
+shaped('scarecrow_leggings', f'{IRON}:pumpkin_leggings', ['HLH', 'CZC', 'I I'], H=HAY, L=LEATHER, **straw)
+shaped('scarecrow_boots', f'{IRON}:pumpkin_boots', ['H H', 'C C', 'I I'], H=HAY, C=CLOTH, I='minecraft:iron_ingot')
 night = 'born_in_chaos_v1:nightmare_mantleofthe_night_'
 shaped('nightmare_helmet', night + 'helmet', ['SMS', 'SKS', 'M M'], S=SKIN, M=METAL, K='born_in_chaos_v1:nightmare_stalker_skull')
 shaped('nightmare_chestplate', night + 'chestplate', ['M M', 'SMS', 'SMS'], S=SKIN, M=METAL)

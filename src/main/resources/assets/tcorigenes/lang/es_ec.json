@@ -1805,5 +1805,8 @@
   "pa.alerta.pregunta.2": "A ver esa bolsa. ¿Qué llevas?",
   "pa.alerta.respuesta.0": "¡Yo no vi nada, lo juro!",
   "pa.alerta.respuesta.1": "Oí la campana y me asusté, nada más.",
-  "pa.alerta.respuesta.2": "Revíseme si quiere, no tengo nada."
+  "pa.alerta.respuesta.2": "Revíseme si quiere, no tengo nada.",
+  "pa.stat.set_boost": " Set completo: +%s%% de todo tu daño de %s",
+  "pa.debug.overworld": "te devuelve al Overworld, donde estabas antes de irte",
+  "pa.debug.primal_caves": "te lleva a Primal Caves, los biomas de Alex's Caves"
 }

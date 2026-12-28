@@ -26,12 +26,14 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -122,7 +125,13 @@ public class FactionNpcEntity extends PathfinderMob {
             "Rivadeneira", "Ibarra", "Luna", "Peralta");
 
     private final Mind mind = new Mind(this);
+    /** El gigante va agachado: por donde pasa no entra parado. */
+    private static final EntityDataAccessor<Boolean> STOOPED = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDimensions GIANT = EntityDimensions.scalable(0.7F, 2.45F);
     private final Reflexes reflexes = new Reflexes(this);
+    /** Solo para dibujarlo: 0 parado, 1 agachado. */
+    private float stoop;
+    private float stoopBefore;
     /** Sin jugadores cerca. */
     private boolean far;
     /** Nacio con los cupos de la v0.4.139 o ya paso por el recorte (ver isSurplus). */
@@ -174,13 +183,16 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.define(FEMALE, false);
         this.entityData.define(JOB, Job.CITIZEN.ordinal());
         this.entityData.define(TREATING, false);
+        this.entityData.define(STOOPED, false);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(0, new HealGoal(this));
+        this.goalSelector.addGoal(0, new CoverGoal(this));
         this.goalSelector.addGoal(0, new BreachGoal(this));
+        this.goalSelector.addGoal(0, new ParkourGoal(this));
         this.goalSelector.addGoal(0, new ManCrossbowGoal(this));
         this.goalSelector.addGoal(0, new StormGoal(this));
         this.goalSelector.addGoal(1, new CastGoal(this));
@@ -758,6 +770,45 @@ public class FactionNpcEntity extends PathfinderMob {
         return !(isGuard() && source.getEntity() instanceof FactionNpcEntity by && by != this && by.isGuard() && by.getTarget() != this && isAlliedTo(by)) && super.hurt(source, amount);
     }
 
+    /** El que le esta tirando flechas ahora mismo, o null. */
+    @Nullable
+    LivingEntity shooter() {
+        return reflexes.shooter();
+    }
+
+    // ------------------------------------------------------------------ la altura de los gigantes
+
+    /** Parado choca con lo que tenga a la altura de la cabeza. En paz se agacha para pasar por una puerta; peleando no: la rompe (BreachGoal). */
+    private void stoop() {
+        boolean low = isSleeping() || !hasRoom(position());
+        Path way = getNavigation().getPath();
+        for (int i = 0; !low && getTarget() == null && way != null && i < 3 && way.getNextNodeIndex() + i < way.getNodeCount(); i++) {
+            low = !hasRoom(Vec3.atBottomCenterOf(way.getNodePos(way.getNextNodeIndex() + i)));
+        }
+        entityData.set(STOOPED, low);
+    }
+
+    private boolean hasRoom(Vec3 at) {
+        return level().noCollision(this, GIANT.makeBoundingBox(at.add(0.0, 0.02, 0.0)).deflate(0.06, 0.0, 0.06));
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return pose != Pose.SLEEPING && getPeople() == Kingdom.People.GIANT && !entityData.get(STOOPED) ? GIANT : super.getDimensions(pose);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STOOPED.equals(key) || PEOPLE.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
+    public float stoop(float partialTick) {
+        return Mth.lerp(partialTick, stoopBefore, stoop);
+    }
+
     private boolean isIdle() {
         return isAlive() && onGround() && !isPassenger() && !isVehicle() && hurtTime == 0 && !isOnFire() && getTarget() == null && mind.leader() == null
                 && getNavigation().isDone() && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4;
@@ -774,6 +825,12 @@ public class FactionNpcEntity extends PathfinderMob {
         if (!level().isClientSide()) {
             climb();
             reflexes.tick();
+            if (tickCount % 3 == 0 && getPeople() == Kingdom.People.GIANT) {
+                stoop();
+            }
+        } else {
+            stoopBefore = stoop;
+            stoop += ((entityData.get(STOOPED) ? 1.0F : 0.0F) - stoop) * 0.3F;
         }
         super.aiStep();
         if (level().isClientSide()) {

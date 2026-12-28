@@ -73,8 +73,19 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> STEALTH = ATTRIBUTES.register(
             "stealth", () -> new RangedAttribute("attribute.name.elementaldamage.stealth", 0.0, 0.0, 1000.0).setSyncable(true));
 
+    /** Lo que queda de un golpe despues de la armadura lo vuelven a bajar estas dos con la misma cuenta: una el de magia y la otra el resto (ver MagicProtection). */
+    public static final RegistryObject<Attribute> MAGIC_PROTECTION = ATTRIBUTES.register(
+            "magic_protection", () -> new RangedAttribute("attribute.name.elementaldamage.magic_protection", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    public static final RegistryObject<Attribute> PHYSICAL_PROTECTION = ATTRIBUTES.register(
+            "physical_protection", () -> new RangedAttribute("attribute.name.elementaldamage.physical_protection", 0.0, 0.0, 100000.0).setSyncable(true));
+
     /** Hay que asignarle estos atributos nuevos a Player, si no Forge los ignora en esa entidad. */
     public static void addToPlayer(EntityAttributeModificationEvent event) {
+        event.getTypes().forEach(type -> {
+            event.add(type, MAGIC_PROTECTION.get());
+            event.add(type, PHYSICAL_PROTECTION.get());
+        });
         if (!event.getTypes().contains(EntityType.PLAYER)) {
             return;
         }

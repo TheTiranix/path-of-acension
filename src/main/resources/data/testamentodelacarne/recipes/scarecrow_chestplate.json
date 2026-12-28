@@ -2,17 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "HZH",
-    "CLC",
+    "H H",
+    "CZC",
     "CIC"
   ],
   "key": {
-    "H": {
-      "item": "minecraft:hay_block"
-    },
-    "L": {
-      "item": "minecraft:leather"
-    },
     "C": {
       "item": "irons_spellbooks:magic_cloth"
     },
@@ -21,6 +15,9 @@
     },
     "Z": {
       "item": "minecraft:lapis_lazuli"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
     }
   },
   "result": {

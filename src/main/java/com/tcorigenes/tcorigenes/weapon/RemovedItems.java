@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.weapon;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,26 +25,29 @@ import net.minecraftforge.registries.ForgeRegistries;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class RemovedItems {
     public static final Set<ResourceLocation> IDS = new HashSet<>();
-    /** Los que se cambian por otro en vez de perderse: el zafiro de Valoria por el de Ice and Fire. */
-    private static final Map<ResourceLocation, ResourceLocation> INSTEAD = Map.of(
+    /** Los que se cambian por otro en vez de perderse: el zafiro de Valoria por el de Ice and Fire, y sus katanas, lanzas y estoques por los que ya teniamos. */
+    public static final Map<ResourceLocation, ResourceLocation> INSTEAD = new HashMap<>(Map.of(
             ResourceLocation.parse("valoria:sapphire_gem"), ResourceLocation.parse("iceandfire:sapphire_gem"),
             ResourceLocation.parse("valoria:sapphire_block"), ResourceLocation.parse("iceandfire:sapphire_block"),
             ResourceLocation.parse("valoria:sapphire_ore"), ResourceLocation.parse("iceandfire:sapphire_ore"),
             ResourceLocation.parse("valoria:deepslate_sapphire_ore"), ResourceLocation.parse("tcorigenes:deepslate_sapphire_ore"),
-            ResourceLocation.parse("valoria:sapphire_crystal"), ResourceLocation.parse("iceandfire:sapphire_gem"));
+            ResourceLocation.parse("valoria:sapphire_crystal"), ResourceLocation.parse("iceandfire:sapphire_gem")));
 
     static {
-        IDS.addAll(INSTEAD.keySet());
         String[] materials = {"wooden", "stone", "iron", "golden", "diamond", "netherite"};
         for (String piece : new String[] {"more_useful_copper:copper_axe", "more_useful_copper:copper_pickaxe", "more_useful_copper:copper_shovel", "more_useful_copper:copper_hoe", "more_useful_copper:copper_sword", "more_useful_copper:copper_helmet", "more_useful_copper:copper_chestplate", "more_useful_copper:copper_leggings", "more_useful_copper:copper_boots"}) {
             IDS.add(ResourceLocation.parse(piece));
         }
         for (String material : materials) {
+            INSTEAD.put(ResourceLocation.fromNamespaceAndPath("valoria", material + "_katana"), ResourceLocation.fromNamespaceAndPath("vtaw_mw", material + "_katana"));
+            INSTEAD.put(ResourceLocation.fromNamespaceAndPath("valoria", material + "_rapier"), ResourceLocation.fromNamespaceAndPath("vtaw_mw", material + "_longsword"));
+            INSTEAD.put(ResourceLocation.fromNamespaceAndPath("valoria", material + "_spear"), ResourceLocation.fromNamespaceAndPath("basicweapons", material + "_spear"));
             for (String type : new String[] {"pike", "greataxe", "handaxe", "glaive"}) {
                 IDS.add(ResourceLocation.fromNamespaceAndPath("vtaw_mw", material + "_" + type));
             }
             IDS.add(ResourceLocation.fromNamespaceAndPath("basicweapons", material + "_dagger"));
         }
+        IDS.addAll(INSTEAD.keySet());
     }
 
     private RemovedItems() {
@@ -63,7 +67,11 @@ public final class RemovedItems {
             for (int i = 0; i < list.size(); i++) {
                 if (!list.get(i).isEmpty() && isRemoved(list.get(i))) {
                     ResourceLocation other = INSTEAD.get(ForgeRegistries.ITEMS.getKey(list.get(i).getItem()));
-                    list.set(i, other == null ? ItemStack.EMPTY : new ItemStack(ForgeRegistries.ITEMS.getValue(other), list.get(i).getCount()));
+                    ItemStack fresh = other == null ? ItemStack.EMPTY : new ItemStack(ForgeRegistries.ITEMS.getValue(other), list.get(i).getCount());
+                    if (!fresh.isEmpty() && list.get(i).hasTag()) {
+                        fresh.setTag(list.get(i).getTag().copy()); // con sus encantamientos
+                    }
+                    list.set(i, fresh);
                 }
             }
         }

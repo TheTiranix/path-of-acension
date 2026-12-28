@@ -4,15 +4,9 @@
   "pattern": [
     "HLH",
     "CZC",
-    "LIL"
+    "I I"
   ],
   "key": {
-    "H": {
-      "item": "minecraft:hay_block"
-    },
-    "L": {
-      "item": "minecraft:leather"
-    },
     "C": {
       "item": "irons_spellbooks:magic_cloth"
     },
@@ -21,6 +15,12 @@
     },
     "Z": {
       "item": "minecraft:lapis_lazuli"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    },
+    "L": {
+      "item": "minecraft:leather"
     }
   },
   "result": {

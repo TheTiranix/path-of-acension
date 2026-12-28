@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.core.HitTiming;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import java.util.EnumMap;
@@ -121,6 +122,8 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
     public static final Map<Species, RegistryObject<EntityType<RealmCreature>>> TYPES = new EnumMap<>(Species.class);
     public static final Map<Species, RegistryObject<Item>> EGGS = new EnumMap<>(Species.class);
 
+    /** Hasta donde llega la mordida desde la boca. */
+    private static final double BITE = 1.7;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Species species;
 
@@ -250,8 +253,20 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        triggerAnim("cuerpo", "atacar");
+        if (!HitTiming.isLanding(this)) {
+            triggerAnim("cuerpo", "atacar");
+        } else if (species.way == Way.SWIM && !isAtMouth(target)) {
+            return false; // solo muerde con la boca: rozarla no lastima
+        }
         return super.doHurtTarget(target);
+    }
+
+    private boolean isAtMouth(Entity target) {
+        Vec3 front = Vec3.directionFromRotation(getXRot(), yBodyRot);
+        Vec3 mouth = position().add(0.0, getBbHeight() * 0.5, 0.0).add(front.scale(getBbWidth() * 0.5));
+        Vec3 near = new Vec3(Mth.clamp(mouth.x, target.getBoundingBox().minX, target.getBoundingBox().maxX), Mth.clamp(mouth.y, target.getBoundingBox().minY, target.getBoundingBox().maxY),
+                Mth.clamp(mouth.z, target.getBoundingBox().minZ, target.getBoundingBox().maxZ));
+        return near.distanceTo(mouth) < BITE && target.getBoundingBox().getCenter().subtract(position().add(0.0, getBbHeight() * 0.5, 0.0)).dot(front) > 0.0;
     }
 
     /** El golpe solo, sin la animacion. */

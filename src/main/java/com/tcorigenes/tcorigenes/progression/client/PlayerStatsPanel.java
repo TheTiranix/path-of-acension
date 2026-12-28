@@ -53,6 +53,8 @@ public final class PlayerStatsPanel {
     static {
         row("Vida máxima", () -> Attributes.MAX_HEALTH, false);
         row("Armadura", () -> Attributes.ARMOR, false);
+        row("Protección mágica", () -> ModAttributes.MAGIC_PROTECTION.get(), false);
+        row("Protección física", () -> ModAttributes.PHYSICAL_PROTECTION.get(), false);
         row("Dureza de armadura", () -> Attributes.ARMOR_TOUGHNESS, false);
         row("Daño de ataque", () -> Attributes.ATTACK_DAMAGE, false);
         row("Velocidad de ataque", () -> Attributes.ATTACK_SPEED, false);

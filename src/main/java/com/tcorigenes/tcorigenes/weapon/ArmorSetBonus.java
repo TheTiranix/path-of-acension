@@ -14,12 +14,11 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Bonus de set completo (pedido de alejandr0): con las 4 piezas puestas cada golpe suma daño elemental FIJO: Valkyrie +3 de luz y +3 natural,
- * Phoenix +3 de fuego y +3 lunar, Neptune +6 de agua. Arcane y black steel suman una parte del golpe: 10% de luz y 10% lunar. El golpe elemental sale aparte, igual que el de las armas (ver WeaponElemental).
+ * Phoenix +3 de fuego y +3 lunar, Neptune +6 de agua, arcane +5 de luz y black steel +5 lunar; estos dos, ademas, un 20% mas de todo el daño de ese elemento. El golpe elemental sale aparte, igual que el de las armas (ver WeaponElemental).
  */
 public final class ArmorSetBonus {
-    public static final double AMPLIFICATION = 0.20;
-    /** prefijo de las piezas -> elemento amplificado */
-    public record SetBonus(String prefix, ResourceKey<DamageType> element, double amount, double share, boolean inWaterOnly) {
+    /** amount: lo que suma cada golpe; boost: cuanto mas hace todo el daño de ese elemento. */
+    public record SetBonus(String prefix, ResourceKey<DamageType> element, double amount, double boost, boolean inWaterOnly) {
         public SetBonus(String prefix, ResourceKey<DamageType> element, double amount) {
             this(prefix, element, amount, 0.0, false);
         }
@@ -34,8 +33,8 @@ public final class ArmorSetBonus {
             new SetBonus("aether:valkyrie_", ModDamageTypes.NATURAL, 3.0),
             // Depth (Sea Dwellers): +2 de agua solo dentro del agua
             new SetBonus("seadwellers:depth_", ModDamageTypes.WATER_ELEMENTAL, 2.0, 0.0, true),
-            new SetBonus("testamentodelacarne:arcane_", ModDamageTypes.LIGHT, 0.0, 0.10, false),
-            new SetBonus("testamentodelacarne:black_steel_", ModDamageTypes.LUNAR, 0.0, 0.10, false));
+            new SetBonus("testamentodelacarne:arcane_", ModDamageTypes.LIGHT, 5.0, 0.20, false),
+            new SetBonus("testamentodelacarne:black_steel_", ModDamageTypes.LUNAR, 5.0, 0.20, false));
 
     /** Armaduras divinas (Celestisynth): +2.5% de daño elemental por pieza. */
     public static final double PIECE_BONUS = 0.025;
@@ -58,20 +57,25 @@ public final class ArmorSetBonus {
         return true;
     }
 
-    /** Golpes elementales que suma el set completo que lleva puesto el jugador a un golpe de hit (vacio si no lleva ninguno). */
-    public static List<WeaponBalance.Extra> extras(Player player, float hit) {
+    /** Golpes elementales que suma el set completo que lleva puesto el jugador a cada golpe (vacio si no lleva ninguno). */
+    public static List<WeaponBalance.Extra> extras(Player player) {
         List<WeaponBalance.Extra> extras = new ArrayList<>();
         for (SetBonus bonus : SETS) {
             if (hasFullSet(player, bonus.prefix()) && (!bonus.inWaterOnly() || player.isInWater() || player.isUnderWater())) {
-                extras.add(new WeaponBalance.Extra(bonus.element(), (float) (bonus.amount() + bonus.share() * hit)));
+                extras.add(new WeaponBalance.Extra(bonus.element(), (float) bonus.amount()));
             }
         }
         return extras;
     }
 
-    /** 1.0 sin bonus; mas 2.5% por pieza divina (Solar Crystal / Lunar Stone). */
+    /** 1.0 sin bonus; mas 2.5% por pieza divina (Solar Crystal / Lunar Stone) y lo que amplifique el set completo. */
     public static double multiplier(Player player, ResourceKey<DamageType> element) {
         double result = 1.0;
+        for (SetBonus bonus : SETS) {
+            if (bonus.boost() > 0.0 && bonus.element().equals(element) && hasFullSet(player, bonus.prefix())) {
+                result += bonus.boost();
+            }
+        }
         for (var entry : PIECE_SETS.entrySet()) {
             if (entry.getValue().equals(element)) {
                 int pieces = 0;

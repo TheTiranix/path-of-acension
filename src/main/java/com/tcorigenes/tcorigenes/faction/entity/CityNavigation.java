@@ -10,10 +10,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -119,6 +121,13 @@ class CityNavigation extends GroundPathNavigation {
     /** Suma a los vecinos de cada celda la de arriba y la de abajo de una escalera de mano, y toma un porton cerrado como una puerta. */
     private static class Climber extends WalkNodeEvaluator {
         private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+
+        /** Un gigante tambien busca camino por las puertas: se agacha, o las rompe. */
+        @Override
+        public void prepare(PathNavigationRegion region, Mob mob) {
+            super.prepare(region, mob);
+            entityHeight = Math.min(entityHeight, 2);
+        }
 
         @Override
         public Node getStart() {

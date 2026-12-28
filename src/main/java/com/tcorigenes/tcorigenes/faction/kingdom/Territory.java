@@ -91,7 +91,7 @@ public final class Territory extends SavedData {
         return new Claim(best, true);
     }
 
-    private static double force(KingdomPiece city, int x, int z) {
+    static double force(KingdomPiece city, int x, int z) {
         return 1.0 - Math.hypot(x - city.center().getX(), z - city.center().getZ()) / REACH[city.size()];
     }
 

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /** Lo que hace en una pelea ademas de pegar: levantar el escudo entre golpe y golpe y, si le sale, correrse de costado cuando le van a pegar. */
 final class Reflexes {
     private static final double SWORD = 4.6;
-    private static final int SEES = 45;
+    private static final int SEES = 58;
     private final FactionNpcEntity npc;
     private int guard;
     private int rest;
@@ -25,6 +25,9 @@ final class Reflexes {
     /** Cuanto le queda cubriendose de una flecha y para que lado mira. */
     private int cover;
     private float from;
+    /** El que le viene tirando flechas, y cuando fue la ultima. */
+    private LivingEntity shooter;
+    private int shotAt;
 
     Reflexes(FactionNpcEntity npc) {
         this.npc = npc;
@@ -34,8 +37,7 @@ final class Reflexes {
         dodge--;
         broken--;
         cover--;
-        if (npc.isGuard() && !npc.isArcher() && broken <= 0 && (npc.isSoldier() || npc.getTarget() != null) && (npc.tickCount + npc.getId()) % 3 == 0
-                && npc.getOffhandItem().getItem() instanceof ShieldItem) {
+        if (npc.isGuard() && !npc.isArcher() && broken <= 0 && (npc.isSoldier() || npc.getTarget() != null) && (npc.tickCount + npc.getId()) % 3 == 0) {
             cover();
         }
         if (cover > 0) { // tapandose de una flecha: sigue corriendo, pero con la cara y el escudo hacia ella
@@ -62,13 +64,19 @@ final class Reflexes {
         }
     }
 
-    /** De las flechas que le vienen de frente ve casi la mitad, con tiempo de levantar el escudo (tarda cinco ticks en servir). */
+    /** De las flechas que le vienen de frente ve algo mas de la mitad, con tiempo de levantar el escudo (tarda cinco ticks en servir). */
     private void cover() {
         for (AbstractArrow arrow : npc.level().getEntitiesOfClass(AbstractArrow.class, npc.getBoundingBox().inflate(22.0, 14.0, 22.0))) {
             Vec3 way = arrow.getDeltaMovement();
             Vec3 to = npc.getEyePosition().subtract(arrow.position());
-            if (way.lengthSqr() > 0.5 && Math.floorMod(arrow.getUUID().hashCode() ^ npc.getId() * 31, 100) < SEES
-                    && way.normalize().dot(to.normalize()) > 0.96 && !(arrow.getOwner() != null && npc.isAlliedTo(arrow.getOwner()))) {
+            if (way.lengthSqr() < 0.5 || way.normalize().dot(to.normalize()) < 0.96 || arrow.getOwner() != null && npc.isAlliedTo(arrow.getOwner())) {
+                continue;
+            }
+            if (arrow.getOwner() instanceof LivingEntity owner) {
+                shooter = owner;
+                shotAt = npc.tickCount;
+            }
+            if (npc.getOffhandItem().getItem() instanceof ShieldItem && Math.floorMod(arrow.getUUID().hashCode() ^ npc.getId() * 31, 100) < SEES) {
                 from = (float) Math.toDegrees(Math.atan2(way.x, -way.z)); // hacia de donde viene
                 cover = 5 + (int) (to.length() / way.length());
                 if (!npc.isUsingItem()) {
@@ -78,6 +86,11 @@ final class Reflexes {
                 return;
             }
         }
+    }
+
+    /** El que le esta tirando flechas ahora mismo, o null. */
+    LivingEntity shooter() {
+        return shooter != null && shooter.isAlive() && npc.tickCount - shotAt < 12 ? shooter : null;
     }
 
     private void shield(LivingEntity target, boolean raised) {

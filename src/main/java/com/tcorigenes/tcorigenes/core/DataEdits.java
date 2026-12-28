@@ -5,10 +5,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -22,6 +24,7 @@ public final class DataEdits {
     private static final Set<String> GONE = Set.of("valoria:sapphire_block", "valoria:sapphire_from_block", "valoria:sapphire_gem_from_smelting",
             "valoria:sapphire_gem_from_blasting", "valoria:deepslate_sapphire_gem_from_smelting", "valoria:deepslate_sapphire_gem_from_blasting",
             "born_in_chaos_v1:nightmare_mask_k", "born_in_chaos_v1:nightmare_robe_k", "born_in_chaos_v1:nightmare_pantsk", "born_in_chaos_v1:nightmare_boots_k",
+            "irons_spellbooks:netherite_mage_helmet", "irons_spellbooks:netherite_mage_chestplate", "irons_spellbooks:netherite_mage_leggings", "irons_spellbooks:netherite_mage_boots", // con un solo lingote
             "minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots"); // las de Ice and Fire, solo con cadenas
     /** Los sets de Iron's Spellbooks con receta propia nuestra (ver tools/gen_mage_sets.py). */
     private static final List<String> OWN_SETS = List.of("cryomancer_", "shadowwalker_", "pumpkin_", "wandering_magician_", "cultist_", "electromancer_", "archevoker_");
@@ -31,6 +34,16 @@ public final class DataEdits {
             "aether:gravitite_hoe", List.of("#/#", " / "), "aether:zanite_hoe", List.of("#/#", " / "),
             "born_in_chaos_v1:great_reaper_ax_k", List.of("aaa", "bab", " b "), "born_in_chaos_v1:intoxicating_dagger_k", List.of(" a ", "aba", " c "),
             "born_in_chaos_v1:nightmare_scythe_k", List.of("aba", " c ", " c ")));
+
+    /** Las armas, herramientas y armaduras del Twilight Forest, en la mesa de 5x5 (# el material, X el palo). */
+    private static final Map<String, List<String>> TWILIGHT = new HashMap<>(Map.of(
+            "sword", List.of("  #  ", "  #  ", " X#X ", "  X  "), "pickaxe", List.of(" ### ", "# X #", "  X  ", "  X  "), "axe", List.of(" ### ", " #X# ", "  X  ", "  X  "),
+            "shovel", List.of("  #  ", " ### ", "  X  ", "  X  "), "hoe", List.of(" ### ", "  X  ", "  X  ", "  X  "),
+            "helmet", List.of(" ### ", "#   #", "#   #"), "chestplate", List.of("#   #", "## ##", " ### ", " ### "), "leggings", List.of(" ### ", "#   #", "#   #", "#   #"), "boots", List.of("#   #", "## ##"),
+            "shield", List.of("-###-", "#-o-#", " ### ", "  -  ")));
+    private static final String CHAIN = """
+            {"type":"testamentodelacarne:tier3_shaped","category":"equipment","pattern":["    R","   I ","  I  "," I   ","B    "],"key":{"R":{"item":"twilightforest:knightmetal_ring"},
+            "I":{"tag":"forge:ingots/knightmetal"},"B":{"tag":"forge:storage_blocks/knightmetal"}},"result":{"item":"twilightforest:block_and_chain"}}""";
 
     static {
         for (String tool : List.of("axe", "hoe", "pickaxe", "shovel", "sword")) {
@@ -58,6 +71,33 @@ public final class DataEdits {
         return (id.getNamespace().equals("vtaw_mw") || id.getNamespace().equals("basicweapons")) && id.getPath().startsWith("netherite_");
     }
 
+    /** El fieritio ya tiene las suyas. */
+    @Nullable
+    private static JsonElement twilight(String path, JsonElement json) {
+        if (path.equals("equipment/block_and_chain")) {
+            return JsonParser.parseString(CHAIN);
+        }
+        List<String> pattern = path.startsWith("equipment/") && !path.contains("fiery") ? TWILIGHT.get(path.substring(path.lastIndexOf('_') + 1)) : null;
+        if (pattern == null || !json.getAsJsonObject().has("pattern")) {
+            return null;
+        }
+        JsonArray rows = new JsonArray();
+        pattern.forEach(rows::add);
+        json.getAsJsonObject().addProperty("type", "testamentodelacarne:tier3_shaped");
+        json.getAsJsonObject().add("pattern", rows);
+        return json;
+    }
+
+    /** Las armas de Valoria que se cambian por otras (RemovedItems): sus recetas no van. */
+    private static boolean makesRemoved(ResourceLocation id, JsonElement json) {
+        if (!id.getNamespace().equals("valoria") || !json.isJsonObject()) {
+            return false;
+        }
+        JsonElement result = json.getAsJsonObject().has("result") ? json.getAsJsonObject().get("result") : json.getAsJsonObject().get("output");
+        String item = result == null ? "" : result.isJsonObject() && result.getAsJsonObject().has("item") ? result.getAsJsonObject().get("item").getAsString() : result.isJsonPrimitive() ? result.getAsString() : "";
+        return !item.isEmpty() && RemovedItems.INSTEAD.containsKey(ResourceLocation.tryParse(item));
+    }
+
     /** Nuestros cofres llevan cosas de muchos mods: lo de uno que no esta se saltea, en vez de perderse la tabla entera. */
     private static void prune(JsonArray entries) {
         for (int i = entries.size() - 1; i >= 0; i--) {
@@ -76,7 +116,7 @@ public final class DataEdits {
             return;
         }
         if (recipes) {
-            files.keySet().removeIf(id -> GONE.contains(id.toString()) || isReplaced(id));
+            files.entrySet().removeIf(file -> GONE.contains(file.getKey().toString()) || isReplaced(file.getKey()) || makesRemoved(file.getKey(), file.getValue()));
         }
         if (!recipes) {
             files.forEach((id, json) -> {
@@ -102,11 +142,19 @@ public final class DataEdits {
             if (!recipes && id.toString().equals("born_in_chaos_v1:blocks/dark_metal_deposit")) {
                 return JsonParser.parseString(json.toString().replace("\"born_in_chaos_v1:pieceofdarkmetal\"", "\"tcorigenes:raw_dark_metal\"")); // en bruto, como los metales comunes
             }
+            if (recipes && id.getNamespace().equals("twilightforest")) {
+                JsonElement big = twilight(id.getPath(), json);
+                return big == null ? json : big;
+            }
             if (!id.getNamespace().equals("valoria")) {
                 return json;
             }
-            String text = json.toString(); // el zafiro de Valoria ya no existe: todo usa el de Ice and Fire
-            return text.contains("\"valoria:sapphire_gem\"") ? JsonParser.parseString(text.replace("\"valoria:sapphire_gem\"", "\"iceandfire:sapphire_gem\"")) : json;
+            String text = json.toString(); // el zafiro de Valoria y sus armas repetidas ya no existen: todo usa los que quedaron
+            String edited = text;
+            for (var swap : RemovedItems.INSTEAD.entrySet()) {
+                edited = edited.replace('"' + swap.getKey().toString() + '"', '"' + swap.getValue().toString() + '"');
+            }
+            return edited.equals(text) ? json : JsonParser.parseString(edited);
         });
     }
 }

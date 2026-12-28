@@ -102,6 +102,9 @@ public final class WeaponStatTooltip {
         for (ArmorSetBonus.SetBonus bonus : ArmorSetBonus.SETS) {
             if (stack.getItem() instanceof ArmorItem && id.toString().startsWith(bonus.prefix())) {
                 lines.add(statLine("pa.stat.set", (int) Math.round(bonus.amount()), elementName(bonus.element())));
+                if (bonus.boost() > 0.0) {
+                    lines.add(statLine("pa.stat.set_boost", (int) Math.round(bonus.boost() * 100.0), elementName(bonus.element())));
+                }
             }
         }
         return lines;

@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class DebugCommand {
     private static final List<String> COMMANDS = List.of("setrace", "setclass", "setability", "abilitydebug", "grantabilitypoints", "resetskilltree", "skillxp", "despurificar", "favor", "intro",
-            "forcesave", "respawnpoint", "heaven", "hell", "luna", "ashen_realm", "synthetic_wasteland", "tidal_ossuary", "weather", "factionnpc", "territorio", "cofres", "rankings", "drops", "elementaldamage");
+            "forcesave", "respawnpoint", "overworld", "heaven", "hell", "luna", "ashen_realm", "synthetic_wasteland", "tidal_ossuary", "primal_caves", "weather", "factionnpc", "territorio", "cofres", "rankings", "drops", "elementaldamage");
 
     private DebugCommand() {
     }

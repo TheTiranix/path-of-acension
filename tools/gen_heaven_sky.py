@@ -381,7 +381,7 @@ def strands(dirs, seed, count, joined=False):
     for k in range(count):
         a = 2 * np.pi * (k + r.uniform(-0.35, 0.35)) / count
         if joined:
-            limb(a, np.pi / 2 - 0.004, r.uniform(0.040, 0.052), r.uniform(1.35, 1.75), 2, r.uniform(0.42, 1))
+            limb(a, np.pi / 2 - 0.004, 0.7 * r.uniform(0.040, 0.052), 0.7 * r.uniform(1.35, 1.75), 2, r.uniform(0.42, 1))  # los de Heaven, un 30% mas chicos
         else:
             limb(a, r.uniform(0.95, 1.35), r.uniform(0.016, 0.042), r.uniform(0.7, 1.5), 2, r.uniform(0.42, 1))
     return alpha, shade

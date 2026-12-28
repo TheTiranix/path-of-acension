@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.weapon;
 
 import com.tudominio.elementaldamage.ModDamageTypes;
+import com.tudominio.testamentodelacarne.MaterialWeapons;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -166,11 +167,65 @@ public final class WeaponBalance {
 
     /** Durabilidad de cada pieza de gravitite / netherite / valkyrie / phoenix: el ancla del resto. */
     public static final int GRAVITITE_DURABILITY = 1500;
+    /** La de la armadura fiery y la wintry. */
+    private static final int WINTRY_DURABILITY = GRAVITITE_DURABILITY + 1000;
     /**
      * Durabilidad MINIMA por item (pedido de alejandr0: revisar las que quedaban por debajo de su nivel). Solo sube: si el item
      * ya tenia mas usos se queda como esta, y los items que no se rompen (0 usos) no se tocan. Ver ArmorDurability.
      */
     public static final Map<ResourceLocation, Integer> DURABILITY_MIN = new HashMap<>();
+
+    /** Por cuanto se multiplica la durabilidad que quedo despues de todo lo demas (pedidos de alejandr0). */
+    public static double durabilityFactor(ResourceLocation id) {
+        String path = id.getPath();
+        String full = id.toString();
+        if (full.startsWith("testamentodelacarne:arcane_") || path.startsWith("black_steel_") || full.equals("irons_spellbooks:amethyst_rapier") || full.equals("irons_spellbooks:spellbreaker")) {
+            return 6.0;
+        }
+        if (full.startsWith("iceandfire:dragonsteel_")) {
+            return 5.0;
+        }
+        if (path.contains("netherite") || path.contains("gravitite")) {
+            return 2.0;
+        }
+        if (path.matches("naga_(helmet|chestplate|leggings|boots)")) {
+            return 0.6;
+        }
+        if (full.matches("twilightforest:yeti_(helmet|chestplate|leggings|boots)")) {
+            return 0.4;
+        }
+        if (full.matches("iceandfire:tide_.*_(helmet|chestplate|leggings|boots)")) {
+            return 0.5;
+        }
+        return switch (full) {
+            case "iceandfire:dread_knight_sword", "sculkhorde:sculk_sweeper_sword" -> 4.0;
+            case "sculkhorde:blade_of_purity" -> 3.0;
+            default -> 1.0;
+        };
+    }
+
+    /** Lo que pega y lo que protege el arcane y el black steel, contra el dracgium. */
+    private static final double STEEL = 0.9;
+    /** La parte del golpe que es de luz (arcane) o lunar (black steel). */
+    private static final double STEEL_ELEMENT = 0.3;
+
+    /** Las armas y herramientas de arcane y black steel, segun lo que pega la de dracgium del mismo tipo. Al terminar de cargar: antes no estan los items de los otros mods. */
+    static void forgeSteels() {
+        for (String tool : TOOLS5) {
+            double total = STEEL * WeaponDamageOverrides.finalDamage(rl("iceandfire:dragonsteel_fire_" + tool));
+            forgeSteel("testamentodelacarne:arcane_" + tool, total, LIGHT);
+            forgeSteel("cataclysm:black_steel_" + tool, total, LUNAR);
+        }
+        for (MaterialWeapons.Type type : MaterialWeapons.TYPES) {
+            double total = STEEL * 250.0 / 7.0 * WeaponDamageOverrides.finalDamage(rl(type.diamondRef())); // la espada de dracgium pega 250 y la de diamante 7
+            forgeSteel("testamentodelacarne:arcane_" + type.id(), total, LIGHT);
+            forgeSteel("testamentodelacarne:black_steel_" + type.id(), total, LUNAR);
+        }
+    }
+
+    private static void forgeSteel(String id, double total, ResourceKey<DamageType> element) {
+        SPECS.computeIfAbsent(rl(id), k -> new Spec()).dmg(WeaponDamageOverrides.roundHalf(total * (1.0 - STEEL_ELEMENT))).el(element, WeaponDamageOverrides.roundHalf(total * STEEL_ELEMENT));
+    }
 
     private static void minDur(int uses, String... ids) {
         for (String id : ids) {
@@ -394,9 +449,6 @@ public final class WeaponBalance {
         w("cataclysm:soul_render").dmg(600).two().el(LUNAR, 150).el(AIR, 150);
         w("cataclysm:ceraunus").dmg(700).el(WATER, 350);
         w("cataclysm:zweiender").dmg(600);
-        w("cataclysm:black_steel_sword").dmg(34);
-        group("cataclysm:black_steel_sword", 34, "cataclysm:black_steel_axe", "cataclysm:black_steel_pickaxe",
-                "cataclysm:black_steel_shovel", "cataclysm:black_steel_hoe");
 
         // ------------------------------------------------------------ Born in Chaos
         w("born_in_chaos_v1:spiritual_sword").dmg(6);
@@ -573,12 +625,7 @@ public final class WeaponBalance {
         minDur(5000, "mutantsbuff:charged_hammer", "mutantsbuff:upgraded_hulk_hammer");
         minDur(4000, "mutantmonsters:hulk_hammer");
 
-        // Arcane (nuestras, pedido de alejandr0): espada de 34 y las herramientas proporcionales a las de diamante.
-        w("testamentodelacarne:arcane_sword").dmg(34);
-        for (String tool : new String[] {"axe", "pickaxe", "shovel", "hoe"}) {
-            w("testamentodelacarne:arcane_" + tool).likeScaled("minecraft:diamond_" + tool, 34.0 / 7.0);
-        }
-        // 100000 usos: armas y herramientas de black steel (Cataclysm) y las armas de arcane de Iron's Spellbooks
+        // Los usos de las armas (el daño, en forgeSteels): armas y herramientas de black steel (Cataclysm) y las armas de arcane de Iron's Spellbooks
         for (String id : new String[] {"cataclysm:black_steel_sword", "cataclysm:black_steel_axe", "cataclysm:black_steel_pickaxe",
                 "cataclysm:black_steel_shovel", "cataclysm:black_steel_hoe", "irons_spellbooks:amethyst_rapier", "irons_spellbooks:spellbreaker"}) {
             TOOL_DURABILITY.put(rl(id), 6062);
@@ -682,11 +729,15 @@ public final class WeaponBalance {
                 EXACT_DURABILITY.add(rl(set + piece));
             }
             // Fiery (Twilight Forest): como la de gravitite pero 2 mas de proteccion por pieza y 1000 usos mas (2500)
-            ARMOR_FIXED.put(rl("twilightforest:fiery_" + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
+            ARMOR_FIXED.put(rl("twilightforest:fiery_" + piece), new ArmorFixed(times(piece, 6.0), 12, WINTRY_DURABILITY, rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("twilightforest:fiery_" + piece));
+            // Kimono inquietante (Alex's Mobs) y el resto del set (nuestro): el 70% de la fiery. Es tela, asi que dura un poco menos de lo que le tocaria.
+            ARMOR_FIXED.put(rl(piece.equals("chestplate") ? "alexsmobs:unsettling_kimono" : "testamentodelacarne:unsettling_" + piece),
+                    new ArmorFixed(times(piece, 4.2), 8, 1500, rl("minecraft:diamond_" + piece)));
+            EXACT_DURABILITY.add(rl(piece.equals("chestplate") ? "alexsmobs:unsettling_kimono" : "testamentodelacarne:unsettling_" + piece));
             // Wintry y Neon (nuestras): igual que la fiery
             for (String set : new String[] {"testamentodelacarne:wintry_", "testamentodelacarne:neon_"}) {
-                ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
+                ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(times(piece, 6.0), 12, WINTRY_DURABILITY, rl("minecraft:diamond_" + piece)));
                 EXACT_DURABILITY.add(rl(set + piece));
             }
             // Dragon scale armor (Ice and Fire, todos los colores): 25 veces el diamante y 20 de tenacidad.
@@ -763,9 +814,9 @@ public final class WeaponBalance {
             ARMOR_FIXED.put(rl("mekanismtools:osmium_" + piece),
                     new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("mekanismtools:osmium_" + piece));
-            // Zanite (Aether): igual que el osmium.
+            // Zanite (Aether): protege igual que el osmium y dura apenas menos que el diamante.
             ARMOR_FIXED.put(rl("aether:zanite_" + piece),
-                    new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
+                    new ArmorFixed(osmiumDefense, 1, (int) Math.round(diamondPieceDurability * 0.95), rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("aether:zanite_" + piece));
             // Bronce (Mekanism Tools): igual que el hierro.
             ARMOR_FIXED.put(rl("mekanismtools:bronze_" + piece), new ArmorFixed(ironDefenseOf(piece), 0, ironDurabilityOf(piece), rl("minecraft:diamond_" + piece)));
@@ -774,10 +825,10 @@ public final class WeaponBalance {
             ARMOR_FIXED.put(rl("mekanismtools:steel_" + piece),
                     new ArmorFixed(osmiumDefense, 1, scaledDurability(osmiumDefense, 1, defense), rl("minecraft:diamond_" + piece)));
             EXACT_DURABILITY.add(rl("mekanismtools:steel_" + piece));
-            // Armaduras de arcane y black steel (nuestras): 4 veces la proteccion del diamante, 8 de tenacidad, 60000 usos cada pieza.
+            // Armaduras de arcane y black steel (nuestras): el 90% de lo que protege el dracgium.
             for (String set : new String[] {"arcane", "black_steel"}) {
                 ARMOR_FIXED.put(rl("testamentodelacarne:" + set + "_" + piece),
-                        new ArmorFixed(diamondDefenseOf(piece) * 4.0, 8, 5000, rl("minecraft:diamond_" + piece)));
+                        new ArmorFixed(dragonsteelDefense * STEEL, 24 * STEEL, 5000, rl("minecraft:diamond_" + piece)));
                 EXACT_DURABILITY.add(rl("testamentodelacarne:" + set + "_" + piece));
             }
             // Wrought Helm (Mowzie's): 60 de proteccion y 15 de tenacidad (velocidades en WroughtHelmTweaks).
@@ -850,12 +901,13 @@ public final class WeaponBalance {
             ARMOR_FIXED.put(rl("irons_spellbooks:pyromancer_" + piece), new ArmorFixed(times(piece, 1.6) - 1.0, Double.NaN,
                     scaledDurability(times(piece, 1.6) - 1.0, 0, defense), rl("minecraft:diamond_" + piece)));
             // Cryomancer y Shadow-Walker: 5.5 veces el diamante y 8 de tenacidad; se hacen con la Gravitite y la Netherite Battlemage.
-            exact("irons_spellbooks:cryomancer_" + piece, piece, times(piece, 5.5), 8, defense);
-            exact("irons_spellbooks:shadowwalker_" + piece, piece, times(piece, 5.5), 8, defense);
+            for (String set : new String[] {"cryomancer_", "shadowwalker_"}) {
+                ARMOR_FIXED.put(rl("irons_spellbooks:" + set + piece), new ArmorFixed(times(piece, 5.5), 8, WINTRY_DURABILITY, rl("minecraft:diamond_" + piece)));
+                EXACT_DURABILITY.add(rl("irons_spellbooks:" + set + piece));
+            }
             // Electromancer y Archevoker: 4.5 veces el diamante, con la tenacidad que ya traen (la magia: ver SetSpellPower).
             for (String set : new String[] {"electromancer_", "archevoker_"}) {
-                ARMOR_FIXED.put(rl("irons_spellbooks:" + set + piece), new ArmorFixed(times(piece, 4.5), Double.NaN,
-                        scaledDurability(times(piece, 4.5), 0, defense), rl("minecraft:diamond_" + piece)));
+                ARMOR_FIXED.put(rl("irons_spellbooks:" + set + piece), new ArmorFixed(times(piece, 4.5), Double.NaN, WINTRY_DURABILITY, rl("minecraft:diamond_" + piece)));
                 EXACT_DURABILITY.add(rl("irons_spellbooks:" + set + piece));
             }
             // Myrmex (Ice and Fire): valores fijos propios, ambas variantes (desierto y jungla).

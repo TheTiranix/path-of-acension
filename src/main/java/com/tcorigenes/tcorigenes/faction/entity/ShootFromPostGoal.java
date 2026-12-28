@@ -5,22 +5,41 @@ import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.Talent;
 import java.util.EnumSet;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
-/** Arquero de una torre: no deja su puesto; apunta, tensa el arco y suelta. El de vanilla camina hacia el blanco y se tiraria de la torre. */
+/**
+ * El arquero: apunta, tensa el arco y suelta, y entre tanto se corre de un lado al otro buscando angulo, se abre, se acerca o se aleja, siempre por donde hay piso (Footing). Si lo alcanzan, corre para
+ * atras. El de una torre hace lo mismo sin dejar su puesto; el de vanilla camina hacia el blanco y se tiraria.
+ */
 class ShootFromPostGoal extends Goal {
     private static final int DRAW = 20;
     private static final float SPEED = 2.4F;
+    /** Mas cerca que esto, corre; y la distancia comoda para tirar. */
+    private static final double CAUGHT = 5.0, LEAST = 9.0, MOST = 20.0;
+    /** Cuanto se aparta de su puesto el de la torre. */
+    private static final double POST = 2.6;
+    private static final int TRIES = 12;
     private final FactionNpcEntity archer;
     private int rest;
+    private int step;
+    private int side = 1;
+    private int flee;
+    private int breath;
+    private int blind;
 
     ShootFromPostGoal(FactionNpcEntity archer) {
         this.archer = archer;
@@ -36,12 +55,15 @@ class ShootFromPostGoal extends Goal {
     public void start() {
         archer.getNavigation().stop();
         archer.setAggressive(true);
+        step = archer.getRandom().nextInt(20);
+        flee = 0;
     }
 
     @Override
     public void stop() {
         archer.setAggressive(false);
         archer.stopUsingItem();
+        archer.getNavigation().stop();
     }
 
     @Override
@@ -55,8 +77,25 @@ class ShootFromPostGoal extends Goal {
         if (target == null) {
             return;
         }
-        archer.getLookControl().setLookAt(target, 30.0F, 60.0F);
+        breath--;
+        if (flee > 0) { // de espaldas y a la carrera: no tira
+            if (--flee == 0 || archer.getNavigation().isDone()) {
+                flee = 0;
+                archer.getNavigation().stop();
+            }
+            return;
+        }
         boolean sees = archer.getSensing().hasLineOfSight(target);
+        blind = sees ? 0 : blind + 1;
+        archer.getLookControl().setLookAt(target, 30.0F, 60.0F);
+        if (!archer.isPassenger() && archer.onGround()) {
+            if (archer.distanceToSqr(target) < CAUGHT * CAUGHT && breath <= 0 && run(target)) {
+                return;
+            }
+            if (--step <= 0) {
+                step = move(target, sees) ? 16 + archer.getRandom().nextInt(26) : 10;
+            }
+        }
         boolean covered = archer.isUsingItem() && archer.getUsedItemHand() == InteractionHand.OFF_HAND;
         if (!archer.isUsingItem() || covered) {
             if (--rest <= 0 && sees) {
@@ -70,6 +109,65 @@ class ShootFromPostGoal extends Goal {
             shoot(target);
             rest = 15 + archer.getRandom().nextInt(20);
         }
+    }
+
+    private boolean isPosted() {
+        return archer.hasRestriction() && !archer.isSoldier();
+    }
+
+    /** Un paso para el costado, o hacia atras o adelante si esta muy cerca o muy lejos: de varios lugares, el que tenga mejor tiro. */
+    private boolean move(LivingEntity target, boolean sees) {
+        RandomSource random = archer.getRandom();
+        if (random.nextFloat() < 0.6F) {
+            side = -side;
+        }
+        double far = archer.distanceTo(target), towards = Math.atan2(target.getZ() - archer.getZ(), target.getX() - archer.getX());
+        double wide = blind > 30 ? 6.0 : 3.2; // hace rato que no lo ve: se abre mas
+        Vec3 best = null;
+        double most = sees ? 0.5 : -100.0;
+        for (int i = 0; i < TRIES; i++) {
+            double turn = far < LEAST ? 1.9 + random.nextDouble() * 0.9 : far > MOST ? 0.3 + random.nextDouble() * 0.7 : 1.1 + random.nextDouble() * 0.8;
+            double angle = towards + turn * (i % 4 == 3 ? -side : side), length = 1.2 + random.nextDouble() * wide;
+            Vec3 to = Footing.floor(archer, archer.getX() + Math.cos(angle) * length, archer.getY(), archer.getZ() + Math.sin(angle) * length, 1.0, 1.0);
+            if (to == null || isPosted() && archer.getRestrictCenter().distToCenterSqr(to.x, archer.getRestrictCenter().getY() + 0.5, to.z) > POST * POST || !Footing.isWalkable(archer, to)) {
+                continue;
+            }
+            double away = to.distanceTo(target.position()), score = (hasShot(to, target) ? 6.0 : 0.0) - Math.abs(away - Mth.clamp(away, LEAST, MOST)) * 0.6 + random.nextDouble();
+            if (score > most) {
+                most = score;
+                best = to;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        archer.getMoveControl().setWantedPosition(best.x, best.y, best.z, 0.95);
+        return true;
+    }
+
+    private boolean hasShot(Vec3 feet, LivingEntity target) {
+        return archer.level().clip(new ClipContext(feet.add(0.0, archer.getEyeHeight(), 0.0), target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, archer)).getType() == HitResult.Type.MISS;
+    }
+
+    /** Lo alcanzaron: corre para el otro lado. Si no tiene adonde, tira a quemarropa. */
+    private boolean run(LivingEntity target) {
+        breath = 34; // si lo siguen alcanzando alterna: corre, tira, corre
+        if (isPosted()) {
+            Vec3 back = archer.position().subtract(target.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.2);
+            Vec3 to = Footing.floor(archer, archer.getX() + back.x, archer.getY(), archer.getZ() + back.z, 0.6, 0.6);
+            if (to == null || archer.getRestrictCenter().distToCenterSqr(to.x, archer.getRestrictCenter().getY() + 0.5, to.z) > POST * POST * 2.0 || !Footing.isWalkable(archer, to)) {
+                return false;
+            }
+            archer.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.25);
+            return false;
+        }
+        Vec3 to = DefaultRandomPos.getPosAway(archer, 14, 6, target.position());
+        if (to == null || to.distanceToSqr(target.position()) < archer.distanceToSqr(target) || !archer.getNavigation().moveTo(to.x, to.y, to.z, 1.3)) {
+            return false;
+        }
+        archer.stopUsingItem();
+        flee = 32 + archer.getRandom().nextInt(16);
+        return true;
     }
 
     private void shoot(LivingEntity target) {

@@ -75,7 +75,7 @@ public final class GuardGear {
                     ARCANE);
             case PATER_2 -> new Armory(suit("minecraft:golden_%s", "basicweapons:golden_glaive", "basicweapons:iron_spear"),
                     suit("aether:zanite_%s", "aether:zanite_sword", "testamentodelacarne:zanite_spear"), ARCANE);
-            case FILIS -> new Armory(suit("minecraft:iron_%s", "valoria:iron_katana", "vtaw_mw:iron_glaive", "basicweapons:iron_spear"),
+            case FILIS -> new Armory(suit("minecraft:iron_%s", "vtaw_mw:iron_katana", "basicweapons:iron_glaive", "basicweapons:iron_spear"),
                     suit("valoria:samurai_%s", "valoria:samurai_katana", "vtaw_mw:diamond_katana"),
                     suit("testamentodelacarne:black_steel_%s", "testamentodelacarne:black_steel_katana", "testamentodelacarne:black_steel_glaive"));
             case DEIROS_1 -> new Armory(suit("more_useful_copper:copper_%s", "basicweapons:stone_spear", "more_useful_copper:copper_axe", "more_useful_copper:copper_sword"),
@@ -92,7 +92,7 @@ public final class GuardGear {
                     suit("testamentodelacarne:dark_chainmail_%s", "vtaw_mw:diamond_battleaxe", "mekanismtools:steel_axe"), BLACK_STEEL);
             case NYTHROS_1 -> new Armory(suit("minecraft:iron_%s", "vtaw_mw:iron_halberd", "minecraft:iron_sword", "basicweapons:iron_spear"),
                     suit("testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_halberd", "testamentodelacarne:sapphire_spear"), ARCANE);
-            case NYTHROS_2 -> new Armory(suit("minecraft:chainmail_%s", "vtaw_mw:iron_glaive", "minecraft:iron_sword"),
+            case NYTHROS_2 -> new Armory(suit("minecraft:chainmail_%s", "basicweapons:iron_glaive", "minecraft:iron_sword"),
                     suit("born_in_chaos_v1:dark_metal_armor_%s", "born_in_chaos_v1:sharpened_dark_metal_sword", "basicweapons:diamond_spear"), ARCANE);
             case TEMPO -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword"), suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword"), ARCANE);
         };

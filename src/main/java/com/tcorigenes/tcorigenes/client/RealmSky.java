@@ -130,17 +130,32 @@ public final class RealmSky extends DimensionSpecialEffects {
             return level != null && level.effects() instanceof RealmSky realm && realm.kind == Kind.TIDAL_OSSUARY;
         }
 
+        /** 0 en la superficie, 1 en el fondo. */
+        static float deep() {
+            return (float) Mth.clamp(1.0 - Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y / TidalShape.REALM.sea(), 0.0, 1.0);
+        }
+
         /** Vanilla lleva el color del agua al brillo maximo cuando los ojos se acostumbran: aca nunca se acostumbran. */
         @SubscribeEvent
         public static void onColor(ViewportEvent.ComputeFogColor event) {
             if (event.getCamera().getFluidInCamera() != FogType.WATER || !here()) {
                 return;
             }
-            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue())), depth = (float) Mth.clamp(event.getCamera().getPosition().y / TidalShape.REALM.sea(), 0.0, 1.0);
-            float dim = Math.min(1.0F, Mth.lerp(depth, 0.05F, 0.24F) / Math.max(most, 0.001F));
+            float most = Math.max(event.getRed(), Math.max(event.getGreen(), event.getBlue()));
+            float dim = Math.min(1.0F, Mth.lerp((float) Math.sqrt(deep()), 0.27F, 0.006F) / Math.max(most, 0.001F));
             event.setRed(event.getRed() * dim);
             event.setGreen(event.getGreen() * dim);
             event.setBlue(event.getBlue() * dim);
+        }
+
+        /** Abajo del agua se ve cada vez menos lejos. */
+        @SubscribeEvent
+        public static void onWaterFog(ViewportEvent.RenderFog event) {
+            if (event.getType() == FogType.WATER && here()) {
+                event.setNearPlaneDistance(Mth.lerp(deep(), event.getNearPlaneDistance(), -2.0F));
+                event.setFarPlaneDistance(event.getFarPlaneDistance() * Mth.lerp(deep(), 1.0F, 0.42F));
+                event.setCanceled(true);
+            }
         }
 
         @SubscribeEvent
@@ -174,9 +189,10 @@ public final class RealmSky extends DimensionSpecialEffects {
     public void adjustLightmapColors(ClientLevel level, float partialTick, float skyDarken, float skyLight, float blockLight, int block, int sky, Vector3f colors) {
         float lit = block / 15.0F, open = sky / 15.0F;
         switch (kind) {
-            case TIDAL_OSSUARY -> { // la luz de lo que vive, fria; donde no llega, casi nada
-                colors.mul(0.62F, 0.92F, 1.06F);
-                colors.add(0.022F, 0.046F, 0.075F);
+            case TIDAL_OSSUARY -> { // la luz de lo que vive, fria; donde no llega, menos cuanto mas hondo, hasta nada
+                float deep = Depths.deep(), bright = Mth.lerp(deep, 1.0F, 0.45F), faint = Mth.lerp(deep, 1.35F, 0.0F);
+                colors.mul(0.62F * bright, 0.92F * bright, 1.06F * bright);
+                colors.add(0.022F * faint, 0.046F * faint, 0.075F * faint);
             }
             case SYNTHETIC_WASTELAND -> {
                 colors.mul(1.06F, 0.97F, 0.86F);

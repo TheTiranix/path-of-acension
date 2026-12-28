@@ -2555,5 +2555,10 @@
   "pa.alerta.pregunta.2": "Let me see that bag. What is in it?",
   "pa.alerta.respuesta.0": "I saw nothing, I swear!",
   "pa.alerta.respuesta.1": "I heard the bell and got scared, that is all.",
-  "pa.alerta.respuesta.2": "Search me if you like, I have nothing."
+  "pa.alerta.respuesta.2": "Search me if you like, I have nothing.",
+  "pa.t.fe7ce97ca2": "Magic protection",
+  "pa.t.ed884193c9": "Physical protection",
+  "pa.stat.set_boost": " Full set: +%s%% to all your %s damage",
+  "pa.debug.overworld": "takes you back to the Overworld, where you were before leaving",
+  "pa.debug.primal_caves": "takes you to Primal Caves, the Alex's Caves biomes"
 }

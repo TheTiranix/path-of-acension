@@ -84,6 +84,13 @@ public final class ArmorDurability {
                     setMaxDamage(item, entry.getKey(), Math.max(item.getMaxDamage(), reference.getMaxDamage()));
                 }
             }
+            for (var entry : ForgeRegistries.ITEMS.getEntries()) {
+                double factor = WeaponBalance.durabilityFactor(entry.getKey().location());
+                if (factor != 1.0 && entry.getValue().getMaxDamage() > 0) {
+                    setMaxDamage(entry.getValue(), entry.getKey().location(), (int) Math.round(entry.getValue().getMaxDamage() * factor));
+                }
+            }
+            WeaponBalance.forgeSteels();
         });
     }
 }

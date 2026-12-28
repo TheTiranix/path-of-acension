@@ -25,5 +25,7 @@
   "death.attack.elementaldamage.earth": "%1$s was crushed by the earth",
   "death.attack.elementaldamage.ice": "%1$s was frozen to the bone",
   "death.attack.elementaldamage.natural": "%1$s was reclaimed by nature",
-  "attribute.name.elementaldamage.stealth": "Stealth"
+  "attribute.name.elementaldamage.stealth": "Stealth",
+  "attribute.name.elementaldamage.magic_protection": "Magic Protection",
+  "attribute.name.elementaldamage.physical_protection": "Physical Protection"
 }

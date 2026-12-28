@@ -2,21 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "HZH",
-    "CIC"
+    "H H",
+    "C C",
+    "I I"
   ],
   "key": {
-    "H": {
-      "item": "minecraft:hay_block"
-    },
     "C": {
       "item": "irons_spellbooks:magic_cloth"
     },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "Z": {
-      "item": "minecraft:lapis_lazuli"
+    "H": {
+      "item": "minecraft:hay_block"
     }
   },
   "result": {

@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraftforge.client.ForgeHooksClient;
 
 /** Elige el modelo segun reino y figura (hombre, mujer o guardia) y la variante de piel y pelo segun el UUID. */
@@ -86,7 +87,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
     @Override
     protected void scale(FactionNpcEntity npc, PoseStack pose, float partialTick) {
         float size = switch (npc.getPeople()) {
-            case GIANT -> 1.28F;
+            case GIANT -> Mth.lerp(npc.stoop(partialTick), 1.28F, 1.02F);
             case ANGEL, ELF -> 0.98F;
             default -> 0.94F;
         };

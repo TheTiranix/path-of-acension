@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -75,6 +76,11 @@ public class MeteorEntity extends Entity implements GeoEntity {
         if (level().isClientSide) {
             trail(from, move);
         } else {
+            if (move.lengthSqr() < 0.01) { // puesto con /summon: viene de arriba a pegar justo ahi
+                drop((ServerLevel) level(), from.add(22, 60, 14), from, 2.1, size());
+                discard();
+                return;
+            }
             BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hit.getType() != HitResult.Type.MISS) {
                 strike((ServerLevel) level(), hit.getLocation());
@@ -163,10 +169,14 @@ public class MeteorEntity extends Entity implements GeoEntity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        if (tag.contains("Size")) {
+            entityData.set(SIZE, Mth.clamp(tag.getFloat("Size"), 0.3F, 7.0F));
+        }
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putFloat("Size", size());
     }
 
     @Override
