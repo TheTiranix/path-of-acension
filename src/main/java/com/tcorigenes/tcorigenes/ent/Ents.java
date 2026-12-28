@@ -8,7 +8,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.level.ChunkPos;
@@ -30,7 +29,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class Ents {
     /** Uno de cada tantos pedazos de mapa nuevos, si ahi hay un arbol que sirva. */
     private static final int RARE = 45;
-    private static final int TRIES = 10;
     private static final int PER_SECOND = 4, WAITING = 200;
     private static final Deque<ChunkPos> NEW = new ArrayDeque<>();
 
@@ -74,9 +72,13 @@ public final class Ents {
     }
 
     private static void settle(ServerLevel level, ChunkPos chunk) {
-        RandomSource random = level.random;
-        for (int i = 0; i < TRIES; i++) {
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chunk.getBlockAt(random.nextInt(16), 0, random.nextInt(16))).below();
+        int start = level.random.nextInt(256);
+        for (int i = 0; i < 256; i++) { // todas las columnas, salteadas para que no gane siempre el arbol de la misma esquina
+            int column = start + i * 97 & 255;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chunk.getBlockAt(column & 15, 0, column >> 4)).below();
+            if (!level.getBlockState(at).is(BlockTags.LOGS)) {
+                continue;
+            }
             while (level.getBlockState(at).is(BlockTags.LOGS)) {
                 at = at.below();
             }
