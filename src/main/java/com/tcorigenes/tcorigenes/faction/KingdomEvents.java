@@ -136,7 +136,7 @@ public final class KingdomEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof PathfinderMob mob && isMonster(mob)) {
             // se vuelve a mirar al elegir blanco: a un monstruo lo pueden corromper despues de nacer
-            mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, FactionNpcEntity.class, 10, true, false, npc -> isMonster(mob)));
+            mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, FactionNpcEntity.class, 10, true, false, npc -> !npc.isBaby() && isMonster(mob)));
         }
     }
 

@@ -11,6 +11,7 @@ import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import com.tcorigenes.tcorigenes.faction.social.Crimes;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
 import com.tcorigenes.tcorigenes.faction.social.Voices;
@@ -56,6 +57,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -127,8 +129,14 @@ public class FactionNpcEntity extends PathfinderMob {
     private final Mind mind = new Mind(this);
     /** El gigante va agachado: por donde pasa no entra parado. */
     private static final EntityDataAccessor<Boolean> STOOPED = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> CHILD = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Uno de cada tres vecinos es un chico: queda en uno de cada cinco de toda la ciudad, con los guardias. */
+    public static final float CHILDREN = 0.32F;
+    /** Tres cuartos de un adulto, como el modelo (tools/npc_models/kids.py). */
+    private static final float CHILD_SIZE = 0.72F;
     private static final EntityDimensions GIANT = EntityDimensions.scalable(0.7F, 2.45F);
     private final Reflexes reflexes = new Reflexes(this);
+    PlayGoal play;
     /** Solo para dibujarlo: 0 parado, 1 agachado. */
     private float stoop;
     private float stoopBefore;
@@ -184,6 +192,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.define(JOB, Job.CITIZEN.ordinal());
         this.entityData.define(TREATING, false);
         this.entityData.define(STOOPED, false);
+        this.entityData.define(CHILD, false);
     }
 
     @Override
@@ -216,6 +225,14 @@ public class FactionNpcEntity extends PathfinderMob {
             }
         };
         stroll.setInterval(260); // son muchos: buscar caminos es lo que mas pesa
+        play = new PlayGoal(this);
+        this.goalSelector.addGoal(1, new PanicGoal(this, 1.3D) {
+            @Override
+            public boolean canUse() {
+                return isBaby() && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(3, play);
         this.goalSelector.addGoal(3, new PatrolGoal(this));
         this.goalSelector.addGoal(3, new ChatterGoal(this));
         this.goalSelector.addGoal(3, stroll);
@@ -342,6 +359,11 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     public void settle(Kingdom kingdom, Job job, RandomSource random) {
+        settle(kingdom, job, random, false);
+    }
+
+    public void settle(Kingdom kingdom, Job job, RandomSource random, boolean child) {
+        this.entityData.set(CHILD, child);
         boolean guard = job != Job.CITIZEN && job != Job.HEALER && job != Job.BUILDER;
         counted = true;
         this.entityData.set(KINGDOM, kingdom.ordinal());
@@ -350,7 +372,7 @@ public class FactionNpcEntity extends PathfinderMob {
         boolean man = random.nextFloat() < 0.8F;
         String name;
         do {
-            name = random.nextInt(50) == 0 ? CAMEOS.get(random.nextInt(CAMEOS.size())) : NAMES.get(random.nextInt(NAMES.size())) + " " + SURNAMES.get(random.nextInt(SURNAMES.size()));
+            name = !child && random.nextInt(50) == 0 ? CAMEOS.get(random.nextInt(CAMEOS.size())) : NAMES.get(random.nextInt(NAMES.size())) + " " + SURNAMES.get(random.nextInt(SURNAMES.size()));
         } while (guard && isFeminine(name) == man); // entre los guardias, cuatro de cada cinco son hombres
         this.entityData.set(FEMALE, isFeminine(name));
         setCustomName(Component.literal(name));
@@ -567,7 +589,7 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                          @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag dataTag) {
-        settle(Kingdom.fromBiome(level.getBiome(this.blockPosition())), false, this.random);
+        settle(Kingdom.fromBiome(level.getBiome(this.blockPosition())), Job.CITIZEN, this.random, this.random.nextFloat() < CHILDREN);
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
     }
 
@@ -578,6 +600,7 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putInt("People", getPeople().ordinal());
         tag.putBoolean("Guard", isGuard());
         tag.putBoolean("Female", isFemale());
+        tag.putBoolean("Child", isBaby());
         tag.putString("Job", job().name());
         tag.putInt("Gear", GEAR);
         tag.putBoolean("Counted", counted);
@@ -612,6 +635,9 @@ public class FactionNpcEntity extends PathfinderMob {
             int roll = Math.floorMod(getUUID().hashCode() >>> 4, 40);
             employ(roll < 8 ? Job.BUILDER : roll < 13 ? Job.HEALER : Job.CITIZEN);
         }
+        // de antes de que hubiera chicos: en las ciudades ya hechas pasa a serlo uno de cada tres vecinos, de los que nunca hablaron con nadie
+        this.entityData.set(CHILD, tag.contains("Child") ? tag.getBoolean("Child") : kingdom != null && job() == Job.CITIZEN && !RacialAbilities.isServant(this) && mind.isStranger(tag.getCompound("Mind"))
+                && Math.floorMod(getUUID().hashCode() >>> 6, 100) < CHILDREN * 100);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(PACE);
         if (isGuard()) { // los de antes tenian 40
             getAttribute(Attributes.MAX_HEALTH).removePermanentModifier(GUARD_BONUS);
@@ -767,6 +793,13 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Un guardia no lastima a otro de los suyos sin querer, le pegue como le pegue: un barrido, un virote o un hechizo. A un vecino si. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isBaby() && source.getEntity() instanceof LivingEntity by) { // a un chico nadie lo lastima: grita y sale corriendo
+            if (!level().isClientSide() && by != this) {
+                setLastHurtByMob(by);
+                Crimes.scare(this, by);
+            }
+            return false;
+        }
         return !(isGuard() && source.getEntity() instanceof FactionNpcEntity by && by != this && by.isGuard() && by.getTarget() != this && isAlliedTo(by)) && super.hurt(source, amount);
     }
 
@@ -774,6 +807,24 @@ public class FactionNpcEntity extends PathfinderMob {
     @Nullable
     LivingEntity shooter() {
         return reflexes.shooter();
+    }
+
+    // ------------------------------------------------------------------ los chicos
+
+    /** Es un chico: no pelea, no tiene oficio, no acompaña a nadie y nadie lo puede lastimar ni corromper. */
+    @Override
+    public boolean isBaby() {
+        return this.entityData.get(CHILD);
+    }
+
+    @Override
+    public float getScale() {
+        return isBaby() ? CHILD_SIZE : 1.0F;
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(isBaby() ? null : target);
     }
 
     // ------------------------------------------------------------------ la altura de los gigantes
@@ -794,13 +845,13 @@ public class FactionNpcEntity extends PathfinderMob {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return pose != Pose.SLEEPING && getPeople() == Kingdom.People.GIANT && !entityData.get(STOOPED) ? GIANT : super.getDimensions(pose);
+        return pose != Pose.SLEEPING && !isBaby() && getPeople() == Kingdom.People.GIANT && !entityData.get(STOOPED) ? GIANT : super.getDimensions(pose);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (STOOPED.equals(key) || PEOPLE.equals(key)) {
+        if (STOOPED.equals(key) || PEOPLE.equals(key) || CHILD.equals(key)) {
             refreshDimensions();
         }
     }
@@ -825,7 +876,7 @@ public class FactionNpcEntity extends PathfinderMob {
         if (!level().isClientSide()) {
             climb();
             reflexes.tick();
-            if (tickCount % 3 == 0 && getPeople() == Kingdom.People.GIANT) {
+            if (tickCount % 3 == 0 && getPeople() == Kingdom.People.GIANT && !isBaby()) {
                 stoop();
             }
         } else {

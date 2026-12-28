@@ -26,7 +26,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
     private record Outfit(FactionNpcModel model, Map<Character, List<ResourceLocation>> looks) {
     }
 
-    /** [reino][0 hombre, 1 mujer, 2 guardia] */
+    /** [reino][0 hombre, 1 mujer, 2 guardia, 3 nene, 4 nena] */
     private final Outfit[][] outfits;
 
     public FactionNpcRenderer(EntityRendererProvider.Context context) {
@@ -37,7 +37,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
         NpcModels.all().forEach((name, entry) -> baked.put(name, new Outfit(new FactionNpcModel(context.bakeLayer(entry.layer()), body), entry.looks())));
         outfits = new Outfit[Kingdom.values().length][];
         for (Kingdom kingdom : Kingdom.values()) {
-            outfits[kingdom.ordinal()] = new Outfit[]{baked.get(kingdom.id() + "_m"), baked.get(kingdom.id() + "_f"), baked.get(kingdom.id() + "_g")};
+            outfits[kingdom.ordinal()] = new Outfit[]{baked.get(kingdom.id() + "_m"), baked.get(kingdom.id() + "_f"), baked.get(kingdom.id() + "_g"), baked.get(kingdom.id() + "_k"), baked.get(kingdom.id() + "_n")};
         }
         this.model = outfits[0][0].model;
         addLayer(new NpcArmorLayer(this, body, context.getModelManager()));
@@ -67,7 +67,7 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
     }
 
     private Outfit outfit(FactionNpcEntity npc) {
-        return outfits[npc.getKingdom().ordinal()][npc.isGuard() ? 2 : npc.isFemale() ? 1 : 0];
+        return outfits[npc.getKingdom().ordinal()][npc.isBaby() ? npc.isFemale() ? 4 : 3 : npc.isGuard() ? 2 : npc.isFemale() ? 1 : 0];
     }
 
     @Override
@@ -86,6 +86,11 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
 
     @Override
     protected void scale(FactionNpcEntity npc, PoseStack pose, float partialTick) {
+        if (npc.isBaby()) { // de los mas chicos a los que ya pegaron el estiron
+            float grown = 0.82F + (npc.getUUID().hashCode() >>> 8 & 7) * 0.026F;
+            pose.scale(grown, grown, grown);
+            return;
+        }
         float size = switch (npc.getPeople()) {
             case GIANT -> Mth.lerp(npc.stoop(partialTick), 1.28F, 1.02F);
             case ANGEL, ELF -> 0.98F;

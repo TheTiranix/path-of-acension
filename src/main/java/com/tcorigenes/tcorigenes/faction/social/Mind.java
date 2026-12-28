@@ -15,6 +15,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -144,6 +145,9 @@ public final class Mind {
         if (npc.isGuard()) {
             return true;
         }
+        if (npc.isBaby()) {
+            return false;
+        }
         Kingdom.People people = npc.getPeople();
         double courage = personality().courage + (people == Kingdom.People.GIANT || people == Kingdom.People.DEMON ? 0.3 : people == Kingdom.People.ELF ? -0.15 : 0.0);
         return (npc.getUUID().getMostSignificantBits() >>> 20 & 1023) / 1024.0 < courage;
@@ -161,6 +165,11 @@ public final class Mind {
         return roll < 4 ? Mood.CONTENTO : roll < 8 ? Mood.TRANQUILO : roll < 9 ? Mood.CANSADO : Mood.ENOJADO;
     }
 
+    /** En lo que tenia guardado no hay nada de nadie. */
+    public boolean isStranger(CompoundTag saved) {
+        return saved.getAllKeys().stream().noneMatch(key -> saved.get(key) instanceof CollectionTag<?> list && !list.isEmpty() || saved.get(key) instanceof CompoundTag some && !some.isEmpty());
+    }
+
     // ------------------------------------------------------------------ los suyos
 
     /** Su gente: alguien con el mismo apellido es su sangre, y ademas una pareja, amistad o rivalidad. Se decide una vez, para los dos. */
@@ -171,6 +180,14 @@ public final class Mind {
                     o -> o != npc && o.isAlive() && o.isAlliedTo(npc) && !o.getName().getString().equals(npc.getName().getString()));
             near.sort(Comparator.comparing(FactionNpcEntity::getUUID));
             String surname = surname(npc);
+            if (npc.isBaby()) {
+                // lo cria alguien de su apellido, o el que haya; y de amigo, otro chico
+                near.stream().filter(o -> !o.isBaby() && !o.isGuard() && o.mind().accepts(npc, Kin.Bond.HIJO)).min(Comparator.comparing(o -> !surname(o).equals(surname)))
+                        .ifPresent(o -> tie(o, Kin.Bond.PADRES));
+                near.stream().filter(o -> o.isBaby() && o.mind().accepts(npc, Kin.Bond.AMIGO)).findFirst().ifPresent(o -> tie(o, Kin.Bond.AMIGO));
+                return kin;
+            }
+            near.removeIf(FactionNpcEntity::isBaby);
             near.stream().filter(o -> surname(o).equals(surname) && o.mind().accepts(npc, Kin.Bond.HERMANO)).findFirst().ifPresent(o -> tie(o, Kin.Bond.HERMANO));
             int roll = Math.floorMod(npc.getUUID().hashCode() >>> 13, 10);
             Kin.Bond bond = roll < 4 ? Kin.Bond.PAREJA : roll < 7 ? Kin.Bond.AMIGO : roll < 9 ? Kin.Bond.RIVAL : null;
@@ -196,7 +213,7 @@ public final class Mind {
         if (mind.kin == null) {
             mind.kin = new ArrayList<>();
         }
-        mind.kin.add(new Kin(npc.getUUID(), npc.getName().getString(), bond));
+        mind.kin.add(new Kin(npc.getUUID(), npc.getName().getString(), bond.back()));
     }
 
     /** Murio alguien de la ciudad: si era de los suyos, lo llora. */
@@ -223,7 +240,7 @@ public final class Mind {
 
     /** Sin nada mejor que hacer que charlar. */
     public boolean isFree() {
-        return isAtPeace() && !npc.isArcher() && partner == null && !npc.isSleeping();
+        return isAtPeace() && !npc.isArcher() && !npc.isBaby() && partner == null && !npc.isSleeping();
     }
 
     /** Nada lo apura: puede irse a dormir o a que lo curen. */

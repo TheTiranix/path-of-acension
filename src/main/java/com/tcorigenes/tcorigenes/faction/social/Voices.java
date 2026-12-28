@@ -37,7 +37,7 @@ public enum Voices {
         }
         npc.voice = this;
         npc.voiceUntil = npc.tickCount + LENGTH;
-        SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("tcorigenes", sound(npc.isFemale())));
-        npc.playSound(sound, volume, 0.92F + 0.16F * Math.floorMod(npc.getUUID().hashCode() >>> 5, 100) / 100.0F);
+        SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("tcorigenes", sound(npc.isFemale() || npc.isBaby())));
+        npc.playSound(sound, volume, (npc.isBaby() ? 1.34F : 0.92F) + 0.16F * Math.floorMod(npc.getUUID().hashCode() >>> 5, 100) / 100.0F);
     }
 }

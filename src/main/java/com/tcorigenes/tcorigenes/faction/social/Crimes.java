@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -197,6 +198,15 @@ public final class Crimes {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && event.getLevel().getBlockEntity(event.getPos()) instanceof PrivateChestBlockEntity chest) {
             theft(player, chest);
+        }
+    }
+
+    /** Le quiso pegar a un chico: no lo lastima, pero es una agresion como cualquier otra. */
+    public static void scare(FactionNpcEntity child, LivingEntity by) {
+        Voices.SCREAM.from(child);
+        if (by instanceof ServerPlayer player && !player.isCreative()) {
+            react(child, player, Crime.ASSAULT);
+            commit(player, child.getKingdom(), Crime.ASSAULT, child);
         }
     }
 

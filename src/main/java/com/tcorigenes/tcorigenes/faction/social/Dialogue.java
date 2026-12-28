@@ -104,7 +104,7 @@ public final class Dialogue {
             npc.mind().listen(null);
             npc.mind().dialogue = null;
             if (choice < 0 && talk.turn > 1 && npc.isAlive() && !talk.isCold()) {
-                Speech.say(npc, Speech.line(npc, "adios"));
+                Speech.say(npc, Speech.line(npc, npc.isBaby() ? "nino.adios" : "adios"));
             }
         } else if (turn == talk.turn && choice < talk.choices.size() && talk.choices.get(choice).enabled) {
             npc.mind().listen(player);
@@ -158,6 +158,10 @@ public final class Dialogue {
         int attitude = mind.attitude(player);
         long last = memory.seen;
         memory.seen = npc.level().getGameTime();
+        if (npc.isBaby()) {
+            child(line(isCold() ? "nino.miedo" : attitude >= Bonds.FRIEND ? "nino.amigo" : "nino.saludo", player.getName()));
+            return;
+        }
         Kin lost = mind.mourned();
         boolean away = last > 0 && memory.seen - last > 72000;
         if (memory.favor >= 0 && day() - memory.favorDay > FAVOR_DAYS) {
@@ -199,7 +203,38 @@ public final class Dialogue {
         return race == NpcRaces.of(npc) && race != Race.HUMANO;
     }
 
+    /** Con un chico se habla de otras cosas: como se llama, a que juega, un cuento. Ni favores, ni acompañar, ni chismes de grandes. */
+    private void child(Component said) {
+        choices.clear();
+        if (isCold()) {
+            add(Kind.TALK, "perdon", this::sorry);
+        } else {
+            add(Kind.ASK, "nino.quien", () -> child(line("nino.soy", npc.getName())));
+            add(Kind.ASK, "nino.juego", () -> child(line("nino.juego")));
+            add(Kind.ASK, "familia", () -> child(family()));
+            add(Kind.TALK, "nino.cuento", () -> {
+                boolean first = memory.talkDay != day();
+                memory.talkDay = day();
+                if (first) {
+                    Bonds.react(npc, player, 4);
+                }
+                child(line(first ? "nino.cuento" : "nino.otro_dia"));
+            });
+        }
+        ItemStack held = player.getMainHandItem();
+        if (!held.isEmpty()) {
+            add(Kind.GIFT, "regalar", () -> child(line(Bonds.gift(npc, player, memory).equals("regalo_feo") ? "nino.regalo_feo" : "nino.regalo", player.getName())), held.getHoverName());
+        }
+        add(Kind.BYE, "chau", () -> {
+        });
+        send(said);
+    }
+
     private void root(Component said) {
+        if (npc.isBaby()) {
+            child(said);
+            return;
+        }
         choices.clear();
         if (isCold()) {
             add(Kind.ASK, "que_pasa", () -> {
@@ -388,13 +423,13 @@ public final class Dialogue {
     private Component family() {
         List<Kin> kin = mind.kin();
         if (kin.isEmpty()) {
-            return line("familia.nadie");
+            return line(npc.isBaby() ? "nino.solo" : "familia.nadie");
         }
         Kin one = kin.get(Math.floorMod(memory.families++, kin.size()));
         if (one.lost >= 0) {
-            return line("luto", one.name);
+            return line(npc.isBaby() ? "nino.luto" : "luto", one.name);
         }
-        MutableComponent out = line(one.key(), Component.literal(one.name).withStyle(ChatFormatting.GOLD)).copy();
+        MutableComponent out = line(npc.isBaby() && one.bond == Kin.Bond.AMIGO ? "nino.amiguito" : one.key(), Component.literal(one.name).withStyle(ChatFormatting.GOLD)).copy();
         Entity body = player.serverLevel().getEntity(one.id);
         if (body != null && body.distanceToSqr(player) > 36.0) {
             out.append(Component.translatable("pa.habla.anda", heading(body.position()), steps(body.distanceTo(player))));
@@ -532,7 +567,7 @@ public final class Dialogue {
 
     /** Su oficio, con genero: el de un vecino sale de su UUID. Sirve en los dos lados. */
     public static Component trade(FactionNpcEntity npc) {
-        String trade = Talks.job(npc);
+        String trade = npc.isBaby() ? "nino" : Talks.job(npc);
         if (trade.equals("vecino")) {
             trade = TRADES[Math.floorMod(npc.getUUID().hashCode() >>> 9, TRADES.length)];
         }

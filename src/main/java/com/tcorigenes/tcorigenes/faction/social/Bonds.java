@@ -46,7 +46,7 @@ public final class Bonds {
 
     static void react(FactionNpcEntity npc, ServerPlayer player, int amount) {
         npc.mind().addBond(player, amount);
-        ((ServerLevel) npc.level()).sendParticles(amount > 0 ? ParticleTypes.HEART : ParticleTypes.ANGRY_VILLAGER,
+        ((ServerLevel) npc.level()).sendParticles(amount > 0 ? npc.isBaby() ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.HEART : ParticleTypes.ANGRY_VILLAGER,
                 npc.getX(), npc.getEyeY() + 0.5, npc.getZ(), Mth.clamp(Math.abs(amount) / 2, 1, 6), 0.3, 0.2, 0.3, 0.0);
         (amount > 0 ? Voices.YES : Voices.NO).from(npc);
     }

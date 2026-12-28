@@ -1,6 +1,6 @@
 // Se corre dentro de Blockbench: eval(require('fs').readFileSync('.../blockbench.js','utf8')); despues npc.sheet([...]) o npc.save()
 globalThis.npc = (() => {
-  const fs = require('fs'), ROOT = 'D:/Minecraft/CaidaDeLosDioses/', DIR = ROOT + 'build/npc/';
+  const fs = require('fs'), ROOT = globalThis.npcRoot || 'D:/Minecraft/CaidaDeLosDioses/', DIR = ROOT + 'build/npc/';
   const RACE = {horns: 'd', tail: 'd', ears: 'e', halo: 'a', wing_r: 'a', wing_l: 'a'};
   const specs = () => JSON.parse(fs.readFileSync(DIR + 'spec.json', 'utf8'));
   const tex = (n, l) => new Texture({name: n + '_' + l}).fromDataURL('data:image/png;base64,' + fs.readFileSync(DIR + 'tex/' + n + '_' + l + '.png', 'base64')).add(false);
@@ -37,10 +37,11 @@ globalThis.npc = (() => {
       Canvas.updateAll();
       return Cube.all.length;
     },
-    save() {
+    save(only = '') {
       const out = [];
       fs.mkdirSync(ROOT + 'tools/npc_models/bbmodel', {recursive: true});
       for (const s of specs()) {
+        if (!s.name.endsWith(only)) continue;
         project('geckolib_model', s.name, s.W, s.H);
         const ts = s.looks.map(l => tex(s.name, l));
         build(s, null, ts[0]);

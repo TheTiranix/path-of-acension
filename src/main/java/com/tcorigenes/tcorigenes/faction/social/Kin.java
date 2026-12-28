@@ -7,7 +7,14 @@ import net.minecraft.nbt.CompoundTag;
 
 /** Alguien importante en la vida de un habitante. Es otro habitante de verdad de la misma ciudad, y el lazo es de ida y vuelta (ver Mind.kin). */
 final class Kin {
-    enum Bond { HERMANO, PAREJA, AMIGO, RIVAL }
+    /** PADRES: del chico al grande que lo cria; HIJO, al reves. */
+    enum Bond {
+        HERMANO, PAREJA, AMIGO, RIVAL, PADRES, HIJO;
+
+        Bond back() {
+            return this == PADRES ? HIJO : this == HIJO ? PADRES : this;
+        }
+    }
 
     final UUID id;
     final String name;

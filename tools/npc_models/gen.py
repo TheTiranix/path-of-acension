@@ -1,12 +1,13 @@
 """Genera los modelos y texturas de los habitantes de los reinos.
 
 build/npc/spec.json es para armarlos en Blockbench (ver blockbench.js); al mod van assets/tcorigenes/npc/models.json
-y textures/entity/npc/<reino>_<m|f|g>_<variante>.png (ver NpcModels).
+y textures/entity/npc/<reino>_<m|f|g|k|n>_<variante>.png (k y n: nene y nena, de kids.py) (ver NpcModels).
 """
 import json
 import os
 from multiprocessing import Pool
 from PIL import Image
+import kids
 import people
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -16,7 +17,7 @@ ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'tcorigenes')
 
 def kingdom(i):
     fn, specs = people.ALL[i], []
-    for m in fn():
+    for m in (*fn(), *map(kids.settle, kids.KIDS[fn.__name__]())):
         if m.name.endswith('_f'):
             people.bust(m)
         m.pack()

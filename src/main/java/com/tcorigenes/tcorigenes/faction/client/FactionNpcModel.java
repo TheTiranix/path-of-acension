@@ -150,6 +150,11 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         armL.zRot = -0.09F - breath;
         foreR.xRot = -0.12F - amount * 0.35F;
         foreL.xRot = -0.12F - amount * 0.35F;
+        if (npc.isBaby()) { // los chicos corren con los brazos sueltos y la cabeza bamboleando
+            armR.zRot += amount * 0.35F;
+            armL.zRot -= amount * 0.35F;
+            head.zRot = Mth.cos(limbSwing * 0.6662F) * amount * 0.06F;
+        }
         if (npc.isAggressive()) {
             armR.xRot -= 0.7F;
         }

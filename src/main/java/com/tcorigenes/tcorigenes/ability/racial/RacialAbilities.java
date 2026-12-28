@@ -337,7 +337,7 @@ public final class RacialAbilities {
         Vec3 look = player.getViewVector(1.0F);
         Vec3 end = eye.add(look.scale(GRAB_RANGE));
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, player.getBoundingBox().expandTowards(look.scale(GRAB_RANGE)).inflate(1.0),
-                e -> e instanceof Mob && e.isAlive() && !e.isSpectator(), GRAB_RANGE * GRAB_RANGE);
+                e -> e instanceof Mob && e.isAlive() && !e.isSpectator() && !(e instanceof FactionNpcEntity npc && npc.isBaby()), GRAB_RANGE * GRAB_RANGE);
         if (hit == null || !(hit.getEntity() instanceof Mob mob)) {
             say(player, "no_target");
             return false;

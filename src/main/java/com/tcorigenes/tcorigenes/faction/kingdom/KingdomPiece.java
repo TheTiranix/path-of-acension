@@ -81,10 +81,10 @@ public class KingdomPiece extends StructurePiece {
     private static final int LEAVES = 10;
     private static final int MAX_FOUNDATION = 40;
     /** Cuantos vecinos nacen en la calle y adentro de los edificios, y cuantos de cada oficio: las tres primeras son del casco segun el tamaño, las otras de cada barrio. */
-    private static final int[] PEOPLE = {8, 24, 40, 1, 4, 9};
-    private static final int[] INDOORS = {3, 10, 18, 1, 2, 5};
-    private static final int[] GUARDS = {3, 10, 18, 0, 2, 4};
-    private static final int[] ARCHERS = {2, 6, 10, 0, 1, 2};
+    private static final int[] PEOPLE = {9, 27, 44, 1, 5, 10};
+    private static final int[] INDOORS = {3, 11, 20, 1, 2, 6};
+    private static final int[] GUARDS = {3, 11, 20, 0, 2, 4};
+    private static final int[] ARCHERS = {2, 7, 11, 0, 1, 2};
     private static final int[] MAGES = {0, 1, 3, 0, 0, 0};
     private static final int[] BUILDERS = {1, 3, 5, 0, 1, 1};
     private static final int[] HEALERS = {1, 2, 3, 0, 0, 1};
@@ -975,7 +975,7 @@ public class KingdomPiece extends StructurePiece {
             FactionNpcEntity npc = ModEntityTypes.FACTION_NPC.get().create(level.getLevel());
             if (npc != null) {
                 npc.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F); // antes de vestirlo: el equipo depende de donde esta
-                npc.settle(Kingdom.byId(kingdom), spot.job(), random);
+                npc.settle(Kingdom.byId(kingdom), spot.job(), random, part != OUTPOST && spot.job() == Blueprint.Job.CITIZEN && random.nextFloat() < FactionNpcEntity.CHILDREN);
                 if (spot.archer()) {
                     npc.arm();
                 }
@@ -983,7 +983,7 @@ public class KingdomPiece extends StructurePiece {
                     npc.enlist();
                 }
                 npc.setHome(at);
-                Mob mount = mount(level, plan.bp, spot, random);
+                Mob mount = npc.isBaby() ? null : mount(level, plan.bp, spot, random);
                 if (mount == null) {
                     level.addFreshEntity(npc);
                 } else {
