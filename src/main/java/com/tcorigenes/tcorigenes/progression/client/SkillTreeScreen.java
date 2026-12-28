@@ -111,7 +111,7 @@ public class SkillTreeScreen extends Screen {
         cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("pa.msg.c111e0ab9d"), button -> pending.clear())
                 .bounds(centerX + 5, y, 100, 20).build());
         if (inBed) {
-            this.addRenderableWidget(Button.builder(Component.translatable("pa.arbol.dormir"), button -> onClose()).bounds(this.width - 176, 32, 168, 20).build());
+            this.addRenderableWidget(Button.builder(Component.translatable("pa.arbol.dormir"), button -> onClose()).bounds(this.width - 176, 52, 168, 20).build());
         }
         // abajo: una pestaña por fase
         int pageY = this.height - 28;

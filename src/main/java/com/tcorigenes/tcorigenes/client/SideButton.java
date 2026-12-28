@@ -15,7 +15,8 @@ import net.minecraft.network.chat.Component;
  */
 final class SideButton extends Button {
     static final int GAP = 4;
-    private static final int BOOK = 150, PANEL = 131, MARGIN = 2, NARROWEST = 44;
+    /** El libro de recetas, con las pestañas que le salen a la izquierda, y el panel de atributos. */
+    private static final int BOOK = 180, PANEL = 131, MARGIN = 2, NARROWEST = 44;
     /** Si el panel de atributos (Apothic Attributes) esta abierto; null si no esta el mod. */
     @Nullable
     private static final Field PANEL_OPEN = panelOpen();

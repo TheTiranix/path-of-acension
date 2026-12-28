@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import com.tcorigenes.tcorigenes.dream.HombreAlargadoEntity;
 import com.tcorigenes.tcorigenes.faction.client.NpcNames;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.hell.Guardian;
@@ -65,7 +66,7 @@ public final class MobLevelDisplay {
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
         Entity entity = event.getEntity();
-        if (entity.getId() != targetedId || !(entity instanceof Mob monster) || entity instanceof Guardian || entity instanceof GodBossEntity) {
+        if (entity.getId() != targetedId || !(entity instanceof Mob monster) || entity instanceof Guardian || entity instanceof GodBossEntity || entity instanceof HombreAlargadoEntity) {
             return;
         }
         int level = 1;

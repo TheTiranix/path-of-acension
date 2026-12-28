@@ -35,6 +35,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -197,6 +198,11 @@ public final class BedScene {
             return;
         }
         AbstractClientPlayer player = (AbstractClientPlayer) event.getEntity();
+        Minecraft mc = Minecraft.getInstance();
+        if (player == mc.player && mc.options.getCameraType().isFirstPerson()) {
+            event.setCanceled(true); // dormido, el juego dibuja su cuerpo tambien en primera persona: se veria la cara por dentro
+            return;
+        }
         Vec3 feet = player.getPosition(event.getPartialTick());
         Body body = body(scene, scene.time + event.getPartialTick());
         Vec3 hip = hip(scene, body, feet).subtract(feet);
@@ -211,6 +217,11 @@ public final class BedScene {
         float yaw = yaw(scene, body, feet);
         player.yBodyRot = player.yBodyRotO = yaw;
         player.yHeadRot = player.yHeadRotO = yaw + body.look;
+    }
+
+    @SubscribeEvent
+    public static void onHand(RenderHandEvent event) {
+        event.setCanceled(event.isCanceled() || mine() != null);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

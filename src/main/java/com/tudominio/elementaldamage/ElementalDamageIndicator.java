@@ -10,8 +10,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * El cartelito de daño propio: aparece SOLO cuando el golpe fue de un elemento (fuego, hielo, etc) o critico, con cuanto fue de ESE tipo; el total lo muestra otro mod. Desde aca solo se avisa:
- * lo dibuja cada cliente (client.DamagePops). Antes cada cartel era un soporte de armadura invisible.
+ * Los carteles de daño: cada elemento con cuanto fue de ESE tipo, el critico, y lo demas como un numero solo. Desde aca se avisa: lo dibuja cada cliente (client.DamagePops). Antes cada cartel era un soporte de armadura invisible.
  */
 public final class ElementalDamageIndicator {
     /** En el orden de client.DamagePops.Kind. */
@@ -19,6 +18,13 @@ public final class ElementalDamageIndicator {
             ModDamageTypes.LUNAR, ModDamageTypes.EARTH, ModDamageTypes.AIR, ModDamageTypes.ELECTRIC, ModDamageTypes.NATURAL);
 
     private ElementalDamageIndicator() {
+    }
+
+    /** Lo que no es de ningun elemento: el numero, sin simbolo. */
+    public static void showPlain(LivingEntity target, float amount) {
+        if (amount > 0.0F) {
+            send(target, KINDS.size(), amount, false);
+        }
     }
 
     /** Cartel del golpe critico fisico (punto debil). */

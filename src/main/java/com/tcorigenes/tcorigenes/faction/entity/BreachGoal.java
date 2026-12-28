@@ -34,7 +34,7 @@ class BreachGoal extends Goal {
     private static final int LONGEST = 160;
     /** Consultas quieto antes de romper: van tick por medio, son dos segundos. */
     private static final int STILL = 20, GIANT_STILL = 7;
-    private static final double NEAR = 20.0;
+    private static final double NEAR = 20.0, CLIMB = 2.0;
     /** Mas duro que esto (obsidiana reforzada, piedra base) no lo intenta. */
     private static final float HARDEST = 60.0F;
     private final FactionNpcEntity npc;
@@ -69,6 +69,9 @@ class BreachGoal extends Goal {
             }
             if (++stuck < (tall() > 2 ? GIANT_STILL : STILL)) {
                 return false;
+            }
+            if (target.getY() > npc.getY() + CLIMB && Footing.isFree(npc, npc.position().add(0.0, 1.1, 0.0))) {
+                return false; // esta arriba y hay lugar: picar la base no sirve, sube con tablones (ParkourGoal)
             }
             block = towards(target);
         } else {

@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.ClimateImmunity;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.RacialElemental;
+import com.tcorigenes.tcorigenes.core.WeakPointManager;
 import com.tcorigenes.tcorigenes.core.WeaponElemental;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -31,6 +32,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -131,8 +133,13 @@ public class ElementalDamageEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFinalDamage(LivingDamageEvent event) {
         ResourceKey<DamageType> element = event.getSource().typeHolder().unwrapKey().orElse(null);
-        if (element != null && ModDamageTypes.ALL.contains(element) && !event.getEntity().level().isClientSide()) {
+        if (event.getEntity().level().isClientSide()) {
+            return;
+        }
+        if (element != null && ModDamageTypes.ALL.contains(element)) {
             ElementalDamageIndicator.show(event.getEntity(), element, event.getAmount());
+        } else if (!(event.getSource().getEntity() instanceof Mob) && !WeakPointManager.isCriticalNow(event.getEntity())) { // entre ellos no: en una batalla taparian todo
+            ElementalDamageIndicator.showPlain(event.getEntity(), event.getAmount());
         }
     }
 

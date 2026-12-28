@@ -33,6 +33,8 @@ class ParkourGoal extends Goal {
     private int planks;
     private int pause;
     private double base;
+    /** El tablon siguiente, al cruzar: MoveControl se olvida en cada tick. */
+    private Vec3 next;
     private boolean done;
 
     ParkourGoal(FactionNpcEntity npc) {
@@ -107,6 +109,7 @@ class ParkourGoal extends Goal {
         npc.getNavigation().stop();
         planks = 0;
         pause = 0;
+        next = null;
         done = false;
         if (leap != null) {
             jump();
@@ -194,18 +197,21 @@ class ParkourGoal extends Goal {
     }
 
     private void bridge(LivingEntity target) {
+        if (next != null) {
+            npc.getMoveControl().setWantedPosition(next.x, next.y, next.z, 0.9);
+        }
         if (pause-- > 0) {
             return;
         }
         pause = 7;
         double dx = target.getX() - npc.getX(), dz = target.getZ() - npc.getZ();
         Direction way = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Direction.EAST : Direction.WEST : dz > 0 ? Direction.SOUTH : Direction.NORTH;
-        BlockPos next = npc.blockPosition().relative(way), under = next.below();
-        if (npc.level().getBlockState(under).getCollisionShape(npc.level(), under).isEmpty() && !place(under) || !Footing.isFree(npc, Vec3.atBottomCenterOf(next)) || Math.hypot(dx, dz) < 1.5) {
+        BlockPos ahead = npc.blockPosition().relative(way), under = ahead.below();
+        if (npc.level().getBlockState(under).getCollisionShape(npc.level(), under).isEmpty() && !place(under) || !Footing.isFree(npc, Vec3.atBottomCenterOf(ahead)) || Math.hypot(dx, dz) < 1.5) {
             done = true;
             return;
         }
-        npc.getMoveControl().setWantedPosition(next.getX() + 0.5, npc.getY(), next.getZ() + 0.5, 0.9);
+        next = Vec3.atBottomCenterOf(ahead);
         done = planks > 0 && npc.level().getBlockState(under.relative(way)).isFaceSturdy(npc.level(), under.relative(way), Direction.UP); // llego al otro lado
     }
 

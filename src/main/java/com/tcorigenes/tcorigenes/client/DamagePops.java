@@ -37,7 +37,7 @@ public final class DamagePops {
     /** Color de arriba y de abajo. El orden es el de la hoja y el de ElementalDamageIndicator.KINDS. */
     private enum Kind {
         FIRE(0xFFD98A, 0xE2371C), ICE(0xF4FDFF, 0x58C4EE), WATER(0xB4DAFF, 0x2470E4), LIGHT(0xFFFCE4, 0xF2BE2C), ENDER(0xE9B2FF, 0x7F22C0), LUNAR(0xEFEBFF, 0x9686FF),
-        EARTH(0xF3D6A2, 0xA5662C), AIR(0xFFFFFF, 0xAEC2C8), ELECTRIC(0xE0FFFF, 0x1FB4C6), NATURAL(0xDDF7A0, 0x4C9C28), OTHER(0xE0E0E0, 0x7E7E7E), CRITICAL(0xFFD2C0, 0xB0101C);
+        EARTH(0xF3D6A2, 0xA5662C), AIR(0xFFFFFF, 0xAEC2C8), ELECTRIC(0xE0FFFF, 0x1FB4C6), NATURAL(0xDDF7A0, 0x4C9C28), OTHER(0xFFF8EA, 0xBCA68C), CRITICAL(0xFFD2C0, 0xB0101C);
 
         final int top;
         final int bottom;
@@ -194,7 +194,7 @@ public final class DamagePops {
             y += Mth.cos(age * 11.0F) * jolt * 0.6F;
         }
         int alpha = (int) (fade * 255.0F);
-        float icon = ICON * unit * 0.86F, gap = 1.0F * unit, width = icon + gap;
+        float icon = pop.kind == Kind.OTHER ? 0.0F : ICON * unit * 0.86F, gap = 1.0F * unit, width = icon + gap; // un golpe comun: el numero solo
         for (int i = 0; i < pop.text.length(); i++) {
             width += WIDE[GLYPHS.indexOf(pop.text.charAt(i))] * unit;
         }
@@ -203,7 +203,9 @@ public final class DamagePops {
             quad(buffer, pose, x - wide / 2.0F, y - high * 0.62F, wide, high * 0.95F, 0, CELL_H + ICON, 160, 32, 0x7A0A12, 0x3A0408, (int) (alpha * 0.85F));
         }
         float pen = x - width / 2.0F;
-        quad(buffer, pose, pen, y - icon * 0.66F, icon, icon, pop.kind.ordinal() * ICON, CELL_H, ICON, ICON, pop.kind.top, pop.kind.bottom, alpha);
+        if (icon > 0.0F) {
+            quad(buffer, pose, pen, y - icon * 0.66F, icon, icon, pop.kind.ordinal() * ICON, CELL_H, ICON, ICON, pop.kind.top, pop.kind.bottom, alpha);
+        }
         pen += icon + gap;
         for (int i = 0; i < pop.text.length(); i++) {
             int glyph = GLYPHS.indexOf(pop.text.charAt(i));

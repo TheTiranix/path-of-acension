@@ -88,6 +88,7 @@
     "RatHandMixin",
     "TirelessMixin",
     "JeiOrderMixin",
-    "BedCameraMixin"
+    "BedCameraMixin",
+    "ValoriaDamageTextMixin"
   ]
 }

@@ -33,6 +33,8 @@ class ShootFromPostGoal extends Goal {
     /** Cuanto se aparta de su puesto el de la torre. */
     private static final double POST = 2.6;
     private static final int TRIES = 12;
+    /** Ticks sin verlo antes de ir a buscarlo. */
+    private static final int LOST = 45;
     private final FactionNpcEntity archer;
     private int rest;
     private int step;
@@ -40,6 +42,10 @@ class ShootFromPostGoal extends Goal {
     private int flee;
     private int breath;
     private int blind;
+    /** Hacia donde va: MoveControl se olvida en cada tick, hay que repetirselo. */
+    private Vec3 way;
+    private float hurry;
+    private boolean seeking;
 
     ShootFromPostGoal(FactionNpcEntity archer) {
         this.archer = archer;
@@ -57,6 +63,9 @@ class ShootFromPostGoal extends Goal {
         archer.setAggressive(true);
         step = archer.getRandom().nextInt(20);
         flee = 0;
+        blind = 0;
+        way = null;
+        seeking = false;
     }
 
     @Override
@@ -92,8 +101,26 @@ class ShootFromPostGoal extends Goal {
             if (archer.distanceToSqr(target) < CAUGHT * CAUGHT && breath <= 0 && run(target)) {
                 return;
             }
-            if (--step <= 0) {
+            if (blind > LOST && !isPosted()) { // desde aca no hay por donde: va hacia el hasta que lo vea
+                seeking = true;
+                way = null;
+                if (blind % 20 == 0 || archer.getNavigation().isDone()) {
+                    archer.getNavigation().moveTo(target, 1.05);
+                }
+            } else if (--step <= 0) {
                 step = move(target, sees) ? 16 + archer.getRandom().nextInt(26) : 10;
+            }
+        }
+        if (sees && seeking) {
+            seeking = false;
+            step = 0;
+            archer.getNavigation().stop();
+        }
+        if (way != null) {
+            if (archer.position().distanceToSqr(way) < 0.16) {
+                way = null;
+            } else {
+                archer.getMoveControl().setWantedPosition(way.x, way.y, way.z, hurry);
             }
         }
         boolean covered = archer.isUsingItem() && archer.getUsedItemHand() == InteractionHand.OFF_HAND;
@@ -118,11 +145,11 @@ class ShootFromPostGoal extends Goal {
     /** Un paso para el costado, o hacia atras o adelante si esta muy cerca o muy lejos: de varios lugares, el que tenga mejor tiro. */
     private boolean move(LivingEntity target, boolean sees) {
         RandomSource random = archer.getRandom();
-        if (random.nextFloat() < 0.6F) {
+        if (sees && random.nextFloat() < 0.6F) { // si no lo ve sigue para el mismo lado, hasta que se abra el angulo
             side = -side;
         }
         double far = archer.distanceTo(target), towards = Math.atan2(target.getZ() - archer.getZ(), target.getX() - archer.getX());
-        double wide = blind > 30 ? 6.0 : 3.2; // hace rato que no lo ve: se abre mas
+        double wide = sees ? 3.2 : 6.0; // no lo ve: se abre mas
         Vec3 best = null;
         double most = sees ? 0.5 : -100.0;
         for (int i = 0; i < TRIES; i++) {
@@ -141,7 +168,8 @@ class ShootFromPostGoal extends Goal {
         if (best == null) {
             return false;
         }
-        archer.getMoveControl().setWantedPosition(best.x, best.y, best.z, 0.95);
+        way = best;
+        hurry = 0.95F;
         return true;
     }
 
@@ -158,7 +186,8 @@ class ShootFromPostGoal extends Goal {
             if (to == null || archer.getRestrictCenter().distToCenterSqr(to.x, archer.getRestrictCenter().getY() + 0.5, to.z) > POST * POST * 2.0 || !Footing.isWalkable(archer, to)) {
                 return false;
             }
-            archer.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.25);
+            way = to;
+            hurry = 1.25F;
             return false;
         }
         Vec3 to = DefaultRandomPos.getPosAway(archer, 14, 6, target.position());
@@ -166,6 +195,7 @@ class ShootFromPostGoal extends Goal {
             return false;
         }
         archer.stopUsingItem();
+        way = null;
         flee = 32 + archer.getRandom().nextInt(16);
         return true;
     }

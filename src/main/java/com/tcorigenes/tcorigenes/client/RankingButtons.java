@@ -20,7 +20,7 @@ import net.minecraftforge.fml.ModList;
  * (ver ModJeiPlugin) para que su lista de items no los tape.
  */
 public final class RankingButtons {
-    public static final int WIDTH = 96;
+    public static final int WIDTH = 108;
     public static final int HEIGHT = 16;
 
     private RankingButtons() {
