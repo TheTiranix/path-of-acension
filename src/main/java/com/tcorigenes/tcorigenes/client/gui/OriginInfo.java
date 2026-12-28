@@ -30,6 +30,7 @@ public final class OriginInfo {
             case MALNACIDO -> "malnacido";
             case STONE_GIANT -> "stone_giant";
             case AUTOMATA -> "automata";
+            case RATA -> "rata";
         };
         return new ResourceLocation("tcorigenes", "textures/gui/origin/" + name + ".png");
     }
@@ -76,6 +77,7 @@ public final class OriginInfo {
             case ENDER_WARRIOR -> Tr.s("Un guerrero del vacío. El agua es su enemiga.");
             case MALNACIDO -> Tr.s("Nacido maldito, deforme y odiado por todos.");
             case STONE_GIANT -> Tr.s("Un coloso de piedra: lento, pero casi imparable.");
+            case RATA -> Tr.s("Chica, rápida y despreciada. Sobrevive a todo lo que mata a los demás.");
             case AUTOMATA -> Tr.s("Un gigante de engranajes al servicio de Deiros. La magia no puede tocarlo.");
         };
     }
@@ -160,6 +162,14 @@ public final class OriginInfo {
                 l.add(note(Tr.s("Habilidad racial (J): levanta el bloque que tiene enfrente y, al usarla otra vez, lo lanza. Recarga: 15 s.")));
                 l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de tierra.")));
                 l.add(minus(Tr.s("-10% de velocidad de movimiento, de ataque y de carga.")));
+            }
+            case RATA -> {
+                l.add(plus(Tr.s("+10% de velocidad de ataque. El 20% de su daño se convierte en natural.")));
+                l.add(plus(Tr.s("Inmune al veneno y al Wither.")));
+                l.add(plus(Tr.s("Mide un bloque: entra por cualquier agujero.")));
+                l.add(minus(Tr.s("-60% de vida y -20% de daño.")));
+                l.add(minus(Tr.s("Su fuerza llega a 50, como la de un Ritualista: no puede con armas ni armaduras pesadas.")));
+                l.add(minus(Tr.s("En los reinos le tienen desconfianza desde el principio, aunque no la atacan por eso.")));
             }
             case AUTOMATA -> {
                 l.add(plus(Tr.s("+14% de vida, +10% de daño.")));

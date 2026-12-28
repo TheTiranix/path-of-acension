@@ -34,6 +34,11 @@ public final class ModModelLayers {
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "demon_tail"), "main");
     public static final ModelLayerLocation ANGEL_HALO =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "angel_halo"), "main");
+    /** La rata humana: orejas y hocico con la piel del propio jugador; cola, nariz, dientes y bigotes aparte. */
+    public static final ModelLayerLocation RAT =
+            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "rat"), "main");
+    public static final ModelLayerLocation RAT_SKIN =
+            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "rat_skin"), "main");
     public static final ModelLayerLocation SIERVO_EYES =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "siervo_eyes"), "main");
     public static final int TAIL_SEGMENTS = 7;
@@ -71,6 +76,8 @@ public final class ModModelLayers {
         event.registerLayerDefinition(GodBossRenderer.layer("tempo"), GodModelData::tempo);
         event.registerLayerDefinition(DEMON_TAIL, ModModelLayers::createTailLayer);
         event.registerLayerDefinition(ANGEL_HALO, ModModelLayers::createHaloLayer);
+        event.registerLayerDefinition(RAT, ModModelLayers::createRatLayer);
+        event.registerLayerDefinition(RAT_SKIN, ModModelLayers::createRatSkinLayer);
         event.registerLayerDefinition(SIERVO_EYES, ModModelLayers::createEyesLayer);
         NpcModels.register(event);
     }
@@ -189,6 +196,41 @@ public final class ModModelLayers {
         root.addOrReplaceChild("eye_right", CubeListBuilder.create().texOffs(0, 0).addBox(1.0F, -4.0F, -4.4F, 2.0F, 1.0F, 0.1F), PartPose.ZERO);
         return LayerDefinition.create(mesh, 16, 16);
     }
+
+    /** Usa la piel del jugador: cada caja cae sobre la parte de la cara que le toca. */
+    private static LayerDefinition createRatSkinLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("snout", CubeListBuilder.create().texOffs(5, 8).addBox(-2.0F, -1.5F, -5.0F, 4.0F, 3.0F, 5.0F), PartPose.offsetAndRotation(0.0F, -1.9F, -3.6F, 0.12F, 0.0F, 0.0F));
+        root.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(7, 9).addBox(-1.5F, -1.0F, -2.0F, 3.0F, 2.0F, 2.0F), PartPose.offsetAndRotation(0.0F, -1.1F, -8.3F, 0.12F, 0.0F, 0.0F));
+        for (int side = -1; side <= 1; side += 2) {
+            root.addOrReplaceChild(side < 0 ? "right_ear" : "left_ear", CubeListBuilder.create().texOffs(0, 8).addBox(-2.5F, -5.0F, -0.5F, 5.0F, 5.0F, 1.0F),
+                    PartPose.offsetAndRotation(4.2F * side, -6.0F, 0.6F, -0.12F, -0.35F * side, 0.42F * side));
+        }
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    private static LayerDefinition createRatLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot(), head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
+        head.addOrReplaceChild("nose", CubeListBuilder.create().texOffs(16, 0).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 1.0F), PartPose.offset(0.0F, -1.2F, -10.2F));
+        head.addOrReplaceChild("teeth", CubeListBuilder.create().texOffs(16, 4).addBox(-1.0F, 0.0F, -0.5F, 2.0F, 2.0F, 1.0F), PartPose.offset(0.0F, -0.3F, -9.4F));
+        for (int side = -1; side <= 1; side += 2) {
+            String name = side < 0 ? "right_" : "left_";
+            head.addOrReplaceChild(name + "ear", CubeListBuilder.create().texOffs(24, 0).addBox(-1.5F, -4.0F, -0.56F, 3.0F, 3.0F, 0.0F),
+                    PartPose.offsetAndRotation(4.2F * side, -6.0F, 0.6F, -0.12F, -0.35F * side, 0.42F * side));
+            head.addOrReplaceChild(name + "whiskers", CubeListBuilder.create().texOffs(0, 8).mirror(side < 0).addBox(side < 0 ? -5.0F : 0.0F, -1.5F, 0.0F, 5.0F, 3.0F, 0.0F),
+                    PartPose.offsetAndRotation(1.5F * side, -1.4F, -8.4F, 0.0F, -0.45F * side, 0.0F));
+        }
+        PartDefinition tail = root;
+        for (int i = 0; i < RAT_TAIL; i++) {
+            float w = 2.0F - 0.3F * i;
+            tail = tail.addOrReplaceChild("tail_" + i, CubeListBuilder.create().texOffs(0, 0).addBox(-w / 2.0F, -w / 2.0F, 0.0F, w, w, 5.0F), i == 0 ? PartPose.offset(0.0F, 11.0F, 1.8F) : PartPose.offset(0.0F, 0.0F, 4.7F));
+        }
+        return LayerDefinition.create(mesh, 32, 16);
+    }
+
+    public static final int RAT_TAIL = 5;
 
     private static LayerDefinition createHornsLayer() {
         // Mas grandes que antes (1x3x1 -> 1.5x6x1.5) y un poco mas separados/curvados hacia atras.

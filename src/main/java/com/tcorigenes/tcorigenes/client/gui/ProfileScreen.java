@@ -127,6 +127,7 @@ public class ProfileScreen extends Screen {
             case ENDER_WARRIOR -> "ender";
             case STONE_GIANT -> "earth";
             case AUTOMATA -> "air";
+            case RATA -> "natural";
             default -> "none";
         };
     }

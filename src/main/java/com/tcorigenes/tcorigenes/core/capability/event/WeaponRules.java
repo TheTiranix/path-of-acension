@@ -55,7 +55,7 @@ public final class WeaponRules {
 
     /** Ritualista sin matrimonio y con mas de 75 de requerimiento: no puede usar lo que lleva. */
     private static int hardCap(Player player) {
-        return classOf(player) == PlayerClass.RITUALISTA_ARCANO && !isMarried(player) ? RITUALISTA_HARD_CAP : GENERAL_HARD_CAP;
+        return classOf(player) == PlayerClass.RITUALISTA_ARCANO && !isMarried(player) || RatRules.isRat(player) ? RITUALISTA_HARD_CAP : GENERAL_HARD_CAP;
     }
 
     private static boolean blockedByWeight(Player player) {

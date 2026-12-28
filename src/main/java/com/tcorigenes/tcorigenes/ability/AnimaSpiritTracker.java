@@ -31,6 +31,7 @@ public final class AnimaSpiritTracker {
             case ENDER_WARRIOR -> 0xD84BFF;
             case STONE_GIANT -> 0xC28B4A;
             case AUTOMATA -> 0x33FFD0;
+            case RATA -> 0xA9D06A;
             case HEREJE -> 0x5CFF6B;
             case MALNACIDO -> 0xB3122B;
             case DEVOTO -> 0xFFD24A;

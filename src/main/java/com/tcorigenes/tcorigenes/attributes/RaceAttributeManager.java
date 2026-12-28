@@ -181,6 +181,11 @@ public class RaceAttributeManager {
                             SPELL_POWER_MODIFIER_ID, "Autómata No Magic", -1.0, AttributeModifier.Operation.MULTIPLY_BASE)));
                 }
             }
+            case RATA -> { // el 20% del daño que pasa a natural esta en RacialElemental, la inmunidad en RatRules y el tamaño en EnderWarriorSize
+                add(player, toApply, health, HEALTH_MODIFIER_ID, "Rata Health", -0.60, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, attackDamage, ATTACK_DAMAGE_MODIFIER_ID, "Rata Damage", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, attackSpeed, ATTACK_SPEED_MODIFIER_ID, "Rata Attack Speed", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
+            }
             case MALNACIDO -> {
                 if (player.getPersistentData().getBoolean("malnacido_purificado")) {
                     // Anillo de Purificacion usado: se van los debuffs, +15% daño, +50% chance de

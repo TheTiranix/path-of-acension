@@ -477,6 +477,7 @@ public final class HudOverrides {
             case STONE_GIANT -> 0xB89060;
             case ENDER_WARRIOR -> 0xB050F0;
             case AUTOMATA -> 0x40D8E0;
+            case RATA -> 0xA88C78;
             case HEREJE -> 0xA8A8A8;
             default -> 0xD42A40;
         };

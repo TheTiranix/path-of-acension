@@ -51,6 +51,10 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
     private static final ResourceLocation EYES_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/siervo_eyes.png");
 
+    private static final ResourceLocation RAT_TEXTURE = ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/rat.png");
+
+    private final ModelPart rat;
+    private final ModelPart ratSkin;
     private final ModelPart crucifix;
     private final ModelPart tail;
     private final ModelPart halo;
@@ -63,6 +67,8 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
 
     public RaceFeaturesLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent, EntityModelSet modelSet) {
         super(parent);
+        this.rat = modelSet.bakeLayer(ModModelLayers.RAT);
+        this.ratSkin = modelSet.bakeLayer(ModModelLayers.RAT_SKIN);
         this.crucifix = modelSet.bakeLayer(ModModelLayers.CRUCIFIX);
         this.tail = modelSet.bakeLayer(ModModelLayers.DEMON_TAIL);
         this.halo = modelSet.bakeLayer(ModModelLayers.ANGEL_HALO);
@@ -107,6 +113,8 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             wings.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
             poseStack.popPose();
             renderHalo(poseStack, buffer, ageInTicks);
+        } else if (race == Race.RATA) {
+            renderRat(poseStack, buffer, packedLight, player, limbSwingAmount, ageInTicks);
         } else if (race == Race.DEVOTO) {
             renderCrucifix(poseStack, buffer, packedLight, limbSwing, limbSwingAmount, ageInTicks);
         } else if (race == Race.MALNACIDO && !ClientRaceData.isPurified(player.getUUID())) {
@@ -115,6 +123,30 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             renderGears(poseStack, buffer, packedLight, ageInTicks);
             renderCore(poseStack, buffer, ageInTicks);
         }
+    }
+
+    /** Hocico y orejas con la piel del jugador, bigotes que tiemblan y una cola que arrastra. */
+    private void renderRat(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player, float limbSwingAmount, float ageInTicks) {
+        ModelPart face = this.rat.getChild("head"), segment = this.rat;
+        float sniff = (float) Math.max(0.0, Math.sin(ageInTicks * 0.09F)) * (float) Math.sin(ageInTicks * 1.3F) * 0.12F;
+        face.getChild("left_whiskers").zRot = sniff;
+        face.getChild("right_whiskers").zRot = -sniff;
+        poseStack.pushPose();
+        this.getParentModel().head.translateAndRotate(poseStack);
+        this.ratSkin.render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(player.getSkinTextureLocation())), packedLight, OverlayTexture.NO_OVERLAY);
+        VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(RAT_TEXTURE));
+        face.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
+        poseStack.popPose();
+        float sway = 0.16F + Math.min(1.0F, limbSwingAmount) * 0.22F;
+        for (int i = 0; i < ModModelLayers.RAT_TAIL; i++) {
+            segment = segment.getChild("tail_" + i);
+            segment.yRot = (float) Math.sin(ageInTicks * 0.11F - i * 0.7F) * sway;
+            segment.xRot = i == 0 ? -0.75F : i < 3 ? 0.20F : 0.30F;
+        }
+        poseStack.pushPose();
+        this.getParentModel().body.translateAndRotate(poseStack);
+        this.rat.getChild("tail_0").render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(RAT_TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
+        poseStack.popPose();
     }
 
     /** Crucifijo dorado que cuelga del cuello y se mece un poco al caminar. */

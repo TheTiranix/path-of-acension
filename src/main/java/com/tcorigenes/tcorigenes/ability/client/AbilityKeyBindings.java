@@ -37,6 +37,10 @@ public class AbilityKeyBindings {
     public static final KeyMapping TOGGLE_SWEEP = new KeyMapping(
             "key.tcorigenes.toggle_sweep", InputConstants.Type.KEYSYM, InputConstants.KEY_COMMA, "key.categories.tcorigenes");
 
+    /** Un golpe critico que empuja hacia adelante (ver client.ImpulseKey). La tecla a la izquierda del 1. */
+    public static final KeyMapping IMPULSED_STRIKE = new KeyMapping(
+            "key.tcorigenes.impulsed_strike", InputConstants.Type.KEYSYM, InputConstants.KEY_GRAVE, "key.categories.tcorigenes");
+
     /** Abre la pantalla de perfil del personaje (raza, clase, progresion, favor y opciones de interfaz). */
     public static final KeyMapping OPEN_PROFILE = new KeyMapping(
             "key.tcorigenes.open_profile", InputConstants.Type.KEYSYM, InputConstants.KEY_O, "key.categories.tcorigenes");
@@ -48,6 +52,7 @@ public class AbilityKeyBindings {
         event.register(ACTIVATE_RACIAL);
         event.register(TOGGLE_KERES_SHADOWS);
         event.register(TOGGLE_SWEEP);
+        event.register(IMPULSED_STRIKE);
         event.register(OPEN_PROFILE);
     }
 

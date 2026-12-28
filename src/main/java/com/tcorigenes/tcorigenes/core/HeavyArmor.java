@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.core.capability.event.RatRules;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -60,6 +61,10 @@ public final class HeavyArmor {
     }
 
     public static int strengthOf(Player player) {
+        return RatRules.isRat(player) ? Math.min(50, classStrength(player)) : classStrength(player); // la rata, igual de debil que un ritualista
+    }
+
+    private static int classStrength(Player player) {
         PlayerClass cls = player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
                 .map(data -> data.getPlayerClass()).orElse(PlayerClass.NINGUNA);
         return switch (cls) {

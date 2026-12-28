@@ -58,7 +58,7 @@ public final class IntroContent {
                 race("Un vacío. Lo que hay detrás de las estrellas me mira.", "ENDER_WARRIOR:2,MALNACIDO:1"))));
         QUESTIONS.add(new Question("La luna sigue allí. ¿Cómo la mirás?", List.of(
                 race("Le rezo a Luna: su noche me cuida.", "SIERVO_DE_LA_LUNA:3,DEVOTO:1"),
-                race("Le temo. La oscuridad esconde cosas.", "HUMANO:2,MALNACIDO:1"),
+                race("Le temo. La oscuridad esconde cosas.", "HUMANO:2,MALNACIDO:1,RATA:3"),
                 race("Es una puerta. Del otro lado hay un vacío esperando.", "ENDER_WARRIOR:2,SIERVO_DE_LA_LUNA:1"),
                 race("Es una roca fría que gira. Nada más.", "AUTOMATA:2,HUMANO:1"),
                 race("Me ignora, como todo lo demás.", "HEREJE:2,MALNACIDO:2"))));
@@ -67,12 +67,12 @@ public final class IntroContent {
                 race("Dejaría que descansen en paz.", "DEVOTO:3,ANGEL:1"),
                 race("Me haría de piedra: lento, firme, eterno.", "STONE_GIANT:3"),
                 race("Los desarmaría con método hasta entender cómo funcionan.", "AUTOMATA:3,HUMANO:1"),
-                race("A mí también me trataron como a un resto. Que se pudran todos.", "MALNACIDO:3,HEREJE:1"))));
+                race("A mí también me trataron como a un resto. Que se pudran todos.", "MALNACIDO:3,HEREJE:1,RATA:2"))));
         QUESTIONS.add(new Question("El Padre de la Carne construyó el Aether y nos dejó la carne. ¿Qué pensás de Él?", List.of(
                 race("Quiero subir y ver su obra.", "ANGEL:3,DEVOTO:1"),
                 race("Le debo todo. Le serviré.", "DEVOTO:3"),
                 race("Un dios que abandona a sus hijos merece caer.", "HEREJE:3,DEMONIO:1"),
-                race("La carne es lo único real. Lo demás son excusas.", "MALNACIDO:2,STONE_GIANT:1,HUMANO:1"),
+                race("La carne es lo único real. Lo demás son excusas.", "MALNACIDO:2,STONE_GIANT:1,HUMANO:1,RATA:3"),
                 race("No es mi problema.", "HUMANO:3,AUTOMATA:1"))));
         QUESTIONS.add(new Question("Pater, Meidris, Filis y Luna siguen pidiendo ofrendas. ¿Contra quién alzarías la mano?", List.of(
                 race("Contra Pater, el Padre.", "HEREJE:2,DEMONIO:2"),
@@ -109,10 +109,10 @@ public final class IntroContent {
 
     /** Orden de preferencia ante empates (las razas secretas solo cuentan si superan el umbral). */
     private static final Race[] TIE_ORDER = {Race.HEREJE, Race.DEVOTO, Race.DEMONIO, Race.ANGEL, Race.SIERVO_DE_LA_LUNA,
-            Race.ENDER_WARRIOR, Race.MALNACIDO, Race.STONE_GIANT, Race.AUTOMATA, Race.HUMANO};
+            Race.ENDER_WARRIOR, Race.MALNACIDO, Race.STONE_GIANT, Race.AUTOMATA, Race.RATA, Race.HUMANO};
 
     private static boolean isSecret(Race race) {
-        return race == Race.ENDER_WARRIOR || race == Race.MALNACIDO || race == Race.STONE_GIANT || race == Race.AUTOMATA;
+        return race == Race.ENDER_WARRIOR || race == Race.MALNACIDO || race == Race.STONE_GIANT || race == Race.AUTOMATA || race == Race.RATA;
     }
 
     /** Raza y clase que dan estas respuestas, o null si el arreglo no es valido. */

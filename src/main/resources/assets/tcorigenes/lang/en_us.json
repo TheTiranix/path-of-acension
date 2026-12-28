@@ -2352,5 +2352,14 @@
   "block.tcorigenes.drowned_face": "Drowned Face",
   "block.tcorigenes.dry_earth": "Parched Earth",
   "block.tcorigenes.dust_soil": "Dusty Soil",
-  "block.tcorigenes.dry_stalk": "Dry Stalk"
+  "block.tcorigenes.dry_stalk": "Dry Stalk",
+  "key.tcorigenes.impulsed_strike": "Impulsed strike",
+  "pa.t.39ffc873fd": "Human Rat",
+  "pa.t.6fc61b5862": "Small, quick and despised. It survives everything that kills the rest.",
+  "pa.t.1e1dfc27e0": "+10% attack speed. 20% of its damage becomes nature damage.",
+  "pa.t.22691eda9f": "Immune to poison and Wither.",
+  "pa.t.a4c5c0ee9f": "One block tall: it fits through any hole.",
+  "pa.t.ced574ad79": "-60% health and -20% damage.",
+  "pa.t.bb01336871": "Its strength caps at 50, like a Ritualist: heavy weapons and armor are too much for it.",
+  "pa.t.3b46850414": "Kingdoms distrust it from the start, though they won't attack it for that."
 }

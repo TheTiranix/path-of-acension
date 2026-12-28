@@ -47,6 +47,7 @@ public final class RacialElemental {
                 }
             }
             case ENDER_WARRIOR -> convert(event, target, attacker, ModDamageTypes.ENDER_ELEMENTAL, 0.05F);
+            case RATA -> convert(event, target, attacker, ModDamageTypes.NATURAL, 0.20F);
             case STONE_GIANT -> convert(event, target, attacker, ModDamageTypes.EARTH, 0.10F);
             case AUTOMATA -> convert(event, target, attacker, ModDamageTypes.AIR,
                     0.10F * AutomataOverload.airMultiplier((Player) attacker));

@@ -11,7 +11,8 @@ public enum Race {
     ENDER_WARRIOR("Ender Warrior"),
     MALNACIDO("Malnacido"),
     STONE_GIANT("Gigante Rocoso"),
-    AUTOMATA("Autómata");
+    AUTOMATA("Autómata"),
+    RATA("Rata humana");
 
     private final String displayName;
 

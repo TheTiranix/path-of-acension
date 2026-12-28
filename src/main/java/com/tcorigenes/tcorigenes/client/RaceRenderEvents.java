@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -38,6 +39,7 @@ public final class RaceRenderEvents {
     // Cabeza "un poco" mas grande; brazo derecho claramente mas grande que el izquierdo (que queda normal).
     private static final float MALNACIDO_HEAD_SCALE = 1.15F;
     private static final float MALNACIDO_ARM_SCALE = 1.5F;
+    private static final float RAT_HEAD_SCALE = 1.18F;
 
     private RaceRenderEvents() {
     }
@@ -59,6 +61,11 @@ public final class RaceRenderEvents {
         if (race == Race.ENDER_WARRIOR) {
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(ENDER_WARRIOR_WIDTH_SCALE, ENDER_WARRIOR_HEIGHT_SCALE, ENDER_WARRIOR_WIDTH_SCALE);
+        } else if (race == Race.RATA) { // petisa y ancha, con la cabeza grande
+            event.getPoseStack().pushPose();
+            event.getPoseStack().scale(0.64F, EnderWarriorSize.RAT_SCALE, 0.64F);
+            setScale(event.getRenderer().getModel().head, RAT_HEAD_SCALE);
+            setScale(event.getRenderer().getModel().hat, RAT_HEAD_SCALE);
         } else if (race == Race.STONE_GIANT) {
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(1.25F, 1.25F, 1.25F);
@@ -110,7 +117,11 @@ public final class RaceRenderEvents {
     public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
         Player player = event.getEntity();
         Race race = ClientRaceData.get(player.getUUID());
-        if (race == Race.ENDER_WARRIOR || race == Race.STONE_GIANT || race == Race.AUTOMATA) {
+        if (race == Race.RATA) {
+            setScale(event.getRenderer().getModel().head, 1.0F);
+            setScale(event.getRenderer().getModel().hat, 1.0F);
+        }
+        if (race == Race.ENDER_WARRIOR || race == Race.STONE_GIANT || race == Race.AUTOMATA || race == Race.RATA) {
             event.getPoseStack().popPose();
         }
     }

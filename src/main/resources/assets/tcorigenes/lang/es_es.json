@@ -1620,5 +1620,6 @@
   "block.tcorigenes.drowned_face": "Rostro ahogado",
   "block.tcorigenes.dry_earth": "Tierra reseca",
   "block.tcorigenes.dust_soil": "Tierra polvorienta",
-  "block.tcorigenes.dry_stalk": "Tallo seco"
+  "block.tcorigenes.dry_stalk": "Tallo seco",
+  "key.tcorigenes.impulsed_strike": "Golpe impulsado"
 }
