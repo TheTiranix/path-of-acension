@@ -20,9 +20,11 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Matrix4f;
@@ -146,19 +148,20 @@ public final class DamagePops {
         });
     }
 
-    /** Desde donde se mira en este cuadro. */
+    /** Desde donde se mira en este cuadro. No en AFTER_LEVEL: ahi Forge no pasa el giro de la camara, y el numero solo caia en su lugar mirando al sur. */
     @SubscribeEvent
     public static void onLevel(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && !POPS.isEmpty()) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !POPS.isEmpty()) {
             VIEW.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
             eye = event.getCamera().getPosition();
             partial = event.getPartialTick();
         }
     }
 
-    @SubscribeEvent
-    public static void onGui(RenderGuiEvent.Pre event) {
-        if (POPS.isEmpty()) {
+    /** Con la viñeta y no en RenderGuiEvent: Gnetum guarda la interfaz y la renueva 10 veces por segundo, y el numero salia tarde y lejos del golpe. La viñeta no la guarda nunca. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onGui(RenderGuiOverlayEvent.Pre event) {
+        if (POPS.isEmpty() || event.getOverlay() != VanillaGuiOverlay.VIGNETTE.type()) {
             return;
         }
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);

@@ -62,7 +62,8 @@
     "SwingBrainMixin",
     "SwingOnceMixin",
     "GasMaskWornMixin",
-    "GasMaskItemMixin"
+    "GasMaskItemMixin",
+    "ValoriaMannequinMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

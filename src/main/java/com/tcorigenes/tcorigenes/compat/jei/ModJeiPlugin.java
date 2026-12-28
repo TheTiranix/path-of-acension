@@ -7,7 +7,6 @@ import com.tcorigenes.tcorigenes.compat.ItemStatRanking.ArmorCategory;
 import com.tcorigenes.tcorigenes.compat.ItemStatRanking;
 import com.tcorigenes.tcorigenes.compat.LightArmorSets;
 import com.tcorigenes.tcorigenes.core.Tr;
-import com.tcorigenes.tcorigenes.item.ModItems;
 import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import com.tudominio.testamentodelacarne.crafting.CraftingGate;
 import com.tudominio.testamentodelacarne.crafting.ModCrafting;
@@ -47,7 +46,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Categorias de JEI "Ordenado por daño" y "Ordenado por armadura" (esta ultima separada en
  * cascos, pecheras, pantalones, botas y otros), de menor a mayor. Se abren con los botones del
- * inventario (ver client.RankingButtons) o haciendo click en "usos" del Orbe / Anillo de Purificacion.
+ * inventario (ver client.RankingButtons).
  */
 @JeiPlugin
 public class ModJeiPlugin implements IModPlugin {
@@ -257,7 +256,7 @@ public class ModJeiPlugin implements IModPlugin {
         };
     }
 
-    /** Catalizadores: items que NUNCA aparecen en las listas (si no JEI filtra los "usos" a ese item). */
+    /** Las listas ordenadas no llevan: JEI esconde la categoria entera si el jugador no conoce ninguno de sus catalizadores, y el boton no abria nada. */
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         var tier2 = ModCrafting.TIER2_TABLE_ITEM.get();
@@ -270,12 +269,6 @@ public class ModJeiPlugin implements IModPlugin {
             for (var type : List.of(TIER2_CRAFTING, TIER3_CRAFTING, CELESTIAL_CRAFTING, RecipeTypes.CRAFTING)) {
                 registration.addRecipeCatalyst(celestialTable(), type);
             }
-        }
-        registration.addRecipeCatalysts(DAMAGE_SORT, ModItems.ORBE_DE_ORIGENES.get());
-        registration.addRecipeCatalysts(PROJECTILE_SORT, ModItems.ORBE_DE_ORIGENES.get());
-        registration.addRecipeCatalysts(MAGE_SETS, ModItems.ANILLO_DE_PURIFICACION.get());
-        for (ArmorCategory category : ArmorCategory.values()) {
-            registration.addRecipeCatalysts(ARMOR_SORT.get(category), ModItems.ANILLO_DE_PURIFICACION.get());
         }
     }
 }
