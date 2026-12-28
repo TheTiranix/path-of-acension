@@ -67,6 +67,7 @@ public class HombreAlargadoEntity extends Monster implements GeoEntity {
     private int stared;
     private int swing;
     private int path;
+    private int alone;
 
     public HombreAlargadoEntity(EntityType<? extends HombreAlargadoEntity> type, Level level) {
         super(type, level);
@@ -113,11 +114,12 @@ public class HombreAlargadoEntity extends Monster implements GeoEntity {
         super.customServerAiStep();
         LivingEntity prey = getTarget();
         if (prey == null || !prey.isAlive()) {
-            if (phase() != Phase.WATCH) {
+            if (phase() != Phase.WATCH && ++alone > 60) { // recien cargado tarda un momento en encontrar a quien seguia
                 enter(Phase.WATCH);
             }
             return;
         }
+        alone = 0;
         time++;
         getLookControl().setLookAt(prey, 40.0F, 40.0F);
         switch (phase()) {
