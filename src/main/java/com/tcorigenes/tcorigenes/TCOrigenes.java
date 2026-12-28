@@ -28,6 +28,7 @@ import com.tcorigenes.tcorigenes.client.hell.AlargadoRenderer;
 import com.tcorigenes.tcorigenes.client.hell.BarcaRenderer;
 import com.tcorigenes.tcorigenes.client.hell.CaronteRenderer;
 import com.tcorigenes.tcorigenes.client.hell.GuardianRenderer;
+import com.tcorigenes.tcorigenes.compat.GasMask;
 import com.tcorigenes.tcorigenes.compat.MagicBalance;
 import com.tcorigenes.tcorigenes.compat.MagicRestrictions;
 import com.tcorigenes.tcorigenes.compat.PlayerReviveCompat;
@@ -200,6 +201,7 @@ public class TCOrigenes {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(Networking::register);
+        event.enqueueWork(GasMask::setup);
         event.enqueueWork(() -> Attributes.KNOCKBACK_RESISTANCE.setSyncable(true)); // el viento de Ashen lo mueve cada cliente
         if (ModList.get().isLoaded("toughasnails")) {
             event.enqueueWork(TanCompat::registerClimate);

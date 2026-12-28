@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.compat.CuriosCompat;
 import com.tcorigenes.tcorigenes.compat.TanCompat;
-import com.tcorigenes.tcorigenes.core.ClimateImmunity;
 import com.tcorigenes.tcorigenes.effect.ModEffects;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,9 +39,9 @@ public final class AshenHazards {
     private AshenHazards() {
     }
 
-    /** Lentes o parecidos, puestos o en la ranura de ropa de la cabeza: un casco comun no tapa los ojos. */
+    /** Lentes o parecidos, puestos o en cualquier ranura de Curios: un casco comun no tapa los ojos. */
     public static boolean hasLenses(Player player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(LENSES) || ClimateImmunity.inCurios(player, EquipmentSlot.HEAD).is(LENSES);
+        return player.getItemBySlot(EquipmentSlot.HEAD).is(LENSES) || CuriosCompat.isEquipped(player, stack -> stack.is(LENSES));
     }
 
     @SubscribeEvent

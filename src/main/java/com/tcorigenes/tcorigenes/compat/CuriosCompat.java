@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.compat;
 
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -28,6 +29,11 @@ public final class CuriosCompat {
     public static boolean isEquipped(LivingEntity entity, Item item) {
         return ModList.get().isLoaded("curios")
                 && CuriosApi.getCuriosInventory(entity).map(handler -> handler.isEquipped(item)).orElse(false);
+    }
+
+    public static boolean isEquipped(LivingEntity entity, Predicate<ItemStack> what) {
+        return ModList.get().isLoaded("curios")
+                && CuriosApi.getCuriosInventory(entity).map(handler -> handler.isEquipped(what)).orElse(false);
     }
 
     /** Todos los lugares del slot con ese id estan ocupados (ej. guante izquierdo Y derecho en "hands"). */

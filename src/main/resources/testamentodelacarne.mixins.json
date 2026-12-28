@@ -60,7 +60,9 @@
     "RatEatingMixin",
     "SwingGoalMixin",
     "SwingBrainMixin",
-    "SwingOnceMixin"
+    "SwingOnceMixin",
+    "GasMaskWornMixin",
+    "GasMaskItemMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "burnt:gas_mask_armor_helmet",
+      "required": false
+    }
+  ]
+}
