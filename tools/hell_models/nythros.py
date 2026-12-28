@@ -195,7 +195,7 @@ def animations():
         'animation.nythros.ataque': anim(1.5, False, cuerpo=f((.45, -10, -26, 0), (.7, 16, 34, 0), (.95, 14, 30, 0), end(1.5)), cabeza=f((.45, 4, 18, 0), (.7, -8, -22, 0), end(1.5)), brazo_der=f((.45, -78, 0, 40), (.7, -6, 0, -58), (.95, -4, 0, -54), end(1.5)),
                                          antebrazo_der=f((.45, 24, 0, 0), (.7, 30, 0, 0), end(1.5)), **{f'ala_media_{n}1': f((.45, 0, s * 26, -s * 14), (.7, 0, -s * 22, s * 6), end(1.5)) for n, s in S}),
         # abre todas las alas y el libro: lo que estaba tapado queda a la vista
-        'animation.nythros.revelar': anim(2.4, False, cuerpo=f((.8, -12, 0, 0), (1.8, -12, 0, 0), end(2.4)), brazo_izq=f((.8, -46, 0, -20), (1.8, -46, 0, -20), end(2.4)), brazo_der=f((.8, -30, 0, 46), (1.8, -30, 0, 46), end(2.4)), cabeza=f((.8, -8, 0, 0), (1.8, -8, 0, 0), end(2.4)),
+        'animation.nythros.revelar': anim(2.4, False, cuerpo=f((.8, -12, 0, 0), (1.8, -12, 0, 0), end(2.4)), brazo_izq=f((.8, 14, 0, -58), (1.8, 14, 0, -58), end(2.4)), brazo_der=f((.8, 18, 0, 62), (1.8, 18, 0, 62), end(2.4)), antebrazo_izq=f((.8, 34, 0, 0), (1.8, 34, 0, 0), end(2.4)), antebrazo_der=f((.8, 30, 0, 0), (1.8, 30, 0, 0), end(2.4)), cabeza=f((.8, -8, 0, 0), (1.8, -8, 0, 0), end(2.4)),
                                           **{f'ala_{p}_{n}{j}': f((.8, 0, -s * y, -s * z), (1.8, 0, -s * y, -s * z), end(2.4)) for n, s in S for p, y, z in (('alta', 18, -46), ('media', 14, 16), ('baja', 16, 44)) for j in (1,)}),
     }
     base.update(hits); out = alive(base, 'animation.nythros.flotar')

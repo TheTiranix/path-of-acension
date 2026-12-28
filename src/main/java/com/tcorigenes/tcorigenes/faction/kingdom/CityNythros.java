@@ -454,7 +454,7 @@ final class CityNythros {
             s.box(0, 8, 2, 0, 10, 5, "air");
             s.box(0, 8, 3, 0, 10, 3, "light_blue_stained_glass_pane");
         }
-        eye(c, 0, 9, 4, 2);
+        eye(c, 0, 9, 3, 2);
         for (int y = 1; y <= h - 3; y++) {
             c.b(0, y, -2, "ladder[facing=south]");
             c.b(0, y, -3, "deepslate_tiles");

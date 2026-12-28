@@ -3,6 +3,10 @@
     "minecraft:ice_spikes",
     "minecraft:snowy_plains",
     "minecraft:snowy_taiga",
+    "minecraft:snowy_beach",
+    "minecraft:grove",
+    "minecraft:taiga",
+    "minecraft:old_growth_spruce_taiga",
     {
       "id": "twilightforest:glacier",
       "required": false
