@@ -42,7 +42,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 /** Lo que sabe hacer cada jugador. Se aprende analizando el objeto (client.AnalyzeKey) o leyendo un tomo entero (item.TomeItem); en creativo se sabe todo. */
 @Mod.EventBusSubscriber(modid = "tcorigenes")
 public final class Knowledge {
-    private static final String KEY = "pa_saberes", LEARNED = "objetos", READ = "tomos", SEEN = "vistos";
+    private static final String KEY = "pa_saberes", LEARNED = "objetos", READ = "tomos", SEEN = "vistos", MIGRATED = "al_dia";
     /** Lo que tarda en analizarse un objeto. El servidor perdona unos ticks de demora. */
     public static final int STUDY = 40;
     private static final int LAG = 8;
@@ -205,7 +205,9 @@ public final class Knowledge {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        boolean first = !player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).contains(KEY);
+        CompoundTag tag = saved(player); // con marca propia: antes de este evento otro mod pudo preguntar si sabe algo, y eso ya crea la etiqueta
+        boolean first = !tag.getBoolean(MIGRATED);
+        tag.putBoolean(MIGRATED, true);
         MINDS.remove(player.getUUID());
         Mind mind = mind(player);
         if (first) { // el que ya venia jugando no se olvida de lo que hizo, uso o junto
