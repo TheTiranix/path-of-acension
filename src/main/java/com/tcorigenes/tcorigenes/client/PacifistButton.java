@@ -3,7 +3,6 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -34,17 +33,11 @@ public final class PacifistButton {
             return;
         }
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) event.getScreen();
-        int left = screen.getGuiLeft();
-        // con el libro de recetas abierto ocupa ~147 px a la izquierda del inventario
-        if (screen instanceof InventoryScreen inventory && inventory.getRecipeBookComponent().isVisible()) {
-            left -= 150;
-        }
-        int x = Math.max(2, left - WIDTH - 4);
-        event.addListener(Button.builder(label(), button -> {
+        event.addListener(new SideButton(screen, screen.getGuiTop() + 4, WIDTH, HEIGHT, label(), button -> {
             Networking.sendToServer(new TogglePacifistPacket());
             // el servidor contesta con el estado real; mientras tanto se adelanta para que se vea el cambio
             active = !active;
             button.setMessage(label());
-        }).bounds(x, screen.getGuiTop() + 4, WIDTH, HEIGHT).build());
+        }));
     }
 }

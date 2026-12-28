@@ -57,6 +57,7 @@
 - **Mundo nuevo:** aparecés en la frontera entre cuatro reinos.
 - **Tidal Ossuary:** más oscuro cuanto más profundo.
 - **Ashen Realm:** no siempre hay polvo, y el calor borroso también se ve con shaders.
+- **Pantallas:** los botones de la izquierda del inventario se corren cuando abrís el panel de atributos o el libro de recetas, la frase de cada raza entra en su cuadro y el perfil muestra bien el elemento de la rata.
 - **Comandos:** `/debug primal_caves` y `/debug overworld`.
 - Romper bloques gasta tres veces menos estamina, los tentáculos del cielo son un 30 % más chicos y `/summon` de un meteorito ya cae.
 
