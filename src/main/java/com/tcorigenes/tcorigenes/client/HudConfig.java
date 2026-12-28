@@ -18,6 +18,8 @@ public final class HudConfig {
     public static final ForgeConfigSpec.ConfigValue<String> HEALTH_COLOR;
     /** Cada golpe alcanza a todos los que toca el arma; apagado, solo al que se apunta (TargetFinderMixin). */
     public static final ForgeConfigSpec.BooleanValue SWEEP;
+    /** Que lista de teclas del pack ya se puso (PackKeys). */
+    public static final ForgeConfigSpec.IntValue PACK_KEYS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -29,6 +31,8 @@ public final class HudConfig {
                 .define("healthColor", "gradient", value -> value instanceof String s && HEALTH_COLORS.contains(s));
         SWEEP = builder.comment("El golpe barre a todos los que alcanza el arma (false = solo al que apuntas). Se cambia con una tecla")
                 .define("sweep", true);
+        PACK_KEYS = builder.comment("Lista de teclas del pack que ya se puso (0 = ninguna: se ponen al abrir el juego)")
+                .defineInRange("packKeys", 0, 0, Integer.MAX_VALUE);
         SPEC = builder.build();
     }
 

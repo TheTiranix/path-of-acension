@@ -21,6 +21,9 @@ los mismos cambios. Los mods de terceros NO estan en este repo (ver `MODS.txt`).
 | `config/apotheosis/` | `config/apotheosis/` | Bosses invasores tambien en Twilight Forest y The Aether |
 | `config/twilightforest-common.toml` | `config/` | `cloudBlockPrecipitationDistance = 0`: con 32 miraba 32 bloques hacia arriba por cada criatura y cada tick |
 | `config/shouldersurfing-client.toml` | `config/` | La mira de la camara al hombro busca a 64 bloques y no a 400: lo hace varias veces por cuadro |
+| `config/tcorigenes-teclas.txt` | `config/` | Las teclas del pack, pensadas para un teclado 70%. El mod las pone una sola vez (`PackKeys`) y guarda las anteriores en `options_antes_de_las_teclas_1.txt`. Para que se vuelvan a poner en todos, subir el numero de `version` |
+| `config/controlflex/radial_menu/` | `config/controlflex/radial_menu/` | Las 3 ruedas de funciones: Tab, Y y U |
+| `legacy-kubejs/startup_scripts/ruedas_de_teclas.js` | `kubejs/startup_scripts/` | Hace que las ruedas funcionen con teclado: ControlFlex solo ejecuta lo elegido si hay un mando |
 | `ftbquests/` | `config/ftbquests/` | Quests, con 1 punto de habilidad en las que dan XP |
 | `fancymenu/` | `config/fancymenu/` | Menu principal tetrico (FancyMenu): fondo, logo, botones oscuros y ambiente sonoro en bucle. Recursos originales generados con `tools/gen_menu_assets.py` |
 | `legacy-kubejs/` | `kubejs/` | Scripts de KubeJS |

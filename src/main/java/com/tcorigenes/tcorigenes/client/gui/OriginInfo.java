@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.gui;
 
+import com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
@@ -62,6 +63,7 @@ public final class OriginInfo {
 
     private static Component line(String mark, int markColor, String text, int textColor) {
         MutableComponent c = Component.literal(mark).withStyle(Style.EMPTY.withColor(markColor).withBold(true));
+        text = text.replace("(J)", "(" + AbilityKeyBindings.ACTIVATE_RACIAL.getTranslatedKeyMessage().getString() + ")"); // la que tenga puesta el jugador
         return c.append(Component.literal(text).withStyle(Style.EMPTY.withColor(textColor)));
     }
 

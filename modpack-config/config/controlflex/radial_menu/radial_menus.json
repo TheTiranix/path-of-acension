@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "selectionStick": "BOTH",
+  "menus": [
+    {
+      "id": 1,
+      "name": "Personaje",
+      "mode": "HOLD",
+      "assignedLayer": "main",
+      "menuScale": 1.5,
+      "slots": [
+        {
+          "type": "keybinding",
+          "target": "key.tcorigenes:key.tcorigenes.open_profile",
+          "icon": "minecraft:player_head",
+          "name": "Perfil"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.tcorigenes:key.tcorigenes.open_ability_tree",
+          "icon": "minecraft:nether_star",
+          "name": "Árbol de habilidades"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.ftbquests:key.ftbquests.quests",
+          "icon": "minecraft:writable_book",
+          "name": "Misiones"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.curios:key.curios.open.desc",
+          "icon": "minecraft:amethyst_shard",
+          "name": "Accesorios"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.accessories:accessories.key.open_accessories_screen",
+          "icon": "minecraft:gold_nugget",
+          "name": "Accesorios (Aether)"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.valoria:key.valoria.bag_menu",
+          "icon": "minecraft:bundle",
+          "name": "Bolsa de joyas"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.advancements",
+          "icon": "minecraft:knowledge_book",
+          "name": "Logros"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.ftbteams:key.ftbteams.open_gui",
+          "icon": "minecraft:white_banner",
+          "name": "Equipo de jugadores"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Equipo",
+      "mode": "HOLD",
+      "assignedLayer": "main",
+      "menuScale": 1.5,
+      "slots": [
+        {
+          "type": "keybinding",
+          "target": "key.curiosbackslot:key.curiosbackslot.switch",
+          "icon": "minecraft:iron_sword",
+          "name": "Arma de la espalda"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.cataclysm:key.cataclysm.helmet_ability",
+          "icon": "minecraft:netherite_helmet",
+          "name": "Poder del casco"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.cataclysm:key.cataclysm.chestplate_ability",
+          "icon": "minecraft:netherite_chestplate",
+          "name": "Poder del peto"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.cataclysm:key.cataclysm.boots_ability",
+          "icon": "minecraft:netherite_boots",
+          "name": "Poder de las botas"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.valoria:key.valoria.jewelry",
+          "icon": "minecraft:emerald",
+          "name": "Poderes de joyas"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.apotheosis:key.apotheosis.toggle_radial_mining",
+          "icon": "minecraft:netherite_pickaxe",
+          "name": "Minado en área"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.ars_nouveau:key.ars_nouveau.familiar_toggle",
+          "icon": "minecraft:lead",
+          "name": "Familiar"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.bettercombat:keybinds.bettercombat.toggle_mine_with_weapons",
+          "icon": "minecraft:iron_axe",
+          "name": "Minar con armas"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Mundo",
+      "mode": "HOLD",
+      "assignedLayer": "main",
+      "menuScale": 1.5,
+      "slots": [
+        {
+          "type": "keybinding",
+          "target": "key.xaerominimap:gui.xaero_new_waypoint",
+          "icon": "minecraft:red_banner",
+          "name": "Nuevo punto"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.xaerominimap:gui.xaero_waypoints_key",
+          "icon": "minecraft:compass",
+          "name": "Lista de puntos"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.xaerominimap:gui.xaero_enlarge_map",
+          "icon": "minecraft:filled_map",
+          "name": "Agrandar minimapa"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.ftbchunks:key.ftbchunks.claim_manager",
+          "icon": "minecraft:oak_fence",
+          "name": "Proteger terreno"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.ping-wheel.name:ping-wheel.key.ping-location",
+          "icon": "minecraft:bell",
+          "name": "Marcar lugar"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.toggle_perspective",
+          "icon": "minecraft:ender_eye",
+          "name": "Cambiar cámara"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.shouldersurfing:key.shouldersurfing.swap_shoulder",
+          "icon": "minecraft:spyglass",
+          "name": "Cambiar de hombro"
+        },
+        {
+          "type": "keybinding",
+          "target": "key.cinematic:key.cinematic.sit",
+          "icon": "minecraft:campfire",
+          "name": "Sentarse"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Menu 4",
+      "mode": "HOLD",
+      "assignedLayer": "main",
+      "menuScale": 1.0,
+      "slots": [
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Menu 5",
+      "mode": "HOLD",
+      "assignedLayer": "main",
+      "menuScale": 1.0,
+      "slots": [
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        },
+        {
+          "type": "empty",
+          "target": "",
+          "icon": "",
+          "name": ""
+        }
+      ]
+    }
+  ]
+}
