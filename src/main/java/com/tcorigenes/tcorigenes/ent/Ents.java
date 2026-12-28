@@ -31,6 +31,7 @@ public final class Ents {
     /** Uno de cada tantos pedazos de mapa nuevos, si ahi hay un arbol que sirva. */
     private static final int RARE = 45;
     private static final int TRIES = 10;
+    private static final int PER_SECOND = 4, WAITING = 200;
     private static final Deque<ChunkPos> NEW = new ArrayDeque<>();
 
     private Ents() {
@@ -52,12 +53,23 @@ public final class Ents {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD || level.getGameTime() % 20 != 0) {
             return;
         }
-        ChunkPos chunk;
-        synchronized (NEW) {
-            chunk = NEW.poll();
-        }
-        if (chunk != null && level.areEntitiesLoaded(chunk.toLong()) && level.isLoaded(chunk.getWorldPosition().offset(-8, 0, -8)) && level.isLoaded(chunk.getWorldPosition().offset(24, 0, 24))) {
-            settle(level, chunk);
+        for (int i = 0; i < PER_SECOND; i++) {
+            ChunkPos chunk;
+            synchronized (NEW) {
+                chunk = NEW.poll();
+            }
+            if (chunk == null) {
+                return;
+            }
+            if (level.areEntitiesLoaded(chunk.toLong()) && level.isLoaded(chunk.getWorldPosition().offset(-8, 0, -8)) && level.isLoaded(chunk.getWorldPosition().offset(24, 0, 24))) {
+                settle(level, chunk);
+            } else { // esta en el borde de lo cargado: cuando el jugador avance van a estar los de al lado
+                synchronized (NEW) {
+                    if (NEW.size() < WAITING) {
+                        NEW.add(chunk);
+                    }
+                }
+            }
         }
     }
 
