@@ -17,24 +17,25 @@ public final class Cities {
     public static boolean isWalled(String id, int size) {
         return switch (id) {
             case "pater_1", "luna" -> size == 2;
-            case "deiros_2", "meidris_1", "hereje" -> size > 0;
+            case "deiros_2", "meidris_1", "hereje", "nythros_1" -> size > 0;
             default -> false;
         };
     }
 
     public static Blueprint build(String id, int size, long seed) {
-        Blueprint bp = new Blueprint(RADIUS[size], id.equals("pater_2") ? -46 : -14, 100);
+        Blueprint bp = new Blueprint(RADIUS[size], id.equals("pater_2") || id.equals("nythros_2") ? -46 : -14, 100);
         draw(bp, id, size, seed);
         if (size > 0 && bp.stair == null) {
             Random deep = new Random(seed * 17 + 3);
             switch (id) {
                 case "deiros_1", "luna" -> Sewers.dig(bp, deep, "cut_sandstone*4|smooth_sandstone*3|sandstone", "smooth_sandstone", "water[level=0]", "lantern");
                 case "deiros_2" -> Sewers.dig(bp, deep, "polished_blackstone_bricks*5|cracked_polished_blackstone_bricks*2", "polished_blackstone_brick", "lava[level=0]", "soul_lantern");
+                case "nythros_1" -> Sewers.dig(bp, deep, "deepslate_bricks*4|cracked_deepslate_bricks|cobbled_deepslate*2", "deepslate_brick", "water[level=0]", "soul_lantern");
                 case "meidris_1", "hereje" -> Sewers.dig(bp, deep, "cobblestone*4|mossy_cobblestone*3", "mossy_cobblestone", "water[level=0]", "lantern");
                 default -> Sewers.dig(bp, deep, "stone_bricks*4|mossy_stone_bricks*3|cracked_stone_bricks*2", "mossy_stone_brick", "water[level=0]", "lantern");
             }
         }
-        bp.armed = size > 0 || id.equals("pater_2"); // solo se salvan las aldeas sin muralla
+        bp.armed = size > 0 || id.equals("pater_2") || id.equals("nythros_2"); // solo se salvan las aldeas sin muralla
         finish(bp, id, size, seed);
         return bp;
     }
@@ -60,7 +61,8 @@ public final class Cities {
         bp.smithy = style(id);
         switch (id) {
             case "pater_1" -> CityPaterPlains.build(k, size);
-            case "pater_2" -> CityPaterSky.build(k, size);
+            case "pater_2", "nythros_2" -> CityPaterSky.build(k, size); // el segundo de Nythros es el mismo, a oscuras: ver Regional
+            case "nythros_1" -> CityNythros.build(k, size);
             case "filis" -> CityFilis.build(k, size);
             case "deiros_1" -> CityDeirosBadlands.build(k, size);
             case "deiros_2" -> CityDeirosInferno.build(k, size);
@@ -74,19 +76,20 @@ public final class Cities {
 
     private static void finish(Blueprint bp, String id, int rank, long seed) {
         Finish.apply(bp, switch (id) {
-            case "pater_2", "meidris_2" -> "birch";
+            case "pater_2", "nythros_2", "meidris_2" -> "birch";
             case "deiros_1" -> "acacia";
             case "deiros_2" -> "crimson";
             case "meidris_1", "hereje" -> "spruce";
             default -> "dark_oak";
-        }, id.equals("luna") || id.equals("deiros_2") ? "soul_lantern" : "lantern", style(id), new Random(seed * 31 + 7), rank);
+        }, id.equals("luna") || id.equals("deiros_2") || id.startsWith("nythros") ? "soul_lantern" : "lantern", style(id), new Random(seed * 31 + 7), rank);
         bp.connect();
     }
 
     static Suburbs.Style suburb(String id, int size) {
         return switch (id) {
             case "pater_1" -> CityPaterPlains.suburb(size);
-            case "pater_2" -> CityPaterSky.suburb(size);
+            case "pater_2", "nythros_2" -> CityPaterSky.suburb(size);
+            case "nythros_1" -> CityNythros.suburb(size);
             case "filis" -> CityFilis.suburb(size);
             case "deiros_1" -> CityDeirosBadlands.suburb(size);
             case "deiros_2" -> CityDeirosInferno.suburb(size);
@@ -102,7 +105,9 @@ public final class Cities {
         return switch (id) {
             case "pater_1" -> new Interiors.Style("dark_oak", "stone_bricks*5|cracked_stone_bricks", "blue", "yellow", "polished_andesite*3|smooth_stone",
                     new String[] {"polished_diorite", "blue_concrete", "dark_oak_planks"}, "dark_oak", "brick", "glass_pane");
-            case "pater_2" -> new Interiors.Style("birch", "smooth_quartz*4|quartz_bricks", "light_blue", "yellow", "smooth_quartz*3|polished_diorite",
+            case "nythros_1" -> new Interiors.Style("dark_oak", "deepslate_tiles*5|deepslate_bricks*2", "blue", "light_blue", "polished_deepslate*4|dark_prismarine",
+                    new String[] {"dark_prismarine", "polished_deepslate", "dark_oak_planks"}, "deepslate_tile", "deepslate_brick", "light_blue_stained_glass_pane");
+            case "pater_2", "nythros_2" -> new Interiors.Style("birch", "smooth_quartz*4|quartz_bricks", "light_blue", "yellow", "smooth_quartz*3|polished_diorite",
                     new String[] {"smooth_quartz", "light_blue_concrete", "quartz_bricks"}, "quartz", "stone_brick", "light_blue_stained_glass_pane");
             case "filis" -> new Interiors.Style("spruce", "white_concrete*4|calcite", "pink", "white", "polished_andesite*3|stone_bricks",
                     new String[] {"bamboo_planks", "bamboo_mosaic", "spruce_planks"}, "spruce", "deepslate_brick", "dark_oak_fence");

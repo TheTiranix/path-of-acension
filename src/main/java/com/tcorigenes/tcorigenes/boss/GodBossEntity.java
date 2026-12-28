@@ -62,6 +62,10 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private static final RawAnimation DEIROS_ABRIR_OJOS = RawAnimation.begin().thenPlay("animation.deiros.abrir_ojos");
     private static final RawAnimation DEIROS_ATAQUE = RawAnimation.begin().thenPlay("animation.deiros.ataque");
 
+    private static final RawAnimation NYTHROS_FLOTAR = RawAnimation.begin().thenLoop("animation.nythros.flotar");
+    private static final RawAnimation NYTHROS_ATAQUE = RawAnimation.begin().thenPlay("animation.nythros.ataque");
+    private static final RawAnimation NYTHROS_REVELAR = RawAnimation.begin().thenPlay("animation.nythros.revelar");
+
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent;
     private final String god;
@@ -69,7 +73,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     /** Dioses que se dibujan con GodGeoRenderer en vez del modelo de cubos. */
     public static boolean usesGeoModel(String god) {
-        return "deiros".equals(god) || "pater".equals(god);
+        return "deiros".equals(god) || "pater".equals(god) || "nythros".equals(god);
     }
 
     public GodBossEntity(EntityType<? extends Monster> type, Level level) {
@@ -117,6 +121,10 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 controllers.add(new AnimationController<>(this, "ojos", 0,
                         state -> state.setAndContinue(this.isAggressive() ? DEIROS_ABRIR_OJOS : DEIROS_CERRAR_OJOS)));
                 controllers.add(new AnimationController<>(this, "ataque", 0, state -> PlayState.STOP).triggerableAnim("ataque", DEIROS_ATAQUE));
+            }
+            case "nythros" -> {
+                controllers.add(new AnimationController<>(this, "cuerpo", 6, state -> state.setAndContinue(NYTHROS_FLOTAR)));
+                controllers.add(new AnimationController<>(this, "ataque", 4, state -> PlayState.STOP).triggerableAnim("ataque", NYTHROS_ATAQUE).triggerableAnim("revelar", NYTHROS_REVELAR));
             }
             default -> {
             }
@@ -282,6 +290,16 @@ public class GodBossEntity extends Monster implements GeoEntity {
                     player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
                     player.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
                     level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.5, 0.8, 0.5, 0.03);
+                }
+            }
+            case "nythros" -> { // abre las alas y muestra lo que no habia que saber: el frio entra, la vista se va
+                triggerAnim("ataque", "revelar");
+                for (Player player : level.getEntitiesOfClass(Player.class, near, p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
+                    player.setTicksFrozen(Math.max(player.getTicksFrozen(), player.getTicksRequiredToFreeze() + 160));
+                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2));
+                    player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0));
+                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.9, 0.4, 0.05);
+                    level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.0, player.getZ(), 30, 0.7, 0.9, 0.7, 0.02);
                 }
             }
             default -> { // Tempo: aparece al lado del blanco y lo ciega

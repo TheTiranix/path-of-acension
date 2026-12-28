@@ -119,6 +119,8 @@ public final class Borders {
             case MEIDRIS_1 -> ChatFormatting.DARK_GREEN;
             case MEIDRIS_2 -> ChatFormatting.GREEN;
             case HEREJE -> ChatFormatting.WHITE;
+            case NYTHROS_1 -> ChatFormatting.DARK_AQUA;
+            case NYTHROS_2 -> ChatFormatting.DARK_BLUE;
             case TEMPO -> ChatFormatting.YELLOW;
         };
     }

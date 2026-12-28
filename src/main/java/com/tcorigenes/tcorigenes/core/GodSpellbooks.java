@@ -38,7 +38,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class GodSpellbooks {
     private static final String GRANTED_KEY = "pa_god_books";
     private static final int MIN_FAVOR = 10;
-    private static final Deity[] GODS = {Deity.PATER, Deity.MEIDRIS, Deity.FILIS, Deity.LUNA, Deity.DEIROS};
+    private static final Deity[] GODS = {Deity.PATER, Deity.MEIDRIS, Deity.FILIS, Deity.LUNA, Deity.DEIROS, Deity.NYTHROS};
 
     private GodSpellbooks() {
     }
@@ -49,6 +49,7 @@ public final class GodSpellbooks {
             case "deiros" -> new String[] {"firebolt", "burning_dash", "flaming_strike"};
             case "meidris" -> new String[] {"oakskin", "acid_orb", "poison_arrow"};
             case "filis" -> new String[] {"guiding_bolt", "healing_circle", "blessing_of_life"};
+            case "nythros" -> new String[] {"magic_arrow", "icicle", "teleport"};
             case "luna" -> new String[] {"ray_of_siphoning", "heartstop", "magic_missile"};
             case "ender" -> new String[] {"magic_missile", "dragon_breath"};
             case "angel" -> new String[] {"divine_smite", "sunbeam", "wisp"};

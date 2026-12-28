@@ -72,6 +72,8 @@ final class JobLayer extends RenderLayer<FactionNpcEntity, FactionNpcModel> {
             case MEIDRIS_1 -> 0x5A9A46;
             case MEIDRIS_2 -> 0x8CCB9C;
             case HEREJE -> 0x5E88A0;
+            case NYTHROS_1 -> 0x2F8A96;
+            case NYTHROS_2 -> 0x6A4DB4;
             case TEMPO -> 0xC9A24B;
         };
     }

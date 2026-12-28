@@ -817,6 +817,8 @@ public class KingdomPiece extends StructurePiece {
                 || surface.is(BlockTags.SAND) || surface.is(BlockTags.TERRACOTTA) || surface.is(BlockTags.NYLIUM)
                 || surface.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || surface.is(Blocks.SNOW_BLOCK);
         return ground ? surface.getBlock().defaultBlockState() : switch (kingdom) {
+            case "nythros_1" -> Blocks.SNOW_BLOCK.defaultBlockState();
+            case "nythros_2" -> Blocks.END_STONE.defaultBlockState();
             case "deiros_1" -> Blocks.RED_SAND.defaultBlockState();
             case "deiros_2" -> mode == KingdomStructure.Mode.CAVE ? Blocks.CRIMSON_NYLIUM.defaultBlockState() : Blocks.SAND.defaultBlockState();
             case "hereje" -> mode == KingdomStructure.Mode.CAVE ? Blocks.WARPED_NYLIUM.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState();
@@ -826,6 +828,7 @@ public class KingdomPiece extends StructurePiece {
 
     private BlockState soil() {
         return mode == KingdomStructure.Mode.CAVE ? Blocks.NETHERRACK.defaultBlockState() : switch (kingdom) {
+            case "nythros_2" -> Blocks.END_STONE.defaultBlockState();
             case "deiros_1" -> Blocks.RED_SANDSTONE.defaultBlockState();
             case "deiros_2" -> Blocks.SANDSTONE.defaultBlockState();
             default -> Blocks.DIRT.defaultBlockState();
@@ -834,6 +837,7 @@ public class KingdomPiece extends StructurePiece {
 
     private BlockState rock() {
         return mode == KingdomStructure.Mode.CAVE ? Blocks.NETHERRACK.defaultBlockState() : switch (kingdom) {
+            case "nythros_2" -> Blocks.END_STONE.defaultBlockState();
             case "deiros_1" -> Blocks.TERRACOTTA.defaultBlockState();
             case "deiros_2" -> Blocks.SANDSTONE.defaultBlockState();
             default -> Blocks.STONE.defaultBlockState();

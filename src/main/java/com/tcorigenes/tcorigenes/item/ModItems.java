@@ -86,7 +86,8 @@ public class ModItems {
             godEgg("deiros", ModEntityTypes.GOD_DEIROS, 0xD6D0C4, 0x2C282A),
             godEgg("meidris", ModEntityTypes.GOD_MEIDRIS, 0x969496, 0xFF9628),
             godEgg("filis", ModEntityTypes.GOD_FILIS, 0x6E185C, 0x32823A),
-            godEgg("tempo", ModEntityTypes.GOD_TEMPO, 0x0C0C10, 0xBE96FF));
+            godEgg("tempo", ModEntityTypes.GOD_TEMPO, 0x0C0C10, 0xBE96FF),
+            godEgg("nythros", ModEntityTypes.GOD_NYTHROS, 0x1E3A48, 0x80DCE4));
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

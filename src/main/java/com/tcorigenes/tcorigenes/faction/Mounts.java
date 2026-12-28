@@ -40,6 +40,8 @@ public final class Mounts {
             case MEIDRIS_1 -> List.of("{id:\"alexsmobs:grizzly_bear\"}", horse(3, null), horse(1027, null));
             case MEIDRIS_2 -> List.of("{id:\"iceandfire:hippogryph\",Variant:0,Saddled:1b}", "{id:\"iceandfire:hippogryph\",Variant:2,Saddled:1b}");
             case HEREJE -> List.of("{id:\"alexsmobs:tusklin\",Saddle:1b,PassiveTicks:24000}", horse(261, guard ? "iron" : null));
+            case NYTHROS_1 -> List.of(horse(4, guard ? "iron" : null), horse(5, null));
+            case NYTHROS_2 -> List.of("{id:\"minecraft:skeleton_horse\"," + SADDLE + "}");
             case TEMPO -> List.of(horse(5, null));
         };
     }

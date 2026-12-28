@@ -47,6 +47,8 @@ public class ModBlocks {
             "altar_deiros", () -> new AltarBlock(Deity.DEIROS, altarProperties()));
     public static final RegistryObject<Block> ALTAR_TEMPO = BLOCKS.register(
             "altar_tempo", () -> new AltarBlock(Deity.TEMPO, altarProperties()));
+    public static final RegistryObject<Block> ALTAR_NYTHROS = BLOCKS.register(
+            "altar_nythros", () -> new AltarBlock(Deity.NYTHROS, altarProperties()));
 
     public static final RegistryObject<Item> ALTAR_PATER_ITEM = ITEMS.register(
             "altar_pater", () -> new BlockItem(ALTAR_PATER.get(), new Item.Properties()));
@@ -60,6 +62,8 @@ public class ModBlocks {
             "altar_deiros", () -> new BlockItem(ALTAR_DEIROS.get(), new Item.Properties()));
     public static final RegistryObject<Item> ALTAR_TEMPO_ITEM = ITEMS.register(
             "altar_tempo", () -> new BlockItem(ALTAR_TEMPO.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ALTAR_NYTHROS_ITEM = ITEMS.register(
+            "altar_nythros", () -> new BlockItem(ALTAR_NYTHROS.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> PLAYER_RESPAWN_BLOCK = BLOCKS.register(
             "player_respawn_block", () -> new PlayerRespawnBlock(altarProperties()));

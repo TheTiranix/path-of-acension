@@ -115,6 +115,7 @@ public class ProfileScreen extends Screen {
             case MEIDRIS -> 0xFF4CB85A;
             case FILIS -> 0xFFE88AB4;
             case LUNA -> 0xFF8A8AE8;
+            case NYTHROS -> 0xFF4FC3C9;
             case TEMPO -> 0xFF8A4AE8;
         };
     }

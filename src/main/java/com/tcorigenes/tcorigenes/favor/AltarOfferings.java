@@ -55,6 +55,14 @@ public final class AltarOfferings {
                 Items.BLAZE_ROD, 5,
                 Items.NETHER_STAR, 15));
 
+        OFFERINGS.put(Deity.NYTHROS, Map.of(
+                Items.INK_SAC, 1,
+                Items.WRITABLE_BOOK, 2,
+                Items.PACKED_ICE, 1,
+                Items.ECHO_SHARD, 8,
+                Items.ENDER_EYE, 3,
+                Items.ENCHANTED_BOOK, 6));
+
         OFFERINGS.put(Deity.TEMPO, Map.of(
                 Items.ENDER_PEARL, 2,
                 Items.ENDER_EYE, 3,

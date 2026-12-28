@@ -55,6 +55,8 @@ public class HeavyCrossbowBlock extends BaseEntityBlock {
                 case LUNA -> new Tier[] {STONE, IRON, STEEL, ARCANE};
                 case MEIDRIS_1 -> new Tier[] {WOOD, BRONZE, DARK_METAL, BLACK_STEEL};
                 case MEIDRIS_2 -> new Tier[] {WOOD, BRONZE, STEEL, ARCANE};
+                case NYTHROS_1 -> new Tier[] {STONE, IRON, STEEL, ARCANE};
+                case NYTHROS_2 -> new Tier[] {STONE, IRON, DARK_METAL, ARCANE};
                 case HEREJE -> new Tier[] {WOOD, IRON, DARK_METAL, BLACK_STEEL};
             };
             return all[Math.min(riches, size + 1)];

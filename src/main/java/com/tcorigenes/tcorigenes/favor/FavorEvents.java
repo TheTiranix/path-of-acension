@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -56,6 +57,7 @@ public class FavorEvents {
     private static final int DEIROS_FAVOR_PER_EXPLOSION = 4;
     private static final int TEMPO_FAVOR_PER_ENDERMAN_KILL = 2;
     private static final int TEMPO_FAVOR_PER_DRAGON_KILL = 100;
+    private static final int NYTHROS_FAVOR_PER_ADVANCEMENT = 1;
     private static final int PATER_FAVOR_PER_CRAFT = 1;
     private static final int PATER_FAVOR_PER_BLOCK_PLACED = 1;
     private static final double PATER_BLOCK_PLACE_CHANCE = 0.1;
@@ -144,6 +146,15 @@ public class FavorEvents {
         } else if (event.getEntity() instanceof EnderDragon) {
             FavorManager.addFavor(killer, Deity.TEMPO, TEMPO_FAVOR_PER_DRAGON_KILL);
             killer.displayClientMessage(Component.translatable("pa.msg.e0baa33c02", TEMPO_FAVOR_PER_DRAGON_KILL), true);
+        }
+    }
+
+    /** Nythros junta conocimiento: cada progreso que se descubre es uno mas para su archivo. */
+    @SubscribeEvent
+    public static void onLearned(AdvancementEvent.AdvancementEarnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getAdvancement().getDisplay() != null && event.getAdvancement().getParent() != null) {
+            FavorManager.addFavor(player, Deity.NYTHROS, NYTHROS_FAVOR_PER_ADVANCEMENT);
+            player.displayClientMessage(Component.translatable("pa.favor.nythros.progreso", NYTHROS_FAVOR_PER_ADVANCEMENT), true);
         }
     }
 

@@ -52,6 +52,8 @@ OWN = {
     'filis': [item('cod', 2, 1, 2), item('paper', 8, 2, 6), item('pink_dye', 6, 1, 4), item('nautilus_shell', 2), item('prismarine_shard', 6, 1, 4), item('flower_pot', 5)],
     'deiros_1': [item('gold_nugget', 9, 4, 12), item('emerald', 6, 1, 3), item('obsidian', 4, 1, 3), item('stone_axe', 4), item('honeycomb', 6, 1, 3), item('clay_ball', 6, 2, 8)],
     'deiros_2': [item('blaze_powder', 7, 1, 3), item('magma_cream', 6, 1, 3), item('gold_ingot', 5, 1, 3), item('fire_charge', 6, 1, 4), item('ghast_tear', 2)],
+    'nythros_1': [item('book', 8, 1, 3), item('ink_sac', 6, 1, 4), item('glow_ink_sac', 4, 1, 2), item('packed_ice', 5, 2, 6), item('ender_pearl', 3), item('writable_book', 3)],
+    'nythros_2': [item('ender_pearl', 7, 1, 2), item('book', 6, 1, 3), item('chorus_fruit', 6, 1, 4), item('ender_eye', 3), item('echo_shard', 1), item('packed_ice', 4, 2, 6)],
     'luna': [item('lapis_lazuli', 8, 2, 7), item('amethyst_shard', 7, 1, 4), item('ender_pearl', 3), item('book', 6, 1, 2), item('spyglass', 2), item('phantom_membrane', 4, 1, 2)],
     'meidris_1': [item('honeycomb', 6, 1, 3), item('leather', 8, 1, 4), item('bow', 4), item('rabbit_hide', 6, 1, 4), item('bone', 6, 1, 4), item('cooked_mutton', 1, 1, 2)],
     'meidris_2': [item('bow', 4), item('slime_ball', 6, 1, 3), item('glow_ink_sac', 5, 1, 3), item('arrow', 7, 4, 12), item('copper_ingot', 7, 2, 6)],

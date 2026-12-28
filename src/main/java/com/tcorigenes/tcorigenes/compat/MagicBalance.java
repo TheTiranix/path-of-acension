@@ -7,6 +7,7 @@ import java.lang.reflect.Method;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -140,9 +141,9 @@ public final class MagicBalance {
 
     private static Player casterOfIrons(Event event) {
         try {
-            Object source = event.getClass().getMethod("getSpellDamageSource").invoke(event);
-            Object attacker = source.getClass().getMethod("getEntity").invoke(source);
-            return attacker instanceof Player player ? player : null;
+            // SpellDamageSource es un DamageSource: buscar "getEntity" por su nombre solo anda en desarrollo, en el juego ese metodo se llama de otra manera
+            DamageSource source = (DamageSource) event.getClass().getMethod("getSpellDamageSource").invoke(event);
+            return source.getEntity() instanceof Player player ? player : null;
         } catch (ReflectiveOperationException e) {
             return null;
         }

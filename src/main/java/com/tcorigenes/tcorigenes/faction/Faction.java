@@ -74,7 +74,11 @@ public enum Faction {
             key("twilightforest", "lake"),
             key("twilightforest", "stream"),
             key("twilightforest", "final_plateau"),
-            key("alexscaves", "primordial_caves"));
+            key("alexscaves", "primordial_caves")),
+
+    // Conocimiento oculto: el hielo, donde nada se borra, y el End.
+    NYTHROS("Nythros",
+            Biomes.DEEP_FROZEN_OCEAN, Biomes.FROZEN_OCEAN, Biomes.END_HIGHLANDS, Biomes.END_MIDLANDS, Biomes.END_BARRENS);
 
     private final String displayName;
     private final ResourceKey<Biome>[] biomes;

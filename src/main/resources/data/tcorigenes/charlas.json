@@ -199,6 +199,42 @@
    ]
   },
   {
+   "id": "tres_guerras",
+   "quien": "nythros_1",
+   "efecto": [
+    4,
+    3,
+    -3
+   ]
+  },
+  {
+   "id": "primera_humanidad",
+   "quien": "nythros_1",
+   "efecto": [
+    4,
+    2,
+    -4
+   ]
+  },
+  {
+   "id": "fondo_del_mar",
+   "quien": "nythros_2",
+   "efecto": [
+    4,
+    3,
+    -2
+   ]
+  },
+  {
+   "id": "el_elegido",
+   "quien": "nythros_2",
+   "efecto": [
+    4,
+    2,
+    -3
+   ]
+  },
+  {
    "id": "eclipse",
    "quien": "luna",
    "efecto": [
@@ -559,6 +595,6 @@
   "lluvia",
   "roto"
  ],
- "rumores": 15,
+ "rumores": 17,
  "chistes": 9
 }

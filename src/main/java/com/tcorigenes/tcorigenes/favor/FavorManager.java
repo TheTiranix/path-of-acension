@@ -26,7 +26,7 @@ public final class FavorManager {
     private static Set<Deity> affinity(Race race) {
         return switch (race) {
             case DEVOTO, ANGEL -> CREATOR_PANTHEON;
-            case DEMONIO -> Set.of(Deity.DEIROS, Deity.LUNA);
+            case DEMONIO -> Set.of(Deity.DEIROS, Deity.LUNA, Deity.NYTHROS);
             case SIERVO_DE_LA_LUNA -> Set.of(Deity.LUNA, Deity.DEIROS);
             case AUTOMATA -> Set.of(Deity.DEIROS);
             default -> Set.of();
@@ -53,7 +53,7 @@ public final class FavorManager {
     private static final float OTHER_CAMP_GAIN = 0.15F;
     private static final float OPPOSITE_GAIN = 0.1F;
     private static final float OPPOSITE_LOSS = 0.5F;
-    public static final Set<Deity> REBEL_CAMP = Set.of(Deity.DEIROS, Deity.LUNA);
+    public static final Set<Deity> REBEL_CAMP = Set.of(Deity.DEIROS, Deity.LUNA, Deity.NYTHROS);
 
     /** El dios opuesto: si ganas favor de uno, baja el del otro. */
     public static Deity opposite(Deity deity) {
@@ -64,6 +64,7 @@ public final class FavorManager {
             case LUNA -> Deity.MEIDRIS;
             case FILIS -> Deity.TEMPO;
             case TEMPO -> Deity.FILIS;
+            case NYTHROS -> Deity.PATER; // el que mando olvidar lo que Nythros guarda
         };
     }
 

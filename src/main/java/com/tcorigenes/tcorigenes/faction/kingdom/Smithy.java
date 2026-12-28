@@ -42,7 +42,13 @@ final class Smithy {
         bp.people.subList(people, bp.people.size()).clear();
         bp.stands.subList(stands, bp.stands.size()).clear();
         bp.redone.subList(fixes, bp.redone.size()).clear();
-        int top = Math.min(bp.maxY, 24);
+        int top = 24;
+        for (int x = -lot.half() - 1; x <= lot.half() + 1; x++) {
+            for (int z = -lot.depth(); z <= 1; z++) {
+                top = Math.max(top, bp.top(k.wx(x, z), k.wz(x, z))); // el edificio puede ser una torre: que no quede la punta en el aire
+            }
+        }
+        top = Math.min(bp.maxY, top);
         k.air(-lot.half() - 1, 1, -lot.depth(), lot.half() + 1, top, 1);
         build(k, lot.half(), lot.depth() - 1, bp.smithy);
         k.redone(-lot.half() - 1, 0, -lot.depth(), lot.half() + 1, top, 1);

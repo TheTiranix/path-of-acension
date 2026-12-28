@@ -1,4 +1,4 @@
-"""Los 27 atuendos: civil hombre (m), civil mujer (f) y guardia (g) de cada reino. El guardia lleva solo la ropa: la armadura es de verdad y va encima (GuardGear.java)."""
+"""Los atuendos: civil hombre (m), civil mujer (f) y guardia (g) de cada reino. El guardia lleva solo la ropa: la armadura es de verdad y va encima (GuardGear.java)."""
 from kit import *
 
 GOLD, IRON, BRONZE, SILVER, LEATHER = '#d9a93a', '#59616b', '#b5793a', '#c8d4da', '#6b452a'
@@ -573,8 +573,51 @@ def hereje():
     return a, b, c
 
 
-RACES = dict(pater_1='hhhh a e g', pater_2='hh a', filis='hhhh a e g', deiros_1='hhhh d g', deiros_2='hh dd g', luna='hhhh d g', meidris_1='hhhh a e g', meidris_2='hh a ee g', hereje='hhhh a e dd g', tempo='hhhh')
-ALL = [pater_1, pater_2, filis, deiros_1, deiros_2, luna, meidris_1, meidris_2, hereje, tempo]
+# ================================================================ Nythros: los que guardan lo prohibido
+
+EYE = ('..kkkk..', '.kwwwwk.', 'kwwiiwwk', 'kwippiwk', 'kwwiiwwk', '.kwwwwk.', '..kkkk..')
+
+
+def nythros(name, robe_c, under, ice, ink, metal_c, iris):
+    """Archivistas: tunica larga con renglones de escritura, venda sobre los ojos en ellas y el ojo abierto en el pecho."""
+    # renglones escritos: rayitas de largo desparejo, una fila si y una no
+    script = lambda c, lo, hi: (lambda v: v.put((v.Y % 2 == 0) & (v.Y >= lo) & (v.Y < hi) & (((v.X * 7 + v.Y * 5) % 11) > 3), rgb(c)) if v.face in SIDES else None)
+    eye = {'k': ink, 'w': '#e6ecec', 'i': iris, 'p': '#0a0d12'}
+    a = person(name + '_m', torso=[cloth(robe_c), stamp('front', 0, 3, EYE, eye, True)], sleeve=[cloth(robe_c), rows(ice, -.5, 0)], fore=[cloth(under), rows(ice, -3, -2.5)], thigh=[cloth(under)], shin=boots(ink))
+    robe(a, [cloth(robe_c, .13), rect('front', under, 0, 0, 1.4, 99), low(rows(ice, -1, -.5)), low(script(ice, 1, 99))], 11)
+    belt(a, ink, metal_c, 13, 1)
+    a.box('torso', (2.6, 7.4, -3.4), (2, 4, 1), [leather('#4a3324'), rows(metal_c, 0, .5), rows('#d8ccb0', -.5, 0)], .1, (0, 0, -5), name='librito')
+    cap(a, [cloth(robe_c, .08), opening(99, 1, 7, 2.2), rows(ice, 2, 2.3, 'front'), clear('bottom')], 8, .7, 24)
+    cowl(a, [cloth(robe_c), rows(ice, -.5, 0), clear('top', 3, 0, 7, 4)], 4)
+    beard(a, 'short')
+
+    b = person(name + '_f', True, torso=[cloth(under), rect('front', robe_c, 2, 3, 6, 12)], sleeve=[cloth(under)], fore=[cloth(robe_c), rows(ice, -3, -2.5)], thigh=[cloth(under)], shin=boots(ink))
+    robe(b, [cloth(robe_c, .14), low(script(ice, 2, 99)), low(rows(ice, -1, -.5))], 11)
+    belt(b, ice, ink, 13, 1), hair_style(b, 'long')
+    b.sym('fore', (4, 11.6, -2.4), (4, 6, 5), [cloth(robe_c, .14), rows(ice, -1, -.5), clear('bottom')], .35, name='manga')
+    b.box('torso', (-5, 20, -3), (10, 4, 6), [cloth(robe_c, .1), rows(ice, -.5, 0), clear('top', 3, 0, 7, 4)], .22, name='esclavina')
+    b.box('head', (-4, 30, -4), (8, 1, 8), metal(metal_c), .66, name='vincha')
+    b.box('head', (-1.5, 30.2, -5.5), (3, 3, 1), [stamp(('front', 'back'), 0, 0, ('.kkkk.', 'kwiiwk', 'kippik', 'kippik', 'kwiiwk', '.kkkk.'), eye)], .05, name='tercer_ojo')
+    cape(b, [cloth(robe_c, .14), script(ice, 4, 30), rows(ice, -1, -.5)], 10, 20)
+
+    c = person(name + '_g', torso=[cloth(under), stamp('front', 0, 3, EYE, eye, True)], sleeve=[cloth(under), rows(ice, -.5, 0)], fore=[cloth(robe_c), rows(ice, -2.8, -2.3)], thigh=[cloth(ink, .1)], shin=boots(ink, metal_c))
+    robe(c, [cloth(robe_c, .13), low(rows(ice, -1, -.5)), low(jag(8, 2))], 8, False)
+    belt(c, ink, metal_c, 12, 2), hair_style(c, 'short'), beard(c, 'short')
+    big = [''.join(ch * 2 for ch in r) for r in EYE for _ in (0, 1)]
+    cape(c, [cloth(robe_c, .14), stamp('back', 0, 8, big, eye, True), rows(ice, -1, 0)])
+    return a, b, c
+
+
+def nythros_1():
+    return nythros('nythros_1', '#1f3d4a', '#2a2f38', '#8fdbe6', '#12161d', SILVER, '#37b7c4')
+
+
+def nythros_2():
+    return nythros('nythros_2', '#2b2140', '#1c1926', '#b79af0', '#0f0c16', '#8d86a0', '#9a5cf0')
+
+
+RACES = dict(pater_1='hhhh a e g', pater_2='hh a', filis='hhhh a e g', deiros_1='hhhh d g', deiros_2='hh dd g', luna='hhhh d g', meidris_1='hhhh a e g', meidris_2='hh a ee g', hereje='hhhh a e dd g', tempo='hhhh', nythros_1='hhhh d g', nythros_2='hh dd g')
+ALL = [pater_1, pater_2, filis, deiros_1, deiros_2, luna, meidris_1, meidris_2, hereje, tempo, nythros_1, nythros_2]
 
 
 def looks(kingdom):

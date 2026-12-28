@@ -15,6 +15,7 @@ public final class GodSizes {
         "deiros", new float[] {6.0F, 20.0F, 1.0F}, // modelo GeckoLib: ~18 de ancho y ~22 de alto
         "meidris", new float[] {6.0F, 7.0F, 1.00F},
         "filis", new float[] {3.4F, 7.4F, 1.55F},
-        "tempo", new float[] {4.5F, 7.4F, 1.60F}
+        "tempo", new float[] {4.5F, 7.4F, 1.60F},
+        "nythros", new float[] {4.0F, 13.0F, 1.0F} // modelo GeckoLib: ~20 de ancho con las alas y ~16 de alto
     );
 }

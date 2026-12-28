@@ -24,7 +24,8 @@ public enum Deity {
     LUNA("Luna", ModDamageTypes.LUNAR, ModDamageTypes.EARTH),
     FILIS("Filis", ModDamageTypes.WATER_ELEMENTAL, ModDamageTypes.AIR),
     DEIROS("Deiros", ModDamageTypes.FIRE_ELEMENTAL, ModDamageTypes.LUNAR),
-    TEMPO("Tempo", null, null);
+    TEMPO("Tempo", null, null),
+    NYTHROS("Nythros", ModDamageTypes.ENDER_ELEMENTAL, ModDamageTypes.ICE);
 
     private final String displayName;
     @Nullable

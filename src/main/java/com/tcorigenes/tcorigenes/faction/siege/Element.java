@@ -50,6 +50,7 @@ public enum Element {
             case DEIROS_2 -> FUEGO;
             case LUNA -> LUNAR;
             case MEIDRIS_1, MEIDRIS_2 -> NATURAL;
+            case NYTHROS_1, NYTHROS_2 -> HIELO;
             case HEREJE -> HIELO;
         };
     }

@@ -78,16 +78,17 @@ public final class ModEntityTypes {
                         .build("god_" + name));
     }
 
-    /** Los seis dioses jefe, en este orden: pater, luna, deiros, meidris, filis, tempo. */
-    public static final String[] GOD_NAMES = {"pater", "luna", "deiros", "meidris", "filis", "tempo"};
+    /** Los dioses jefe, en el mismo orden que GODS. */
+    public static final String[] GOD_NAMES = {"pater", "luna", "deiros", "meidris", "filis", "tempo", "nythros"};
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_PATER = god("pater");
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_LUNA = god("luna");
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_DEIROS = god("deiros");
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_MEIDRIS = god("meidris");
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_FILIS = god("filis");
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_TEMPO = god("tempo");
+    public static final RegistryObject<EntityType<GodBossEntity>> GOD_NYTHROS = god("nythros");
     public static final List<RegistryObject<EntityType<GodBossEntity>>> GODS =
-            List.of(GOD_PATER, GOD_LUNA, GOD_DEIROS, GOD_MEIDRIS, GOD_FILIS, GOD_TEMPO);
+            List.of(GOD_PATER, GOD_LUNA, GOD_DEIROS, GOD_MEIDRIS, GOD_FILIS, GOD_TEMPO, GOD_NYTHROS);
 
     // ---- el Infierno
     public static final RegistryObject<EntityType<CaronteEntity>> CARONTE = ENTITY_TYPES.register("caronte",

@@ -140,6 +140,8 @@ public final class Bonds {
             case MEIDRIS_1 -> stack.is(Items.HONEY_BOTTLE) || stack.is(Items.SWEET_BERRIES) || stack.is(ItemTags.SAPLINGS);
             case MEIDRIS_2 -> stack.is(Items.GLOW_BERRIES) || stack.is(ItemTags.SAPLINGS) || Block.byItem(stack.getItem()) == Blocks.FLOWERING_AZALEA;
             case HEREJE -> stack.is(Items.COOKED_BEEF) || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.IRON_INGOT);
+            case NYTHROS_1 -> stack.is(Items.BOOK) || stack.is(Items.INK_SAC) || stack.is(Items.GLOW_INK_SAC) || stack.is(Items.PAPER);
+            case NYTHROS_2 -> stack.is(Items.ENDER_EYE) || stack.is(Items.CHORUS_FRUIT) || stack.is(Items.ECHO_SHARD) || stack.is(Items.BOOK);
             case TEMPO -> stack.is(Items.CLOCK) || stack.is(Items.REDSTONE);
         };
     }

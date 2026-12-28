@@ -38,7 +38,7 @@ final class Town {
         this.core = Cities.RADIUS[size];
         this.radius = core * 2;
         this.quarters = quarters;
-        this.floating = id.equals("pater_2");
+        this.floating = id.equals("pater_2") || id.equals("nythros_2");
         this.sketch = Cities.sketch(id, size, seed);
         this.seed = seed;
         this.n = (radius + EDGE) * 2 + 1;

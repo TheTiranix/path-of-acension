@@ -140,6 +140,30 @@ TOPICS = [
         (3, ('My boots are melting.', 'Se me están derritiendo las botas.'), ('That is how you know they are good boots.', 'Así se sabe que son buenas botas.')),
         (-2, ('You people are insane.', 'Están todos locos.'), ('Says the one who came walking.', 'Lo dice alguien que vino caminando.')),
     ]),
+    ('tres_guerras', 'nythros_1', ('There were two wars of the gods. In the first one Deiros fell, and Nythros with him. In the second one they took the Earth. Do you know why nobody talks about the third?',
+                                   'Hubo dos guerras de los dioses. En la primera cayó Deiros, y Nythros con él. En la segunda tomaron la Tierra. ¿{Sabes|Sabés} por qué nadie habla de la tercera?'), [
+        (4, ('Because it has not started.', 'Porque no empezó.'), ('Because it is starting. You can hear it if everyone shuts up.', 'Porque está empezando. Se escucha, si se callan todos.')),
+        (3, ('Who won the second one?', '¿Quién ganó la segunda?'), ('There were tens of thousands of years of peace. That is what they call it when nobody won.', 'Hubo decenas de miles de años de paz. Así le dicen cuando no ganó nadie.')),
+        (-3, ('Those are tales.', 'Son cuentos.'), ('Everything is, until you find the page.', 'Todo es cuento, hasta que {encuentras|encontrás} la página.')),
+    ]),
+    ('primera_humanidad', 'nythros_1', ('We were not the first ones. Before us, Pater made other people, in a world full of machines. He did not find them perfect enough.',
+                                        'No fuimos los primeros. Antes, Páter hizo otra gente, en un mundo lleno de máquinas. No le parecieron lo bastante perfectos.'), [
+        (4, ('What happened to them?', '¿Qué les pasó?'), ('The lights are still on. That is the worst part.', 'Las luces siguen prendidas. Eso es lo peor.')),
+        (2, ('And why keep that written?', '¿Y para qué guardarlo escrito?'), ('So that the next ones do not think they are the first either.', 'Para que los próximos tampoco crean que son los primeros.')),
+        (-4, ('Pater does not make mistakes.', 'Páter no se equivoca.'), ('Then it was on purpose. Do you see how it gets worse?', 'Entonces fue a propósito. ¿{Ves|Ves} cómo empeora?')),
+    ]),
+    ('fondo_del_mar', 'nythros_2', ('There is an ocean with no shore, a thousand blocks deep. Nythros hid there what not even we are allowed to read.',
+                                    'Hay un océano sin orillas, de mil bloques de hondo. Nythros escondió ahí lo que ni siquiera nosotros podemos leer.'), [
+        (4, ('What is at the bottom?', '¿Qué hay en el fondo?'), ('Silence. And something that listens to it.', 'Silencio. Y algo que lo escucha.')),
+        (3, ('Someone must have gone down.', 'Alguien habrá bajado.'), ('Many. The ocean remembers all of their faces.', 'Muchos. El océano se acuerda de las caras de todos.')),
+        (-2, ('Better left there.', 'Mejor que quede ahí.'), ('That is what they said about us.', 'Lo mismo dijeron de nosotros.')),
+    ]),
+    ('el_elegido', 'nythros_2', ('Tempo bends the hours so that someone arrives where they have to arrive. We do not know if that person will want to.',
+                                 'Tempo dobla las horas para que alguien llegue a donde tiene que llegar. Lo que no sabemos es si va a querer.'), [
+        (4, ('And if that person says no?', '¿Y si dice que no?'), ('Then the balance tips anyway. That is what freedom is for.', 'Entonces la balanza se tuerce igual. Para eso está la libertad.')),
+        (2, ('Are you looking at me?', '¿Me {estás|estás} mirando a mí?'), ('The three eyes, yes.', 'Con los tres ojos, sí.')),
+        (-3, ('I do not believe in chosen ones.', 'No creo en los elegidos.'), ('That was written too.', 'Eso también estaba escrito.')),
+    ]),
     ('eclipse', 'luna', ('The moon blinked last night. Only once. Did you see it?',
                          'Anoche la luna parpadeó. Una sola vez. ¿Lo viste?'), [
         (4, ('Yes. I thought I was the only one.', 'Sí. Pensé que era cosa mía.'), ('It never is. When she looks at two, those two meet.', 'Nunca lo es. Cuando mira a dos, esos dos se encuentran.')),
@@ -339,6 +363,8 @@ RUMORS = [
     ('To go up to Pater\'s heaven everything around the altar must be equal on both sides. He is very particular.', 'Para subir al cielo de Páter, todo lo que rodea al altar tiene que ser igual de los dos lados. Es muy especial con eso.'),
     ('The healers cure anyone they like. If you are bleeding, look for the red cross.', 'Los médicos curan a cualquiera que les caiga bien. Si {sangras|sangrás}, {busca|buscá} la cruz roja.'),
     ('In heaven and in hell even the smallest bug hits like a bear. Do not go with borrowed boots.', 'En el cielo y en el infierno hasta el bicho más chico pega como un oso. No {vayas|vayas} con botas prestadas.'),
+    ('In the snow there is a city built around an eye. They keep there everything Pater ordered to be forgotten.', 'En la nieve hay una ciudad construida alrededor de un ojo. Guardan ahí todo lo que Páter mandó olvidar.'),
+    ('They say that in the End there is a city like the one Pater has in the sky, but dark. The ones who lost the second war live there.', 'Dicen que en el End hay una ciudad como la que Páter tiene en el cielo, pero a oscuras. Viven ahí los que perdieron la segunda guerra.'),
 ]
 
 JOKES = [

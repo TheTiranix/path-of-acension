@@ -69,6 +69,8 @@ public class TalkScreen extends Screen {
             case MEIDRIS_1 -> 0xFF63A64E;
             case MEIDRIS_2 -> 0xFF8CCB9C;
             case HEREJE -> 0xFFC1533A;
+            case NYTHROS_1 -> 0xFF3FA3AC;
+            case NYTHROS_2 -> 0xFF7A5BC4;
             case TEMPO -> 0xFFC9A24B;
         };
     }

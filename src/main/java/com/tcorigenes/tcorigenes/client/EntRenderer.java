@@ -48,7 +48,7 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
     private record Piece(int x, int y, int z, BlockState state, boolean log, List<Direction> faces) {
     }
 
-    private record Tree(CompoundTag from, List<Piece> pieces, BlockState bark, int trunk) {
+    private record Tree(CompoundTag from, List<Piece> pieces, BlockState bark, int trunk, int bare) {
     }
 
     private final BlockRenderDispatcher blocks;
@@ -81,6 +81,7 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
         }
         BlockState bark = null;
         int trunk = 1;
+        int bare = Integer.MAX_VALUE; // hasta donde el tronco esta sin hojas que lo tapen
         for (int i = 0; i < all.length; i += 4) {
             BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompound(all[i + 3]));
             boolean log = state.is(BlockTags.LOGS);
@@ -89,6 +90,8 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
             }
             if (log && all[i] == 0 && all[i + 2] == 0) {
                 trunk = Math.max(trunk, all[i + 1] + 1);
+            } else if (!log && Math.abs(all[i]) <= 1 && Math.abs(all[i + 2]) <= 1) {
+                bare = Math.min(bare, all[i + 1]);
             }
             List<Direction> faces = new ArrayList<>();
             for (Direction side : Direction.values()) { // las caras que tocan otro bloque del arbol no se ven
@@ -100,7 +103,7 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
                 pieces.add(new Piece(all[i], all[i + 1], all[i + 2], state, log, faces));
             }
         }
-        Tree made = new Tree(data, pieces, bark, trunk);
+        Tree made = new Tree(data, pieces, bark, trunk, Math.min(bare, trunk));
         trees.put(ent, made);
         return made;
     }
@@ -166,7 +169,7 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
             arm(pose, buffer, tree.bark, light, overlay, arms, hand, shoulder, Mth.cos(walk * 1.0F + (hand > 0 ? 0.0F : Mth.PI)) * 24.0F * stride - 150.0F * reach - 62.0F * down - 35.0F * roar, 10.0F + 26.0F * roar + 3.0F * Mth.sin(time * 0.06F + hand), time);
         }
         if (face > 0.0F) {
-            face(pose, buffer, light, overlay, face, roar, shoulder, tree.bark, ent);
+            face(pose, buffer, light, overlay, face, roar, Math.min(shoulder, tree.bare + 0.05F), tree.bark, ent);
         }
         pose.popPose();
         super.render(ent, yaw, partial, pose, buffer, light);
@@ -255,7 +258,7 @@ public final class EntRenderer extends EntityRenderer<EntEntity> {
 
     /** Los ojos hundidos, las cejas de corteza en V y una boca partida que al rugir se estira. */
     private void face(PoseStack pose, MultiBufferSource buffer, int light, int overlay, float open, float roar, float shoulder, BlockState bark, EntEntity ent) {
-        float base = Math.max(0.35F, shoulder - 1.75F), tall = 1.55F * (0.25F + 0.75F * open) + 0.35F * roar;
+        float base = Math.max(0.1F, shoulder - 1.75F), tall = 1.55F * (0.25F + 0.75F * open) + 0.35F * roar;
         pose.pushPose();
         pose.translate(0.0F, base - 0.2F * roar, 0.505F);
         quad(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(FACE)), tall, light, overlay, 255);

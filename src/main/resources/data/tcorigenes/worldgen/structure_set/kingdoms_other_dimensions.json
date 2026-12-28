@@ -11,6 +11,10 @@
     {
       "structure": "tcorigenes:kingdom_pater_2_aether",
       "weight": 1
+    },
+    {
+      "structure": "tcorigenes:kingdom_nythros_2",
+      "weight": 1
     }
   ],
   "placement": {

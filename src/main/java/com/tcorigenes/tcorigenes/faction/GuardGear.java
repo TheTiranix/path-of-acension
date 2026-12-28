@@ -60,7 +60,7 @@ public final class GuardGear {
     private static Suit rare(Kingdom kingdom) {
         return switch (kingdom) {
             case PATER_1, FILIS, DEIROS_1, DEIROS_2, TEMPO -> FIERY;
-            case PATER_2, LUNA, MEIDRIS_1, MEIDRIS_2, HEREJE -> WINTRY;
+            case PATER_2, LUNA, MEIDRIS_1, MEIDRIS_2, HEREJE, NYTHROS_1, NYTHROS_2 -> WINTRY;
         };
     }
 
@@ -90,6 +90,10 @@ public final class GuardGear {
                     suit("twilightforest:steeleaf_%s", "twilightforest:steeleaf_sword", "testamentodelacarne:steeleaf_katana"), ARCANE);
             case HEREJE -> new Armory(suit("minecraft:chainmail_%s", "minecraft:iron_axe", "vtaw_mw:iron_battleaxe", "basicweapons:iron_hammer"),
                     suit("testamentodelacarne:dark_chainmail_%s", "vtaw_mw:diamond_battleaxe", "mekanismtools:steel_axe"), BLACK_STEEL);
+            case NYTHROS_1 -> new Armory(suit("minecraft:iron_%s", "vtaw_mw:iron_halberd", "minecraft:iron_sword", "basicweapons:iron_spear"),
+                    suit("testamentodelacarne:sapphire_%s", "testamentodelacarne:sapphire_halberd", "testamentodelacarne:sapphire_spear"), ARCANE);
+            case NYTHROS_2 -> new Armory(suit("minecraft:chainmail_%s", "vtaw_mw:iron_glaive", "minecraft:iron_sword"),
+                    suit("born_in_chaos_v1:dark_metal_armor_%s", "born_in_chaos_v1:sharpened_dark_metal_sword", "basicweapons:diamond_spear"), ARCANE);
             case TEMPO -> new Armory(suit("minecraft:iron_%s", "minecraft:iron_sword"), suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword"), ARCANE);
         };
     }
@@ -107,7 +111,7 @@ public final class GuardGear {
     /** El mago no lleva armadura: con 50 de fuerza, como un ritualista, una de metal no lo dejaria moverse. */
     public static void giveStaff(FactionNpcEntity mage) {
         put(mage, EquipmentSlot.MAINHAND, switch (mage.getKingdom()) {
-            case HEREJE, PATER_2 -> "irons_spellbooks:ice_staff";
+            case HEREJE, PATER_2, NYTHROS_1, NYTHROS_2 -> "irons_spellbooks:ice_staff";
             case DEIROS_2, LUNA -> "irons_spellbooks:blood_staff";
             default -> "irons_spellbooks:graybeard_staff";
         }, "minecraft:blaze_rod");

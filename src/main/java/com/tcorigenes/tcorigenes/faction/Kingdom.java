@@ -29,7 +29,10 @@ public enum Kingdom {
     /** Sin dios: sus guardias atacan a la gente de cualquier otro reino. */
     HEREJE(null, Side.HERETIC, 60, 10, 10, 10, 10),
     /** La gente de Tempo anda suelta: todavia no tiene ciudad. */
-    TEMPO(Faction.TEMPO, Side.NONE, 100, 0, 0, 0, 0);
+    TEMPO(Faction.TEMPO, Side.NONE, 100, 0, 0, 0, 0),
+    /** Los dos de Nythros llevan la misma gente que los dos de Deiros. */
+    NYTHROS_1(Faction.NYTHROS, Side.REBEL, 70, 0, 0, 18, 12),
+    NYTHROS_2(Faction.NYTHROS, Side.REBEL, 25, 0, 0, 65, 10);
 
     /** Razas de los habitantes; la letra es la de sus texturas (ver tools/npc_models). */
     public enum People {
@@ -114,6 +117,7 @@ public enum Kingdom {
             case LUNA -> LUNA;
             case DEIROS -> DEIROS_2;
             case TEMPO -> TEMPO;
+            case NYTHROS -> NYTHROS_1;
         };
     }
 

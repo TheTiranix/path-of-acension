@@ -64,8 +64,15 @@ public final class Regional {
     }
 
     /** biome: solo el nombre, sin el mod. Devuelve null si ahi se usan los materiales de siempre. */
+    /** La ciudad del cielo como la recuerda Nythros: pizarra, purpur y piedra del End donde habia marmol, y cristal donde habia arboles. */
+    private static final String VOID = "quartz_pillar>purpur_pillar smooth_quartz>polished_deepslate quartz_bricks>deepslate_bricks chiseled_quartz_block>chiseled_deepslate quartz_block>deepslate_tiles"
+            + " quartz>deepslate_tile calcite>end_stone_bricks polished_diorite>end_stone_bricks diorite>end_stone_brick sandstone>deepslate_tile cut_sandstone>polished_deepslate"
+            + " yellow_concrete>purple_concrete honeycomb_block>amethyst_block gold_block>crying_obsidian blue_concrete>black_concrete blue_wool>black_wool light_blue>purple yellow>magenta"
+            + " sea_lantern>shroomlight birch_leaves>purple_stained_glass spruce_leaves>purple_stained_glass spruce_log>purpur_pillar spruce_fence>end_stone_brick_wall birch>dark_oak moss_block>sculk grass_block>end_stone dirt>end_stone coarse_dirt>end_stone dripstone_block>obsidian"
+            + " azure_bluet>air oxeye_daisy>air lily_of_the_valley>air white_tulip>air flowering_azalea>amethyst_block cobblestone>deepslate_tiles stone_bricks>deepslate_bricks stone_brick>deepslate_brick";
+
     public static String changes(String kingdom, String biome) {
-        return CHANGES.get(kingdom + "/" + biome);
+        return kingdom.equals("nythros_2") ? VOID : CHANGES.get(kingdom + "/" + biome);
     }
 
     /** El bloque con los cambios aplicados; el mismo de antes si no le toca ninguno o si la pieza nueva no existe. */
