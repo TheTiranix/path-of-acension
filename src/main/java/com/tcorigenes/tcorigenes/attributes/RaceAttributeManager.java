@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.attributes;
 
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.RatRules;
 import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -51,6 +53,8 @@ public class RaceAttributeManager {
     private static final UUID RESIST_EARTH_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1");
     private static final UUID RESIST_AIR_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2");
     private static final UUID SPELL_POWER_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3");
+    private static final UUID ARM_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5");
+    private static final UUID STAMINA_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb6");
     private static final UUID STEALTH_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4");
 
     public static void updateAttributes(Player player, Race race) {
@@ -75,6 +79,9 @@ public class RaceAttributeManager {
         AttributeInstance knockbackResistance = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
         AttributeInstance stealth = player.getAttribute(ModAttributes.STEALTH.get());
+        AttributeInstance arm = player.getAttribute(ForgeMod.BLOCK_REACH.get());
+        Attribute stock = ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.fromNamespaceAndPath("parcool", "max_stamina"));
+        AttributeInstance stamina = stock == null ? null : player.getAttribute(stock);
 
         // Limpieza: sacamos todos los modifiers de raza antes de aplicar los de la nueva.
         OriginBonuses.remove(health, HEALTH_MODIFIER_ID);
@@ -98,6 +105,8 @@ public class RaceAttributeManager {
         OriginBonuses.remove(knockbackResistance, KNOCKBACK_MODIFIER_ID);
         OriginBonuses.remove(reach, REACH_MODIFIER_ID);
         OriginBonuses.remove(stealth, STEALTH_MODIFIER_ID);
+        OriginBonuses.remove(arm, ARM_MODIFIER_ID);
+        OriginBonuses.remove(stamina, STAMINA_MODIFIER_ID);
 
         List<Runnable> toApply = new ArrayList<>();
         OriginBonuses.clear(player, "race");
@@ -188,7 +197,10 @@ public class RaceAttributeManager {
                 add(player, toApply, health, HEALTH_MODIFIER_ID, "Rata Health", -0.60, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, attackDamage, ATTACK_DAMAGE_MODIFIER_ID, "Rata Damage", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, attackSpeed, ATTACK_SPEED_MODIFIER_ID, "Rata Attack Speed", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                add(player, toApply, stealth, STEALTH_MODIFIER_ID, "Rata Stealth", 30.0, AttributeModifier.Operation.ADDITION);
+                add(player, toApply, stealth, STEALTH_MODIFIER_ID, "Rata Stealth", RatRules.STEALTH, AttributeModifier.Operation.ADDITION); // lo demas de su sigilo, en Stealth
+                add(player, toApply, reach, REACH_MODIFIER_ID, "Rata Attack Reach", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, arm, ARM_MODIFIER_ID, "Rata Block Reach", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, stamina, STAMINA_MODIFIER_ID, "Rata Stamina", 1.0, AttributeModifier.Operation.MULTIPLY_TOTAL);
             }
             case MALNACIDO -> {
                 if (player.getPersistentData().getBoolean("malnacido_purificado")) {

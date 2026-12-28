@@ -137,6 +137,8 @@ public class FactionNpcEntity extends PathfinderMob {
     private BlockPos fort;
     @Nullable
     private BlockPos post;
+    /** La batalla se trabo: va por el que quede, este donde este (ver War). */
+    private boolean hunting;
     /** Cuantas miradas seguidas lleva sin ver a su blanco. */
     private int unseen;
     /** Lo último que dijo y hasta cuándo sigue sonando. */
@@ -183,6 +185,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new StormGoal(this));
         this.goalSelector.addGoal(1, new CastGoal(this));
         this.goalSelector.addGoal(1, new InspectGoal(this));
+        this.goalSelector.addGoal(1, new AlertGoal(this));
         this.goalSelector.addGoal(1, new SeekCareGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
         this.goalSelector.addGoal(1, new FightGoal());
@@ -286,7 +289,7 @@ public class FactionNpcEntity extends PathfinderMob {
             return getKingdom().hates(other.getKingdom(), other.getPeople()) || soldier && other.soldier && getKingdom().isAtWar(other.getKingdom());
         }
         return target instanceof ServerPlayer player ? getKingdom().hates(player)
-                : getKingdom().hates(target.getType()) || KingdomEvents.isMonster(target);
+                : getKingdom().hates(target.getType()) || KingdomEvents.isMonster(target) && !(target instanceof Mob mob && mob.getTarget() instanceof Player prey && !mind.helps(prey));
     }
 
     @Override
@@ -433,6 +436,7 @@ public class FactionNpcEntity extends PathfinderMob {
     }
 
     public void stopFighting() {
+        hunting = false;
         fort = null;
         post = null;
         setOrders(null);
@@ -455,6 +459,20 @@ public class FactionNpcEntity extends PathfinderMob {
     /** De a una: removeAllGoals no frena la que esta andando, y se queda para siempre con el movimiento o el blanco tomado. */
     private static void keepOnly(GoalSelector selector, Predicate<Goal> keep) {
         selector.getAvailableGoals().stream().map(WrappedGoal::getGoal).filter(keep.negate()).toList().forEach(selector::removeGoal);
+    }
+
+    /** Con todos escondidos nadie ganaria nunca: los que quedan dejan de cuidar su lugar y se buscan. */
+    public void hunt(boolean on) {
+        hunting = on;
+    }
+
+    public boolean isHunting() {
+        return hunting;
+    }
+
+    /** Anda de paso, sin avanzada propia. */
+    public boolean isRoaming() {
+        return roams;
     }
 
     /** El porton que va a cuidar mientras no tenga con quien pelear, o null. */
@@ -481,7 +499,7 @@ public class FactionNpcEntity extends PathfinderMob {
      * ataca sigue hacia adentro y el que defiende va al porton.
      */
     private boolean isWorthFighting(LivingEntity target) {
-        if (!soldier || roams) {
+        if (!soldier || roams || hunting) {
             return true;
         }
         double far = distanceTo(target);
@@ -676,7 +694,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Persiguiendo a un criminal se aleja de su puesto. */
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
-        return super.isWithinRestriction(pos) || soldier && !isArcher() && getTarget() != null && getRestrictCenter().distSqr(pos) < SALLY * SALLY
+        return super.isWithinRestriction(pos) || soldier && !isArcher() && getTarget() != null && (hunting || getRestrictCenter().distSqr(pos) < SALLY * SALLY)
                 || getTarget() instanceof Player player && mind.isAfter(player)
                 && (mind.isAlarmed() || getRestrictCenter().distSqr(pos) < HuntCriminalGoal.FARTHEST * HuntCriminalGoal.FARTHEST);
     }

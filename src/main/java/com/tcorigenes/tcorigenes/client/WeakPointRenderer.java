@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.tcorigenes.tcorigenes.core.WeakPointAnchor;
 import com.tcorigenes.tcorigenes.core.WeakPointEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -12,7 +13,9 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -49,6 +52,10 @@ public class WeakPointRenderer extends EntityRenderer<WeakPointEntity> {
             if (result != null) {
                 poseStack.translate(result.offset().x, result.offset().y, result.offset().z);
                 size = DEFAULT_SIZE * (float) (result.radius() / DEFAULT_RADIUS);
+            } else { // sobre el cuerpo como se lo ve en este cuadro: el marcador va por su cuenta y se quedaba atras
+                Vec3 at = WeakPointAnchor.of(target, entity.isPriorityHeight(), target.getPosition(partialTick), Mth.rotLerp(partialTick, target.yBodyRotO, target.yBodyRot));
+                Vec3 own = entity.getPosition(partialTick);
+                poseStack.translate(at.x - own.x, at.y - own.y, at.z - own.z);
             }
         }
         poseStack.scale(size, size, size);

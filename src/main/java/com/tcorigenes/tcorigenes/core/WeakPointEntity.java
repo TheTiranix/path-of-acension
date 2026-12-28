@@ -31,11 +31,16 @@ public class WeakPointEntity extends Entity {
     private static final EntityDataAccessor<Boolean> PRIORITIZE_HEIGHT =
             SynchedEntityData.defineId(WeakPointEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final int GRACE = 5;
+
     private int maxAge = 80;
-    /** Punto y radio sobre el MODELO del mob que calcula el cliente del dueño (el servidor no tiene modelos). */
+    /** Punto (medido desde el mob, ver WeakPointAnchor.attach) y radio sobre el MODELO del mob que calcula el cliente del dueño (el servidor no tiene modelos). */
     private Vec3 modelAim;
     private double modelRadius = -1;
     private long modelAimAt = -1000;
+    /** Si el dueño lo tiene en la mira, y cuando fue la ultima vez que dejo de tenerlo. */
+    private boolean aimed;
+    private long aimedUntil = -1000;
 
     public WeakPointEntity(EntityType<? extends WeakPointEntity> type, Level level) {
         super(type, level);
@@ -56,10 +61,19 @@ public class WeakPointEntity extends Entity {
     }
 
     /** Lo manda el cliente del dueño (ver WeakPointAimPacket); ya viene validado. */
-    public void setModelAim(Vec3 aim, double radius, long gameTime) {
+    public void setModelAim(Vec3 aim, double radius, boolean aimed, long gameTime) {
+        if (this.aimed && !aimed) {
+            this.aimedUntil = gameTime;
+        }
+        this.aimed = aimed;
         this.modelAim = aim;
         this.modelRadius = radius;
         this.modelAimAt = gameTime;
+    }
+
+    /** El dueño lo tiene en la mira en su pantalla, o lo tenia hace un instante: entre que aprieta y el golpe llega, el mob ya se movio. */
+    public boolean isAimedAt() {
+        return hasFreshModelAim() && (this.aimed || this.level().getGameTime() - this.aimedUntil <= GRACE);
     }
 
     private boolean hasFreshModelAim() {
@@ -69,7 +83,7 @@ public class WeakPointEntity extends Entity {
     /** Donde hay que acertar: el punto del modelo si el cliente lo reporto hace poco, si no el de la hitbox. */
     public Vec3 getAimPoint(LivingEntity target) {
         if (hasFreshModelAim()) {
-            return this.modelAim;
+            return WeakPointAnchor.attach(target, this.modelAim);
         }
         return WeakPointAnchor.of(target, isPriorityHeight());
     }

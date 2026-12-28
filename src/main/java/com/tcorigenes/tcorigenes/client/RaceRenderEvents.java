@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,9 @@ import net.minecraftforge.client.event.RenderArmEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * Registra RaceFeaturesLayer en los dos renderers de skin de jugador (default/slim), y escala
@@ -40,6 +44,7 @@ public final class RaceRenderEvents {
     private static final float MALNACIDO_HEAD_SCALE = 1.15F;
     private static final float MALNACIDO_ARM_SCALE = 1.5F;
     private static final float RAT_HEAD_SCALE = 1.18F;
+    private static final float RAT_WIDTH_SCALE = 0.448F;
 
     private RaceRenderEvents() {
     }
@@ -61,9 +66,9 @@ public final class RaceRenderEvents {
         if (race == Race.ENDER_WARRIOR) {
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(ENDER_WARRIOR_WIDTH_SCALE, ENDER_WARRIOR_HEIGHT_SCALE, ENDER_WARRIOR_WIDTH_SCALE);
-        } else if (race == Race.RATA) { // petisa y ancha, con la cabeza grande
+        } else if (race == Race.RATA) { // petisa y flaca, con la cabeza grande
             event.getPoseStack().pushPose();
-            event.getPoseStack().scale(0.64F, EnderWarriorSize.RAT_SCALE, 0.64F);
+            event.getPoseStack().scale(RAT_WIDTH_SCALE, EnderWarriorSize.RAT_SCALE, RAT_WIDTH_SCALE);
             setScale(event.getRenderer().getModel().head, RAT_HEAD_SCALE);
             setScale(event.getRenderer().getModel().hat, RAT_HEAD_SCALE);
         } else if (race == Race.STONE_GIANT) {
@@ -127,6 +132,23 @@ public final class RaceRenderEvents {
     }
 
     private static boolean armScaled = false;
+
+    /**
+     * Lo que lleva en la mano una rata va del tamaño de siempre y no del suyo (ver RatHandMixin). Ella esta achatada, y girado con el brazo eso lo deformaria: se le devuelven los ejes derechos y
+     * el mismo largo a los tres. Se mide contra el tamaño que ya tenia, que en el inventario es otro.
+     */
+    public static void ratHand(PoseStack pose) {
+        Matrix4f at = pose.last().pose();
+        float size = (float) Math.cbrt(Math.abs(at.determinant3x3()) / (RAT_WIDTH_SCALE * EnderWarriorSize.RAT_SCALE * RAT_WIDTH_SCALE));
+        Vector3f up = at.getColumn(1, new Vector3f()).normalize(), side = at.getColumn(0, new Vector3f());
+        side.sub(new Vector3f(up).mul(side.dot(up))).normalize();
+        Vector3f front = new Vector3f(side).cross(up);
+        if (front.dot(at.getColumn(2, new Vector3f())) < 0.0F) {
+            front.negate();
+        }
+        pose.last().normal().set(side, up, front);
+        at.setColumn(0, new Vector4f(side.mul(size), 0.0F)).setColumn(1, new Vector4f(up.mul(size), 0.0F)).setColumn(2, new Vector4f(front.mul(size), 0.0F));
+    }
 
     private static void setScale(ModelPart part, float scale) {
         part.xScale = scale;

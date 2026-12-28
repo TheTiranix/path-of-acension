@@ -3,8 +3,10 @@ package com.tcorigenes.tcorigenes.faction.kingdom;
 
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -33,6 +35,8 @@ public final class Territory extends SavedData {
     private static final Claim UNKNOWN = new Claim(null, false);
 
     private final Map<BlockPos, Kingdom> taken = new HashMap<>();
+    /** Las avanzadas que ya se pusieron al dia con el plano de hoy (KingdomPiece.mend). */
+    private final Set<Long> mended = new HashSet<>();
 
     private static Territory of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(tag -> {
@@ -42,6 +46,9 @@ public final class Territory extends SavedData {
                 if (kingdom != null) {
                     out.taken.put(BlockPos.of(((CompoundTag) one).getLong("Pos")), kingdom);
                 }
+            }
+            for (long pos : tag.getLongArray("Mended")) {
+                out.mended.add(pos);
             }
             return out;
         }, Territory::new, NAME);
@@ -57,6 +64,7 @@ public final class Territory extends SavedData {
             list.add(one);
         });
         tag.put("Taken", list);
+        tag.putLongArray("Mended", List.copyOf(mended));
         return tag;
     }
 
@@ -105,6 +113,15 @@ public final class Territory extends SavedData {
     /** Quien tiene hoy esa avanzada. */
     public static Kingdom holder(ServerLevel level, Outposts.Outpost outpost) {
         return of(level).taken.getOrDefault(outpost.center(), outpost.owner());
+    }
+
+    /** Una sola vez por avanzada, cuando ya esta cargada. */
+    public static void mend(ServerLevel level, Outposts.Outpost outpost) {
+        Territory all = of(level);
+        if (all.mended.add(outpost.center().asLong())) {
+            all.setDirty();
+            KingdomPiece.mend(level, outpost, holder(level, outpost));
+        }
     }
 
     public static void take(ServerLevel level, Outposts.Outpost outpost, Kingdom kingdom) {

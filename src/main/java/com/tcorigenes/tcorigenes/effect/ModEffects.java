@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -48,6 +49,9 @@ public final class ModEffects {
         }
     });
 
+    /** La estamina de ParCool baja un 20% mas despacio por nivel, uno encima del otro, y desde el nivel 10 no baja (ver TirelessMixin). */
+    public static final RegistryObject<MobEffect> TIRELESS = EFFECTS.register("incansable", () -> new MarkerEffect(0xF2B632));
+
     /** Solo el icono y lo que le queda: lo demas lo hace ability.ArcaneApotheosis. */
     public static final RegistryObject<MobEffect> APOTHEOSIS = EFFECTS.register("apoteosis", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8A5CFF) {
     });
@@ -66,6 +70,19 @@ public final class ModEffects {
 
     public static final RegistryObject<Potion> NO_THIRST_POTION = POTIONS.register("sin_sed",
             () -> new Potion("sin_sed", new MobEffectInstance(NO_THIRST.get(), 20 * 60 * 8)));
+
+    public static final RegistryObject<Potion> TIRELESS_POTION = POTIONS.register("incansable",
+            () -> new Potion("incansable", new MobEffectInstance(TIRELESS.get(), 20 * 60 * 8)));
+
+    /** Cuanto gasta de verdad algo que costaba amount; lo que no llega a uno entero sale a suerte, para que lo que cuesta de a uno tambien rinda. */
+    public static int effort(Player player, int amount) {
+        MobEffectInstance tireless = player.getEffect(TIRELESS.get());
+        if (tireless == null || amount <= 0) {
+            return amount;
+        }
+        double left = tireless.getAmplifier() >= 9 ? 0.0 : amount * Math.pow(0.8, tireless.getAmplifier() + 1);
+        return (int) left + (player.getRandom().nextDouble() < left - (int) left ? 1 : 0);
+    }
 
     private ModEffects() {
     }

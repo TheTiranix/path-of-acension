@@ -373,9 +373,6 @@ public class ElementalDamageEvents {
         if (event.player.tickCount % 20 == 0) {
             ElementalStackManager.tickIceDecay();
             ElementalStackManager.tickEnderDecay();
-            if (event.player.level() instanceof ServerLevel serverLevel2) {
-                ElementalDamageIndicator.tick(serverLevel2);
-            }
         }
     }
 

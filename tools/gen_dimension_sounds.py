@@ -434,6 +434,29 @@ for i in range(3):
     SOUNDS[f"ashen_far{i + 1}"] = lambda i=i: fit(far(beast(2.6, 34 + 8 * i) if i < 2 else boom(3), 6, 800, dry=0.05, pan=(0.6, -0.6, 0)[i], seed=400 + i), 0.55)
 
 
+def rat_eat():
+    """Dientes chicos que roen rapido, con algo de saliva y a veces un chillido."""
+    n = int(0.34 * FS)
+    out = np.zeros(n)
+    at = 0.0
+    while at < 0.27:
+        m = int(rng.uniform(0.012, 0.022) * FS)
+        bite = band(rng.normal(0, 1, m), 2200, 7600) * np.exp(-np.arange(m) / FS * 260) + 0.7 * band(rng.normal(0, 1, m), 700, 1900) * np.exp(-np.arange(m) / FS * 150)
+        k = int(at * FS)
+        out[k:k + m] += bite[:n - k] * rng.uniform(0.6, 1.0)
+        at += rng.uniform(0.038, 0.058)
+    out += 0.10 * band(rng.normal(0, 1, n), 1500, 4200) * np.clip(slow(n, 24), 0, 1)
+    if rng.random() < 0.6:
+        m = int(0.07 * FS)
+        t = np.arange(m) / FS
+        out[-m - 900:-900] += 0.16 * np.sin(2 * np.pi * (rng.uniform(3300, 3900) * t + 5200 * t * t)) * np.sin(np.pi * t / t[-1])
+    return fit(out, 0.55)
+
+
+for i in range(4):
+    SOUNDS[f"rat_eat{i + 1}"] = rat_eat
+
+
 def main():
     global rng
     os.makedirs(OUT, exist_ok=True)

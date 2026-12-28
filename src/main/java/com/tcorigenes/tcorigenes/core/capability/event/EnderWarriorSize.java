@@ -23,6 +23,7 @@ public final class EnderWarriorSize {
     private static final float AUTOMATA_SCALE = 1.22F;
     /** Un bloque de alto. */
     public static final float RAT_SCALE = 0.54F;
+    private static final float RAT_WIDTH = 0.525F;
 
     private EnderWarriorSize() {
     }
@@ -52,7 +53,7 @@ public final class EnderWarriorSize {
             return;
         }
         if (race == Race.RATA) {
-            event.setNewSize(EntityDimensions.scalable(old.width * 0.75F, old.height * RAT_SCALE));
+            event.setNewSize(EntityDimensions.scalable(old.width * RAT_WIDTH, old.height * RAT_SCALE));
             event.setNewEyeHeight(event.getNewEyeHeight() * RAT_SCALE);
             return;
         }

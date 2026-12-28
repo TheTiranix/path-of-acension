@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.core.capability.event.RatRules;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
@@ -33,6 +34,7 @@ public final class Mind {
     /** Dos hechos iguales con menos de estos ticks en el medio son el mismo. */
     static final int SAME_CRIME = 1200;
     /** Ticks que sigue una pista sin ver al culpable. */
+    private static final int TRUST = 15;
     private static final int TRAIL = 400;
     private static final int SURPRISE = 16;
     private static final int RETURN = 5;
@@ -83,8 +85,11 @@ public final class Mind {
     @Nullable
     private UUID talker;
     private long talkUntil;
-    /** Hasta cuando corre por una alarma. */
+    /** Hasta cuando dura una alarma, adonde lo mandaron y si es a cuidar una salida. */
     private long alarmed;
+    @Nullable
+    private BlockPos alarmAt;
+    private boolean alarmExit;
     /** La charla abierta con un jugador. */
     @Nullable
     Dialogue dialogue;
@@ -123,6 +128,11 @@ public final class Mind {
     /** Como lo trata: lo que vivio con el, mas lo que se dice en el reino. */
     int attitude(Player player) {
         return Mth.clamp(bond(player) + Reputation.get(player, npc.getKingdom()) / 2, -100, 100);
+    }
+
+    /** A una rata humana no la ayudan hasta que se gane un poco de confianza: ni la curan ni le sacan un monstruo de encima. */
+    public boolean helps(Player player) {
+        return !RatRules.isRat(player) || attitude(player) >= TRUST;
     }
 
     public Personality personality() {
@@ -292,15 +302,24 @@ public final class Mind {
         abandon(player);
     }
 
-    /** Sono la alarma: sabe quien fue y donde esta, aunque no lo vea, mientras siga sonando. */
-    void raise(ServerPlayer player, int ticks) {
-        Memory memory = of(player.getUUID());
-        memory.crime = memory.crime == null ? Crime.THEFT : memory.crime;
-        memory.when = now();
-        memory.told = true;
-        memory.bond = Mth.clamp(memory.bond + Crime.THEFT.bond, -100, 100);
+    /** Sono la alarma: tiene que ir a ese lugar, sin saber quien fue. exit: es una salida, y se queda ahi. */
+    void raise(BlockPos at, boolean exit, int ticks) {
         alarmed = now() + ticks;
-        abandon(player.getUUID());
+        alarmAt = at;
+        alarmExit = exit;
+        if (leader != null) {
+            abandon(leader);
+        }
+    }
+
+    /** Adonde lo mando la alarma, mientras no tenga a quien perseguir; null si no hay ninguna. */
+    @Nullable
+    public BlockPos alarm() {
+        return isAlarmed() && npc.getTarget() == null && !isSurprised() ? alarmAt : null;
+    }
+
+    public boolean guardsExit() {
+        return alarmExit;
     }
 
     /** La alarma suena mas tiempo. */
@@ -377,7 +396,7 @@ public final class Mind {
 
     public boolean onTrail(Player player) {
         Memory memory = memories.get(player.getUUID());
-        return memory != null && (now() - memory.trail < TRAIL || isAlarmed());
+        return memory != null && now() - memory.trail < TRAIL;
     }
 
     public boolean isSurprised() {

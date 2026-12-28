@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AshenWeather {
     public static final ResourceKey<Level> ASHEN = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", "ashen_realm"));
     private static final ResourceKey<Biome> OASIS = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("tcorigenes", "ashen_oasis"));
-    /** Una tormenta cada diez minutos: dura de dos a cuatro y medio, y cada una tiene su fuerza. */
+    /** Cada diez minutos puede haber una tormenta, algo mas de la mitad de las veces: dura de dos a cuatro y medio, y cada una tiene su fuerza. */
     private static final int PERIOD = 12000;
     /** Las rafagas: cada siete segundos una, y muy de vez en cuando el viento se corta de golpe detras de ella. */
     private static final int BEAT = 140;
@@ -50,9 +50,23 @@ public final class AshenWeather {
             return ordered * (float) Mth.clamp(Math.min(time - orderedAt, orderedAt + orderedFor - time) / 60.0, 0.0, 1.0);
         }
         int s = HellShape.hash((int) Math.floorDiv(time, PERIOD), 911, 5);
+        if (HellShape.rand(s, 6) > 0.55) {
+            return 0.0F;
+        }
         double length = 2400 + 3000 * HellShape.rand(s, 1), since = Math.floorMod(time, PERIOD) - (PERIOD - length) * HellShape.rand(s, 2);
         double edge = Mth.clamp(Math.min(since, length - since) / 500.0, 0.0, 1.0);
         return (float) ((0.25 + 0.75 * HellShape.rand(s, 3)) * edge * edge * (3.0 - 2.0 * edge));
+    }
+
+    /** Cuanto polvo suelto anda en el aire sin que haya tormenta, de 0 a 1: la mitad del tiempo esta limpio, y cambia de a poco cada cuatro minutos. */
+    public static float haze(Level level) {
+        long span = 4800, time = level.getGameTime();
+        int now = (int) Math.floorDiv(time, span);
+        return Mth.lerp((float) Mth.clamp(Math.floorMod(time, span) / 1200.0, 0.0, 1.0), haze(now - 1), haze(now));
+    }
+
+    private static float haze(int turn) {
+        return (float) Math.max(0.0, HellShape.rand(HellShape.hash(turn, 914, 5), 1) * 2.0 - 1.0);
     }
 
     private static double gust(long time) {

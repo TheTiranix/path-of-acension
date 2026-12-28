@@ -3,8 +3,10 @@ package com.tcorigenes.tcorigenes.faction.social;
 
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.compat.CuriosCompat;
+import com.tcorigenes.tcorigenes.core.Stealth;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Outposts;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lo robado queda marcado con el reino de donde salio, tambien adentro de una bolsa o una mochila y en lo que se fabrique con eso adentro de la ciudad. Un
- * guardia que lo tenga cerca un rato se da cuenta. La marca se va sola a mas de 100 bloques de la ciudad.
+ * guardia que lo tenga cerca un rato se da cuenta. La marca se va sola a mas de 100 bloques de la ciudad o de la avanzada.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Stolen {
@@ -261,7 +263,7 @@ public final class Stolen {
         }
         if (player.tickCount % 40 == 0) {
             Kingdom kingdom = carrying(player);
-            if (kingdom != null && !Repairs.isNear(player.serverLevel(), player.blockPosition(), FAR)) {
+            if (kingdom != null && !Repairs.isNear(player.serverLevel(), player.blockPosition(), FAR) && Outposts.near(player.serverLevel(), player.getBlockX(), player.getBlockZ(), FAR, false).isEmpty()) {
                 carried(player).forEach(stack -> clean(stack, 0));
                 player.displayClientMessage(Component.translatable("pa.robado.libre").withStyle(ChatFormatting.GREEN), true);
                 kingdom = null;
@@ -299,7 +301,7 @@ public final class Stolen {
                 closest = closest == null || guard.distanceToSqr(player) < closest.distanceToSqr(player) ? guard : closest;
             }
         }
-        int now = Math.max(0, before + (eyes == 0 ? -8 : Math.min(eyes, 3) * LOOK / (player.isShiftKeyDown() ? 2 : 1)));
+        int now = Math.max(0, before + (eyes == 0 ? -8 : (int) Math.round(Math.min(eyes, 3) * LOOK / (player.isShiftKeyDown() ? 2.0 : 1.0) / Stealth.slowsSuspicion(player))));
         if (now == 0) {
             SUSPICION.remove(player.getUUID());
             return;

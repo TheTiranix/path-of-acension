@@ -198,6 +198,30 @@ public class KingdomPiece extends StructurePiece {
         }
     }
 
+    /** A las avanzadas de antes se les corren las camas, que atravesaban la lona, y se les suman las ballestas de las torres. */
+    public static void mend(ServerLevel level, Outposts.Outpost outpost, Kingdom holder) {
+        if (!level.getBlockState(outpost.center().above(OutpostPlan.MAST)).is(BlockTags.FENCES)) {
+            return; // de las que tenian otro plano
+        }
+        KingdomPiece piece = new KingdomPiece(outpost, level);
+        Plan plan = piece.plan(piece.biome(level));
+        String own = color(outpost.owner()) + "_";
+        for (int y = 1; y <= plan.bp.maxY; y++) {
+            for (int x = -plan.bp.radius; x <= plan.bp.radius; x++) {
+                for (int z = -plan.bp.radius; z <= plan.bp.radius; z++) {
+                    short id = plan.bp.get(x, y, z);
+                    BlockPos at = outpost.center().offset(x, y, z);
+                    BlockState now = level.getBlockState(at);
+                    BlockState wanted = id > Blueprint.NATURAL ? plan.states[id] : Blocks.AIR.defaultBlockState();
+                    boolean bed = (now.is(BlockTags.BEDS) || wanted.is(BlockTags.BEDS)) && now != wanted;
+                    if (bed || wanted.getBlock() instanceof HeavyCrossbowBlock && now.isAir()) {
+                        put(level, at, wanted.is(BlockTags.WOOL) && plan.bp.name(id).startsWith(own) ? parse(color(holder) + "_wool") : wanted);
+                    }
+                }
+            }
+        }
+    }
+
     private static BoundingBox box(KingdomPiece city, int part) {
         int far = Cities.RADIUS[city.size] * 2 + EDGE;
         int x = city.hub.getX();

@@ -590,6 +590,13 @@ public final class Repairs extends SavedData {
     public record Wall(double depth, double gate, int up, boolean open) {
     }
 
+    /** Las salidas de la ciudad que hay ahi, adonde se paran los guardias de la puerta; vacio si no tiene muralla o su plano no esta listo. */
+    public static List<BlockPos> gates(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(pos);
+        return city == null ? List.of() : repairs.cities.stream().filter(c -> c.plan != null && c.isSame(city)).flatMap(c -> KingdomPiece.gates(c.plan, c.piece.center()).stream()).toList();
+    }
+
     /** null si no hay muralla o todavia no esta su mapa. */
     @Nullable
     public static Wall wall(ServerLevel level, BlockPos pos) {

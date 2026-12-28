@@ -11,6 +11,8 @@ final class OutpostPlan {
     /** Altura del mastil, en el centro; la bandera cuelga de arriba. */
     static final int MAST = 13;
 
+    private static final String CROSSBOW = "tcorigenes:heavy_crossbow_wood[facing=south]";
+
     /** wall: el cerco; post: postes; cloth: el color del reino. */
     private record Look(String wall, boolean stone, String post, String planks, String fence, String wood, String street, String cloth, String light) {
     }
@@ -62,6 +64,7 @@ final class OutpostPlan {
         postern(k.at(0, 0, -WALL, 2), s);
         tower(k.at(-9, 0, 9, 0), s);
         tower(k.at(9, 0, -9, 2), s);
+        crossbows(k, seed);
         tent(k.at(8, 0, 8, 1), s);
         tent(k.at(8, 0, 1, 1), s);
         tent(k.at(-8, 0, -1, 3), s);
@@ -237,6 +240,17 @@ final class OutpostPlan {
         k.archer(-1, 8, -1);
     }
 
+    /** En lo alto de las torres, apuntando para afuera: de cada tres avanzadas, una tiene las dos y otra una sola. Con otro azar que el del plano, que tiene que salir igual que antes. */
+    private static void crossbows(Kit k, long seed) {
+        int kind = new Random(seed ^ 0xBA11E57AL).nextInt(3);
+        if (kind > 0) {
+            k.at(-9, 0, 9, 0).b(0, 8, 2, CROSSBOW);
+        }
+        if (kind > 1) {
+            k.at(9, 0, -9, 2).b(0, 8, 2, CROSSBOW);
+        }
+    }
+
     /** La carpa del que manda: mas alta, con piso de tablas, mesa con mapas, cama y el cofre. */
     private static void pavilion(Kit k, Look s) {
         k.box(-3, 0, -3, 3, 0, 3, s.planks);
@@ -265,7 +279,7 @@ final class OutpostPlan {
         k.box(-1, 1, 3, 1, 3, 3, "air");
         k.box(-2, 1, -2, 2, 1, 2, "air");
         k.box(-1, 1, 0, 1, 1, 1, s.cloth + "_carpet");
-        k.bed(-2, 1, -2, s.cloth);
+        k.bed(-2, 1, -1, s.cloth);
         k.b(2, 1, -2, "tcorigenes:private_chest[facing=south,secret=false]");
         k.b(0, 1, -2, "cartography_table");
         k.b(1, 1, -2, "lectern[facing=south]");
@@ -291,8 +305,8 @@ final class OutpostPlan {
         k.box(-1, 2, -2, 1, 2, -2, "white_wool");
         k.b(0, 3, -2, "white_wool");
         k.b(0, 3, 1, s.light);
-        k.bed(-1, 1, -1, s.cloth);
-        k.bed(1, 1, -1, s.cloth);
+        k.bed(-1, 1, 0, s.cloth);
+        k.bed(1, 1, 0, s.cloth);
         k.b(2, 1, 4, s.fence);
         k.b(2, 2, 4, s.light.replace("true", "false"));
     }

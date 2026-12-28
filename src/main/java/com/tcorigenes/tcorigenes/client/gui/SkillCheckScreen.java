@@ -24,9 +24,8 @@ import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-/** La alarma esta por sonar: una aguja da una vuelta y hay que parar el mecanismo justo en la marca, tres veces seguidas. Fallar una la hace sonar. */
+/** La alarma esta por sonar: una aguja da una vuelta y hay que parar el mecanismo justo en la marca, tres veces seguidas (la rata humana, dos). Fallar una la hace sonar. */
 public class SkillCheckScreen extends Screen {
-    private static final int ROUNDS = 3;
     /** En grados y en grados por segundo, con el pulso peor y con el mejor. */
     private static final float NARROW = 15.0F;
     private static final float WIDE = 44.0F;
@@ -39,6 +38,7 @@ public class SkillCheckScreen extends Screen {
     /** Lo que habia abierto (un cofre): vuelve al terminar. */
     @Nullable
     private final Screen before;
+    private final int rounds;
     private final float zone;
     private final float speed;
     private final RandomSource random = RandomSource.create();
@@ -47,17 +47,18 @@ public class SkillCheckScreen extends Screen {
     private int done;
     private Boolean ended;
 
-    private SkillCheckScreen(float steadiness, @Nullable Screen before) {
+    private SkillCheckScreen(float steadiness, int rounds, @Nullable Screen before) {
         super(Component.translatable("pa.alarma.pulso"));
         this.before = before;
+        this.rounds = rounds;
         zone = Mth.lerp(steadiness, NARROW, WIDE);
         speed = Mth.lerp(steadiness, FAST, SLOW);
         next();
     }
 
-    public static void open(float steadiness) {
+    public static void open(float steadiness, int rounds) {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new SkillCheckScreen(steadiness, mc.screen));
+        mc.setScreen(new SkillCheckScreen(steadiness, rounds, mc.screen));
         play(SoundEvents.TRIPWIRE_CLICK_ON, 0.8F);
     }
 
@@ -81,7 +82,7 @@ public class SkillCheckScreen extends Screen {
         float at = angle();
         if (at < mark || at > mark + width()) {
             end(false);
-        } else if (++done == ROUNDS) {
+        } else if (++done == rounds) {
             end(true);
         } else {
             play(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F + 0.25F * done);
@@ -95,7 +96,7 @@ public class SkillCheckScreen extends Screen {
             ended = stopped;
             start = Util.getMillis();
             play(stopped ? SoundEvents.PLAYER_LEVELUP : SoundEvents.ITEM_BREAK, stopped ? 1.4F : 0.6F);
-            Networking.sendToServer(new SkillCheckPacket(stopped ? 1.0F : 0.0F));
+            Networking.sendToServer(new SkillCheckPacket(stopped ? 1.0F : 0.0F, 0));
         }
     }
 
@@ -154,7 +155,7 @@ public class SkillCheckScreen extends Screen {
         }
         graphics.drawCenteredString(font, title, x, y - RADIUS - 34, 0xFFD4AF37);
         graphics.drawCenteredString(font, Component.translatable("pa.alarma.pulso.como"), x, y - RADIUS - 22, 0xFFB9AFA6);
-        graphics.drawCenteredString(font, ended == null ? done + "/" + ROUNDS : Component.translatable(ended ? "pa.alarma.pulso.bien" : "pa.alarma.pulso.mal").getString(), x, y - 4, face);
+        graphics.drawCenteredString(font, ended == null ? done + "/" + rounds : Component.translatable(ended ? "pa.alarma.pulso.bien" : "pa.alarma.pulso.mal").getString(), x, y - 4, face);
     }
 
     /** Un pedazo de anillo, en grados desde arriba y en el sentido del reloj. */

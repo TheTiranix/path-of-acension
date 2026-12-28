@@ -12,9 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent.Context;
 
 /**
- * Cliente -> servidor: el punto del MODELO del mob donde esta el marcador de punto debil, y el radio de
- * acierto que le corresponde por su tamaño (solo el cliente tiene los modelos). El servidor lo valida: tiene
- * que ser del dueño y caer cerca del mob marcado; si no, se ignora y se usa el punto/radio por hitbox.
+ * Cliente -> servidor: el punto del MODELO del mob donde esta el marcador de punto debil, el radio de acierto que le corresponde por su tamaño (solo el cliente tiene los modelos) y si el jugador
+ * lo tiene en la mira. El punto va medido desde el mob y con su mismo giro: el cliente lo ve unos ticks mas atras que el servidor, y con un lugar fijo del mundo quedaba corrido apenas el mob se
+ * movia. El servidor lo valida: tiene que ser del dueño y caer cerca del mob marcado; si no, se ignora y se usa el punto/radio por hitbox.
  */
 public class WeakPointAimPacket {
     private static final double MAX_RADIUS = 3.0;
@@ -24,13 +24,15 @@ public class WeakPointAimPacket {
     private final double y;
     private final double z;
     private final double radius;
+    private final boolean aimed;
 
-    public WeakPointAimPacket(int markerId, Vec3 point, double radius) {
+    public WeakPointAimPacket(int markerId, Vec3 point, double radius, boolean aimed) {
         this.markerId = markerId;
         this.x = point.x;
         this.y = point.y;
         this.z = point.z;
         this.radius = radius;
+        this.aimed = aimed;
     }
 
     public WeakPointAimPacket(FriendlyByteBuf buf) {
@@ -39,6 +41,7 @@ public class WeakPointAimPacket {
         this.y = buf.readDouble();
         this.z = buf.readDouble();
         this.radius = buf.readDouble();
+        this.aimed = buf.readBoolean();
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -47,6 +50,7 @@ public class WeakPointAimPacket {
         buf.writeDouble(this.y);
         buf.writeDouble(this.z);
         buf.writeDouble(this.radius);
+        buf.writeBoolean(this.aimed);
     }
 
     public boolean handle(Supplier<Context> supplier) {
@@ -65,8 +69,8 @@ public class WeakPointAimPacket {
             }
             Vec3 point = new Vec3(this.x, this.y, this.z);
             double radius = Math.max(0.1, Math.min(MAX_RADIUS, this.radius));
-            if (WeakPointAnchor.isNearHitbox(target, point)) {
-                marker.setModelAim(point, radius, player.level().getGameTime());
+            if (WeakPointAnchor.isNearHitbox(target, WeakPointAnchor.attach(target, point))) {
+                marker.setModelAim(point, radius, this.aimed, player.level().getGameTime());
             }
         });
         return true;

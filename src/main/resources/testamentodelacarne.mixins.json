@@ -56,7 +56,8 @@
     "ImpulsedAttackMixin",
     "KnownRecipeBookMixin",
     "KnownResultMixin",
-    "KnownSmithingMixin"
+    "KnownSmithingMixin",
+    "RatEatingMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",
@@ -78,6 +79,8 @@
     "RenamesMixin",
     "DurabilityBarMixin",
     "DarkMetalModelMixin",
-    "DarkMetalTextureMixin"
+    "DarkMetalTextureMixin",
+    "RatHandMixin",
+    "TirelessMixin"
   ]
 }

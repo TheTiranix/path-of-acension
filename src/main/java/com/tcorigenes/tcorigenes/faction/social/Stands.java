@@ -90,19 +90,22 @@ public final class Stands {
 
     @SubscribeEvent
     public static void onHit(AttackEntityEvent event) {
-        if (tries(event.getEntity(), event.getTarget())) {
-            event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer player && isKept(player, event.getTarget())) {
+            event.setCanceled(true); // golpearlo no es empezar a robar: para eso esta el otro boton
         }
     }
 
+    /** Uno de los soportes de una ciudad, que solo se vacian robando. */
+    private static boolean isKept(ServerPlayer player, Entity what) {
+        return !player.isCreative() && !player.isSpectator() && what instanceof ArmorStand stand && isLocked(stand) && Repairs.place(player.serverLevel(), stand.blockPosition()) != null;
+    }
+
     private static boolean tries(Player who, Entity what) {
-        if (!(who instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !(what instanceof ArmorStand stand) || !isLocked(stand)) {
+        if (!(who instanceof ServerPlayer player) || !isKept(player, what)) {
             return false;
         }
+        ArmorStand stand = (ArmorStand) what;
         Repairs.Place city = Repairs.place(player.serverLevel(), stand.blockPosition());
-        if (city == null) {
-            return false;
-        }
         EquipmentSlot slot = aimed(player, stand);
         if (slot != null && !TUGS.containsKey(player.getUUID()) && !CoinflipManager.isTossing(player)) {
             TUGS.put(player.getUUID(), new Tug(stand, slot, city.kingdom()));

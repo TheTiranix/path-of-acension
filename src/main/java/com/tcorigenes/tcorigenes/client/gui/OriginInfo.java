@@ -165,12 +165,14 @@ public final class OriginInfo {
             }
             case RATA -> {
                 l.add(plus(Tr.s("+10% de velocidad de ataque. El 20% de su daño se convierte en natural.")));
-                l.add(plus(Tr.s("Inmune al veneno y al Wither.")));
-                l.add(plus(Tr.s("Mide un bloque: entra por cualquier agujero.")));
-                l.add(plus(Tr.s("+30 de sigilo: la ven desde 26% menos lejos y a veces la alarma ni se entera.")));
-                l.add(minus(Tr.s("-60% de vida y -20% de daño.")));
+                l.add(plus(Tr.s("Inmune al veneno, al Wither y al hambre de la comida podrida.")));
+                l.add(plus(Tr.s("Mide un bloque y es muy flaca: entra por cualquier agujero.")));
+                l.add(plus(Tr.s("Le da 65% menos hambre y sed, y tiene el doble de estamina.")));
+                l.add(plus(Tr.s("+10 de sigilo, y el que gana después le rinde 50% más, hasta 200 (las demás razas, hasta 100). La ven desde 20% menos lejos.")));
+                l.add(plus(Tr.s("Frena una alarma con 2 aciertos en vez de 3, y los guardias tardan 30% más en sospechar.")));
+                l.add(minus(Tr.s("-60% de vida, -20% de daño y -20% de alcance.")));
                 l.add(minus(Tr.s("Su fuerza llega a 50, como la de un Ritualista: no puede con armas ni armaduras pesadas.")));
-                l.add(minus(Tr.s("En los reinos le tienen desconfianza desde el principio, aunque no la atacan por eso.")));
+                l.add(minus(Tr.s("En los reinos le tienen desconfianza: no la atacan por eso, pero hasta que se la gane ni la curan ni la defienden de los monstruos.")));
             }
             case AUTOMATA -> {
                 l.add(plus(Tr.s("+14% de vida, +10% de daño.")));

@@ -1,17 +1,21 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
-      "item": "tcorigenes:strong_branch"
-    },
-    {
+  "pattern": [
+    "FV",
+    " R"
+  ],
+  "key": {
+    "F": {
       "item": "minecraft:flint"
     },
-    {
+    "V": {
       "item": "tcorigenes:plant_fiber"
+    },
+    "R": {
+      "item": "tcorigenes:strong_branch"
     }
-  ],
+  },
   "result": {
     "item": "tcorigenes:improvised_axe"
   }

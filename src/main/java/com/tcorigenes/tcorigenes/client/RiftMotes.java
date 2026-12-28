@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.realm.AshenWeather;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -120,7 +121,7 @@ public final class RiftMotes {
         };
         RandomSource random = level.random;
         for (Mix mix : mix(biome.get().location().getPath())) {
-            float left = mix.rate * amount * (mix.kind.wind > 0.0F ? 1.0F + 22.0F * AshenWind.felt() : 1.0F);
+            float left = mix.rate * amount * (mix.kind.wind > 0.0F ? (level.dimension() == AshenWeather.ASHEN ? AshenWeather.haze(level) : 1.0F) + 22.0F * AshenWind.felt() : 1.0F);
             for (; left > 0.0F && random.nextFloat() < left; left--) {
                 double x = eye.x + (random.nextFloat() - random.nextFloat()) * REACH;
                 double y = eye.y + (random.nextFloat() - random.nextFloat()) * REACH * 0.6F - mix.kind.rise * mix.kind.life * 0.4F;

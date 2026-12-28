@@ -207,7 +207,7 @@ public final class WeakPointManager {
     }
 
     /** Radio de acierto por hitbox (respaldo cuando el modelo no se pudo leer): crece con el tamaño del mob. */
-    static double fallbackAimRadius(LivingEntity target) {
+    public static double fallbackAimRadius(LivingEntity target) {
         if (WeakPointAnchor.isDragon(target)) {
             return 1.1; // la cabeza/panza de un dragon es grande
         }
@@ -215,8 +215,8 @@ public final class WeakPointManager {
     }
 
     /**
-     * El bono solo vale si se APUNTA al punto debil (el marcador sobre el modelo): en cuerpo a cuerpo, si la
-     * mira pasa a menos del radio del punto; con proyectiles, si su trayectoria en el impacto pasa por el punto.
+     * El bono solo vale si se APUNTA al punto debil (el marcador sobre el modelo): en cuerpo a cuerpo, si la mira pasa a menos del radio del punto, como lo ve el jugador en su
+     * pantalla; con proyectiles, si su trayectoria en el impacto pasa por el punto, con algo mas de margen cuanto mas rapido va el mob.
      * Sin marcador vivo se usa el punto/radio de la hitbox.
      */
     private static boolean aimedAtPoint(ServerPlayer attacker, Mark mark, DamageSource source) {
@@ -229,7 +229,11 @@ public final class WeakPointManager {
             Vec3 motion = projectile.getDeltaMovement();
             Vec3 from = projectile.position().subtract(motion);
             Vec3 to = projectile.position().add(motion.scale(0.3));
-            return distanceToSegment(point, from, to) <= radius;
+            double pace = Math.hypot(target.getX() - target.xo, target.getZ() - target.zo);
+            return distanceToSegment(point, from, to) <= radius + Math.min(0.35, pace);
+        }
+        if (hasMarker && mark.marker.isAimedAt()) {
+            return true;
         }
         Vec3 eye = attacker.getEyePosition();
         Vec3 look = attacker.getViewVector(1.0F);

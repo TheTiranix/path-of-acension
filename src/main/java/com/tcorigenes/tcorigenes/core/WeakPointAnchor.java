@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.core;
 
 import java.lang.reflect.Method;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -30,6 +31,15 @@ public final class WeakPointAnchor {
      */
     public static boolean isNearHitbox(LivingEntity target, Vec3 point) {
         return target.getBoundingBox().inflate(0.15).contains(point);
+    }
+
+    /** De un punto medido desde el mob, con su giro, al lugar del mundo donde esta ahora; y al reves. */
+    public static Vec3 attach(LivingEntity target, Vec3 local) {
+        return target.position().add(local.yRot(-target.yBodyRot * Mth.DEG_TO_RAD));
+    }
+
+    public static Vec3 detach(Vec3 point, Vec3 at, float bodyYaw) {
+        return point.subtract(at).yRot(bodyYaw * Mth.DEG_TO_RAD);
     }
 
     /** Dragones de Ice and Fire (fire_dragon, ice_dragon, lightning_dragon): su hitbox principal no es el cuerpo visible, hay partes (cabeza, cuello, cola). */
@@ -94,13 +104,18 @@ public final class WeakPointAnchor {
      * por debajo de la mitad; para el resto, la regla de siempre.
      */
     public static Vec3 of(LivingEntity target, boolean head) {
+        return of(target, head, target.position(), target.yBodyRot);
+    }
+
+    /** Con el mob parado en at y girado a yaw: para dibujarlo entre dos ticks. */
+    public static Vec3 of(LivingEntity target, boolean head, Vec3 at, float yaw) {
         if (isDragon(target)) {
             Vec3 headPos = head ? dragonHead(target) : null;
             if (headPos != null) {
                 return headPos;
             }
             var box = target.getBoundingBox();
-            return new Vec3((box.minX + box.maxX) / 2.0, box.minY + (box.maxY - box.minY) * 0.4, (box.minZ + box.maxZ) / 2.0);
+            return new Vec3(at.x, at.y + (box.maxY - box.minY) * 0.4, at.z);
         }
         double depth = target.getBbWidth();
         double height = target.getBbHeight();
@@ -119,12 +134,12 @@ public final class WeakPointAnchor {
             up = height;
             forwardReach = depth * 0.5;
         }
-        double yawRad = Math.toRadians(target.yBodyRot);
+        double yawRad = Math.toRadians(yaw);
         double fx = -Math.sin(yawRad);
         double fz = Math.cos(yawRad);
         return new Vec3(
-                target.getX() + fx * forwardReach * INSET,
-                target.getY() + up * INSET,
-                target.getZ() + fz * forwardReach * INSET);
+                at.x + fx * forwardReach * INSET,
+                at.y + up * INSET,
+                at.z + fz * forwardReach * INSET);
     }
 }

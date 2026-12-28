@@ -15,6 +15,7 @@ import com.tcorigenes.tcorigenes.networking.packet.ChooseCoinflipPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseRacePacket;
 import com.tcorigenes.tcorigenes.networking.packet.CloseCoinflipPacket;
 import com.tcorigenes.tcorigenes.networking.packet.CoinflipResultPacket;
+import com.tcorigenes.tcorigenes.networking.packet.DamagePopPacket;
 import com.tcorigenes.tcorigenes.networking.packet.DropsResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.HeavyCrossbowPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ImpulsedStrikePacket;
@@ -127,6 +128,7 @@ public class Networking {
         toClient(KnowledgePacket.class, KnowledgePacket::toBytes, KnowledgePacket::new, KnowledgePacket::handle);
         toServer(StudyPacket.class, StudyPacket::toBytes, StudyPacket::new, StudyPacket::handle);
         toServer(TomeReadPacket.class, TomeReadPacket::toBytes, TomeReadPacket::new, TomeReadPacket::handle);
+        toClient(DamagePopPacket.class, DamagePopPacket::toBytes, DamagePopPacket::new, DamagePopPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

@@ -13,7 +13,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * Pegar, picar y nadar rapido tambien gastan la estamina de ParCool. Correr a fondo gasta 40 por segundo; nadar rapido, lo mismo; picar, 10; y cada golpe que
+ * Pegar, picar y nadar rapido tambien gastan la estamina de ParCool. Correr a fondo gasta 40 por segundo; nadar rapido, lo mismo; picar, 3; y cada golpe que
  * acierta, 8. Por reflexion, como la barra (HudOverrides): ParCool puede no estar.
  */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
@@ -84,7 +84,7 @@ public final class Effort {
         if (event.phase != TickEvent.Phase.END || mc.player == null || mc.isPaused()) {
             return;
         }
-        if (mc.gameMode != null && mc.gameMode.isDestroying() && mc.player.tickCount % 2 == 0) {
+        if (mc.gameMode != null && mc.gameMode.isDestroying() && mc.player.tickCount % 6 == 0) {
             spend(1);
         }
         if (mc.player.isSwimming() && mc.player.isSprinting() && !isFastSwimming(mc.player)) {

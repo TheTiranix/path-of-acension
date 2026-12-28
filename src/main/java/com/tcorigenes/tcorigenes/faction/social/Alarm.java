@@ -2,8 +2,11 @@
 package com.tcorigenes.tcorigenes.faction.social;
 
 import com.tcorigenes.tcorigenes.core.Stealth;
+import com.tcorigenes.tcorigenes.core.capability.event.RatRules;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
+import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
@@ -31,7 +34,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * La alarma de un cofre secreto o de un soporte de armadura: antes de sonar deja un momento para frenarla (SkillCheckScreen). Si suena, suena en toda la
- * ciudad, y los guardias y los valientes salen a buscar al ladron aunque no lo hayan visto; de a uno, y recien cuando se arman.
+ * ciudad, y los guardias salen de a uno, recien cuando se arman. Saben donde fue pero no quien: el que siga ahi cuando llegan es el ladron; si no hay nadie, unos revisan
+ * a la gente (y a los jugadores) y otros se plantan en las salidas (AlertGoal).
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Alarm {
@@ -44,15 +48,21 @@ public final class Alarm {
     private static final int GAP = 10;
     /** Otra alarma del mismo ladron a menos de esto es la misma. */
     private static final double SAME = 48.0;
-    /** Un cofre recien se esta abriendo: la pantalla del cofre va primero. */
+    /** El mecanismo salta en cualquier momento de los seis segundos que siguen; nunca antes de esto, porque la pantalla del cofre va primero. */
     private static final int BLINK = 8;
+    private static final int SURPRISE = 120;
     private static final int PATIENCE = 400;
+    /** El que este a menos de esto del lugar cuando un guardia lo ve es el ladron, y desde donde mira ese guardia. */
+    private static final double SCENE = 9.0;
+    private static final double EYES = 16.0;
+    /** Uno de cada tantos va a una salida. */
+    private static final int EXITS = 3;
 
     private static final List<Alarm> RINGING = new ArrayList<>();
     private static final Map<UUID, Fuse> FUSES = new HashMap<>();
 
-    /** Una alarma por sonar, mientras el ladron intenta frenarla. */
-    private record Fuse(ServerPlayer thief, BlockPos pos, Kingdom kingdom, long since) {
+    /** Una alarma por sonar. from: cuando le toca intentar frenarla. */
+    private record Fuse(ServerPlayer thief, BlockPos pos, Kingdom kingdom, long from) {
     }
 
     private final ServerLevel level;
@@ -62,6 +72,7 @@ public final class Alarm {
     private final List<FactionNpcEntity> called;
     private int ticks;
     private int lasts = LASTS;
+    private final List<BlockPos> exits;
     private int sent;
 
     private Alarm(ServerPlayer thief, BlockPos pos, Kingdom kingdom) {
@@ -69,7 +80,8 @@ public final class Alarm {
         this.pos = pos.immutable();
         this.kingdom = kingdom;
         this.thief = thief;
-        called = new ArrayList<>(level.getEntitiesOfClass(FactionNpcEntity.class, new AABB(pos).inflate(REACH), n -> n.isAlive() && n.getKingdom() == kingdom && n.mind().fights()));
+        called = new ArrayList<>(level.getEntitiesOfClass(FactionNpcEntity.class, new AABB(pos).inflate(REACH), n -> n.isAlive() && n.isGuard() && !n.isArcher() && n.getKingdom() == kingdom));
+        exits = Repairs.gates(level, pos);
         called.sort(Comparator.comparingDouble(n -> n.distanceToSqr(thief)));
     }
 
@@ -81,7 +93,7 @@ public final class Alarm {
             thief.displayClientMessage(Component.translatable("pa.alarma.evitada").withStyle(ChatFormatting.GREEN), true);
             return;
         }
-        FUSES.put(thief.getUUID(), new Fuse(thief, pos.immutable(), kingdom, thief.level().getGameTime()));
+        FUSES.put(thief.getUUID(), new Fuse(thief, pos.immutable(), kingdom, thief.level().getGameTime() + BLINK + thief.getRandom().nextInt(SURPRISE)));
     }
 
     /** Si ya suena por ese ladron, suena mas tiempo. */
@@ -112,8 +124,10 @@ public final class Alarm {
 
     private static void sound(ServerPlayer thief, BlockPos pos, Kingdom kingdom) {
         RINGING.add(new Alarm(thief, pos, kingdom));
-        thief.displayClientMessage(Component.translatable("pa.alarma.suena").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
-        Reputation.report(thief, kingdom, Crime.THEFT, thief.level().getGameTime());
+        thief.serverLevel().players().stream().filter(p -> pos.closerToCenterThan(p.position(), REACH)).forEach(p -> {
+            Customs.suspect(p);
+            p.displayClientMessage(Component.translatable("pa.alarma.suena").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
+        });
     }
 
     private boolean tick() {
@@ -125,9 +139,30 @@ public final class Alarm {
             level.playSound(null, pos, SoundEvents.RAID_HORN.value(), SoundSource.BLOCKS, 60.0F, 1.0F);
         }
         if (sent < called.size() && ticks >= MUSTER + sent * GAP) {
-            called.get(sent++).mind().raise(thief, lasts - ticks);
+            FactionNpcEntity guard = called.get(sent++);
+            boolean exit = !exits.isEmpty() && guard.job() != Job.SENTRY && sent % EXITS == 0;
+            guard.mind().raise(exit ? exits.get(sent / EXITS % exits.size()) : pos, exit, lasts - ticks);
+        }
+        if (ticks % 10 == 0) {
+            look();
         }
         return ++ticks < lasts && thief.isAlive() && !thief.isRemoved() && thief.level() == level;
+    }
+
+    /** Un guardia que llega y ve a alguien al lado del cofre no pregunta. */
+    private void look() {
+        for (ServerPlayer player : level.players()) {
+            if (player.isCreative() || player.isSpectator() || !pos.closerToCenterThan(player.position(), SCENE)) {
+                continue;
+            }
+            for (FactionNpcEntity guard : called.subList(0, sent)) {
+                if (guard.isAlive() && pos.closerToCenterThan(guard.position(), EYES) && !guard.mind().isAfter(player) && Crimes.sees(guard, player)) {
+                    player.displayClientMessage(Component.translatable("pa.alarma.pescado", guard.getName()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
+                    Crimes.caught(player, guard);
+                    break;
+                }
+            }
+        }
     }
 
     @SubscribeEvent
@@ -139,12 +174,12 @@ public final class Alarm {
             RINGING.removeIf(alarm -> alarm.level == event.level && !alarm.tick());
         }
         for (Fuse fuse : FUSES.isEmpty() ? List.<Fuse>of() : List.copyOf(FUSES.values())) {
-            long age = event.level.getGameTime() - fuse.since;
+            long age = event.level.getGameTime() - fuse.from;
             if (fuse.thief.level() != event.level && fuse.thief.isAlive() && !fuse.thief.hasDisconnected()) {
                 continue;
             }
-            if (age == BLINK) {
-                Networking.sendToPlayer(fuse.thief, new SkillCheckPacket(steadiness(fuse.thief)));
+            if (age == 0) {
+                Networking.sendToPlayer(fuse.thief, new SkillCheckPacket(steadiness(fuse.thief), RatRules.isRat(fuse.thief) ? 2 : 3));
             } else if (age > PATIENCE || fuse.thief.hasDisconnected() || !fuse.thief.isAlive()) {
                 answer(fuse.thief, false);
             }

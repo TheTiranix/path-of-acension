@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
+import com.tcorigenes.tcorigenes.faction.client.NpcNames;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.hell.Guardian;
 import net.minecraft.ChatFormatting;
@@ -25,7 +26,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Muestra "Nv. X" sobre la cabeza del mob hostil al que estas apuntando (hasta 24 bloques) y
- * lo oculta cuando dejas de mirarlo. El nivel se deduce del modificador de vida que
+ * lo oculta cuando dejas de mirarlo. El nombre de la gente de los reinos dice ademas de que bando es (NpcNames). El nivel se deduce del modificador de vida que
  * MobScaling le pone en el servidor (el cliente ya lo recibe con los atributos del mob).
  */
 public final class MobLevelDisplay {
@@ -74,7 +75,7 @@ public final class MobLevelDisplay {
             level += (int) Math.round(modifier.getAmount() / MobScaling.BONUS_PER_LEVEL);
         }
         ChatFormatting color = level >= 20 ? ChatFormatting.DARK_RED : level >= 10 ? ChatFormatting.GOLD : ChatFormatting.YELLOW;
-        Component content = monster.hasCustomName() ? monster.getCustomName() : monster.getType().getDescription();
+        Component content = monster instanceof FactionNpcEntity npc ? NpcNames.of(npc) : monster.hasCustomName() ? monster.getCustomName() : monster.getType().getDescription();
         event.setContent(Component.empty().append(content).append(" ")
                 .append(Component.translatable("pa.m.mob_level", level).withStyle(color)));
         event.setResult(Event.Result.ALLOW);

@@ -505,5 +505,22 @@
         "name": "tcorigenes:voice/h_yawn_06"
       }
     ]
+  },
+  "rat.eat": {
+    "subtitle": "subtitles.tcorigenes.rat.eat",
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/rat_eat1"
+      },
+      {
+        "name": "tcorigenes:dim/rat_eat2"
+      },
+      {
+        "name": "tcorigenes:dim/rat_eat3"
+      },
+      {
+        "name": "tcorigenes:dim/rat_eat4"
+      }
+    ]
   }
 }

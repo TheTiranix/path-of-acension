@@ -154,6 +154,11 @@ public enum Kingdom {
         return here != there && here != Side.NONE && there != Side.NONE;
     }
 
+    /** De los que siguen a Deiros, a Luna o a Nythros. */
+    public boolean isRebel() {
+        return side == Side.REBEL;
+    }
+
     private Side camp() {
         return this == FILIS || this == MEIDRIS_1 || this == MEIDRIS_2 ? Side.CREATOR : side;
     }

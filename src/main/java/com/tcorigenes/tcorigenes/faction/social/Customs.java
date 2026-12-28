@@ -49,6 +49,8 @@ public final class Customs {
     /** Desde que la revision termina hasta que se puede pedir otra. */
     private static final int VALID = 1200;
     private static final int LINES = 3;
+    /** Lo revisan porque sono una alarma. */
+    private static final String ALARM = "alarma";
     /** En una ciudad amurallada: hasta donde llega la puerta, y cuanto hay que alejarse de ella para que la proxima vez vuelvan a revisar. */
     private static final double GATE = 11.0;
     private static final double AWAY = 22.0;
@@ -60,7 +62,7 @@ public final class Customs {
         private long checked = -VALID;
         /** Ya anduvo por adentro: si ahora se acerca al borde es que se va. */
         private boolean deep;
-        /** "entrada", "salida" o null si nadie lo tiene que revisar. */
+        /** "entrada", "salida", "colado", "alarma" o null si nadie lo tiene que revisar. */
         @Nullable
         private String why = "entrada";
         @Nullable
@@ -105,6 +107,31 @@ public final class Customs {
     private Customs() {
     }
 
+    /** Sono una alarma: lo que le hayan revisado antes ya no cuenta. */
+    static void suspect(ServerPlayer player) {
+        Visit visit = VISITS.get(player.getUUID());
+        if (visit != null) {
+            visit.checked = -VALID;
+        }
+    }
+
+    /** Un guardia que busca al ladron lo encontro: lo revisa el. Devuelve false si no hace falta. */
+    public static boolean search(ServerPlayer player, FactionNpcEntity guard) {
+        Repairs.Place city = player.isCreative() || player.isSpectator() || !player.isAlive() ? null : Repairs.place(player.serverLevel(), player.blockPosition());
+        if (city == null || city.kingdom() != guard.getKingdom() || isEnemy(player, city.kingdom())) {
+            return false;
+        }
+        Visit visit = VISITS.computeIfAbsent(player.getUUID(), id -> new Visit(city.center()));
+        if (visit.guard != null || player.level().getGameTime() - visit.checked < VALID) {
+            return false;
+        }
+        visit.ask(ALARM);
+        visit.guard = guard.getUUID();
+        visit.closest = Double.MAX_VALUE;
+        DUTY.put(guard.getUUID(), player.getUUID());
+        return true;
+    }
+
     /** A quien tiene que ir a revisar, o null. */
     @Nullable
     public static Player duty(FactionNpcEntity guard) {
@@ -124,7 +151,7 @@ public final class Customs {
         Repairs.Place city = player.isCreative() || player.isSpectator() || !player.isAlive() ? null : Repairs.place(level, player.blockPosition());
         Visit visit = VISITS.get(player.getUUID());
         FactionNpcEntity guard = visit == null || visit.guard == null || !(level.getEntity(visit.guard) instanceof FactionNpcEntity npc) || !npc.isAlive() ? null : npc;
-        if (city == null || city.size() < 1 || city.edge() < -OUT || visit != null && !visit.center.equals(city.center())) {
+        if (city == null || city.size() < 1 && (visit == null || !ALARM.equals(visit.why)) || city.edge() < -OUT || visit != null && !visit.center.equals(city.center())) {
             if (visit != null) {
                 if (guard != null && visit.hailed && player.isAlive() && !player.isCreative()) {
                     refuse(player, guard);
@@ -157,7 +184,7 @@ public final class Customs {
             release(visit, visit.why);
             UUID tired = visit.failed;
             guard = level.getEntitiesOfClass(FactionNpcEntity.class, player.getBoundingBox().inflate(CALL, 16.0, CALL),
-                            n -> !n.getUUID().equals(tired) && (n.job() == Job.GUARD || n.job() == Job.WATCH) && n.getKingdom() == city.kingdom() && !n.isPassenger() && n.mind().isFree() && duty(n) == null)
+                            n -> !n.getUUID().equals(tired) && (n.job() == Job.GUARD || n.job() == Job.WATCH) && n.getKingdom() == city.kingdom() && !n.isPassenger() && (n.mind().isFree() || n.mind().alarm() != null) && duty(n) == null)
                     .stream().min(Comparator.comparingDouble(n -> n.distanceTo(player) + (n.hasLineOfSight(player) ? 0.0 : CALL) + (n.job() == Job.WATCH ? 0.0 : CALL / 2))).orElse(null);
             if (guard == null) {
                 return; // no hay nadie cerca: lo van a parar mas adelante
@@ -241,7 +268,7 @@ public final class Customs {
             release(visit, "colado");
         } else if (visit.why == null && gate && visit.deep && !wall.open()) {
             visit.ask(in ? "salida" : "entrada");
-        } else if (visit.why != null && !visit.hailed && !visit.sneaked && wall.gate() > AWAY) {
+        } else if (visit.why != null && !ALARM.equals(visit.why) && !visit.hailed && !visit.sneaked && wall.gate() > AWAY) {
             release(visit); // paso de largo
         }
     }

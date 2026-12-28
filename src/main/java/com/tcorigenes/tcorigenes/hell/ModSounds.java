@@ -22,6 +22,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> DEMON_WHIP = add("demon.whip");
     public static final RegistryObject<SoundEvent> IMP_LAUGH = add("imp.laugh");
     public static final RegistryObject<SoundEvent> YAWN = add("yawn");
+    public static final RegistryObject<SoundEvent> RAT_EAT = add("rat.eat");
 
     static {
         for (String bed : List.of("hell.loop", "hell.flesh.loop", "hell.frost.loop", "hell.fire.loop", "hell.additions", "heaven.loop", "heaven.ruins.loop", "heaven.additions",

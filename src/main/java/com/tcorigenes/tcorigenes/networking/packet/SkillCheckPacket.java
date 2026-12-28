@@ -10,20 +10,24 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent.Context;
 
-/** La alarma por sonar. Hacia el cliente: que tan firme tiene el pulso (abre SkillCheckScreen). Hacia el servidor: 1 si la freno, 0 si no. */
+/** La alarma por sonar. Hacia el cliente: que tan firme tiene el pulso y cuantas veces hay que acertar (abre SkillCheckScreen). Hacia el servidor: 1 si la freno, 0 si no. */
 public class SkillCheckPacket {
     private final float value;
+    private final int rounds;
 
-    public SkillCheckPacket(float value) {
+    public SkillCheckPacket(float value, int rounds) {
         this.value = value;
+        this.rounds = rounds;
     }
 
     public SkillCheckPacket(FriendlyByteBuf buf) {
         value = buf.readFloat();
+        rounds = buf.readVarInt();
     }
 
     public void toBytes(FriendlyByteBuf buf) {
         buf.writeFloat(value);
+        buf.writeVarInt(rounds);
     }
 
     public boolean handle(Supplier<Context> supplier) {
@@ -35,7 +39,7 @@ public class SkillCheckPacket {
                 }
             });
         } else {
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SkillCheckScreen.open(value)));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SkillCheckScreen.open(value, rounds)));
         }
         return true;
     }

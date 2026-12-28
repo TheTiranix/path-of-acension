@@ -501,6 +501,10 @@ public final class Dialogue {
 
     private void heal() {
         long now = npc.level().getGameTime();
+        if (!mind.helps(player)) {
+            root(line("rata_no_cura"));
+            return;
+        }
         if (now - memory.cured < HEAL_REST) {
             root(line("curar_espera"));
             return;

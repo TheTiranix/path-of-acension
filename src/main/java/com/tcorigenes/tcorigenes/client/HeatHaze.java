@@ -16,8 +16,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * El calor de Ashen Realm sobre la imagen ya dibujada: lo que esta lejos tiembla y se ve borroso, y el sol tira rayos que tapan las mesas. Solo de dia, y nada con un shaderpack puesto,
- * que trae lo suyo. shaders/core/heat_haze.
+ * El calor de Ashen Realm sobre la imagen ya dibujada: lo que esta lejos tiembla y se ve borroso, y el sol tira rayos que tapan las mesas. Solo de dia. Con un shaderpack puesto
+ * quedan el temblor y lo borroso; los rayos los trae el. shaders/core/heat_haze.
  */
 public final class HeatHaze {
     static ShaderInstance shader;
@@ -46,13 +46,13 @@ public final class HeatHaze {
                 return;
             }
             float day = RealmSky.day(mc.level, event.getPartialTick()), clear = 1.0F - AshenWind.veil();
-            if (day <= 0.02F || isShaderpackOn()) {
+            if (day <= 0.02F) {
                 return;
             }
             Vec3 sun = AshenWeather.sun(mc.level);
             Vector4f at = new Vector4f((float) sun.x, (float) sun.y, (float) sun.z, 0.0F).mul(event.getPoseStack().last().pose()).mul(event.getProjectionMatrix());
             float ahead = at.w <= 0.0F ? 0.0F : Mth.clamp(at.w * 3.0F, 0.0F, 1.0F) * Mth.clamp((float) sun.y * 5.0F + 0.4F, 0.0F, 1.0F);
-            draw(mc, event.getProjectionMatrix(), day, ahead * clear * day, ahead == 0.0F ? 0.5F : at.x / at.w * 0.5F + 0.5F, ahead == 0.0F ? 0.5F : at.y / at.w * 0.5F + 0.5F,
+            draw(mc, event.getProjectionMatrix(), day, isShaderpackOn() ? 0.0F : ahead * clear * day, ahead == 0.0F ? 0.5F : at.x / at.w * 0.5F + 0.5F, ahead == 0.0F ? 0.5F : at.y / at.w * 0.5F + 0.5F,
                     (event.getRenderTick() % 24000 + event.getPartialTick()) / 20.0F);
         }
 

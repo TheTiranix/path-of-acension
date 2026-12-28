@@ -123,7 +123,7 @@ public final class PlayerStatsPanel {
             AttributeInstance instance = player.getAttribute(row.attribute().get());
             if (instance != null) {
                 g.drawString(font, Tr.s(row.label()), x, rowY, 0xBBBBBB, false);
-                String shown = value(instance.getValue(), row.percent());
+                String shown = total(player, row, instance);
                 g.drawString(font, shown, x + WIDTH - 6 - font.width(shown), rowY, 0xFFFFFF, false);
                 if (mouseX >= x - 3 && mouseX <= x + WIDTH && mouseY >= rowY - 1 && mouseY < rowY + ROW_HEIGHT - 1) {
                     tooltip = breakdown(row, instance);
@@ -134,9 +134,15 @@ public final class PlayerStatsPanel {
         return tooltip;
     }
 
+    /** Del sigilo se muestra lo que vale, con el tope y la mejora de su raza. */
+    private static String total(Player player, Row row, AttributeInstance instance) {
+        return value(instance.getAttribute() == ModAttributes.STEALTH.get() ? Stealth.points(player) : instance.getValue(), row.percent());
+    }
+
     private static List<Component> breakdown(Row row, AttributeInstance instance) {
+        Player player = Minecraft.getInstance().player;
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(Tr.s(row.label()) + ": " + value(instance.getValue(), row.percent())).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal(Tr.s(row.label()) + ": " + total(player, row, instance)).withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("pa.msg.389a80ba02", value(instance.getBaseValue(), row.percent())).withStyle(ChatFormatting.GRAY));
         for (AttributeModifier.Operation operation : AttributeModifier.Operation.values()) {
             for (AttributeModifier modifier : instance.getModifiers(operation)) {
@@ -153,8 +159,7 @@ public final class PlayerStatsPanel {
                         .withStyle(amount >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
             }
         }
-        Player player = Minecraft.getInstance().player;
-        if (row.attribute().get() == ModAttributes.STEALTH.get() && player != null) {
+        if (row.attribute().get() == ModAttributes.STEALTH.get()) {
             lines.add(Component.translatable("pa.sigilo.vista", value(Stealth.unseen(player), true)).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("pa.sigilo.alarma", value(Stealth.quiet(player), true)).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("pa.sigilo.pulso", value(Stealth.steady(player), true)).withStyle(ChatFormatting.AQUA));
