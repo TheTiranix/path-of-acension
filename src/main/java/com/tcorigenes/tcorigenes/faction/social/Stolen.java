@@ -285,6 +285,11 @@ public final class Stolen {
         }
     }
 
+    /** De 0 a 1, cuanto sospechan de lo que lleva encima. */
+    public static double suspicion(ServerPlayer player) {
+        return SUSPICION.getOrDefault(player.getUUID(), 0) / (double) SURE;
+    }
+
     /** Los guardias que lo tienen cerca y a la vista van sospechando; agachado, la mitad. Si se aleja, se olvidan. */
     private static void watch(ServerPlayer player, Kingdom kingdom) {
         ServerLevel level = player.serverLevel();

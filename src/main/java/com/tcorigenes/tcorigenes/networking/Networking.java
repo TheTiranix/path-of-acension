@@ -43,6 +43,7 @@ import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TomeReadPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TumblePacket;
+import com.tcorigenes.tcorigenes.networking.packet.WatchedPacket;
 import com.tcorigenes.tcorigenes.networking.packet.WeakPointAimPacket;
 import com.tcorigenes.tcorigenes.progression.network.BuyPointPacket;
 import com.tcorigenes.tcorigenes.progression.network.SkillSyncPacket;
@@ -135,6 +136,7 @@ public class Networking {
         toServer(BedMenusClosedPacket.class, BedMenusClosedPacket::toBytes, BedMenusClosedPacket::new, BedMenusClosedPacket::handle);
         toClient(TumblePacket.class, TumblePacket::toBytes, TumblePacket::new, TumblePacket::handle);
         toClient(DamagePopPacket.class, DamagePopPacket::toBytes, DamagePopPacket::new, DamagePopPacket::handle);
+        toClient(WatchedPacket.class, WatchedPacket::toBytes, WatchedPacket::new, WatchedPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

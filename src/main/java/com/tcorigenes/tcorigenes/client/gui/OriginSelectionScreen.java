@@ -201,7 +201,10 @@ abstract class OriginSelectionScreen<T> extends Screen {
         g.drawString(this.font, nameOf(current), 1, 1, 0xFF2A0606, false);
         g.drawString(this.font, nameOf(current), 0, 0, 0xE8D8D0, false);
         g.pose().popPose();
-        g.drawString(this.font, Component.literal(taglineOf(current)).withStyle(Style.EMPTY.withItalic(true)), left + 42, 71, 0x9A6A6A, false);
+        List<FormattedCharSequence> tagline = this.font.split(Component.literal(taglineOf(current)).withStyle(Style.EMPTY.withItalic(true)), PANEL_W - 68);
+        for (int i = 0; i < Math.min(2, tagline.size()); i++) { // entre el nombre y la raya entran dos renglones
+            g.drawString(this.font, tagline.get(i), left + 42, tagline.size() == 1 ? 71 : 66 + 9 * i, 0x9A6A6A, false);
+        }
         g.fill(left, areaTop() - 6, cx + PANEL_W / 2 - 14, areaTop() - 5, BLOOD_DARK);
         g.fill(left + 30, areaTop() - 6, cx + PANEL_W / 2 - 44, areaTop() - 5, BLOOD);
 

@@ -19,6 +19,9 @@
 - **Alarmas:** los guardias van a donde sonó, sin saber quién fue. Si te ven al lado del cofre, saben que fuiste vos; si estás lejos, quedan alerta, revisan gente y cuidan las salidas. La prueba puede empezar en cualquier momento dentro de 6 segundos.
 - El click izquierdo ya no sirve para robar soportes de armadura.
 
+## Sigilo
+- **El ojo:** debajo de la mira, un ojo muestra cuánto te están viendo. Cerrado, nadie te ve. Se abre a medida que están por descubrirte, se pone ámbar cuando te perdieron y te buscan, y rojo cuando te detectan. Mira para el lado del que te ve. Agachado está siempre; parado aparece un momento cuando te detectan o te pierden.
+
 ## Los que pelean
 - **Arqueros:** se mueven de lado a lado buscando ángulo, sin caerse, y corren para atrás cuando los alcanzás.
 - **Escudos y coberturas:** contra las flechas se tapan con el escudo un poco más de lo que fallan. Muy de vez en cuando se cubren detrás de una pared.
@@ -47,6 +50,7 @@
 ## Lo demás
 - **Números de daño:** letra y animación nuevas, con el ícono de cada elemento.
 - **Puntos críticos:** siguen al cuerpo del monstruo cuando se mueve. Sirve para el hereje y para el ojo de halcón.
+- **Rata humana ritualista:** ahora recibe su propio grimorio, con aliento venenoso, glotonería e invisibilidad.
 - **Rata humana:** más angosta, con menos alcance, menos hambre y sed y el doble de estamina. Lo que lleva en la mano tiene su tamaño real. Los médicos y los guardias no la ayudan hasta conocerla.
 - **Incansable:** efecto de poción nuevo. La estamina baja un 20 % más lento por nivel; desde el nivel 10 no baja.
 - **Montar:** si matan a tu animal, caés y perdés 4 de vida. A los habitantes les pasa lo mismo.

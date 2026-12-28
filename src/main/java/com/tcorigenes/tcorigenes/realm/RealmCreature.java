@@ -181,6 +181,11 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
         };
     }
 
+    /** Ataca a los jugadores que ve. */
+    public boolean isHostile() {
+        return species.hostile;
+    }
+
     private void goals() {
         if (species.hostile) {
             goalSelector.addGoal(2, species == Species.ESCORPION_SOLAR ? new PincerGoal(this) : new MeleeAttackGoal(this, species.way == Way.WALK ? 1.25 : 1.4, true));

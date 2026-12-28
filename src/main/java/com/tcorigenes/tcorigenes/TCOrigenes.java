@@ -19,6 +19,7 @@ import com.tcorigenes.tcorigenes.client.PacifistButton;
 import com.tcorigenes.tcorigenes.client.PrivateChestRenderer;
 import com.tcorigenes.tcorigenes.client.RaceRenderEvents;
 import com.tcorigenes.tcorigenes.client.RankingButtons;
+import com.tcorigenes.tcorigenes.client.StealthEye;
 import com.tcorigenes.tcorigenes.client.WeakPointRenderer;
 import com.tcorigenes.tcorigenes.client.WeaponWeightTooltip;
 import com.tcorigenes.tcorigenes.client.boss.GodBossRenderer;
@@ -141,6 +142,7 @@ public class TCOrigenes {
 
     private static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("ability_cooldown", new AbilityHudOverlay());
+        event.registerAboveAll("stealth_eye", new StealthEye());
     }
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
