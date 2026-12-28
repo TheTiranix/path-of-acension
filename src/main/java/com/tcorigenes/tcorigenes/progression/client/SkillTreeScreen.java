@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression.client;
 
+import com.tcorigenes.tcorigenes.client.BedScene;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
@@ -61,12 +62,38 @@ public class SkillTreeScreen extends Screen {
     private static final String[] PAGE_NAMES = {"I · Despertar", "II · Ascenso", "III · Trascendencia"};
     private static final int THIRD = SkillTree.NODES_PER_PATH / 3;
 
-    public SkillTreeScreen() {
+    /** Se abrio al irse a dormir: al cerrarla sigue la noche. */
+    private final boolean inBed;
+    private final UnlockShow show = new UnlockShow();
+
+    private SkillTreeScreen(boolean inBed) {
         super(Component.translatable("pa.msg.a29d060190"));
+        this.inBed = inBed;
     }
 
     public static void open() {
-        Minecraft.getInstance().setScreen(new SkillTreeScreen());
+        Minecraft.getInstance().setScreen(new SkillTreeScreen(false));
+    }
+
+    public static void openInBed() {
+        Minecraft.getInstance().setScreen(new SkillTreeScreen(true));
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (inBed) {
+            BedScene.skillsClosed();
+        }
+    }
+
+    /** Lo despertaron con el arbol abierto. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (inBed && (minecraft.player == null || !minecraft.player.isSleeping())) {
+            onClose();
+        }
     }
 
     @Override
@@ -83,6 +110,9 @@ public class SkillTreeScreen extends Screen {
                 button -> Networking.sendToServer(new BuyPointPacket())).bounds(this.width - 176, 8, 168, 20).build());
         cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("pa.msg.c111e0ab9d"), button -> pending.clear())
                 .bounds(centerX + 5, y, 100, 20).build());
+        if (inBed) {
+            this.addRenderableWidget(Button.builder(Component.translatable("pa.arbol.dormir"), button -> onClose()).bounds(this.width - 176, 32, 168, 20).build());
+        }
         // abajo: una pestaña por fase
         int pageY = this.height - 28;
         for (int i = 0; i < 3; i++) {
@@ -226,7 +256,7 @@ public class SkillTreeScreen extends Screen {
 
     private int colorOf(SkillNode node) {
         if (isUnlocked(node)) {
-            return COLOR_UNLOCKED;
+            return show.isWaiting(node) ? COLOR_PENDING : COLOR_UNLOCKED;
         }
         if (pending.contains(node)) {
             return COLOR_PENDING;
@@ -316,6 +346,7 @@ public class SkillTreeScreen extends Screen {
 
         refreshPageButtons();
         List<SkillNode> nodes = SkillTree.forClass(cls).stream().filter(n -> n.phase() == page).toList();
+        show.watch(SkillTree.forClass(cls), ClientSkillData.unlocked());
         g.pose().pushPose();
         g.pose().translate(this.width / 2.0, canvasCenterY(), 0);
         g.pose().scale(zoom, zoom, 1F);
@@ -341,10 +372,22 @@ public class SkillTreeScreen extends Screen {
             int x = (int) Math.round(node.x() * CELL);
             int y = (int) Math.round(node.y() * CELL);
             int color = colorOf(node);
+            float size = show.size(node);
+            if (size != 1.0F) {
+                g.pose().pushPose();
+                g.pose().translate(x, y, 0);
+                g.pose().scale(size, size, 1F);
+                g.pose().translate(-x, -y, 0);
+            }
             g.fill(x - HALF - 2, y - HALF - 2, x + HALF + 2, y + HALF + 2, color);
             g.fill(x - HALF, y - HALF, x + HALF, y + HALF, 0xFF1A0808);
             g.renderItem(new ItemStack(node.icon().get()), x - 8, y - 8);
+            if (size != 1.0F) {
+                g.pose().popPose();
+            }
         }
+        g.pose().translate(0, 0, 200); // arriba de los iconos
+        show.draw(g, nodes, CELL, HALF);
         g.pose().popPose();
 
         boolean hasPending = !pending.isEmpty();
@@ -370,6 +413,10 @@ public class SkillTreeScreen extends Screen {
         } else if (statTip != null) {
             g.renderComponentTooltip(this.font, statTip, mouseX, mouseY);
         }
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        show.farewell(g, this.font, this.width, this.height);
+        g.pose().popPose();
     }
 
     private void drawLink(GuiGraphics g, SkillNode parent, SkillNode child) {

@@ -9,6 +9,8 @@ import com.tcorigenes.tcorigenes.intro.IntroAnswersPacket;
 import com.tcorigenes.tcorigenes.intro.IntroManualPacket;
 import com.tcorigenes.tcorigenes.intro.IntroResultPacket;
 import com.tcorigenes.tcorigenes.intro.StartIntroPacket;
+import com.tcorigenes.tcorigenes.networking.packet.BedMenusClosedPacket;
+import com.tcorigenes.tcorigenes.networking.packet.BedPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseCheckpointPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseClassPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseCoinflipPacket;
@@ -129,6 +131,8 @@ public class Networking {
         toClient(KnowledgePacket.class, KnowledgePacket::toBytes, KnowledgePacket::new, KnowledgePacket::handle);
         toServer(StudyPacket.class, StudyPacket::toBytes, StudyPacket::new, StudyPacket::handle);
         toServer(TomeReadPacket.class, TomeReadPacket::toBytes, TomeReadPacket::new, TomeReadPacket::handle);
+        toClient(BedPacket.class, BedPacket::toBytes, BedPacket::new, BedPacket::handle);
+        toServer(BedMenusClosedPacket.class, BedMenusClosedPacket::toBytes, BedMenusClosedPacket::new, BedMenusClosedPacket::handle);
         toClient(TumblePacket.class, TumblePacket::toBytes, TumblePacket::new, TumblePacket::handle);
         toClient(DamagePopPacket.class, DamagePopPacket::toBytes, DamagePopPacket::new, DamagePopPacket::handle);
     }

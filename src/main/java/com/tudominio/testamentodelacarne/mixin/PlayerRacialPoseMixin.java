@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.client.BedScene;
 import com.tcorigenes.tcorigenes.client.ClientRacialState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +22,9 @@ public abstract class PlayerRacialPoseMixin {
     private void testamentodelacarne$racialPose(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
             float headPitch, CallbackInfo ci) {
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
+        if (BedScene.pose(entity, model)) {
+            return;
+        }
         int id = entity.getId();
         if (ClientRacialState.isPraying(id)) {
             model.rightArm.xRot = -1.05F;

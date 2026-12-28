@@ -85,6 +85,7 @@
     "DarkMetalTextureMixin",
     "RatHandMixin",
     "TirelessMixin",
-    "JeiOrderMixin"
+    "JeiOrderMixin",
+    "BedCameraMixin"
   ]
 }

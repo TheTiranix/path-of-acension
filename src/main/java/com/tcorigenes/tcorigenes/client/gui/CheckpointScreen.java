@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.gui;
 
+import com.tcorigenes.tcorigenes.client.BedScene;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseCheckpointPacket;
@@ -96,6 +97,9 @@ public class CheckpointScreen extends OriginSelectionScreen<CheckpointScreen.Opt
         super.removed();
         if (loadMode && !chosen && minecraft.getConnection() != null) {
             Networking.sendToServer(new ChooseCheckpointPacket(null, true));
+        }
+        if (!loadMode) {
+            BedScene.afterSaving(); // lo siguiente son las habilidades
         }
     }
 

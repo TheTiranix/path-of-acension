@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.checkpoint;
 
 import com.tcorigenes.tcorigenes.block.ModBlocks;
 import com.tcorigenes.tcorigenes.block.PlayerRespawnBlock;
+import com.tcorigenes.tcorigenes.core.Bedtime;
 import com.tcorigenes.tcorigenes.core.SleepDebt;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
@@ -110,28 +111,29 @@ public final class CheckpointManager {
         if (sleepingNow && !wasSleeping) {
             SLEEPING_NOW.add(player.getUUID());
             if (!SleepDebt.isFainted(player)) {
-                openCheckpointScreen(player);
+                Bedtime.lieDown(player); // cuando termina de acostarse, abre la pantalla
             }
         } else if (!sleepingNow && wasSleeping) {
             SLEEPING_NOW.remove(player.getUUID());
         }
     }
 
-    /** Abre la pantalla ANTES de crear nada (ver README/pedido): recien si el jugador elige
+    /** Devuelve si la abrio. La abre ANTES de crear nada (ver README/pedido): recien si el jugador elige
      *  "guardar aca" se crea el punto y arranca la copia del mundo (ChooseCheckpointPacket). */
-    private static void openCheckpointScreen(ServerPlayer player) {
+    public static boolean openCheckpointScreen(ServerPlayer player) {
         if (player.getServer() != null && player.getSleepingPos().isPresent()
                 && !isSaveBed(player, player.getSleepingPos().get())) {
             player.displayClientMessage(Component.translatable("pa.msg.69a3cef623")
                     .withStyle(ChatFormatting.RED), true);
-            return;
+            return false;
         }
         long wait = player.getServer() == null ? 0 : player.getSleepingPos().map(bed -> newBedWait(player, bed)).orElse(0L);
         if (wait > 0) { // en una cama nueva todavia no se puede guardar: que duerma y listo
             player.displayClientMessage(Component.translatable("pa.msg.6f210f3e3a", describeTicks(wait)).withStyle(ChatFormatting.RED), true);
-            return;
+            return false;
         }
         sendCheckpointScreen(player, false);
+        return true;
     }
 
     /** Al entrar al mundo (singleplayer), si hay saves de cama se ofrece cargarlos; sin saves de
