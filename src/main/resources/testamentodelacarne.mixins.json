@@ -51,7 +51,8 @@
     "ColmilloClimbMixin",
     "LocateLandmarksMixin",
     "FaceBeforeHittingMixin",
-    "RealmRainMixin"
+    "RealmRainMixin",
+    "FreeManaMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",

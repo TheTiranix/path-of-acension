@@ -258,6 +258,6 @@ public final class SkillTree {
                         n("Manto Ritual", () -> Items.LEATHER_CHESTPLATE), n("Escudo de Runas", () -> Items.SHIELD),
                         n("Vida Prestada", () -> Items.GOLDEN_APPLE), n("Aura Sagrada", () -> Items.TOTEM_OF_UNDYING),
                         n("Inmortal", () -> Items.NETHER_STAR)},
-                perk("Maestria Arcana", () -> Items.ENCHANTED_BOOK, dmg, PCT, 0.10), null);
+                perk("Apoteosis", () -> Items.ENCHANTED_BOOK, dmg, PCT, 0.10), "tcorigenes:apoteosis");
     }
 }

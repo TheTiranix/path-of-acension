@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.client;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
@@ -35,16 +36,40 @@ public final class SpellBaseDamage {
         MutableComponent base = line(spell, level);
         if (base != null) {
             lines.add(base.withStyle(ChatFormatting.GOLD));
+            MutableComponent real = effective(spell, level, caster);
+            if (real != null) {
+                lines.add(real.withStyle(ChatFormatting.RED));
+            }
         }
         return lines;
     }
 
+    /** Lo que saca de verdad a un enemigo sin armadura ni resistencias: con el poder de hechizos de quien lo lanza y todo lo de SpellMath. null si no lastima. */
+    @Nullable
+    private static MutableComponent effective(AbstractSpell spell, int level, @Nullable LivingEntity caster) {
+        List<String> numbers = caster == null ? null : numbers(spell, level, caster);
+        if (numbers == null || numbers.isEmpty()) {
+            return null;
+        }
+        float factor = SpellFactors.of(spell.getSchoolType().getId().getPath());
+        List<String> real = new ArrayList<>();
+        for (String number : numbers) {
+            boolean percent = number.endsWith("%"); // el porcentaje del daño del arma no pasa por aca
+            try {
+                real.add(percent ? number : String.format(Locale.ROOT, "%.1f", Double.parseDouble(number.replace(',', '.')) * factor));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return Component.translatable("pa.hechizo.efectivo", String.join(" / ", real));
+    }
+
     /** null si el hechizo no puede contestar sin alguien que lo lance. */
     @Nullable
-    public static MutableComponent line(AbstractSpell spell, int level) {
+    private static List<String> numbers(AbstractSpell spell, int level, @Nullable LivingEntity caster) {
         List<String> numbers = new ArrayList<>();
         try {
-            for (MutableComponent info : spell.getUniqueInfo(level, null)) {
+            for (MutableComponent info : spell.getUniqueInfo(level, caster)) {
                 if (info.getContents() instanceof TranslatableContents text && text.getArgs().length > 0) {
                     String key = text.getKey().substring(text.getKey().lastIndexOf('.') + 1);
                     if (DAMAGE.contains(key) || key.equals("percent_damage")) {
@@ -54,6 +79,16 @@ public final class SpellBaseDamage {
                 }
             }
         } catch (RuntimeException e) {
+            return null;
+        }
+        return numbers;
+    }
+
+    /** null si el hechizo no puede contestar sin alguien que lo lance. */
+    @Nullable
+    public static MutableComponent line(AbstractSpell spell, int level) {
+        List<String> numbers = numbers(spell, level, null);
+        if (numbers == null) {
             return null;
         }
         if (!numbers.isEmpty()) {

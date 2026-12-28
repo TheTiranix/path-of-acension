@@ -54,6 +54,11 @@ public final class RealmBlocks {
         cube("cyclopean_glyph", MapColor.COLOR_CYAN, 4.0F, SoundType.DEEPSLATE_BRICKS, 7);
         cube("abyssal_flesh", MapColor.COLOR_BLUE, 1.0F, SoundType.SLIME_BLOCK, 0);
         pillar("leviathan_bone", MapColor.TERRACOTTA_LIGHT_BLUE, 2.0F, SoundType.BONE_BLOCK);
+        cube("barnacle_stone", MapColor.TERRACOTTA_BLUE, 2.5F, SoundType.DEEPSLATE, 0);
+        cube("pale_skin", MapColor.TERRACOTTA_WHITE, 1.0F, SoundType.SLIME_BLOCK, 0);
+        cube("veined_flesh", MapColor.TERRACOTTA_PURPLE, 1.0F, SoundType.SLIME_BLOCK, 0);
+        cube("abyssal_eye", MapColor.COLOR_CYAN, 1.0F, SoundType.SLIME_BLOCK, 6);
+        cube("drowned_face", MapColor.TERRACOTTA_WHITE, 1.0F, SoundType.SLIME_BLOCK, 0);
         cube("lumen_coral", MapColor.COLOR_CYAN, 1.0F, SoundType.CORAL_BLOCK, 12);
         cube("gloom_coral", MapColor.COLOR_PURPLE, 1.0F, SoundType.CORAL_BLOCK, 7);
         plant("lumen_fan", 8, false);

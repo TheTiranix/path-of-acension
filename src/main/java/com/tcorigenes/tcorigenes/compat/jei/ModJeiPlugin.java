@@ -49,6 +49,7 @@ import org.slf4j.LoggerFactory;
 public class ModJeiPlugin implements IModPlugin {
     private static final ResourceLocation PLUGIN_ID = ResourceLocation.fromNamespaceAndPath("tcorigenes", "jei_plugin");
     public static final RecipeType<StatSortRecipe> DAMAGE_SORT = RecipeType.create("tcorigenes", "damage_sort", StatSortRecipe.class);
+    public static final RecipeType<StatSortRecipe> PROJECTILE_SORT = RecipeType.create("tcorigenes", "projectile_sort", StatSortRecipe.class);
     /** Sets de armadura livianos para magos, ordenados por proteccion total (ver LightArmorSets). */
     public static final RecipeType<SetSortRecipe> MAGE_SETS = RecipeType.create("tcorigenes", "mage_sets", SetSortRecipe.class);
     public static final Map<ArmorCategory, RecipeType<StatSortRecipe>> ARMOR_SORT = new EnumMap<>(ArmorCategory.class);
@@ -147,6 +148,12 @@ public class ModJeiPlugin implements IModPlugin {
         }
     }
 
+    public static void showProjectiles() {
+        if (runtime != null) {
+            runtime.getRecipesGui().showTypes(List.of(PROJECTILE_SORT));
+        }
+    }
+
     public static void showArmor() {
         if (runtime != null) {
             List<RecipeType<?>> types = new ArrayList<>(ARMOR_SORT.values());
@@ -175,6 +182,7 @@ public class ModJeiPlugin implements IModPlugin {
         var guiHelper = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new StatSortCategory(DAMAGE_SORT, Component.translatable("pa.msg.cb5ca8a8aa"),
                 new ItemStack(Items.NETHERITE_SWORD), guiHelper));
+        registration.addRecipeCategories(new StatSortCategory(PROJECTILE_SORT, Component.translatable("pa.jei.projectiles"), new ItemStack(Items.BOW), guiHelper));
         for (ArmorCategory category : ArmorCategory.values()) {
             registration.addRecipeCategories(new StatSortCategory(ARMOR_SORT.get(category),
                     Component.translatable("pa.msg.6174639ae2", category.label()), new ItemStack(iconOf(category)), guiHelper));
@@ -208,6 +216,7 @@ public class ModJeiPlugin implements IModPlugin {
             registration.addRecipes(CELESTIAL_CRAFTING, craftingRecipes(4));
         }
         registration.addRecipes(DAMAGE_SORT, chunk(damageEntries, "Daño"));
+        registration.addRecipes(PROJECTILE_SORT, chunk(ItemStatRanking.projectileRanking(), "Daño"));
         for (ArmorCategory category : ArmorCategory.values()) {
             registration.addRecipes(ARMOR_SORT.get(category), chunk(ItemStatRanking.armorRanking(category), "Armadura"));
         }
@@ -255,6 +264,7 @@ public class ModJeiPlugin implements IModPlugin {
             }
         }
         registration.addRecipeCatalysts(DAMAGE_SORT, ModItems.ORBE_DE_ORIGENES.get());
+        registration.addRecipeCatalysts(PROJECTILE_SORT, ModItems.ORBE_DE_ORIGENES.get());
         registration.addRecipeCatalysts(MAGE_SETS, ModItems.ANILLO_DE_PURIFICACION.get());
         for (ArmorCategory category : ArmorCategory.values()) {
             registration.addRecipeCatalysts(ARMOR_SORT.get(category), ModItems.ANILLO_DE_PURIFICACION.get());

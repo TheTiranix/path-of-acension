@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.core.capability.event;
 
 import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.SpellElemental;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
@@ -53,6 +54,9 @@ public final class GeneralDamageRules {
         if (!(event.getSource().getEntity() instanceof Player attacker) || attacker.level().isClientSide()) {
             return;
         }
+        if (SpellElemental.elementOf(event) != null) {
+            return; // enseguida vuelve a entrar como golpe elemental: se cuenta ahi, una sola vez
+        }
         DamageSource source = event.getSource();
         Race race = attacker.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
         PlayerClass cls = attacker.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(d -> d.getPlayerClass()).orElse(PlayerClass.NINGUNA);
@@ -61,8 +65,20 @@ public final class GeneralDamageRules {
         boolean elemental = key != null && ModDamageTypes.ALL.contains(key);
         boolean melee = source.is(DamageTypes.PLAYER_ATTACK);
         boolean projectile = source.getDirectEntity() instanceof Projectile;
-        boolean magic = isMagic(source, elemental);
+        boolean magic = SpellElemental.converting || isMagic(source, elemental);
 
+        float multiplier = multiplier(attacker, race, cls, melee, projectile, elemental, magic);
+        if (multiplier != 1.0F) {
+            event.setAmount(event.getAmount() * multiplier);
+        }
+
+        if (race == Race.DEMONIO) {
+            pierceArmor(event);
+        }
+    }
+
+    /** Lo que suman y restan la raza y la clase a un golpe. */
+    private static float multiplier(Player attacker, Race race, PlayerClass cls, boolean melee, boolean projectile, boolean elemental, boolean magic) {
         float multiplier = 1.0F;
         if (!melee) {
             switch (race) {
@@ -89,13 +105,14 @@ public final class GeneralDamageRules {
                 && projectile && !elemental && !magic) {
             multiplier *= 0.90F;
         }
-        if (multiplier != 1.0F) {
-            event.setAmount(event.getAmount() * multiplier);
-        }
+        return multiplier;
+    }
 
-        if (race == Race.DEMONIO) {
-            pierceArmor(event);
-        }
+    /** Lo mismo para un hechizo. */
+    public static float spellMultiplier(Player caster) {
+        Race race = caster.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
+        PlayerClass cls = caster.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(d -> d.getPlayerClass()).orElse(PlayerClass.NINGUNA);
+        return multiplier(caster, race, cls, false, true, false, true);
     }
 
     /** Demonio: sube el golpe lo justo para que un 7% de la armadura de la victima no cuente. */

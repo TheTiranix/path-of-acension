@@ -195,6 +195,7 @@ public final class OriginInfo {
         switch (playerClass) {
             case RITUALISTA_ARCANO -> {
                 l.add(plus(Tr.s("Es la única clase con acceso pleno a la magia.")));
+                l.add(note(Tr.s("Habilidad (G): Apoteosis. Durante 90 s sus hechizos son 35% más fuertes y se lanzan 20% más rápido. No gastan maná mientras acierte uno de precisión (proyectil o rayo) cada 6 s y no erre ninguno. Recarga: 5 min.")));
                 l.add(minus(Tr.s("-10% de daño físico y -20% de vida, hasta consagrar el Matrimonio de Carne.")));
                 l.add(minus(Tr.s("Fuerza base: 50 (hasta 79 con el Matrimonio de Carne). Las armaduras pesadas piden 80: por debajo, penalizan la velocidad de movimiento y de ataque.")));
                 l.add(minus(Tr.s("Límite de fuerza de armas: 75 entre ambas manos (sin armas de dos manos ni dos piezas de 50). Tras el matrimonio puede superarlo, con -10% de daño y -15% de velocidad de ataque a partir de 50.")));

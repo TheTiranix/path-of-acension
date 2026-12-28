@@ -2,20 +2,30 @@
 package com.tcorigenes.tcorigenes.compat;
 
 import com.google.common.collect.Multimap;
+import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.compat.jei.StatEntry;
 import com.tcorigenes.tcorigenes.core.WeaponElemental;
 import com.tcorigenes.tcorigenes.weapon.RemovedItems;
+import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -25,6 +35,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public final class ItemStatRanking {
     private static List<StatEntry> damageCache;
+    private static List<StatEntry> projectileCache;
     private static List<StatEntry> armorCache;
     private static final EnumMap<ArmorCategory, List<StatEntry>> CATEGORY_CACHE = new EnumMap<>(ArmorCategory.class);
 
@@ -49,6 +60,39 @@ public final class ItemStatRanking {
     public static synchronized List<StatEntry> damageRanking() {
         ensureComputed();
         return damageCache;
+    }
+
+    /** Armas que disparan o se tiran, por el daño de cada impacto. El de las que no tienen uno puesto por el pack esta medido en el juego (assets/tcorigenes/ranged_damage.json). */
+    public static synchronized List<StatEntry> projectileRanking() {
+        if (projectileCache == null) {
+            Map<Item, Float> found = new HashMap<>();
+            try (var in = ItemStatRanking.class.getResourceAsStream("/assets/tcorigenes/ranged_damage.json"); var reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                JsonParser.parseReader(reader).getAsJsonObject().entrySet().forEach(entry -> {
+                    Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(entry.getKey()));
+                    if (item != null && item != Items.AIR) {
+                        found.put(item, entry.getValue().getAsFloat());
+                    }
+                });
+            } catch (IOException | RuntimeException e) {
+                LogUtils.getLogger().warn("[tcorigenes] No se pudo leer el daño de las armas de proyectiles", e);
+            }
+            for (Item item : ForgeRegistries.ITEMS.getValues()) {
+                WeaponBalance.Spec spec = WeaponBalance.spec(ForgeRegistries.ITEMS.getKey(item));
+                if (spec != null && spec.ranged && spec.damage != null) {
+                    found.put(item, spec.damage.floatValue() + spec.extrasTotal());
+                }
+            }
+            List<StatEntry> all = new ArrayList<>();
+            found.forEach((item, damage) -> {
+                ItemStack stack = new ItemStack(item);
+                if (!RemovedItems.isRemoved(stack)) {
+                    all.add(new StatEntry(stack, damage));
+                }
+            });
+            all.sort(Comparator.comparingDouble(StatEntry::value));
+            projectileCache = Collections.unmodifiableList(all);
+        }
+        return projectileCache;
     }
 
     public static synchronized List<StatEntry> armorRanking() {

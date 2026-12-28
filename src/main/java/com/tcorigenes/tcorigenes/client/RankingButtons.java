@@ -32,7 +32,7 @@ public final class RankingButtons {
         return screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
     }
 
-    /** Rectangulo que ocupan los dos botones apilados, para reservarlo en JEI. */
+    /** Rectangulo que ocupan los botones apilados, para reservarlo en JEI. */
     public static Rect2i area(AbstractContainerScreen<?> screen) {
         int left = screen.getGuiLeft();
         // con el libro de recetas abierto ocupa ~147 px a la izquierda del inventario
@@ -40,7 +40,7 @@ public final class RankingButtons {
             left -= 150;
         }
         // pedido de alejandr0: a la izquierda del inventario (debajo del boton de pacifista)
-        return new Rect2i(Math.max(2, left - WIDTH - GAP), screen.getGuiTop() + 28, WIDTH, HEIGHT * 3 + 8);
+        return new Rect2i(Math.max(2, left - WIDTH - GAP), screen.getGuiTop() + 28, WIDTH, HEIGHT * 4 + 12);
     }
 
     @SubscribeEvent
@@ -58,5 +58,8 @@ public final class RankingButtons {
         event.addListener(Button.builder(Component.literal(Tr.s("Sets de magos")),
                 button -> ModJeiPlugin.showMageSets())
                 .bounds(area.getX(), area.getY() + (HEIGHT + 4) * 2, WIDTH, HEIGHT).build());
+        event.addListener(Button.builder(Component.translatable("pa.jei.projectiles"),
+                button -> ModJeiPlugin.showProjectiles())
+                .bounds(area.getX(), area.getY() + (HEIGHT + 4) * 3, WIDTH, HEIGHT).build());
     }
 }

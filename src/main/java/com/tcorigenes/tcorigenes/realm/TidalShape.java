@@ -15,8 +15,14 @@ import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
  */
 public final class TidalShape extends Realm {
     public static final TidalShape REALM = new TidalShape();
-    /** El mundo termina en 591: el agua llega casi arriba de todo y el fondo comun queda a quinientos bloques. */
-    private static final int SEA = 570;
+    /** El mundo termina en 1071: el agua llega casi arriba de todo y el fondo mas hondo queda a mil bloques. */
+    private static final int SEA = 1050;
+    /** Los fondos, de arriba para abajo: cuanto mas hondo, mas raro. FLOOR es a que altura esta cada uno y RELIEF cuanto sube y baja. */
+    private static final int REEF = 0, FOREST = 1, BONES = 2, COLUMNS = 3, MEAT = 4, SILENCE = 5;
+    private static final int[] FLOOR = {880, 730, 560, 400, 225, 44};
+    private static final double[] RELIEF = {28, 40, 28, 10, 14, 0};
+    /** El bioma de cada fondo, en la lista de abajo. */
+    private static final int[] BIOME = {1, 4, 0, 5, 6, 7};
 
     private static final short STONE = own("abyssal_stone"), SILT = own("abyssal_silt"), BRICKS = own("cyclopean_bricks"), GLYPH = own("cyclopean_glyph"), LUMEN = own("lumen_coral"), GLOOM = own("gloom_coral");
     private static final short BONE = own("leviathan_bone[axis=y]"), BONE_X = own("leviathan_bone[axis=x]"), BONE_Z = own("leviathan_bone[axis=z]");
@@ -25,9 +31,12 @@ public final class TidalShape extends Realm {
     private static final short WATER = id("water"), BLACKSTONE = id("blackstone"), SCULK = id("sculk"), FLESH = own("abyssal_flesh"), MAGMA = id("magma_block");
     private static final short BEDROCK = id("bedrock"), BLACK = id("black_concrete"), OBSIDIAN = id("obsidian"), TRUNK = id("polished_basalt[axis=y]"), LANTERN = id("soul_lantern[hanging=false]");
     private static final short CHEST = id("chest[facing=north]"), SPAR = id("stripped_warped_hyphae[axis=y]"), PLANK = id("warped_planks");
+    private static final short BARNACLE = own("barnacle_stone"), SKIN = own("pale_skin"), VEINED = own("veined_flesh"), EYE = own("abyssal_eye"), FACE = own("drowned_face");
+    private static final short GRAVEL = id("gravel"), TUFF = id("tuff"), PRISMARINE = id("prismarine"), DEAD = id("dead_brain_coral_block"), MUD = id("mud"), CLAY = id("clay"), CALCITE = id("calcite");
+    private static final short SOUL = id("soul_soil"), OSSEOUS = id("bone_block[axis=y]"), BASALT = id("basalt[axis=y]"), SMOOTH = id("smooth_basalt"), DEEPSLATE = id("deepslate[axis=y]");
 
     private TidalShape() {
-        super(0, 591, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city");
+        super(0, 1071, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city", "tidal_forest", "tidal_columns", "tidal_flesh", "tidal_silence");
     }
 
     @Override
@@ -42,8 +51,31 @@ public final class TidalShape extends Realm {
         return ease(0.115, 0.045, n);
     }
 
+    /** Que fondo es: la parte entera es cual, y lo que sigue, cuanto falta para el que viene. */
+    private static double stage(double x, double z) {
+        double n = field(x, z, 1000, 403) + 0.10 + 0.05 * noise(x / 90, z / 90, seed + 417);
+        return 5.999 / (1 + Math.exp(-STEEP * n));
+    }
+
+    /** 0 en lo llano de cada fondo y 1 al llegar al siguiente: en el medio, un paredon. */
+    private static double cliff(double stage) {
+        return ease(0.72, 1, stage - Math.floor(stage));
+    }
+
+    private static double plain(double stage) {
+        int k = (int) stage;
+        return lerp(FLOOR[k], FLOOR[Math.min(SILENCE, k + 1)], cliff(stage));
+    }
+
+    /** El fondo de ese lugar, contando la mitad de abajo del paredon como del siguiente. */
+    private static int zone(double x, double z) {
+        double stage = stage(x, z);
+        return Math.min(SILENCE, (int) stage + (cliff(stage) > 0.5 ? 1 : 0));
+    }
+
     private static double reef(double x, double z) {
-        return ease(0.20, 0.38, field(x, z, 340, 403)) * (1 - trench(x, z));
+        double stage = stage(x, z);
+        return stage >= 1 ? 0 : (1 - cliff(stage)) * (1 - trench(x, z));
     }
 
     /** Donde esta la ciudad de esa celda, o null si no hay. */
@@ -52,6 +84,8 @@ public final class TidalShape extends Realm {
         return rand(s, 3) > 0.45 ? null : new int[] {(int) ((i + 0.25 + 0.5 * rand(s, 1)) * 1150), (int) ((j + 0.25 + 0.5 * rand(s, 2)) * 1150), s};
     }
 
+    /** Para que a cada fondo le toque mas o menos el mismo lugar. */
+    private static final double STEEP = 3.2;
     private static final double CITY = 128;
 
     /** 1 adentro de la ciudad mas cercana, 0 lejos. */
@@ -68,12 +102,31 @@ public final class TidalShape extends Realm {
 
     @Override
     public double top(double x, double z) {
-        double trench = trench(x, z);
-        double h = 70 + 15 * noise(x / 210, z / 210, seed + 406) + 7 * noise(x / 66, z / 66, seed + 407) + 2.2 * noise(x / 19, z / 19, seed + 408) + 0.8 * noise(x / 7, z / 7, 409);
-        double crag = ease(0.42, 0.95, field(x, z, 260, 410));
-        h += crag * (22 + 26 * Math.abs(noise(x / 27, z / 27, 411)));
-        double town = town(x, z);
-        h = lerp(h, 58 + 1.5 * noise(x / 40, z / 40, 412), town);
+        double trench = trench(x, z), stage = stage(x, z), cliff = cliff(stage), h = plain(stage);
+        int k = (int) stage, next = Math.min(SILENCE, k + 1);
+        h += lerp(RELIEF[k], RELIEF[next], cliff) * (noise(x / 210, z / 210, seed + 406) + 0.45 * noise(x / 66, z / 66, seed + 407) + 0.15 * noise(x / 19, z / 19, seed + 408));
+        double rough = k == SILENCE ? 0 : k == MEAT ? 1 - cliff : 1; // el ultimo fondo es liso del todo
+        h += rough * 0.8 * noise(x / 7, z / 7, 409);
+        double crag = k > BONES ? 0 : ease(0.42, 0.95, field(x, z, 260, 410));
+        if (crag > 0) {
+            h += crag * (1 - cliff) * (22 + 26 * Math.abs(noise(x / 27, z / 27, 411)));
+        }
+        if (cliff > 0 && cliff < 1) {
+            h += 4 * cliff * (1 - cliff) * 22 * noise(x / 17, z / 17, 418); // los paredones, con salientes
+        }
+        double columns = k == COLUMNS ? 1 - cliff : k == BONES ? cliff : 0, meat = k == MEAT ? 1 - cliff : k == COLUMNS ? cliff : 0;
+        if (columns > 0.3) {
+            h += columns * column(x, z);
+        }
+        if (meat > 0) {
+            double warp = 9 * noise(x / 50, z / 50, 419);
+            h += meat * 15 * Brush.sq(1 - Math.abs(noise((x + warp) / 34, (z - warp) / 34, seed + 425))); // pliegues
+        }
+        int[] city = city((int) Math.floor(x / 1150), (int) Math.floor(z / 1150));
+        double town = city == null ? 0 : ease(CITY + 40, CITY - 10, Math.hypot(x - city[0], z - city[1]));
+        if (town > 0) { // siempre hundida: si el fondo es alto, esta en un pozo
+            h = lerp(h, Math.min(FLOOR[BONES], plain(stage(city[0], city[1]))) + 1.5 * noise(x / 40, z / 40, 412), town);
+        }
         // la fosa baja en escalones
         double floor = 11 + 5 * noise(x / 44, z / 44, 413) + 2 * noise(x / 13, z / 13, 414), step = Math.floor(trench * 5) / 5, in = trench * 5 - Math.floor(trench * 5);
         h = lerp(h, floor, clamp(lerp(trench, step + Math.pow(in, 4) / 5, 0.75), 0, 1));
@@ -81,13 +134,31 @@ public final class TidalShape extends Realm {
         if (isle != null) {
             double a = Math.atan2(z - isle[1], x - isle[0]), r = isle[2] * (1 + 0.28 * noise(Math.cos(a) * 1.7 + 5, Math.sin(a) * 1.7 + 5, (int) isle[3] & 4095));
             double t = Math.hypot(x - isle[0], z - isle[1]) / r;
-            if (t < 4) {
+            double near = ease(166, 110, Math.hypot(x - isle[0], z - isle[1])); // antes de llegar a la celda de al lado
+            if (near > 0) {
                 double land = SEA + 1.5 + 2.2 * Math.max(0, 1 - t) + 1.2 * noise(x / 15, z / 15, 415) * ease(1.1, 0.7, t); // apenas asoman
-                double slope = t < 1 ? land : SEA + 1.5 - (SEA - 40) * (1 - Math.exp(-(t - 1) * 1.55)) + 5 * noise(x / 12, z / 12, 416) * Math.min(1, t - 1);
-                h = Math.max(h, slope);
+                double slope = t < 1 ? land : SEA + 1.5 - (SEA - 40) * (1 - Math.exp(-(t - 1) * 1.9)) + 5 * noise(x / 12, z / 12, 416) * Math.min(1, t - 1);
+                h = Math.max(h, lerp(h, slope, near));
             }
         }
         return h;
+    }
+
+    /** Columnas de basalto pegadas unas a otras: la altura de la que pisa ese punto. */
+    private static double column(double x, double z) {
+        double tall = ease(-0.35, 0.65, noise(x / 75, z / 75, seed + 426)), best = 1e9, high = 0;
+        int ci = (int) Math.floor(x / 7), cj = (int) Math.floor(z / 7);
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                int s = hash(i, seed + 427, j);
+                double d = Brush.sq((i + 0.15 + 0.7 * rand(s, 1)) * 7 - x) + Brush.sq((j + 0.15 + 0.7 * rand(s, 2)) * 7 - z);
+                if (d < best) {
+                    best = d;
+                    high = rand(s, 3);
+                }
+            }
+        }
+        return Math.floor((5 + 62 * tall * tall) * high);
     }
 
     @Override
@@ -114,30 +185,34 @@ public final class TidalShape extends Realm {
 
     @Override
     public int biome(int x, int y, int z) {
-        return town(x, z) > 0.5 ? 3 : trench(x, z) > 0.4 ? 2 : reef(x, z) > 0.5 ? 1 : 0;
+        return town(x, z) > 0.5 ? 3 : trench(x, z) > 0.4 ? 2 : BIOME[zone(x, z)];
     }
 
     @Override
     public HeavenCanvas draw(int chunkX, int chunkZ) {
         Brush b = new Brush(chunkX, chunkZ, minY, maxY);
+        int[] tops = new int[18 * 18]; // con un borde de uno, para saber cuanto baja cada costado
+        for (int i = 0; i < tops.length; i++) {
+            tops[i] = (int) Math.round(top(b.c.x0 - 1 + i % 18, b.c.z0 - 1 + i / 18));
+        }
         for (int z = b.c.z0; z < b.c.z0 + 16; z++) {
             for (int x = b.c.x0; x < b.c.x0 + 16; x++) {
-                int top = (int) Math.round(top(x, z));
-                double slope = Math.abs(top(x + 1, z) - top(x - 1, z)) + Math.abs(top(x, z + 1) - top(x, z - 1)), grain = rand(hash(x, 420, z), 1);
-                boolean bare = slope > 3.2 + grain, dry = top > SEA;
-                double spill = noise(x / 31.0, z / 31.0, 421) + 0.4 * noise(x / 9.0, z / 9.0, 422);
+                int at = (z - b.c.z0 + 1) * 18 + x - b.c.x0 + 1, top = tops[at], low = Math.min(Math.min(tops[at - 1], tops[at + 1]), Math.min(tops[at - 18], tops[at + 18]));
+                double slope = Math.abs(tops[at + 1] - tops[at - 1]) + Math.abs(tops[at + 18] - tops[at - 18]), grain = rand(hash(x, 420, z), 1);
+                int zone = trench(x, z) > 0.4 ? SILENCE + 1 : zone(x, z);
+                boolean bare = slope > 3.2 + grain && zone != COLUMNS && zone != MEAT, dry = top > SEA;
+                double spill = noise(x / 31.0, z / 31.0, 421) + 0.4 * noise(x / 9.0, z / 9.0, 422), twist = 3 * noise(x / 40.0, z / 40.0, 423);
+                int crust = zone == MEAT ? 14 : zone == COLUMNS ? 40 : 2 + (int) (2 * grain);
                 for (int y = 0; y <= Math.max(SEA, top); y++) {
                     short block;
                     if (y > top) {
                         block = WATER;
-                    } else if (y < 1 + (hash(x, y, z) & 1)) {
+                    } else if (y < 2 && y < 1 + (hash(x, y, z) & 1)) {
                         block = BEDROCK;
-                    } else if (!bare && top - y < 2 + 2 * grain) {
-                        block = top == y && !dry && spill > 0.72 ? SCULK : dry && spill > 0.4 ? BLACKSTONE : SILT;
+                    } else if (!bare && top - y < crust) {
+                        block = dry ? spill > 0.4 ? BLACKSTONE : SILT : crust(zone, x, y, z, top, spill, grain);
                     } else {
-                        // vetas torcidas en la piedra
-                        double bed = Math.sin(y * 0.42 + 3 * noise(x / 40.0, z / 40.0, 423));
-                        block = bed < -0.80 || y < 18 ? SILT : STONE;
+                        block = y < low - 8 ? STONE : rock(x, y, z, twist); // mas adentro no se ve
                     }
                     b.c.set(x, y, z, block);
                 }
@@ -151,6 +226,32 @@ public final class TidalShape extends Realm {
         return b.c;
     }
 
+    /** Lo que se pisa en cada fondo. */
+    private static short crust(int zone, int x, int y, int z, int top, double spill, double grain) {
+        double patch = noise(x / 23.0, z / 23.0, 428) + 0.35 * noise(x / 6.0, z / 6.0, 429);
+        return switch (zone) {
+            case REEF -> patch > 0.55 ? PRISMARINE : patch < -0.55 ? DEAD : spill > 0.45 ? GRAVEL : spill < -0.6 ? BARNACLE : SILT;
+            case FOREST -> patch > 0.45 ? MUD : patch < -0.6 ? CLAY : spill > 0.65 ? GRAVEL : spill < -0.65 ? BARNACLE : SILT;
+            case BONES -> top == y && spill > 0.72 ? SCULK : patch > 0.62 ? CALCITE : patch < -0.66 ? SOUL : grain > 0.985 ? OSSEOUS : SILT;
+            case COLUMNS -> top == y ? patch > 0.4 ? BARNACLE : SMOOTH : patch < -0.4 ? BLACKSTONE : BASALT;
+            case MEAT -> top == y && grain > 0.9965 ? EYE : Math.abs(noise(x / 13.0, z / 13.0, 433) + 0.3 * noise(x / 5.0, z / 5.0, 434)) < 0.11 ? VEINED : patch > 0.85 ? SCULK : FLESH;
+            case SILENCE -> Math.floorMod(x, 24) == 0 || Math.floorMod(z, 24) == 0 ? BLACK : top == y && grain > 0.988 ? FACE : SKIN; // una cuadricula perfecta, a mil bloques de profundidad
+            default -> top == y && spill > 0.72 ? SCULK : patch > 0.6 ? VEINED : patch < -0.6 ? BLACKSTONE : SILT;
+        };
+    }
+
+    /** La piedra de los paredones, que cambia al bajar: percebes y toba arriba, pizarra en el medio, y abajo empieza a asomar la carne. */
+    private static short rock(int x, int y, int z, double twist) {
+        double bed = Math.sin(y * 0.42 + twist), blot = noise((x + y * 0.6) / 14.0, (z - y * 0.5) / 14.0, 435);
+        if (y > 620) {
+            return blot > 0.55 ? BARNACLE : bed < -0.92 ? TUFF : STONE;
+        }
+        if (y > 300) {
+            return blot > 0.6 ? DEEPSLATE : bed < -0.8 ? SILT : STONE;
+        }
+        return y > 18 && blot > 0.62 ? VEINED : bed < -0.8 || y < 18 ? SILT : blot < -0.6 ? BLACKSTONE : STONE;
+    }
+
     // ---------------------------------------------------------------- los huesos
 
     @Override
@@ -162,7 +263,18 @@ public final class TidalShape extends Realm {
         if (trench(x, z) > 0.5) {
             return pick < 0.75 ? "tidal_tentacles" : "tidal_smokers";
         }
-        return pick < 0.50 ? "tidal_leviathan" : pick < 0.66 ? "tidal_skull" : pick < 0.80 ? "tidal_smokers" : pick < 0.92 ? "tidal_monolith" : "tidal_wreck";
+        double stage = stage(x, z);
+        if (cliff(stage) > 0.02 || trench(x, z) > 0 || trench(x + 30, z) + trench(x - 30, z) + trench(x, z + 30) + trench(x, z - 30) > 0.3) {
+            return null; // en un paredon no se sostiene nada
+        }
+        return switch ((int) stage) {
+            case REEF -> pick < 0.40 ? "tidal_wreck" : pick < 0.62 ? "tidal_skull" : null;
+            case FOREST -> pick < 0.30 ? "tidal_wreck" : pick < 0.60 ? "tidal_monolith" : pick < 0.80 ? "tidal_leviathan" : null;
+            case BONES -> pick < 0.58 ? "tidal_leviathan" : pick < 0.82 ? "tidal_skull" : pick < 0.92 ? "tidal_smokers" : "tidal_monolith";
+            case COLUMNS -> pick < 0.60 ? "tidal_smokers" : pick < 0.75 ? "tidal_tentacles" : null;
+            case MEAT -> pick < 0.55 ? "tidal_maw" : pick < 0.75 ? "tidal_gaze" : pick < 0.92 ? "tidal_tentacles" : null;
+            default -> pick < 0.27 ? "tidal_hands" : pick < 0.50 ? "tidal_face" : pick < 0.68 ? "tidal_graves" : pick < 0.80 ? "tidal_stair" : pick < 0.90 ? "tidal_gaze" : null;
+        };
     }
 
     private void build(Brush b, int x, int z, int s) {
@@ -175,6 +287,12 @@ public final class TidalShape extends Realm {
             case "tidal_skull" -> skull(b, x, y + 4, z, 13 + 8 * rand(s, 5), turn, s);
             case "tidal_monolith" -> monolith(b, x, z, s);
             case "tidal_wreck" -> wreck(b, x, y, z, s, turn);
+            case "tidal_maw" -> maw(b, x, y, z, 13 + 12 * rand(s, 5));
+            case "tidal_gaze" -> gaze(b, x, y, z, 15 + 12 * rand(s, 5), turn);
+            case "tidal_hands" -> hands(b, x, y, z, s);
+            case "tidal_face" -> face(b, x, y, z, 17 + 15 * rand(s, 5), turn);
+            case "tidal_graves" -> graves(b, x, (int) Math.round(y), z, s);
+            case "tidal_stair" -> stair(b, x, (int) Math.round(y), z, 150 + (int) (170 * rand(s, 5)), turn);
             default -> {
             }
         }
@@ -262,19 +380,139 @@ public final class TidalShape extends Realm {
         }
     }
 
+    // ---------------------------------------------------------------- lo que no deberia estar
+
+    /** Una boca en el piso, con dos hileras de dientes y algo que mira desde el fondo de la garganta. */
+    private static void maw(Brush b, double x, double y, double z, double r) {
+        b.solid(x - r - 12, y - 1.8 * r, z - r - 12, x + r + 12, y + 9, z + r + 12, (px, py, pz) -> {
+            double d = Math.hypot(px - x, pz - z);
+            return d > r + 11 ? 1 : py - y - 7.5 * Math.exp(-Brush.sq((d - r - 1) / 4.5)); // los labios
+        }, (px, py, pz, depth) -> Math.abs(noise(px / 9.0 + py / 8.0, pz / 9.0, 470)) < 0.14 ? VEINED : FLESH);
+        b.ball(x, y + 3, z, r, 1.55 * r, r, Brush.plain(WATER));
+        for (int ring = 0; ring < 2; ring++) {
+            double w = r * (0.97 - 0.13 * ring), base = y + 4 - 0.55 * r * ring;
+            int n = (int) (w * 6.28 / 4.2);
+            for (int i = 0; i < n; i++) {
+                double a = (i + 0.5 * ring) * 6.28 / n, tall = 0.42 * r * (0.75 + 0.25 * Math.sin(i * 2.1));
+                b.limb(x + w * Math.cos(a), base, z + w * Math.sin(a), 1.7, x + (w - 0.55 * tall) * Math.cos(a), base + tall, z + (w - 0.55 * tall) * Math.sin(a), 0.35, Brush.plain(BONE));
+            }
+        }
+        eyeball(b, x, y - 1.28 * r, z, 0.36 * r, 0);
+    }
+
+    /** Un ojo enterrado que mira para arriba. */
+    private static void gaze(Brush b, double x, double y, double z, double r, double turn) {
+        b.solid(x - r - 7, y - 6, z - r - 7, x + r + 7, y + 7, z + r + 7, (px, py, pz) -> {
+            double d = Math.hypot(px - x, pz - z);
+            return d > r + 6.5 ? 1 : py - y - 6 * Math.exp(-Brush.sq((d - r - 1.5) / 2.8)); // los parpados
+        }, (px, py, pz, depth) -> Math.floorMod((int) (Math.atan2(pz - z, px - x) * 14), 3) == 0 ? VEINED : FLESH);
+        eyeball(b, x, y - 0.55 * r, z, r, turn);
+    }
+
+    /** Blanco, iris que alumbra y una pupila partida, siempre hacia arriba. */
+    private static void eyeball(Brush b, double x, double y, double z, double r, double turn) {
+        double ct = Math.cos(turn), st = Math.sin(turn);
+        b.ball(x, y, z, r, r, r, (px, py, pz, depth) -> {
+            double u = (px - x) * ct + (pz - z) * st, w = (pz - z) * ct - (px - x) * st, d = Math.hypot(u, w) / r, a = Math.atan2(w, u);
+            if (depth > 2 || py < y) {
+                return SKIN;
+            }
+            boolean slit = Math.abs(w) / r < 0.10 * Math.sqrt(Math.max(0, 1 - Brush.sq(u / r / 0.42)));
+            return slit || d > 0.46 && d < 0.51 ? BLACK : d < 0.46 ? Math.floorMod((int) Math.floor(a * 9), 3) == 0 ? GLOOM : LUMEN : Math.abs(noise(a * 5, d * 4, 471)) < 0.07 ? VEINED : SKIN;
+        });
+    }
+
+    private static void hands(Brush b, double x, double y, double z, int s) {
+        int n = 1 + (int) (4.6 * rand(s, 6));
+        for (int i = 0; i < n; i++) {
+            double a = i * 2.4 + rand(s, 7) * 6.28, d = i == 0 ? 0 : 20 + 9 * i;
+            hand(b, x + d * Math.cos(a), y, z + d * Math.sin(a), (i == 0 ? 15 : 8) + 9 * rand(s, 10 + i), rand(s, 20 + i) * 6.28, rand(s, 30 + i));
+        }
+    }
+
+    /** Una mano que sale del piso; grip: de 0, abierta, a 1, cerrandose. */
+    private static void hand(Brush b, double x, double y, double z, double r, double turn, double grip) {
+        double fx = Math.cos(turn), fz = Math.sin(turn), sx = -fz, sz = fx, wrist = y + 0.9 * r, knuckles = wrist + 1.15 * r;
+        Brush.Paint skin = (px, py, pz, depth) -> Math.abs(noise(px / 5.0 + py / 7.0, pz / 5.0, 472)) < 0.06 ? VEINED : SKIN;
+        b.limb(x, y - 3, z, 0.36 * r, x, wrist, z, 0.27 * r, skin);
+        b.solid(x - r, wrist - 0.2 * r, z - r, x + r, knuckles + 0.2 * r, z + r, (px, py, pz) -> {
+            double u = (px - x) * fx + (pz - z) * fz, w = (px - x) * sx + (pz - z) * sz, v = (py - wrist) / (knuckles - wrist), wide = (0.34 + 0.22 * clamp(v, 0, 1)) * r;
+            return (Math.sqrt(Brush.sq(u / (0.21 * r)) + Brush.sq(w / wide) + Math.pow(Math.abs(2 * v - 1), 5)) - 1) * 0.21 * r;
+        }, skin);
+        for (int i = 0; i < 5; i++) {
+            boolean thumb = i == 4;
+            double off = thumb ? 0.5 : (i - 1.5) * 0.29, long_ = (thumb ? 0.36 : 0.52 - 0.07 * Math.abs(i - 1.3)) * r, w = (thumb ? 0.14 : 0.125) * r;
+            double px = x + sx * off * r, pz = z + sz * off * r, py = thumb ? wrist + 0.35 * r : knuckles - 0.1 * r, bend = thumb ? 0.5 : 0.12 + 0.2 * grip;
+            for (int k = 0; k < 3; k++) {
+                double aside = thumb ? 0.62 - 0.25 * k : (i - 1.5) * 0.10, ahead = Math.sin(bend), up = Math.cos(bend), l = long_ * (1 - 0.14 * k);
+                double nx = px + (fx * ahead + sx * aside) * l, ny = py + up * l, nz = pz + (fz * ahead + sz * aside) * l;
+                b.limb(px, py, pz, w * (1 - 0.13 * k), nx, ny, nz, w * (0.87 - 0.13 * k), skin);
+                px = nx;
+                py = ny;
+                pz = nz;
+                bend += 0.25 + 0.75 * grip;
+            }
+        }
+    }
+
+    /** Una cara a medio enterrar, boca arriba, con la boca abierta. */
+    private static void face(Brush b, double x, double y, double z, double r, double turn) {
+        double ct = Math.cos(turn), st = Math.sin(turn);
+        b.solid(x - 1.3 * r, y - 0.5 * r, z - 1.3 * r, x + 1.3 * r, y + 0.75 * r, z + 1.3 * r, (px, py, pz) -> {
+            double u = (px - x) * ct + (pz - z) * st, w = (pz - z) * ct - (px - x) * st, v = py - y; // u: hacia la frente
+            double jaw = u < 0 ? 1 - 0.22 * Brush.sq(u / r) : 1, head = (Math.sqrt(Brush.sq(u / (1.22 * r)) + Brush.sq(w / (0.80 * r * jaw)) + Brush.sq(v / (0.46 * r))) - 1) * 0.46 * r;
+            double brow = Math.sqrt(Brush.sq((u - 0.46 * r) / 1.1) + Brush.sq((Math.abs(w) - 0.30 * r) / 2.0) + Brush.sq(v - 0.42 * r)) - 0.09 * r;
+            double t = clamp((0.40 * r - u) / (0.52 * r), 0, 1), nose = Math.sqrt(Brush.sq(w / (0.7 + 0.8 * t)) + Brush.sq(v - 0.40 * r - 0.15 * r * t) + Brush.sq(Math.max(0, u - 0.40 * r) + Math.max(0, -0.12 * r - u))) - 0.085 * r;
+            double eyes = Math.sqrt(Brush.sq(u - 0.28 * r) + Brush.sq((Math.abs(w) - 0.32 * r) / 1.35) + Brush.sq((v - 0.44 * r) / 1.6)) - 0.145 * r;
+            double mouth = Math.sqrt(Brush.sq((u + 0.55 * r) / 1.25) + Brush.sq(w / 1.1) + Brush.sq((v - 0.40 * r) / 2.4)) - 0.19 * r;
+            return Math.max(Math.min(head, Math.min(brow, nose)), Math.max(-eyes, -mouth));
+        }, (px, py, pz, depth) -> Math.abs(noise(px / 7.0, pz / 7.0, 473)) < 0.05 ? VEINED : SKIN);
+        for (int side = -1; side <= 1; side += 2) {
+            b.ball(x + 0.28 * r * ct - 0.32 * r * side * st, y + 0.24 * r, z + 0.28 * r * st + 0.32 * r * side * ct, 0.09 * r, 0.06 * r, 0.09 * r, Brush.plain(LUMEN));
+        }
+    }
+
+    /** Lapidas todas iguales, en filas perfectas, mirando para el mismo lado. Menos una. */
+    private static void graves(Brush b, int x, int y, int z, int s) {
+        int odd = (int) (rand(s, 6) * 289);
+        for (int i = 0; i < 289; i++) {
+            int px = x + (i % 17 - 8) * 6, pz = z + (i / 17 - 8) * 6;
+            if (i == odd) {
+                b.box(px, y - 1, pz - 1, px, y, pz + 1, WATER); // un pozo abierto
+                b.box(px, y + 1, pz + 2, px, y + 1, pz + 2, CHEST);
+            } else {
+                b.box(px - 1, y + 1, pz, px + 1, y + 4, pz, (qx, qy, qz, depth) -> qx == px && qy == y + 3 ? FACE : OBSIDIAN);
+            }
+        }
+    }
+
+    /** Una escalera caracol que sube hacia la oscuridad y termina en una puerta sin nada del otro lado. */
+    private static void stair(Brush b, int x, int y, int z, int high, double turn) {
+        b.pipe(x, z, 1.5, y, y + high, 0, Brush.plain(BRICKS));
+        for (int k = 0; k < high * 2; k++) {
+            double a = turn + k * 0.12, py = y + 1 + k / 2;
+            for (double d = 1.5; d <= 6; d += 0.7) {
+                b.set(x + d * Math.cos(a), py, z + d * Math.sin(a), d > 5.2 && k % 26 == 0 ? GLYPH : BRICKS);
+            }
+        }
+        b.pipe(x, z, 6.5, y + high, y + high, 0, Brush.plain(BRICKS));
+        b.box(x - 2, y + high + 1, z, x + 2, y + high + 6, z, (px, py, pz, depth) -> Math.abs(px - x) < 2 && py < y + high + 6 ? BLACK : GLYPH);
+    }
+
     // ---------------------------------------------------------------- lo que vive
 
     /** Salen de la fosa y algunos llegan hasta arriba del agua. */
     private void tentacles(Brush b, int x, double y, int z, int s) {
         int n = 3 + (int) (4 * rand(s, 6));
         for (int i = 0; i < n; i++) {
-            double a = i * 6.28 / n + rand(s, 10 + i), px = x + 9 * Math.cos(a), pz = z + 9 * Math.sin(a), py = y - 4, r = 4.2 + 2.6 * rand(s, 20 + i), goal = (rand(s, 30 + i) < 0.3 ? SEA + 10 : 70 + 260 * rand(s, 40 + i) * rand(s, 40 + i)) - y;
+            double a = i * 6.28 / n + rand(s, 10 + i), px = x + 9 * Math.cos(a), pz = z + 9 * Math.sin(a), py = y - 4, r = 4.2 + 2.6 * rand(s, 20 + i), goal = rand(s, 30 + i) < 0.3 ? SEA + 10 - y : 60 + 420 * rand(s, 40 + i) * rand(s, 40 + i);
+            r *= 1 + goal / 900;
             double lean = 0.35 + 0.5 * rand(s, 50 + i), spin = (rand(s, 60 + i) - 0.5) * 0.5;
             int steps = 16 + (int) (goal / 30);
-            double thin = Math.pow(0.90, 16.0 / steps);
+            double thin = Math.pow(0.90, 16.0 / steps), aside = 7 * lean * 16 / steps;
             for (int k = 0; k < steps; k++) {
                 double t = (k + 1.0) / steps, curl = t > 0.72 ? (t - 0.72) * 9 : 0;
-                double nx = px + 7 * lean * Math.cos(a), nz = pz + 7 * lean * Math.sin(a), ny = py + goal / steps * (curl > 0 ? Math.cos(curl * 1.3) * 1.2 : 1.05), nr = Math.max(0.6, r * thin);
+                double nx = px + aside * Math.cos(a), nz = pz + aside * Math.sin(a), ny = py + goal / steps * (curl > 0 ? Math.cos(curl * 1.3) * 1.2 : 1.05), nr = Math.max(0.6, r * thin);
                 double ux = -Math.cos(a), uz = -Math.sin(a), hx = px, hz = pz, hr = r;
                 b.limb(px, py, pz, r, nx, ny, nz, nr, (bx, by, bz, depth) -> {
                     double face = ((bx - hx) * ux + (bz - hz) * uz) / Math.max(1, hr); // las ventosas, del lado de adentro
@@ -306,6 +544,18 @@ public final class TidalShape extends Realm {
     private void growth(Brush b, int x, int z, int s) {
         double y = top(x, z), reef = reef(x, z), pick = rand(s, 3);
         if (y > SEA - 14 || town(x, z) > 0.2) {
+            return;
+        }
+        int zone = zone(x, z);
+        if (zone == SILENCE && trench(x, z) < 0.3) {
+            return; // ahi no crece nada
+        }
+        if (zone == MEAT) { // tallos que terminan en un ojo
+            for (int k = 0; k < 3 && pick < 0.5; k++) {
+                double a = k * 2.1 + s, px = x + 3.5 * k * Math.cos(a), pz = z + 3.5 * k * Math.sin(a), py = top(px, pz), h = 5 + 11 * rand(s, 60 + k), lean = 2.5 * (rand(s, 65 + k) - 0.5);
+                b.limb(px, py - 1, pz, 1.0, px + lean, py + h, pz - lean, 0.6, Brush.plain(VEINED));
+                b.ball(px + lean, py + h + 1, pz - lean, 1.7, 1.7, 1.7, (qx, qy, qz, depth) -> depth < 1.2 && (hash(qx, qy, qz) & 1) == 0 ? EYE : SKIN);
+            }
             return;
         }
         if (reef < 0.3) {
@@ -365,7 +615,8 @@ public final class TidalShape extends Realm {
         if (x < b.c.x0 || x >= b.c.x0 + 16 || z < b.c.z0 || z >= b.c.z0 + 16) {
             return;
         }
-        double pick = rand(s, 3), forest = field(x, z, 120, 450), reef = reef(x, z), deep = trench(x, z);
+        boolean wood = zone(x, z) == FOREST;
+        double pick = rand(s, 3), forest = field(x, z, 120, 450) + (wood ? 0.45 : 0), reef = reef(x, z), deep = trench(x, z);
         int y = (int) Math.round(top(x, z));
         if (y > SEA) {
             if (pick < 0.05 && b.c.get(x, y + 1, z) == HeavenCanvas.AIR) {
@@ -373,8 +624,10 @@ public final class TidalShape extends Realm {
             }
         } else if (y > SEA - 8 || town(x, z) > 0.6 && pick > 0.1) {
             return;
+        } else if (zone(x, z) >= MEAT && deep < 0.3) {
+            return;
         } else if (forest > 0.36 && deep < 0.3 && pick < 0.62) {
-            int h = (int) Math.min(SEA - 6 - y, 7 + 26 * rand(s, 4) * ease(0.3, 0.8, forest));
+            int h = (int) Math.min(SEA - 6 - y, 7 + (wood ? 95 : 26) * rand(s, 4) * ease(0.3, 0.8, forest));
             if (b.c.get(x, y + 1, z) != WATER) {
                 return;
             }

@@ -26,6 +26,7 @@ public class SetAbilityCommand {
                                     builder.suggest("grito_de_guerra");
                                     builder.suggest("furia_berserker");
                                     builder.suggest("guardia_total");
+                                    builder.suggest("apoteosis");
                                     builder.suggest("ojo_de_halcon");
                                     builder.suggest("espiritu_anima");
                                     return builder.buildFuture();

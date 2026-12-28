@@ -48,6 +48,10 @@ public final class ModEffects {
         }
     });
 
+    /** Solo el icono y lo que le queda: lo demas lo hace ability.ArcaneApotheosis. */
+    public static final RegistryObject<MobEffect> APOTHEOSIS = EFFECTS.register("apoteosis", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8A5CFF) {
+    });
+
     /** La falta de aire de la Luna: un poco menos de fuerza y de velocidad. El mareo, el daño y la muerte los pone realm.MoonHazards. */
     public static final RegistryObject<MobEffect> HYPOXIA = EFFECTS.register("hipoxia", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x6F8FC8) {
     }.addAttributeModifier(Attributes.ATTACK_DAMAGE, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000061", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL)

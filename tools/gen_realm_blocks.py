@@ -177,6 +177,36 @@ bone = np.where((grain(42)[0] > 0.72)[None, :, None], bone * 0.78, bone)
 save('leviathan_bone', cracks(bone, 43, BONE[0] * 0.8, None, 2, 6))
 rings = np.hypot(XX - 7.5, YY - 7.5) + 1.5 * noise(44, 4)
 save('leviathan_bone_top', tones(BONE[::-1], np.clip(np.abs(np.sin(rings * 1.15)) * 0.55 + rings / 22, 0, 0.99)))
+SKIN = hexes('7f8a9c 8f9bac 9fabba aeb9c6 bcc6d1')
+skin = rock(SKIN, 71, 3, 6, 0.2)
+skin[np.abs(noise(73, 4) - 0.5) < 0.035] = hexes('6d7ea6')[0]
+save('pale_skin', skin)
+barnacle = stone.copy()
+for bx, by, br in ((3, 3, 2.6), (10, 2, 1.8), (13, 8, 2.7), (6, 9, 2.0), (2, 13, 1.7), (9, 13, 2.6)):
+    away = np.hypot((XX - bx + 8) % 16 - 8, (YY - by + 8) % 16 - 8)
+    barnacle[away < br] = hexes('6f8296')[0]
+    barnacle[(away < br) & ((XX + YY) % 3 == 0)] = hexes('8fa2b4')[0]
+    barnacle[away < br - 1.5] = hexes('10182a')[0]
+save('barnacle_stone', barnacle)
+veined = flesh.copy()
+vein = np.abs(noise(75, 4) - 0.5)
+veined[vein < 0.10] = hexes('4a1734')[0]
+veined[vein < 0.045] = hexes('8a2a4c')[0]
+save('veined_flesh', veined)
+eye = np.array([list(row) for row in (
+    '................', '................', '.....llllll.....', '...lldwwwwdll...', '..ldwwwiiwwwdl..', '.ldwwwiippiwwdl.', '.lwwwiipppiiwwl.', 'ldwwwiipppiiwwdl',
+    'ldwwwiipppiiwwdl', '.lwwwiipppiiwwl.', '.ldwwwiippiwwdl.', '..ldwwwiiwwwdl..', '...lldwwwwdll...', '.....llllll.....', '................', '................')])
+ball = flesh.copy()
+for sign, colour in (('l', '5b2440'), ('d', '7d8798'), ('w', 'c3ccd6'), ('i', '2fb4c0'), ('p', '05060a')):
+    ball[eye == sign] = hexes(colour)[0]
+glow('abyssal_eye', ball, tones(hexes('2aa0b0 49e0dc a8fff0'), noise(77, 5)), eye == 'i')
+drowned = skin.copy()
+mask = np.array([list(row) for row in (
+    '................', '.....ssssss.....', '....s......s....', '...s........s...', '...s.ss..ss.s...', '..s.sxxssxxs.s..', '..s.sxxssxxs.s..', '..s..ss..ss..s..',
+    '..s....ss....s..', '...s...ss...s...', '...s..ssss..s...', '...s.sxxxxs.s...', '....ssxxxxss....', '....s.sxxs.s....', '.....s.ss.s.....', '......ssss......')])
+drowned[mask == 's'] *= 0.72
+drowned[mask == 'x'] = hexes('0b0f18')[0]
+save('drowned_face', drowned)
 for name, seed, dark, light in (('lumen_coral', 51, '08222f 0b3444 0f4b5c', '1fa6b8 49e0dc a8fff0'), ('gloom_coral', 61, '150d2c 21123f 2f1a57', '6a3fd0 9a6bff d8b8ff')):
     pores = noise(seed, 8) * 0.6 + 0.4 * noise(seed + 1, 4)
     glow(name, tones(hexes(dark), spread(noise(seed + 2, 6) + 0.4 * grain(seed))), tones(hexes(light), spread(pores)), spread(pores) > 0.62)
@@ -565,6 +595,8 @@ BLOCKS = {
     'abyssal_stone': (CUBE, 'Piedra abisal', 'Abyssal Stone'), 'abyssal_silt': (CUBE, 'Limo abisal', 'Abyssal Silt'),
     'cyclopean_bricks': (CUBE, 'Ladrillos ciclópeos', 'Cyclopean Bricks'), 'cyclopean_glyph': (GLOWING, 'Glifo ciclópeo', 'Cyclopean Glyph'),
     'abyssal_flesh': (CUBE, 'Carne abisal', 'Abyssal Flesh'), 'leviathan_bone': (PILLAR, 'Hueso de leviatán', 'Leviathan Bone'), 'lumen_coral': (GLOWING, 'Coral lumínico', 'Lumen Coral'), 'gloom_coral': (GLOWING, 'Coral sombrío', 'Gloom Coral'),
+    'barnacle_stone': (CUBE, 'Piedra con percebes', 'Barnacled Stone'), 'pale_skin': (CUBE, 'Piel pálida', 'Pale Skin'), 'veined_flesh': (CUBE, 'Carne venosa', 'Veined Flesh'),
+    'abyssal_eye': (GLOWING, 'Ojo abisal', 'Abyssal Eye'), 'drowned_face': (CUBE, 'Rostro ahogado', 'Drowned Face'),
     'lumen_fan': (PLANT, 'Abanico lumínico', 'Lumen Fan'), 'abyss_kelp': (TALL, 'Alga abisal', 'Abyss Kelp'), 'lure_stalk': (PLANT, 'Tallo señuelo', 'Lure Stalk'),
     'tube_worms': (PLANT, 'Gusanos de tubo', 'Tube Worms'), 'salt_thorn': (PLANT, 'Espino de sal', 'Salt Thorn'),
     'scrap_ground': (CUBE, 'Suelo de chatarra', 'Scrap Ground'), 'rusted_plating': (CUBE, 'Chapa oxidada', 'Rusted Plating'), 'alloy_plating': (CUBE, 'Chapa de hierro remachada', 'Riveted Iron Plating'),
@@ -584,7 +616,7 @@ BLOCKS = {
     'oasis_turf': (CUBE, 'Césped del oasis', 'Oasis Turf'), 'oasis_palm_log': (PILLAR, 'Tronco de palmera marfil', 'Ivory Palm Log'), 'oasis_palm_fronds': (CUBE, 'Hojas de palmera marfil', 'Ivory Palm Fronds'),
     'oasis_lily': (PLANT, 'Lirio del oasis', 'Oasis Lily'),
 }
-TURNED = {'scrap_ground', 'rusted_plating', 'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
+TURNED = {'barnacle_stone', 'pale_skin', 'veined_flesh', 'scrap_ground', 'rusted_plating', 'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
 SHOVEL = {'oasis_turf', 'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
 
 

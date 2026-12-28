@@ -47,6 +47,7 @@ public final class AbilityRegistry {
         registerGuardiaTotal();
         registerOjoDeHalcon();
         registerEspirituAnima();
+        registerApoteosis();
         registerTeletransporteEnder();
         registerSobrecargaAutomata();
         RacialAbilities.registerAll();
@@ -144,6 +145,31 @@ public final class AbilityRegistry {
                         m -> m instanceof Enemy && m.isAlive())) {
                     mob.setTarget(player);
                 }
+            }
+        });
+    }
+
+    /** "Apoteosis" (Ritualista Arcano), ver ArcaneApotheosis. */
+    private static void registerApoteosis() {
+        register(new PlayerAbility() {
+            @Override
+            public String id() {
+                return "tcorigenes:apoteosis";
+            }
+
+            @Override
+            public int cooldownTicks() {
+                return ArcaneApotheosis.COOLDOWN;
+            }
+
+            @Override
+            public ResourceLocation icon() {
+                return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/mob_effect/apoteosis.png");
+            }
+
+            @Override
+            public void activate(ServerPlayer player) {
+                ArcaneApotheosis.start(player);
             }
         });
     }

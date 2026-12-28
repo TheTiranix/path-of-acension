@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.compat;
 
+import com.tcorigenes.tcorigenes.ability.ArcaneApotheosis;
 import com.tcorigenes.tcorigenes.core.ProgressionTier;
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -66,7 +67,7 @@ public final class MagicBalance {
             hook("io.redspace.ironsspellbooks.api.events.SpellOnCastEvent", event -> {
                 if (event instanceof PlayerEvent playerEvent) {
                     int cost = get(event, "getManaCost", Integer.class);
-                    call(event, "setManaCost", new Class<?>[] {int.class}, (int) Math.round(cost * manaMultiplier(playerEvent.getEntity())));
+                    call(event, "setManaCost", new Class<?>[] {int.class}, ArcaneApotheosis.isFree(playerEvent.getEntity()) ? 0 : (int) Math.round(cost * manaMultiplier(playerEvent.getEntity())));
                 }
             });
         }
@@ -76,7 +77,7 @@ public final class MagicBalance {
                     Object caster = event.getClass().getField("caster").get(event);
                     if (caster instanceof Player player) {
                         var field = event.getClass().getField("damage");
-                        field.setFloat(event, (float) (field.getFloat(event) * damageMultiplier(player)));
+                        field.setFloat(event, (float) (field.getFloat(event) * damageMultiplier(player) * ArcaneApotheosis.power(player)));
                     }
                 } catch (ReflectiveOperationException e) {
                     // sin balance de daño si cambia la API
@@ -88,7 +89,7 @@ public final class MagicBalance {
                     Object caster = context.getClass().getMethod("getUnwrappedCaster").invoke(context);
                     if (caster instanceof Player player) {
                         var field = event.getClass().getField("currentCost");
-                        field.setInt(event, (int) Math.round(field.getInt(event) * manaMultiplier(player)));
+                        field.setInt(event, ArcaneApotheosis.isFree(player) ? 0 : (int) Math.round(field.getInt(event) * manaMultiplier(player)));
                     }
                 } catch (ReflectiveOperationException e) {
                     // sin balance de costo si cambia la API

@@ -60,6 +60,11 @@ public final class SleepDebt {
     private SleepDebt() {
     }
 
+    /** Lo que le queda de daño, de 0 a 1. */
+    public static double strength(Player player) {
+        return 1.0 - WEAK[STAGES.getOrDefault(player.getUUID(), 0)];
+    }
+
     private static int stageAt(long awake) {
         return (int) Mth.clamp((awake - GRACE) / DayClock.DAY - 1, 0, FAINTS);
     }

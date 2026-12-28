@@ -8,6 +8,7 @@ import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
@@ -55,6 +57,21 @@ public final class WeaponElemental {
         return spec == null ? 0.0F : spec.extrasTotal();
     }
 
+    private static final String FIRED_WITH = "pa_fired_with";
+    private static final Set<String> MAGIC = Set.of("irons_spellbooks", "ars_nouveau", "ars_elemental");
+
+    /** El impacto de algo disparado o tirado con la mano: flechas, virotes, dardos, balas, tridentes... Los hechizos tienen sus propias reglas. */
+    private static boolean isShot(LivingHurtEvent event) {
+        return event.getSource().getDirectEntity() instanceof Projectile
+                && event.getSource().typeHolder().unwrapKey().map(key -> !MAGIC.contains(key.location().getNamespace())).orElse(true);
+    }
+
+    /** Con que se disparo: se anota al salir, por si para cuando pega ya tiene otra cosa en la mano. */
+    private static ResourceLocation firedWith(Entity projectile, Player owner) {
+        String noted = projectile.getPersistentData().getString(FIRED_WITH);
+        return noted.isEmpty() ? ForgeRegistries.ITEMS.getKey(owner.getMainHandItem().getItem()) : ResourceLocation.tryParse(noted);
+    }
+
     /** Arma de la que sale este golpe y si es el impacto de un proyectil suyo (ver SHOT_ENTITIES y los arcos con daño por impacto). */
     private record Source(ResourceLocation id, boolean shot) {
     }
@@ -75,11 +92,10 @@ public final class WeaponElemental {
             id = SHOT_ENTITIES.get(directId);
             shot = true;
         } else {
-            ItemStack weapon = attacker.getMainHandItem();
-            id = ForgeRegistries.ITEMS.getKey(weapon.getItem());
-            if (direct instanceof AbstractArrow && id != null) {
+            id = isShot(event) ? firedWith(direct, attacker) : ForgeRegistries.ITEMS.getKey(attacker.getMainHandItem().getItem());
+            if (isShot(event) && id != null) {
                 WeaponBalance.Spec bow = WeaponBalance.spec(id);
-                shot = bow != null && bow.ranged; // flecha comun disparada con un arco que tiene daño por impacto
+                shot = bow != null && bow.ranged; // proyectil comun disparado con un arma que tiene daño por impacto
             }
         }
         return new Source(id, shot);
@@ -113,7 +129,7 @@ public final class WeaponElemental {
         if (!shot && direct == attacker) {
             applyGlove(attacker, event.getEntity(), spec);
         }
-        if (direct == attacker || direct instanceof AbstractArrow) {
+        if (direct == attacker || isShot(event)) {
             applySetBonus(attacker, event.getEntity(), spec, event.getAmount());
         }
         if (spec == null || (spec.ranged && !shot)) {
@@ -265,6 +281,11 @@ public final class WeaponElemental {
         if (entity.level().isClientSide() || !(entity instanceof Projectile projectile)
                 || !(projectile.getOwner() instanceof Player owner)) {
             return;
+        }
+        if (!entity.getPersistentData().contains(FIRED_WITH)) {
+            ItemStack using = owner.getUseItem(), main = owner.getMainHandItem();
+            ItemStack weapon = !using.isEmpty() ? using : !(main.getItem() instanceof ProjectileWeaponItem) && owner.getOffhandItem().getItem() instanceof ProjectileWeaponItem ? owner.getOffhandItem() : main;
+            entity.getPersistentData().putString(FIRED_WITH, String.valueOf(ForgeRegistries.ITEMS.getKey(weapon.getItem())));
         }
         ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
         ResourceLocation itemId = typeId == null ? null : SHOT_ENTITIES.get(typeId);

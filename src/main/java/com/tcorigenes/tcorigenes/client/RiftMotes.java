@@ -82,9 +82,9 @@ public final class RiftMotes {
             case "hell_frost" -> new Mix[] {new Mix(Kind.FROST, 1.9F)};
             case "hell_feathers" -> new Mix[] {new Mix(Kind.PLUME, 0.5F), new Mix(Kind.ASH, 0.9F), new Mix(Kind.EMBER, 0.4F)};
             case "hell_flesh" -> new Mix[] {new Mix(Kind.SPORE, 1.7F)};
-            case "tidal_ossuary", "tidal_city" -> new Mix[] {new Mix(Kind.PLANKTON, 0.8F), new Mix(Kind.SNOW, 1.6F)};
+            case "tidal_ossuary", "tidal_city", "tidal_forest", "tidal_columns" -> new Mix[] {new Mix(Kind.PLANKTON, 0.8F), new Mix(Kind.SNOW, 1.6F)};
             case "tidal_reef" -> new Mix[] {new Mix(Kind.PLANKTON, 2.4F), new Mix(Kind.SNOW, 0.7F)};
-            case "tidal_trench" -> new Mix[] {new Mix(Kind.PLANKTON, 0.35F), new Mix(Kind.SNOW, 2.6F)};
+            case "tidal_trench", "tidal_flesh", "tidal_silence" -> new Mix[] {new Mix(Kind.PLANKTON, 0.35F), new Mix(Kind.SNOW, 2.6F)};
             case "synthetic_wasteland" -> new Mix[] {new Mix(Kind.SOOT, 1.3F), new Mix(Kind.RUST, 0.6F)};
             case "synthetic_grid" -> new Mix[] {new Mix(Kind.SOOT, 0.9F), new Mix(Kind.SPARK, 0.10F)};
             case "synthetic_foundry" -> new Mix[] {new Mix(Kind.SOOT, 1.8F), new Mix(Kind.EMBER, 0.8F)};

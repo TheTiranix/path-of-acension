@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/realm/abyssal_eye",
+    "end": "tcorigenes:block/realm/abyssal_eye",
+    "glow": "tcorigenes:block/realm/abyssal_eye_glow",
+    "glow_end": "tcorigenes:block/realm/abyssal_eye_glow"
+  }
+}
