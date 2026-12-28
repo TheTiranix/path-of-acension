@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -29,8 +30,10 @@ public final class FirstSpawn {
     private static final int KINGDOMS = 4;
     /** Hasta donde se busca desde el centro del mundo, y de a cuanto. */
     private static final int REACH = 4000, STEP = 100;
-    /** Lo mas cerca que puede quedar de una ciudad. */
-    private static final int AWAY = 260;
+    /** Lo mas cerca que puede quedar de una ciudad; si asi no hay lugar, un poco mas cerca. */
+    private static final int[] AWAY = {260, 130};
+    /** Cuantas fronteras se prueban, de la mas pareja en adelante, y cuantos lugares alrededor de cada una. */
+    private static final int BORDERS = 40, SPOTS = 40;
 
     private FirstSpawn() {
     }
@@ -42,8 +45,13 @@ public final class FirstSpawn {
         }
         long start = System.nanoTime();
         List<KingdomPiece> cities = Atlas.cities(level, 0, 0, REACH + 2500, true);
-        BlockPos border = cities == null ? null : border(cities);
-        BlockPos dry = border == null ? null : dry(level, cities, border);
+        BlockPos dry = null;
+        for (int away : AWAY) {
+            List<BlockPos> borders = cities == null ? List.of() : borders(cities, away);
+            for (int i = 0; i < borders.size() && dry == null; i++) {
+                dry = dry(level, cities, borders.get(i), away);
+            }
+        }
         if (dry == null) {
             LOGGER.info("[tcorigenes] Sin una frontera de {} reinos cerca del centro: el mundo empieza donde siempre", KINGDOMS);
             return;
@@ -69,36 +77,33 @@ public final class FirstSpawn {
         return out;
     }
 
-    /** El lugar donde los cuatro que mas mandan lo hacen lo mas parejo posible. */
-    @Nullable
-    private static BlockPos border(List<KingdomPiece> cities) {
-        BlockPos best = null;
-        double least = Double.MAX_VALUE;
+    private static boolean isNearCity(List<KingdomPiece> cities, int x, int z, int away) {
+        return cities.stream().anyMatch(c -> Math.hypot(x - c.center().getX(), z - c.center().getZ()) < c.radius() + away);
+    }
+
+    /** Los lugares donde los cuatro que mas mandan lo hacen lo mas parejo posible, del mejor al peor. */
+    private static List<BlockPos> borders(List<KingdomPiece> cities, int away) {
+        Map<BlockPos, Double> found = new HashMap<>();
         for (int x = -REACH; x <= REACH; x += STEP) {
             for (int z = -REACH; z <= REACH; z += STEP) {
                 List<Double> forces = forces(cities, x, z).values().stream().sorted(Collections.reverseOrder()).toList();
-                if (forces.size() < KINGDOMS) {
-                    continue;
-                }
-                double uneven = forces.get(0) - forces.get(KINGDOMS - 1) + Math.hypot(x, z) / REACH * 0.03; // entre dos iguales, el mas cercano al centro
-                if (uneven < least) {
-                    least = uneven;
-                    best = new BlockPos(x, 0, z);
+                if (forces.size() >= KINGDOMS && !isNearCity(cities, x, z, away)) {
+                    found.put(new BlockPos(x, 0, z), forces.get(0) - forces.get(KINGDOMS - 1) + Math.hypot(x, z) / REACH * 0.03); // entre dos iguales, el mas cercano al centro
                 }
             }
         }
-        return best;
+        return found.entrySet().stream().sorted(Map.Entry.comparingByValue()).limit(BORDERS).map(Map.Entry::getKey).toList();
     }
 
     /** En tierra firme, sin agua encima, y afuera de las ciudades. */
     @Nullable
-    private static BlockPos dry(ServerLevel level, List<KingdomPiece> cities, BlockPos around) {
+    private static BlockPos dry(ServerLevel level, List<KingdomPiece> cities, BlockPos around, int away) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         var random = level.getChunkSource().randomState();
-        for (int i = 0; i < 400; i++) {
+        for (int i = 0; i < SPOTS; i++) {
             double far = 18.0 * Math.sqrt(i);
             int x = around.getX() + (int) (far * Math.cos(i * 2.4)), z = around.getZ() + (int) (far * Math.sin(i * 2.4));
-            if (cities.stream().anyMatch(c -> Math.hypot(x - c.center().getX(), z - c.center().getZ()) < c.radius() + AWAY)) {
+            if (isNearCity(cities, x, z, away)) {
                 continue;
             }
             int ground = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);

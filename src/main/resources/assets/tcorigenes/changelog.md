@@ -25,7 +25,7 @@
 ## Los que pelean
 - **Arqueros:** se mueven de lado a lado buscando ángulo, sin caerse, y corren para atrás cuando los alcanzás.
 - **Escudos y coberturas:** contra las flechas se tapan con el escudo un poco más de lo que fallan. Muy de vez en cuando se cubren detrás de una pared.
-- **Saltos precisos:** si no tienen camino hasta su enemigo, calculan un salto justo; si no alcanza, rompen, y en última instancia ponen tablones.
+- **Saltos precisos:** si no tienen camino hasta su enemigo, calculan un salto justo. Si no alcanza, rompen lo que los frena, y en última instancia suben o cruzan con tablones.
 - **Gigantes rocosos:** tienen en cuenta su altura. En paz se agachan para pasar; peleando rompen lo que los frena.
 - **Avanzadas:** el ataque termina solo cuando cae uno de los dos bandos. Los soldados que andan cerca se pueden sumar. El cofre privado pasa a ser del que gana, y ahora puede haber ballestas fijas.
 
@@ -48,7 +48,7 @@
 - Cambiaron las del hacha improvisada y la armadura de espantapájaros. La de netherita para magos con un solo lingote ya no existe.
 
 ## Lo demás
-- **Números de daño:** letra y animación nuevas, con el ícono de cada elemento.
+- **Números de daño:** letra y animación nuevas, con el ícono de cada elemento. El daño común también sale así, sin la caja gris.
 - **Puntos críticos:** siguen al cuerpo del monstruo cuando se mueve. Sirve para el hereje y para el ojo de halcón.
 - **Rata humana ritualista:** ahora recibe su propio grimorio, con aliento venenoso, glotonería e invisibilidad.
 - **Rata humana:** más angosta, con menos alcance, menos hambre y sed y el doble de estamina. Lo que lleva en la mano tiene su tamaño real. Los médicos y los guardias no la ayudan hasta conocerla.
