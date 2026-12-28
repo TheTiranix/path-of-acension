@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression.client;
 
+import com.tcorigenes.tcorigenes.core.Stealth;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.text.DecimalFormat;
@@ -60,6 +61,7 @@ public final class PlayerStatsPanel {
         row("Prob. de crítico", () -> ModAttributes.CRIT_CHANCE.get(), true);
         row("Daño crítico", () -> ModAttributes.CRIT_DAMAGE.get(), false);
         row("Esquive", () -> ModAttributes.DODGE_CHANCE.get(), true);
+        row("Sigilo", () -> ModAttributes.STEALTH.get(), false);
         row("Resist. luz", () -> ModAttributes.RESIST_LIGHT.get(), true);
         row("Resist. fuego", () -> ModAttributes.RESIST_FIRE.get(), true);
         row("Resist. agua", () -> ModAttributes.RESIST_WATER.get(), true);
@@ -150,6 +152,12 @@ public final class PlayerStatsPanel {
                 lines.add(Component.literal(" " + text + "  " + modifier.getName())
                         .withStyle(amount >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
             }
+        }
+        Player player = Minecraft.getInstance().player;
+        if (row.attribute().get() == ModAttributes.STEALTH.get() && player != null) {
+            lines.add(Component.translatable("pa.sigilo.vista", value(Stealth.unseen(player), true)).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("pa.sigilo.alarma", value(Stealth.quiet(player), true)).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("pa.sigilo.pulso", value(Stealth.steady(player), true)).withStyle(ChatFormatting.AQUA));
         }
         return lines;
     }

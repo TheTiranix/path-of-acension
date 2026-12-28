@@ -29,6 +29,7 @@ public class ClassAttributeManager {
     private static final UUID CRIT_DAMAGE_ID = UUID.fromString("c1a55000-0006-4006-8006-000000000006");
     private static final UUID BOW_DAMAGE_ID = UUID.fromString("c1a55000-0007-4007-8007-000000000007");
     private static final UUID SPEED_ID = UUID.fromString("c1a55000-0008-4008-8008-000000000008");
+    private static final UUID STEALTH_ID = UUID.fromString("c1a55000-0009-4009-8009-000000000009");
 
     public static void updateAttributes(Player player, PlayerClass playerClass) {
         AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
@@ -39,6 +40,7 @@ public class ClassAttributeManager {
         AttributeInstance critChance = player.getAttribute(ModAttributes.CRIT_CHANCE.get());
         AttributeInstance critDamage = player.getAttribute(ModAttributes.CRIT_DAMAGE.get());
         AttributeInstance bowDamage = player.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
+        AttributeInstance stealth = player.getAttribute(ModAttributes.STEALTH.get());
 
         OriginBonuses.remove(health, HEALTH_ID);
         OriginBonuses.remove(armor, ARMOR_ID);
@@ -48,6 +50,7 @@ public class ClassAttributeManager {
         OriginBonuses.remove(critChance, CRIT_CHANCE_ID);
         OriginBonuses.remove(critDamage, CRIT_DAMAGE_ID);
         OriginBonuses.remove(bowDamage, BOW_DAMAGE_ID);
+        OriginBonuses.remove(stealth, STEALTH_ID);
 
         List<Runnable> toApply = new ArrayList<>();
         OriginBonuses.clear(player, "class");
@@ -87,6 +90,7 @@ public class ClassAttributeManager {
                 // BOW_DAMAGE_MULT es un multiplicador propio (no un % sobre un stat vanilla), se deja ADDITION.
                 add(player, toApply, bowDamage, BOW_DAMAGE_ID, "Arquero Bow Damage", 1.0, AttributeModifier.Operation.ADDITION);
                 add(player, toApply, speed, SPEED_ID, "Arquero Speed", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, stealth, STEALTH_ID, "Arquero Stealth", 20.0, AttributeModifier.Operation.ADDITION);
             }
             default -> {
                 // NINGUNA: sin bonus ni malus.

@@ -2518,5 +2518,14 @@
   "pa.tomo.celestial.autor": "Hymnal without music",
   "pa.tomo.celestial.pie": "The altar charges in ambrosium.",
   "pa.tomo.celestial.0": "The Aether is the heaven of those who did not reach heaven. Its stones weigh less than they should, and its woods remember the wind.\n\nZanite hardens with use. Gravitite falls upwards. Neither lets itself be carried in a pocket with holes.",
-  "pa.tomo.celestial.1": "The celestial table does not accept hurried hands. What is assembled on it never breaks, and that is a responsibility.\n\nAt the foot: \"Whoever wears the divine, remember that it was first worn by someone who fell.\""
+  "pa.tomo.celestial.1": "The celestial table does not accept hurried hands. What is assembled on it never breaks, and that is a responsibility.\n\nAt the foot: \"Whoever wears the divine, remember that it was first worn by someone who fell.\"",
+  "pa.alarma.evitada": "Your stealth fooled the mechanism: the alarm never noticed.",
+  "pa.sigilo.vista": "You are seen from %s less far",
+  "pa.sigilo.alarma": "%s chance the alarm never notices",
+  "pa.sigilo.pulso": "Alarm test %s easier",
+  "affix.tcorigenes:armor/attribute/stealthy": "Stealthy",
+  "affix.tcorigenes:armor/attribute/stealthy.suffix": "of Shadows",
+  "pa.t.854de5e9d5": "Stealth",
+  "pa.t.1826e4723c": "+30 stealth: seen from 26% less far, and sometimes the alarm never notices.",
+  "pa.t.84446fa782": "+20 stealth: seen from 20% less far, and sometimes the alarm never notices."
 }

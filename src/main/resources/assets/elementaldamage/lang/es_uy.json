@@ -24,5 +24,6 @@
   "death.attack.elementaldamage.air": "%1$s fue rebanado por el aire",
   "death.attack.elementaldamage.earth": "%1$s fue aplastado por la tierra",
   "death.attack.elementaldamage.ice": "%1$s fue congelado hasta los huesos",
-  "death.attack.elementaldamage.natural": "%1$s fue reclamado por la naturaleza"
+  "death.attack.elementaldamage.natural": "%1$s fue reclamado por la naturaleza",
+  "attribute.name.elementaldamage.stealth": "Sigilo"
 }

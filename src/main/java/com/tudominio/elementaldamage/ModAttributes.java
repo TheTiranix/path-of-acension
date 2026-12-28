@@ -69,6 +69,10 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> DRAW_SPEED = ATTRIBUTES.register(
             "draw_speed", () -> new RangedAttribute("attribute.name.elementaldamage.draw_speed", 0.0, -0.9, 5.0).setSyncable(true));
 
+    /** Sigilo, en puntos: lo que hace cada punto esta en core.Stealth. */
+    public static final RegistryObject<Attribute> STEALTH = ATTRIBUTES.register(
+            "stealth", () -> new RangedAttribute("attribute.name.elementaldamage.stealth", 0.0, 0.0, 1000.0).setSyncable(true));
+
     /** Hay que asignarle estos atributos nuevos a Player, si no Forge los ignora en esa entidad. */
     public static void addToPlayer(EntityAttributeModificationEvent event) {
         if (!event.getTypes().contains(EntityType.PLAYER)) {
@@ -90,5 +94,6 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, CRIT_DAMAGE.get());
         event.add(EntityType.PLAYER, BOW_DAMAGE_MULT.get());
         event.add(EntityType.PLAYER, DRAW_SPEED.get());
+        event.add(EntityType.PLAYER, STEALTH.get());
     }
 }

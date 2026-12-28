@@ -51,6 +51,7 @@ public class RaceAttributeManager {
     private static final UUID RESIST_EARTH_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1");
     private static final UUID RESIST_AIR_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2");
     private static final UUID SPELL_POWER_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3");
+    private static final UUID STEALTH_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4");
 
     public static void updateAttributes(Player player, Race race) {
         AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
@@ -73,6 +74,7 @@ public class RaceAttributeManager {
         AttributeInstance drawSpeed = player.getAttribute(ModAttributes.DRAW_SPEED.get());
         AttributeInstance knockbackResistance = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         AttributeInstance reach = player.getAttribute(ForgeMod.ENTITY_REACH.get());
+        AttributeInstance stealth = player.getAttribute(ModAttributes.STEALTH.get());
 
         // Limpieza: sacamos todos los modifiers de raza antes de aplicar los de la nueva.
         OriginBonuses.remove(health, HEALTH_MODIFIER_ID);
@@ -95,6 +97,7 @@ public class RaceAttributeManager {
         OriginBonuses.remove(drawSpeed, DRAW_SPEED_MODIFIER_ID);
         OriginBonuses.remove(knockbackResistance, KNOCKBACK_MODIFIER_ID);
         OriginBonuses.remove(reach, REACH_MODIFIER_ID);
+        OriginBonuses.remove(stealth, STEALTH_MODIFIER_ID);
 
         List<Runnable> toApply = new ArrayList<>();
         OriginBonuses.clear(player, "race");
@@ -185,6 +188,7 @@ public class RaceAttributeManager {
                 add(player, toApply, health, HEALTH_MODIFIER_ID, "Rata Health", -0.60, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, attackDamage, ATTACK_DAMAGE_MODIFIER_ID, "Rata Damage", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, attackSpeed, ATTACK_SPEED_MODIFIER_ID, "Rata Attack Speed", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, stealth, STEALTH_MODIFIER_ID, "Rata Stealth", 30.0, AttributeModifier.Operation.ADDITION);
             }
             case MALNACIDO -> {
                 if (player.getPersistentData().getBoolean("malnacido_purificado")) {

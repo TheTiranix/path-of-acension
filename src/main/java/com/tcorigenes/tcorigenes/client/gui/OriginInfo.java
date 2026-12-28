@@ -167,6 +167,7 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("+10% de velocidad de ataque. El 20% de su daño se convierte en natural.")));
                 l.add(plus(Tr.s("Inmune al veneno y al Wither.")));
                 l.add(plus(Tr.s("Mide un bloque: entra por cualquier agujero.")));
+                l.add(plus(Tr.s("+30 de sigilo: la ven desde 26% menos lejos y a veces la alarma ni se entera.")));
                 l.add(minus(Tr.s("-60% de vida y -20% de daño.")));
                 l.add(minus(Tr.s("Su fuerza llega a 50, como la de un Ritualista: no puede con armas ni armaduras pesadas.")));
                 l.add(minus(Tr.s("En los reinos le tienen desconfianza desde el principio, aunque no la atacan por eso.")));
@@ -232,6 +233,7 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("+50% de probabilidad y de daño crítico, solo con proyectiles.")));
                 l.add(plus(Tr.s("+10% de velocidad de movimiento.")));
                 l.add(plus(Tr.s("Pulso firme: la prueba de habilidad al robar le resulta más fácil.")));
+                l.add(plus(Tr.s("+20 de sigilo: lo ven desde 20% menos lejos y a veces la alarma ni se entera.")));
                 l.add(plus(Tr.s("Fuerza base: 80 (puede usar armaduras pesadas sin penalización).")));
                 l.add(minus(Tr.s("Pasar 50 de fuerza en armas es posible, pero con -10% de daño y -15% de velocidad de ataque y de carga.")));
                 l.add(note(Tr.s("Habilidad (G): Ojo de Halcón. Marca los puntos débiles de todos los enemigos a 30 bloques durante 20 s: los proyectiles que los aciertan hacen +40% de daño y 15% ignora la armadura. Fallar 3 flechazos la cancela antes. Recarga: 3 min.")));

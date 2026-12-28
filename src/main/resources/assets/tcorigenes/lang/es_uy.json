@@ -1778,5 +1778,11 @@
   "pa.tomo.celestial.autor": "Himnario sin música",
   "pa.tomo.celestial.pie": "El altar cobra en ambrosium.",
   "pa.tomo.celestial.0": "El Aether es el cielo de los que no llegaron al cielo. Sus piedras pesan menos de lo que deberían, y sus maderas se acuerdan del viento.\n\nEl zanite se endurece con el uso. La gravitite cae para arriba. Ninguna de las dos se deja llevar en un bolsillo con agujeros.",
-  "pa.tomo.celestial.1": "La mesa celestial no acepta manos apuradas. Lo que se arma en ella no se rompe nunca, y eso es una responsabilidad.\n\nAl pie: «Quien vista lo divino, que recuerde que antes lo vistió alguien que cayó»."
+  "pa.tomo.celestial.1": "La mesa celestial no acepta manos apuradas. Lo que se arma en ella no se rompe nunca, y eso es una responsabilidad.\n\nAl pie: «Quien vista lo divino, que recuerde que antes lo vistió alguien que cayó».",
+  "pa.alarma.evitada": "Tu sigilo engañó al mecanismo: la alarma ni se enteró.",
+  "pa.sigilo.vista": "Te ven desde %s menos lejos",
+  "pa.sigilo.alarma": "%s de que la alarma ni se entere",
+  "pa.sigilo.pulso": "Prueba de la alarma %s más fácil",
+  "affix.tcorigenes:armor/attribute/stealthy": "Sigiloso",
+  "affix.tcorigenes:armor/attribute/stealthy.suffix": "de las Sombras"
 }

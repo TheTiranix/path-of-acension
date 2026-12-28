@@ -1,0 +1,38 @@
+{
+  "type": "apotheosis:attribute",
+  "attribute": "elementaldamage:stealth",
+  "operation": "ADDITION",
+  "values": {
+    "uncommon": {
+      "min": 4,
+      "steps": 2,
+      "step": 1
+    },
+    "rare": {
+      "min": 6,
+      "steps": 3,
+      "step": 1
+    },
+    "epic": {
+      "min": 8,
+      "steps": 4,
+      "step": 1
+    },
+    "mythic": {
+      "min": 10,
+      "steps": 5,
+      "step": 1
+    },
+    "ancient": {
+      "min": 14,
+      "steps": 6,
+      "step": 1
+    }
+  },
+  "types": [
+    "helmet",
+    "chestplate",
+    "leggings",
+    "boots"
+  ]
+}

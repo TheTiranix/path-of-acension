@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.core.Stealth;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
@@ -73,9 +74,14 @@ public final class Alarm {
     }
 
     static void ring(ServerPlayer thief, BlockPos pos, Kingdom kingdom) {
-        if (!thief.isCreative() && !thief.isSpectator() && !prolong(thief, pos)) {
-            FUSES.putIfAbsent(thief.getUUID(), new Fuse(thief, pos.immutable(), kingdom, thief.level().getGameTime()));
+        if (thief.isCreative() || thief.isSpectator() || prolong(thief, pos) || FUSES.containsKey(thief.getUUID())) {
+            return;
         }
+        if (thief.getRandom().nextDouble() < Stealth.quiet(thief)) {
+            thief.displayClientMessage(Component.translatable("pa.alarma.evitada").withStyle(ChatFormatting.GREEN), true);
+            return;
+        }
+        FUSES.put(thief.getUUID(), new Fuse(thief, pos.immutable(), kingdom, thief.level().getGameTime()));
     }
 
     /** Si ya suena por ese ladron, suena mas tiempo. */
@@ -151,10 +157,10 @@ public final class Alarm {
         FUSES.clear();
     }
 
-    /** Que tan firme tiene el pulso, de 0 (casi imposible) a 1: el arquero ya arranca en la mitad; suman la suerte y la probabilidad de critico. */
+    /** Que tan firme tiene el pulso, de 0 (casi imposible) a 1: el arquero ya arranca en la mitad; suman el sigilo, la suerte y la probabilidad de critico. */
     private static float steadiness(ServerPlayer thief) {
         boolean archer = thief.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
         double crit = thief.getAttribute(ModAttributes.CRIT_CHANCE.get()) == null ? 0.0 : thief.getAttributeValue(ModAttributes.CRIT_CHANCE.get());
-        return (float) Math.min(1.0, (archer ? 0.5 : 0.0) + 0.08 * Math.max(0.0, thief.getLuck()) + 0.5 * crit);
+        return (float) Math.min(1.0, (archer ? 0.5 : 0.0) + Stealth.steady(thief) + 0.08 * Math.max(0.0, thief.getLuck()) + 0.5 * crit);
     }
 }
