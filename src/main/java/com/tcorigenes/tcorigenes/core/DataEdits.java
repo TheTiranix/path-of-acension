@@ -36,6 +36,15 @@ public final class DataEdits {
         for (String tool : List.of("axe", "hoe", "pickaxe", "shovel", "sword")) {
             CENTERED.put("panascraftrpgmod:the_king_of_the_abyss_" + tool + "_recipe", List.of("cbc", "ada", " e "));
         }
+        for (String metal : List.of("iceandfire:dragonsteel_ice", "iceandfire:dragonsteel_fire", "iceandfire:dragonsteel_lightning", "cataclysm:black_steel")) {
+            boolean steel = metal.startsWith("cataclysm"); // cada mod llama distinto a los mismos lugares
+            CENTERED.put(metal + "_axe", steel ? List.of(" X ", "X#X", " # ") : List.of(" M ", "MHM", " H "));
+            CENTERED.put(metal + "_hoe", steel ? List.of("X#X", " # ") : List.of("MHM", " H "));
+        }
+        CENTERED.put("irons_spellbooks:amethyst_rapier", List.of(" A ", "CAC", " W "));
+        CENTERED.put("irons_spellbooks:spellbreaker", List.of(" M ", "DMD", " W "));
+        CENTERED.put("born_in_chaos_v1:frostbitten_blade_craft", List.of("aaa", "aba", " c "));
+        CENTERED.put("born_in_chaos_v1:soul_saber_k", List.of(" b ", "aca", " d "));
     }
 
     private DataEdits() {

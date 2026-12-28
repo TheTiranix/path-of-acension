@@ -4,6 +4,8 @@ package com.tcorigenes.tcorigenes.hell;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.command.DimensionTravelCommand;
 import com.tcorigenes.tcorigenes.heaven.HeavenIsles;
+import com.tcorigenes.tcorigenes.realm.AshenShape;
+import com.tcorigenes.tcorigenes.realm.AshenWeather;
 import com.tcorigenes.tcorigenes.realm.Realm;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,13 +22,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.slf4j.Logger;
 
 /**
- * El Cielo y el Infierno son un dibujo: cuando cambia, en los mundos que ya los tenian hay que generar de nuevo la parte que cambio. Lo viejo no se borra,
+ * El Cielo, el Infierno y las otras dimensiones propias son un dibujo: cuando cambia, en los mundos que ya los tenian hay que generar de nuevo la parte que cambio. Lo viejo no se borra,
  * queda al lado, en mapa_viejo_N.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class MapUpdate {
-    /** Sumar uno cada vez que cambie HellShape o lo que ya estaba dibujado del Cielo. */
-    private static final int HELL = 2, HEAVEN = 2;
+    /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, o los oasis de Ashen Realm. */
+    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private MapUpdate() {
@@ -39,6 +41,13 @@ public final class MapUpdate {
         Path root = event.getServer().getWorldPath(LevelResource.ROOT);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HELL, root), HELL, region -> true);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, MapUpdate::beyond);
+        update(DimensionType.getStorageFolder(AshenWeather.ASHEN, root), ASHEN, MapUpdate::oasis);
+    }
+
+    /** r.X.Z.mca */
+    private static boolean oasis(String region) {
+        String[] part = region.split("\\.");
+        return part.length == 4 && AshenShape.isOasisRegion(Integer.parseInt(part[1]), Integer.parseInt(part[2]));
     }
 
     /** r.X.Z.mca a mas de 1024 bloques del trono: antes del archipielago ahi no habia nada. Lo de Pater y las ruinas no cambio. */

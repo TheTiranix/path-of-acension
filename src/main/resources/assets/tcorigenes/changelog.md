@@ -1,27 +1,49 @@
-# 0.4.159
+# 0.4.160
 
-## Días más largos
-- **Overworld:** el día completo dura 40 minutos, la mitad de luz y la mitad de noche. Las estaciones siguen durando la misma cantidad de días.
-- **Ashen Realm:** 80 minutos. El Twilight Forest y las demás dimensiones quedan como estaban.
-- **Cada dimensión tiene su propia hora:** `/time set day`, `/time set night` y los demás `/time` cambian solo la de la dimensión donde los escribís.
+## Elementos
+- **Eléctrico:** es un elemento nuevo y se queda con el rayo que antes tenía el aire. El Charged Hammer, la Lightning Sword y Rainfall Serenity ahora son eléctricas, igual que los hechizos de rayo.
+- **Aire:** cada golpe cuerpo a cuerpo lanza un corte recto hacia donde apuntás. Hace 2 de daño cada 10 de aire, atraviesa enemigos, no empuja y lo frenan los bloques.
+- **Dioses:** el 30 % de su daño pasa a su elemento principal y el 10 % al secundario. Pater: luz y eléctrico. Meidris: natural y luz. Filis: agua y aire. Deiros: fuego y lunar. Luna: lunar y tierra.
 
-## No dormir tiene consecuencias
-Solo en supervivencia. Un aviso en el chat te dice cuando empieza cada etapa:
-- **2 días y 20 minutos sin dormir:** bostezos, y 5 % menos de velocidad y de velocidad de ataque.
-- **3 días y 20 minutos:** 10 % menos de las dos, y 5 % menos de daño.
-- **4 días y 20 minutos:** ves borroso, te falla el pulso y cabeceás. 15 % menos de velocidades y 10 % menos de daño.
-- **5 días y 20 minutos:** el cuerpo te responde medio segundo tarde y te dormís parado. 20 % menos de velocidades y 15 % menos de daño.
-- **6 días y 20 minutos:** te desmayás donde estés.
+## Ashen Realm
+- **Oasis:** 16 veces más extenso, con lomas, charcos y muchas más palmeras. Hace menos calor, el piso no quema y puede llover.
+- **El sol:** un casco común ya no protege los ojos; solo unos lentes o una máscara. Las manchas en la vista duran 20 veces más.
+- **Aire caliente:** se nota desde más cerca y es más fuerte cuanto más lejos mirás.
+- **Tormentas de arena:** el viento casi no se corta, así que te arrastra más. Comando nuevo: `/weather sandstorm light`, `medium`, `strong`, `extreme` o `stop`.
+- **Escorpión solar:** gira despacio, ataca menos seguido y solo lastima si estás cerca, de frente y en el momento en que cierra las pinzas.
+
+## La Luna
+- Ya no cae "nieve", los bloques tienen más textura y todo es un poco más oscuro que la noche del Overworld.
+- **Lado oscuro:** hacia el este, pasados los 2000 bloques, la luz se apaga de a poco y a los 2200 ya no queda casi nada.
+- **Meteoritos:** caen tres veces más seguido y rompen bloques. Algunos son medianos y muy pocos son gigantes, que explotan más que una TNT.
+
+## Otras dimensiones
+- **Synthetic Wasteland:** algunos edificios tienen detalles de neón.
+- **Cielo de Hell:** los tentáculos vuelven a ser bien negros.
+- **Cielo de Heaven:** los cuatro tentáculos son más oscuros y se unen en un solo punto, arriba de todo.
+
+## Armaduras y mesas
+- **Protección:** Yeti, 4 veces el diamante y 7 de dureza por pieza. Escamas de dragón, 25 veces y 20 de dureza. Electromancer y Archevoker, 4,5 veces. Cryomancer y Shadow-Walker, 8 de dureza; las dos Battlemage, 6. La durabilidad acompaña.
+- **Mesa de nivel 3:** las armaduras del Twilight Forest, las de escamas de dragón, Electromancer y Archevoker se hacen solo ahí.
+- **Archevoker y Electromancer:** la Battlemage en el centro, la runa arriba y cuatro lingotes en las esquinas.
+- **Recetas de las mesas de nivel 2 y 3:** las armas, herramientas y armaduras ahora tienen formas simétricas, y JEI las muestra en el centro de la mesa. Wandering Magician también.
 
 ## Cambios
-- **Cama nueva:** pasa a ser tu punto de guardado, y empiezan los 10 minutos de espera, recién cuando le hacés click derecho. Mientras dura la espera podés dormir en ella, y no aparece la pantalla de guardado.
-- **Poción de Sin sed:** 8 minutos sin que te baje la sed. Se hace con una poción rara y un cactus.
-- **Cota de malla:** se hace con cadenas, hilo y pepitas de hierro.
-- **Armaduras de arcanista y de hechicero:** llevan fragmentos de memoria en vez de fibra de magebloom, en la mesa y en el aparato de encantamiento.
-- **Cerebro de la cordura:** ya no tapa el casillero de la mano izquierda.
+- **Durabilidad:** barra y números propios del mod, visibles también con el objeto nuevo.
+- **Estamina:** golpear, picar y nadar rápido la gastan, bastante menos que correr a fondo en el caso de golpear y picar.
+- **Números de daño:** muestran lo que entra de verdad, con la armadura, la dureza y las resistencias ya descontadas.
+- **Soportes de armadura:** cara o cruz para robar, y si sale podés llevarte de 1 a 5 piezas. Después viene la prueba de habilidad. Solo tienen alarma los de calidad de diamante o mejor.
+- **Cofres privados de los reinos lejanos:** más diamantes, arcane sands y otros materiales buenos.
+- **Constructores:** no reparan si hay una pelea a menos de 15 bloques, y esperan 10 segundos después de que termina.
+- **Escudero:** Guardia Total ahora frena el 99,8 % del daño en vez de todo.
+- **Razas y clases:** la descripción de cada una está al día, con las habilidades raciales y su elemento.
+- **Vida base:** 20 para los habitantes y 30 para los guardias.
+- **Menas de black steel y dark metal:** sueltan el metal en bruto, y Fortuna funciona como siempre.
+- **Nombres:** Arcane Steel, Wintrium, Fieritium, Dracgium y Light Spell Power.
+- **Hacha improvisada:** el filo está más arriba.
 
 ## Arreglos
-- **Aire caliente de Ashen Realm:** no se veía desde que se agregó, porque el juego no llegaba a cargarlo.
+- **Armas de Celestisynth:** ahora sí son irrompibles. Otro mod cambia el tamaño de las pilas de todos los objetos, y por eso no las reconocía como armas.
 
 ## Instalación
-Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Si venís de la 0.4.147 o de una anterior, hacé antes una copia de tu mundo: uno que abras con esta versión ya no abre con esas.
+Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Las zonas de Ashen Realm donde haya un oasis se generan de nuevo; lo que había queda guardado en la carpeta del mundo, en `mapa_viejo_1`. Si venís de la 0.4.147 o de una anterior, hacé antes una copia de tu mundo: uno que abras con esta versión ya no abre con esas.

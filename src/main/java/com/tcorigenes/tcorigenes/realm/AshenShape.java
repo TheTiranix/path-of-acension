@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.realm;
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.Sight;
 import java.util.List;
+import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
 import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
 import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
 import static com.tcorigenes.tcorigenes.hell.HellShape.rand;
@@ -37,6 +38,24 @@ public final class AshenShape extends Realm {
     private static int[] oasis(double x, double z) {
         int i = (int) Math.floor(x / OASIS), j = (int) Math.floor(z / OASIS), s = hash(i, seed + 505, j);
         return rand(s, 3) > 0.5 ? null : new int[] {(int) ((i + 0.2 + 0.6 * rand(s, 1)) * OASIS), (int) ((j + 0.2 + 0.6 * rand(s, 2)) * OASIS), s};
+    }
+
+    /** Si a esa region del mapa (512 x 512 bloques) la toca un oasis, o la tocaba uno de los de antes, que eran chicos y estaban un poco corridos (ver hell.MapUpdate). */
+    public static boolean isOasisRegion(int regionX, int regionZ) {
+        for (int i = Math.floorDiv(regionX * 512 - 600, (int) OASIS); i <= Math.floorDiv(regionX * 512 + 1112, (int) OASIS); i++) {
+            for (int j = Math.floorDiv(regionZ * 512 - 600, (int) OASIS); j <= Math.floorDiv(regionZ * 512 + 1112, (int) OASIS); j++) {
+                int s = hash(i, seed + 505, j);
+                if (rand(s, 3) <= 0.5 && (reaches(regionX, regionZ, (i + 0.2 + 0.6 * rand(s, 1)) * OASIS, (j + 0.2 + 0.6 * rand(s, 2)) * OASIS, GREEN * 1.6)
+                        || reaches(regionX, regionZ, (i + 0.15 + 0.7 * rand(s, 1)) * OASIS, (j + 0.15 + 0.7 * rand(s, 2)) * OASIS, 120))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean reaches(int regionX, int regionZ, double x, double z, double r) {
+        return Math.hypot(x - clamp(x, regionX * 512, regionX * 512 + 512), z - clamp(z, regionZ * 512, regionZ * 512 + 512)) <= r;
     }
 
     private static double away(int[] o, double x, double z) {
