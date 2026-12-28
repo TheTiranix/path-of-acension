@@ -2638,5 +2638,8 @@
   "block.tcorigenes.occult_tiles": "Occult Tiles",
   "block.tcorigenes.occult_pillar": "Occult Pillar",
   "entity.tcorigenes.hombre_alargado": "The Elongated Man",
-  "item.tcorigenes.hombre_alargado_spawn_egg": "Elongated Man Spawn Egg"
+  "item.tcorigenes.hombre_alargado_spawn_egg": "Elongated Man Spawn Egg",
+  "tcorigenes.magic.book.rata": "Grimoire of the Rat",
+  "tcorigenes.magic.book.lore.rata": "Plague magic: venom, hunger and shadow.",
+  "tcorigenes.profile.element.natural": "Natural"
 }

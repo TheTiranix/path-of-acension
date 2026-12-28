@@ -1886,5 +1886,8 @@
   "block.tcorigenes.occult_tiles": "Baldosas ocultistas",
   "block.tcorigenes.occult_pillar": "Pilar ocultista",
   "entity.tcorigenes.hombre_alargado": "El Hombre Alargado",
-  "item.tcorigenes.hombre_alargado_spawn_egg": "Huevo de aparición del Hombre Alargado"
+  "item.tcorigenes.hombre_alargado_spawn_egg": "Huevo de aparición del Hombre Alargado",
+  "tcorigenes.magic.book.rata": "Grimorio de la Rata",
+  "tcorigenes.magic.book.lore.rata": "Magia de la peste: veneno, hambre y sombra.",
+  "tcorigenes.profile.element.natural": "Natural"
 }

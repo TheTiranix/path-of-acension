@@ -28,7 +28,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Libros de hechizos iniciales (diseño de la magia): el Ritualista Arcano recibe el libro de SU RAZA (Angel, Devoto, Demonio, Siervo de la Luna, Malnacido,
- * Gigante Rocoso, Ender Warrior; el Hereje, a quien los dioses ignoran, uno de magia neutra), distinto para cada raza. El Humano recibe un libro con la
+ * Gigante Rocoso, Ender Warrior, Rata humana; el Hereje, a quien los dioses ignoran, uno de magia neutra), distinto para cada raza. El Humano recibe un libro con la
  * magia del dios con el que esta a favor (el de mayor favor, desde 10 y sin empate).
  * Pater: rayo. Deiros: fuego. Meidris: naturaleza. Filis: sagrada (curacion). Luna: eldritch (magia oscura).
  * Es un libro de cobre de Iron's Spellbooks con los hechizos ya grabados (bloqueados) y marcado soulbound. Si el favor cambia de dueño, llega el
@@ -58,6 +58,7 @@ public final class GodSpellbooks {
             case "siervo" -> new String[] {"eldritch_blast", "planar_sight", "abyssal_shroud"};
             case "malnacido" -> new String[] {"blood_slash", "blood_needles", "blood_step"};
             case "gigante" -> new String[] {"stomp", "root", "earthquake"};
+            case "rata" -> new String[] {"poison_breath", "gluttony", "invisibility"};
             default -> new String[] {"fang_strike", "shield", "gust"}; // neutro
         };
     }
@@ -97,7 +98,7 @@ public final class GodSpellbooks {
         return stack;
     }
 
-    /** Libro propio de cada raza (ninguna comparte libro con otra); null = el Humano, que recibe el del dios con mas favor. */
+    /** Libro propio de cada raza (ninguna comparte libro con otra); null = el Humano, que recibe el del dios con mas favor. Sin default: una raza nueva sin libro no compila. */
     private static String raceBook(Race race) {
         return switch (race) {
             case ANGEL -> "angel";
@@ -108,7 +109,8 @@ public final class GodSpellbooks {
             case STONE_GIANT -> "gigante";
             case ENDER_WARRIOR -> "ender";
             case HEREJE -> "neutral";
-            default -> null;
+            case RATA -> "rata";
+            case HUMANO, AUTOMATA -> null;
         };
     }
 

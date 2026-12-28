@@ -34,7 +34,7 @@
     "WorldGenDragonRoostsMixin",
     "CraftingMenuMixin",
     "DataEditsMixin",
-    "MekanismToolUsesMixin",
+    "OwnUsesMixin",
     "GlyphDamageMixin",
     "KeresItemMixin",
     "CursiumSetEventsMixin",

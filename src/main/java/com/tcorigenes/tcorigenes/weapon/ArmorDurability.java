@@ -22,7 +22,7 @@ public final class ArmorDurability {
     private static final Logger LOGGER = LogManager.getLogger();
     /** SRG de Item#maxDamage (1.20.1). */
     private static final String MAX_DAMAGE_FIELD = "f_41371_";
-    /** Los usos nuevos de cada item, para los mods que no miran ese campo (ver MekanismToolUsesMixin). */
+    /** Los usos nuevos de cada item, para los mods que no miran ese campo (ver OwnUsesMixin). */
     public static final Map<Item, Integer> CHANGED = new ConcurrentHashMap<>();
 
     private ArmorDurability() {
