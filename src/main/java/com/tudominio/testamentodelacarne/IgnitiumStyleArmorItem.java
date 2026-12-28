@@ -3,6 +3,7 @@ package com.tudominio.testamentodelacarne;
 
 import com.github.L_Ender.cataclysm.client.model.CMModelLayers;
 import com.github.L_Ender.cataclysm.client.model.armor.Ignitium_Armor_Model;
+import com.tcorigenes.tcorigenes.client.PlateArmor;
 import java.util.NoSuchElementException;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -49,8 +50,6 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
 
     private static Ignitium_Armor_Model build(ModelLayerLocation layer) {
         Ignitium_Armor_Model model = new Ignitium_Armor_Model(Minecraft.getInstance().getEntityModels().bakeLayer(layer));
-        part(model.head, "right_horn", p -> p.visible = false);
-        part(model.head, "left_horn", p -> p.visible = false);
         part(model.rightArm, "right_shoulderpad", pad -> part(pad, "right_spike", IgnitiumStyleArmorItem::shrink));
         part(model.leftArm, "left_shoulderpad", pad -> part(pad, "left_spike", IgnitiumStyleArmorItem::shrink));
         return model;
@@ -61,6 +60,9 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
         consumer.accept(new IClientItemExtensions() {
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+                if (slot == EquipmentSlot.HEAD) {
+                    return PlateArmor.helm();
+                }
                 if (slot == EquipmentSlot.LEGS) {
                     if (legs == null) {
                         legs = build(CMModelLayers.IGNITIUM_ARMOR_MODEL_LEGS);
@@ -77,6 +79,7 @@ public class IgnitiumStyleArmorItem extends ArmorItem {
 
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "testamentodelacarne:textures/models/armor/" + this.prefix + "_ignitium" + (slot == EquipmentSlot.LEGS ? "_legs" : "") + ".png";
+        String part = slot == EquipmentSlot.HEAD ? "_helm" : slot == EquipmentSlot.LEGS ? "_ignitium_legs" : "_ignitium";
+        return "testamentodelacarne:textures/models/armor/" + this.prefix + part + ".png";
     }
 }

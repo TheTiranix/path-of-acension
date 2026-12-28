@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
+import com.tcorigenes.tcorigenes.knowledge.Knowledge;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -61,6 +62,7 @@ public final class DebugCommand {
         if (player == null) {
             return 0;
         }
+        Knowledge.learnAll(player);
         int learned = player.awardRecipes(source.getServer().getRecipeManager().getRecipes());
         source.sendSuccess(() -> Component.translatable("pa.debug.recipes", learned), true);
         return Math.max(1, learned);

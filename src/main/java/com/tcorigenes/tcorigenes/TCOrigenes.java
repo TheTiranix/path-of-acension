@@ -226,6 +226,7 @@ public class TCOrigenes {
             RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));
+            ModItems.TOMES.forEach(tome -> event.accept(tome));
             event.accept(ModItems.ANILLO_DE_PURIFICACION);
             event.accept(ModItems.BATERIA_LUNAR);
             event.accept(ModItems.VINCULO_DE_CARNE);

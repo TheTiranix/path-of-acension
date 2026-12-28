@@ -3,8 +3,8 @@ package com.tcorigenes.tcorigenes.compat.jei;
 
 import com.tcorigenes.tcorigenes.client.RankingButtons;
 import com.tcorigenes.tcorigenes.compat.ItemConversion;
-import com.tcorigenes.tcorigenes.compat.ItemStatRanking;
 import com.tcorigenes.tcorigenes.compat.ItemStatRanking.ArmorCategory;
+import com.tcorigenes.tcorigenes.compat.ItemStatRanking;
 import com.tcorigenes.tcorigenes.compat.LightArmorSets;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.item.ModItems;
@@ -12,9 +12,12 @@ import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import com.tudominio.testamentodelacarne.crafting.CraftingGate;
 import com.tudominio.testamentodelacarne.crafting.ModCrafting;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -37,6 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.LoggerFactory;
 
@@ -135,11 +139,15 @@ public class ModJeiPlugin implements IModPlugin {
         if (!gated.isEmpty()) {
             jeiRuntime.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, gated);
         }
+        Set<Recipe<?>> elsewhere = Collections.newSetFromMap(new IdentityHashMap<>());
+        elsewhere.addAll(gated);
+        KnowledgeFilter.start(jeiRuntime, elsewhere);
     }
 
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
+        KnowledgeFilter.start(null, Set.of());
     }
 
     public static void showDamage() {

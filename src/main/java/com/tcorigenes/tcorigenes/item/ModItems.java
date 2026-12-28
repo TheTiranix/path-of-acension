@@ -7,6 +7,7 @@ import com.tcorigenes.tcorigenes.hell.BarcaItem;
 import com.tcorigenes.tcorigenes.hell.ColmilloItem;
 import com.tcorigenes.tcorigenes.hell.MazoItem;
 import com.tcorigenes.tcorigenes.hell.PlumaItem;
+import com.tcorigenes.tcorigenes.knowledge.Tomes;
 import java.util.List;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.AxeItem;
@@ -55,6 +56,8 @@ public class ModItems {
     public static final RegistryObject<Item> DRIED_HERB = ITEMS.register("dried_herb", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CIGAR = ITEMS.register("cigar", () -> new SmokableItem(new Item.Properties().stacksTo(16), false));
     public static final RegistryObject<Item> PIPE = ITEMS.register("pipe", () -> new SmokableItem(new Item.Properties().durability(64), true));
+    /** Los tomos que enseñan recetas, en el orden de Tomes.IDS. */
+    public static final List<RegistryObject<Item>> TOMES = Tomes.IDS.stream().map(id -> ITEMS.<Item>register("tomo_" + id, () -> new TomeItem(id))).toList();
     public static final RegistryObject<Item> PLANT_FIBER = ITEMS.register("plant_fiber", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> IMPROVISED_AXE = ITEMS.register("improvised_axe",
             () -> new AxeItem(ImprovisedTier.INSTANCE, 2.0F, -3.3F, new Item.Properties()));

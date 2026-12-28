@@ -18,6 +18,7 @@ import com.tcorigenes.tcorigenes.networking.packet.CoinflipResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.DropsResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.HeavyCrossbowPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ImpulsedStrikePacket;
+import com.tcorigenes.tcorigenes.networking.packet.KnowledgePacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenClassScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCoinflipPacket;
@@ -31,11 +32,13 @@ import com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SleepDebtPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SpellMathPacket;
 import com.tcorigenes.tcorigenes.networking.packet.StormPacket;
+import com.tcorigenes.tcorigenes.networking.packet.StudyPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkActionPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TalkPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TirePacket;
 import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.networking.packet.TogglePacifistPacket;
+import com.tcorigenes.tcorigenes.networking.packet.TomeReadPacket;
 import com.tcorigenes.tcorigenes.networking.packet.WeakPointAimPacket;
 import com.tcorigenes.tcorigenes.progression.network.BuyPointPacket;
 import com.tcorigenes.tcorigenes.progression.network.SkillSyncPacket;
@@ -121,6 +124,9 @@ public class Networking {
         toClient(TirePacket.class, TirePacket::toBytes, TirePacket::new, TirePacket::handle);
         toClient(SpellMathPacket.class, SpellMathPacket::toBytes, SpellMathPacket::new, SpellMathPacket::handle);
         toServer(ImpulsedStrikePacket.class, ImpulsedStrikePacket::toBytes, ImpulsedStrikePacket::new, ImpulsedStrikePacket::handle);
+        toClient(KnowledgePacket.class, KnowledgePacket::toBytes, KnowledgePacket::new, KnowledgePacket::handle);
+        toServer(StudyPacket.class, StudyPacket::toBytes, StudyPacket::new, StudyPacket::handle);
+        toServer(TomeReadPacket.class, TomeReadPacket::toBytes, TomeReadPacket::new, TomeReadPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

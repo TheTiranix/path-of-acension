@@ -53,7 +53,10 @@
     "FaceBeforeHittingMixin",
     "RealmRainMixin",
     "FreeManaMixin",
-    "ImpulsedAttackMixin"
+    "ImpulsedAttackMixin",
+    "KnownRecipeBookMixin",
+    "KnownResultMixin",
+    "KnownSmithingMixin"
   ],
   "client": [
     "CelestisynthParticleEngineMixin",
@@ -73,6 +76,8 @@
     "ClientClockMixin",
     "HolyHellRingsMixin",
     "RenamesMixin",
-    "DurabilityBarMixin"
+    "DurabilityBarMixin",
+    "DarkMetalModelMixin",
+    "DarkMetalTextureMixin"
   ]
 }

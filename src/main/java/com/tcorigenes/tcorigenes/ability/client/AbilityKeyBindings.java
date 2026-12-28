@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -41,6 +42,10 @@ public class AbilityKeyBindings {
     public static final KeyMapping IMPULSED_STRIKE = new KeyMapping(
             "key.tcorigenes.impulsed_strike", InputConstants.Type.KEYSYM, InputConstants.KEY_GRAVE, "key.categories.tcorigenes");
 
+    /** Con el inventario abierto, mantenerla sobre un objeto enseña a hacerlo (ver client.AnalyzeKey). */
+    public static final KeyMapping ANALYZE = new KeyMapping(
+            "key.tcorigenes.analyze", KeyConflictContext.GUI, InputConstants.Type.KEYSYM, InputConstants.KEY_I, "key.categories.tcorigenes");
+
     /** Abre la pantalla de perfil del personaje (raza, clase, progresion, favor y opciones de interfaz). */
     public static final KeyMapping OPEN_PROFILE = new KeyMapping(
             "key.tcorigenes.open_profile", InputConstants.Type.KEYSYM, InputConstants.KEY_O, "key.categories.tcorigenes");
@@ -54,6 +59,7 @@ public class AbilityKeyBindings {
         event.register(TOGGLE_SWEEP);
         event.register(IMPULSED_STRIKE);
         event.register(OPEN_PROFILE);
+        event.register(ANALYZE);
     }
 
     @SubscribeEvent

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne;
 
+import com.tcorigenes.tcorigenes.client.PlateArmor;
 import com.tudominio.testamentodelacarne.client.Recolored;
 import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import java.util.function.Consumer;
@@ -33,7 +34,7 @@ public class DivinePrimalArmorItem extends ArmorItem {
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
                 ItemStack dark = base();
-                return dark.isEmpty() ? original : IClientItemExtensions.of(dark).getHumanoidArmorModel(entity, dark, slot, original);
+                return dark.isEmpty() ? original : PlateArmor.withOriginal(() -> IClientItemExtensions.of(dark).getHumanoidArmorModel(entity, dark, slot, original));
             }
         });
     }
@@ -41,7 +42,7 @@ public class DivinePrimalArmorItem extends ArmorItem {
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         ItemStack dark = base();
-        String texture = dark.isEmpty() || type != null ? null : dark.getItem().getArmorTexture(dark, entity, slot, null);
+        String texture = dark.isEmpty() || type != null ? null : PlateArmor.withOriginal(() -> dark.getItem().getArmorTexture(dark, entity, slot, null));
         return texture == null ? "minecraft:textures/models/armor/netherite_layer_" + (slot == EquipmentSlot.LEGS ? 2 : 1) + ".png"
                 : Recolored.of(new ResourceLocation(texture), "divine_primal").toString();
     }
