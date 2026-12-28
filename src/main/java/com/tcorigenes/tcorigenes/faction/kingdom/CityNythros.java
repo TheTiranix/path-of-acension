@@ -99,11 +99,11 @@ final class CityNythros {
         k.scatter(radius - 12, 3, 5 + size * 7, CityNythros::frozenTree);
         k.scatter(radius - 12, 2, 4 + size * 6, CityNythros::readingStand);
         k.kerb("polished_deepslate");
-        k.streetLights(radius - 4, 10, c -> {
+        k.streetLights(radius - 4, 9, c -> { // linterna de mar y no de alma: la de alma alumbra dos tercios y las calles quedaban a oscuras
             c.b(0, 1, 0, "polished_deepslate_wall");
             c.b(0, 2, 0, "polished_deepslate_wall");
-            c.b(0, 3, 0, "deepslate_tile_wall");
-            c.b(0, 4, 0, "soul_lantern[hanging=false]");
+            c.b(0, 3, 0, "sea_lantern");
+            c.b(0, 4, 0, "deepslate_tile_slab[type=bottom]");
         });
     }
 

@@ -28,8 +28,8 @@ public final class TomeLoot {
         String path = name.getPath();
         boolean library = path.contains("library") || path.contains("nythros");
         boolean city = name.getNamespace().equals("tcorigenes") && path.startsWith("chests/kingdom");
-        if (city && (path.endsWith("kingdom_gem") || path.endsWith("kingdom_relic"))) {
-            return; // tablas de las otras: saldria dos veces
+        if (path.contains("additional_") || city && (path.endsWith("kingdom_gem") || path.endsWith("kingdom_relic"))) {
+            return; // se suman adentro de otras tablas: saldria dos veces
         }
         LootPool.Builder pool = LootPool.lootPool().name("tcorigenes:tomos").when(LootItemRandomChanceCondition.randomChance(library ? 0.5F : city ? 0.22F : 0.14F));
         for (int i = 0; i < Tomes.IDS.size(); i++) {

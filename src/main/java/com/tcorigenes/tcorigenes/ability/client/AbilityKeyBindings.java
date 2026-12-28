@@ -44,7 +44,7 @@ public class AbilityKeyBindings {
 
     /** Con el inventario abierto, mantenerla sobre un objeto enseña a hacerlo (ver client.AnalyzeKey). */
     public static final KeyMapping ANALYZE = new KeyMapping(
-            "key.tcorigenes.analyze", KeyConflictContext.GUI, InputConstants.Type.KEYSYM, InputConstants.KEY_I, "key.categories.tcorigenes");
+            "key.tcorigenes.analyze", KeyConflictContext.GUI, InputConstants.Type.KEYSYM, InputConstants.KEY_SEMICOLON, "key.categories.tcorigenes");
 
     /** Abre la pantalla de perfil del personaje (raza, clase, progresion, favor y opciones de interfaz). */
     public static final KeyMapping OPEN_PROFILE = new KeyMapping(
