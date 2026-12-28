@@ -32,7 +32,10 @@ public final class DebugCommand {
         for (String name : COMMANDS) {
             CommandNode<CommandSourceStack> real = event.getDispatcher().getRoot().getChild(name);
             if (real != null) {
-                LiteralArgumentBuilder<CommandSourceStack> same = Commands.literal(name).requires(real.getRequirement()).redirect(real);
+                LiteralArgumentBuilder<CommandSourceStack> same = Commands.literal(name).requires(real.getRequirement());
+                if (!real.getChildren().isEmpty()) { // uno sin opciones es igual (equals) a su copia: al mandarselo al cliente apuntaria a si mismo y no se podria entrar al mundo
+                    same.redirect(real);
+                }
                 debug.then(real.getCommand() == null ? same : same.executes(real.getCommand()));
             }
         }

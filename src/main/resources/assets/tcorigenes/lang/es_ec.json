@@ -1621,5 +1621,13 @@
   "block.tcorigenes.dry_earth": "Tierra reseca",
   "block.tcorigenes.dust_soil": "Tierra polvorienta",
   "block.tcorigenes.dry_stalk": "Tallo seco",
-  "key.tcorigenes.impulsed_strike": "Golpe impulsado"
+  "key.tcorigenes.impulsed_strike": "Golpe impulsado",
+  "entity.tcorigenes.ent": "Ent",
+  "item.tcorigenes.cigar": "Cigarro de hierbas",
+  "item.tcorigenes.pipe": "Pipa de madera",
+  "item.tcorigenes.dried_herb": "Hierba seca",
+  "pa.fumar.calma": "Calma la mente: +%s%% de cordura",
+  "pa.fumar.aire": "Te deja sin aire: gasta estamina",
+  "pa.fumar.pipa": "Cada uso gasta una hierba seca",
+  "pa.pipa.vacia": "Necesitás hierba seca para la pipa"
 }

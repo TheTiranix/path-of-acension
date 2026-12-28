@@ -52,6 +52,9 @@ public class ModItems {
     /** Lo que se junta a mano al empezar (ver core.BareHands) y el hacha que se arma con eso. */
     public static final RegistryObject<Item> WEAK_BRANCH = ITEMS.register("weak_branch", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> STRONG_BRANCH = ITEMS.register("strong_branch", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DRIED_HERB = ITEMS.register("dried_herb", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CIGAR = ITEMS.register("cigar", () -> new SmokableItem(new Item.Properties().stacksTo(16), false));
+    public static final RegistryObject<Item> PIPE = ITEMS.register("pipe", () -> new SmokableItem(new Item.Properties().durability(64), true));
     public static final RegistryObject<Item> PLANT_FIBER = ITEMS.register("plant_fiber", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> IMPROVISED_AXE = ITEMS.register("improvised_axe",
             () -> new AxeItem(ImprovisedTier.INSTANCE, 2.0F, -3.3F, new Item.Properties()));

@@ -8,6 +8,7 @@ import com.tcorigenes.tcorigenes.boss.GodSizes;
 import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
 import com.tcorigenes.tcorigenes.core.WeakPointEntity;
+import com.tcorigenes.tcorigenes.ent.EntEntity;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity;
 import com.tcorigenes.tcorigenes.faction.siege.SpellBoltEntity;
@@ -39,6 +40,10 @@ public final class ModEntityTypes {
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
                     .build("faction_npc"));
+
+    /** El arbol que no es un arbol (ver ent.Ents). */
+    public static final RegistryObject<EntityType<EntEntity>> ENT = ENTITY_TYPES.register("ent",
+            () -> EntityType.Builder.of(EntEntity::new, MobCategory.MONSTER).sized(1.3F, 4.6F).clientTrackingRange(10).build("ent"));
 
     public static final RegistryObject<EntityType<WeakPointEntity>> WEAK_POINT = ENTITY_TYPES.register("weak_point",
             () -> EntityType.Builder.<WeakPointEntity>of(WeakPointEntity::new, MobCategory.MISC)

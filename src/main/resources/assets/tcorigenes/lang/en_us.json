@@ -2361,5 +2361,13 @@
   "pa.t.a4c5c0ee9f": "One block tall: it fits through any hole.",
   "pa.t.ced574ad79": "-60% health and -20% damage.",
   "pa.t.bb01336871": "Its strength caps at 50, like a Ritualist: heavy weapons and armor are too much for it.",
-  "pa.t.3b46850414": "Kingdoms distrust it from the start, though they won't attack it for that."
+  "pa.t.3b46850414": "Kingdoms distrust it from the start, though they won't attack it for that.",
+  "entity.tcorigenes.ent": "Ent",
+  "item.tcorigenes.cigar": "Herbal Cigar",
+  "item.tcorigenes.pipe": "Wooden Pipe",
+  "item.tcorigenes.dried_herb": "Dried Herb",
+  "pa.fumar.calma": "Calms the mind: +%s%% sanity",
+  "pa.fumar.aire": "Leaves you short of breath: drains stamina",
+  "pa.fumar.pipa": "Each use burns one dried herb",
+  "pa.pipa.vacia": "You need dried herb for the pipe"
 }
