@@ -18,5 +18,11 @@
   "attribute.name.elementaldamage.bow_damage_mult": "Bow Damage Multiplier",
   "attribute.name.elementaldamage.draw_speed": "Draw Speed",
   "attribute.name.elementaldamage.lunar_spell_power": "Lunar Spell Power",
-  "attribute.name.elementaldamage.element_absorb": "Elemental absorption"
+  "attribute.name.elementaldamage.element_absorb": "Elemental absorption",
+  "attribute.name.elementaldamage.resist_electric": "Lightning Resistance",
+  "death.attack.elementaldamage.electric": "%1$s was electrocuted",
+  "death.attack.elementaldamage.air": "%1$s was sliced by the air",
+  "death.attack.elementaldamage.earth": "%1$s was crushed by the earth",
+  "death.attack.elementaldamage.ice": "%1$s was frozen to the bone",
+  "death.attack.elementaldamage.natural": "%1$s was reclaimed by nature"
 }

@@ -63,10 +63,13 @@ TABLES['kingdom_private'] = [
     pool(0, 2, item('book', 5, 1, 3), item('clock', 3), item('compass', 3), item('spyglass', 2), item('saddle', 3), item('name_tag', 2), item('candle', 4, 1, 4)),
     *at(0, 0, pool(1, 2, item('experience_bottle', 5, 2, 5), item('ender_pearl', 4, 1, 2), book(4, 6, 14), item('iron_sword', 2, levels=(6, 14)),
                    item('iron_chestplate', 2, levels=(6, 14)), item('bow', 2, levels=(6, 14)), item('golden_apple', 1))),
-    *at(1, 2, pool(1, 2, item('experience_bottle', 5, 2, 6), item('ender_pearl', 4, 1, 3), book(4, 14, 24), item('iron_sword', 2, levels=(14, 22)),
+    *at(1, 1, pool(1, 2, item('experience_bottle', 5, 2, 6), item('ender_pearl', 4, 1, 3), book(4, 14, 24), item('iron_sword', 2, levels=(14, 22)),
                    item('iron_chestplate', 2, levels=(14, 22)), item('bow', 2, levels=(14, 22)), item('diamond', 3, 1, 2), item('golden_apple', 1))),
-    *at(3, 3, pool(1, 2, item('experience_bottle', 4, 4, 9), item('ender_pearl', 3, 2, 4), book(4, 28, 40), *gear('diamond', 1, 24, 34), item('bow', 2, levels=(24, 34)),
-                   item('diamond', 4, 1, 3), item('aether:gravitite_ore', 1, 1, 2), item('netherite_scrap', 2), item('golden_apple', 1))),
+    # de aca para lejos lo bueno (diamante, arcane sands, runas) sale bastante mas que antes; lo mejor (netherite, gravitite, perla) sigue igual
+    *at(2, 2, pool(1, 2, item('experience_bottle', 4, 2, 6), item('ender_pearl', 3, 1, 3), book(4, 14, 24), item('iron_sword', 2, levels=(14, 22)),
+                   item('iron_chestplate', 2, levels=(14, 22)), item('bow', 2, levels=(14, 22)), item('diamond', 6, 1, 3), item('golden_apple', 1))),
+    *at(3, 3, pool(1, 2, item('experience_bottle', 3, 4, 9), item('ender_pearl', 2, 2, 4), book(3, 28, 40), *gear('diamond', 1, 24, 34), item('bow', 1, levels=(24, 34)),
+                   item('diamond', 9, 1, 3), item('aether:gravitite_ore', 1, 1, 2), item('netherite_scrap', 2), item('golden_apple', 1))),
 ]
 TABLES['kingdom_secret'] = [
     *at(0, 0,
@@ -117,9 +120,11 @@ def pearl(chance):
 BASIC = [item('obsidian', 5, 2, 6), item('born_in_chaos_v1:bone_handle', 4, 1, 2), item(APO + 'gem_dust', 4, 1, 4), item(FABRIC, 4, 1, 3), item(MEK + 'glowstone', 3, 1, 3), table('kingdom_gem', 5)]
 TABLES['kingdom_private'] += [
     *at(0, 0, pool(1, 3, *BASIC, ink('common', 5, 1, 2), *tools('iron', 1), table('kingdom_relic', 1))),
-    *at(1, 2, pool(1, 3, *BASIC, ink('common', 3, 1, 3), ink('uncommon', 4, 1, 2), *tools('iron', 1, (8, 18)), item(SHARD, 2, 1, 2), item(APO + 'sigil_of_socketing', 1), table('kingdom_relic', 1))),
-    *at(3, 3, pool(2, 3, *BASIC, ink('uncommon', 4, 1, 3), ink('rare', 3, 1, 2), *tools('diamond', 1, (14, 26)), item(SHARD, 3, 1, 3), item(SANDS, 1, 1, 2),
-                   item(APO + 'sigil_of_socketing', 2), table('kingdom_relic', 2))),
+    *at(1, 1, pool(1, 3, *BASIC, ink('common', 3, 1, 3), ink('uncommon', 4, 1, 2), *tools('iron', 1, (8, 18)), item(SHARD, 2, 1, 2), item(APO + 'sigil_of_socketing', 1), table('kingdom_relic', 1))),
+    *at(2, 2, pool(1, 3, *BASIC, ink('common', 2, 1, 3), ink('uncommon', 4, 1, 2), *tools('iron', 1, (8, 18)), item(SHARD, 4, 1, 2), item(SANDS, 1), item(APO + 'sigil_of_socketing', 2),
+                   table('kingdom_relic', 1))),
+    *at(3, 3, pool(2, 3, *BASIC, ink('uncommon', 3, 1, 3), ink('rare', 4, 1, 2), *tools('diamond', 1, (14, 26)), item(SHARD, 5, 1, 3), item(SANDS, 5, 1, 2),
+                   item(APO + 'sigil_of_socketing', 3), table('kingdom_relic', 2))),
     pearl(0.001)]
 TABLES['kingdom_secret'] += [
     *at(0, 0, pool(2, 3, ink('uncommon', 4, 1, 2), ink('rare', 2), item(APO + 'gem_dust', 3, 4, 10), item(SHARD, 3, 1, 2), item(MEK + 'glowstone', 3, 3, 6), *tools('iron', 1, (16, 24)),

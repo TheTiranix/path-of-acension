@@ -31,6 +31,9 @@ public final class TanCompat {
             boolean desert = player.level().dimension() == AshenWeather.ASHEN;
             if (desert) { // de dia quema; de noche hace frio, sin llegar a helar; a cubierto se esta mejor
                 boolean open = player.level().canSeeSky(player.blockPosition());
+                if (AshenWeather.isOasis(player.level(), player.blockPosition())) { // sombra y agua: calor, pero no extremo, y noches templadas
+                    return player.level().isDay() && open ? TemperatureLevel.WARM : TemperatureLevel.NEUTRAL;
+                }
                 result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.COLD : TemperatureLevel.NEUTRAL;
             }
             double exertion = ClimateTuning.exertion(player);

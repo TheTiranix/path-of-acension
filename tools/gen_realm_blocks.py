@@ -59,6 +59,22 @@ def smooth(color, seed, swing, widest):
     return hexes(color)[0] + swing * np.clip(v / v.std(), -2, 2)[..., None]
 
 
+def pitted(picture, seed, pits, stones, deep):
+    """Hoyitos con el borde iluminado y piedritas con su sombra, repartidos sin amontonarse: textura de cerca, sin manchas que se repitan de lejos."""
+    rng, taken = np.random.default_rng(seed), []
+    while len(taken) < pits + stones:
+        x, y = rng.integers(0, 16, 2)
+        if all(min(abs(x - i), 16 - abs(x - i)) + min(abs(y - j), 16 - abs(y - j)) > 3 for i, j in taken):
+            taken.append((x, y))
+    for n, (x, y) in enumerate(taken):
+        sign = -1 if n < pits else 1
+        wide = 1 + (n % 3 == 0)
+        for k in range(wide):
+            picture[y, (x + k) % 16] += sign * deep
+            picture[(y + 1) % 16, (x + k + (sign > 0)) % 16] -= sign * deep * 0.6
+    return picture
+
+
 def cracks(picture, seed, dark, light=None, count=3, length=11):
     """Grietas que caminan; con luz del lado de abajo."""
     rng = np.random.default_rng(seed)
@@ -372,11 +388,11 @@ art('rebar', '''
 ..ccdcccdcccc...''', {'r': '8a4a2c', 's': '5a3422', 'c': '4a4c58', 'd': '33343e'})
 
 # ------------------------------------------------------------------ la Luna: gris sobre gris
-save('moon_dust', smooth('939398', 151, 3.2, 4))
-save('bright_moon_dust', smooth('b1b1b5', 157, 3.2, 4))
-rocky = smooth('6d6d73', 161, 4, 6)
+save('moon_dust', pitted(smooth('939398', 151, 5.5, 4), 152, 5, 4, 19))
+save('bright_moon_dust', pitted(smooth('b1b1b5', 157, 5.5, 4), 158, 4, 5, 19))
+rocky = pitted(smooth('6d6d73', 161, 8, 5), 163, 6, 5, 17)
 save('moon_rock', rocky)
-save('moon_basalt', smooth('37373e', 171, 3.2, 6))
+save('moon_basalt', pitted(smooth('37373e', 171, 5, 5), 172, 7, 3, 14))
 ore = rocky.copy()
 rng = np.random.default_rng(183)
 for x, y, r in ((4, 4, 2.0), (11, 3, 1.5), (8, 9, 2.1), (13, 12, 1.7), (3, 12, 1.6)):

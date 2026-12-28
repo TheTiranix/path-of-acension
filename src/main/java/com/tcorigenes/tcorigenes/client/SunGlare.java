@@ -43,8 +43,11 @@ public final class SunGlare {
     private static final List<Spot> SPOTS = new ArrayList<>();
     /** Su json declara la misma mezcla que los de vanilla: si no, el juego le cambia la mezcla a lo que se dibuja despues. */
     static ShaderInstance shader;
-    private static float glare, burn, lids, wereLids;
+    /** burn: lo borroso, que se va en un rato; scar: las manchas, que duran lo que el efecto. */
+    private static float glare, burn, scar, lids, wereLids;
     private static int clock, blink = -100;
+    /** Ticks que quedan de ver borroso, y lo que le quedaba al efecto la ultima vez: si sube, se volvio a quemar. */
+    private static int blurred, left;
 
     private SunGlare() {
     }
@@ -57,16 +60,21 @@ public final class SunGlare {
         }
         clock++;
         boolean here = player != null && player.level().dimension() == AshenWeather.ASHEN && !player.isSpectator();
-        double gaze = here ? AshenWeather.gaze(player, AshenHazards.isHeadCovered(player)) : 0.0;
+        double gaze = here ? AshenWeather.gaze(player, AshenHazards.hasLenses(player)) : 0.0;
         glare = Mth.lerp(gaze > glare ? 0.025F : 0.07F, glare, (float) gaze);
         if (gaze > 0.0) {
             expose(player, (float) gaze);
         }
         MobEffectInstance hurt = player == null ? null : player.getEffect(ModEffects.BURNT_SIGHT.get());
-        burn = Mth.lerp(0.06F, burn, hurt == null ? 0.0F : Math.min(1.0F, hurt.getDuration() / 900.0F) * (0.70F + 0.15F * hurt.getAmplifier()));
+        int time = hurt == null ? 0 : hurt.getDuration();
+        blurred = time > left ? time / AshenHazards.SCAR : Math.min(blurred - 1, time);
+        left = time;
+        float deep = hurt == null ? 0.0F : 0.70F + 0.15F * hurt.getAmplifier();
+        burn = Mth.lerp(0.06F, burn, Mth.clamp(blurred / 900.0F, 0.0F, 1.0F) * deep);
+        scar = Mth.lerp(0.06F, scar, Math.min(1.0F, time / 2400.0F) * deep);
         if (hurt != null && SPOTS.isEmpty()) { // ya venia quemado: volvio a entrar, o se lo dieron
             SPOTS.add(new Spot(0.0F, 0.0F, 0.55F + 0.2F * hurt.getAmplifier(), clock - 200));
-        } else if (hurt == null && burn < 0.01F && glare < 0.01F) {
+        } else if (hurt == null && scar < 0.01F && glare < 0.01F) {
             SPOTS.clear();
         }
         if (burn > 0.15F && clock - blink > 50 + Math.floorMod(blink * 31, 70)) {
@@ -97,11 +105,11 @@ public final class SunGlare {
 
     /** Ver BurntSightMixin. Con el mundo y no en RenderGuiEvent: Gnetum guarda la interfaz y la repite varios cuadros, y el mundo pintado ahi adentro se veia a 5 FPS. */
     public static void draw(float partialTick) {
-        if (shader == null || burn < 0.01F && glare < 0.01F) {
+        if (shader == null || scar < 0.01F && glare < 0.01F) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        float seen = Math.min(1.0F, Math.max(burn * 1.4F, glare * 3.0F));
+        float seen = Math.min(1.0F, Math.max(scar * 1.4F, glare * 3.0F));
         shader.safeGetUniform("Burn").set(burn, glare, (clock % 24000 + partialTick) / 20.0F, (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight()));
         shader.safeGetUniform("Lids").set(Mth.lerp(partialTick, wereLids, lids));
         for (int i = 0; i < MOST; i++) {

@@ -5,6 +5,7 @@ import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity;
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.boss.GodSizes;
+import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
 import com.tcorigenes.tcorigenes.core.WeakPointEntity;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -162,6 +163,15 @@ public final class ModEntityTypes {
                     .updateInterval(4)
                     .noSave()
                     .build("spell_bolt"));
+
+    public static final RegistryObject<EntityType<AirSlashEntity>> AIR_SLASH = ENTITY_TYPES.register("air_slash",
+            () -> EntityType.Builder.<AirSlashEntity>of(AirSlashEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .noSave()
+                    .fireImmune()
+                    .build("air_slash"));
 
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITY_TYPES.register("meteorito",
             () -> EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)

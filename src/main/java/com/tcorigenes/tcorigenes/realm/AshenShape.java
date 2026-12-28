@@ -30,13 +30,13 @@ public final class AshenShape extends Realm {
     // ---------------------------------------------------------------- el oasis
 
     /** Uno cada tantisimo: el lado de su celda, cuanto mide la laguna y hasta donde llega el verde. Es el unico lugar con agua. */
-    private static final double OASIS = 2600, LAKE = 27, GREEN = 74;
-    private static final double ISLET_X = 9, ISLET_Z = -7;
+    private static final double OASIS = 2600, LAKE = 60, GREEN = 296;
+    private static final double ISLET_X = 21, ISLET_Z = -16;
 
     /** El oasis de esa celda: {x, z, semilla}, o null. */
     private static int[] oasis(double x, double z) {
         int i = (int) Math.floor(x / OASIS), j = (int) Math.floor(z / OASIS), s = hash(i, seed + 505, j);
-        return rand(s, 3) > 0.5 ? null : new int[] {(int) ((i + 0.15 + 0.7 * rand(s, 1)) * OASIS), (int) ((j + 0.15 + 0.7 * rand(s, 2)) * OASIS), s};
+        return rand(s, 3) > 0.5 ? null : new int[] {(int) ((i + 0.2 + 0.6 * rand(s, 1)) * OASIS), (int) ((j + 0.2 + 0.6 * rand(s, 2)) * OASIS), s};
     }
 
     private static double away(int[] o, double x, double z) {
@@ -45,7 +45,7 @@ public final class AshenShape extends Realm {
 
     /** Lo mismo, con el borde irregular. */
     private static double shore(int[] o, double x, double z) {
-        return away(o, x, z) * (1 + 0.20 * noise(x / 19, z / 19, 506) + 0.07 * noise(x / 6, z / 6, 507));
+        return away(o, x, z) * (1 + 0.17 * noise(x / 74, z / 74, 506) + 0.045 * noise(x / 17, z / 17, 507));
     }
 
     /** Hasta donde llega el agua: en un bajo, para que las dunas lo rodeen. */
@@ -120,9 +120,10 @@ public final class AshenShape extends Realm {
         double away = away(o, x, z);
         if (away < GREEN * 1.6) {
             double t = shore(o, x, z) / LAKE, level = water(o);
-            double low = t < 1 ? level - 0.7 - 6.5 * (1 - t * t) + 8.5 * ease(6.5, 2, Math.hypot(x - o[0] - ISLET_X, z - o[1] - ISLET_Z)) // con su islote
-                    : level + 0.8 + 2.4 * ease(1, 2.4, t) + 1.1 * noise(x / 13, z / 13, 508) * ease(1.15, 1.7, t);
+            double low = t < 1 ? level - 0.7 - 8.5 * (1 - t * t) + 10.5 * ease(13, 4, Math.hypot(x - o[0] - ISLET_X, z - o[1] - ISLET_Z)) // con su islote
+                    : level + 0.8 + 2.6 * ease(1, 1.8, t) + (1.1 * noise(x / 13, z / 13, 508) + 6.5 * noise(x / 58, z / 58, 509)) * ease(1.15, 1.9, t); // lomas, y charcos en los bajos
             h = lerp(h, low, ease(GREEN * 1.6, GREEN * 0.9, away));
+            h = Math.max(h, lerp(h, level + 1.6, ease(GREEN * 0.72, GREEN * 0.9, away) * ease(GREEN * 1.6, GREEN * 1.35, away))); // el borde siempre tapa el agua
         }
         return h;
     }
@@ -169,6 +170,12 @@ public final class AshenShape extends Realm {
         if (away(o, b.c.x0 + 8, b.c.z0 + 8) < GREEN + 40) {
             oasis(b, o);
         }
+        spots(b.c, 15, 30, 534, (x, z, s) -> {
+            int[] lake = oasis(x, z);
+            if (rand(s, 5) < 0.42 && lush(x, z) > 0.6 && shore(lake, x, z) > LAKE * 2.2 && top(x, z) > water(lake)) {
+                palm(b, x, z, 8 + 7 * rand(s, 6), Math.PI * 2 * rand(s, 7), s);
+            }
+        });
         spots(b.c, 300, 90, 531, (x, z, s) -> {
             String what = landmark(x, z, s);
             if (what != null) {
@@ -478,10 +485,10 @@ public final class AshenShape extends Realm {
     /** Las palmeras alrededor del agua, una en el islote, unas piedras y cristales. */
     private void oasis(Brush b, int[] o) {
         int s = o[2];
-        for (int i = 0; i < 26; i++) {
-            double a = i * 2.4 + 0.5 * rand(s, 100 + i), d = LAKE * (1.12 + 1.15 * Math.pow(rand(s, 130 + i), 1.4)), x = o[0] + d * Math.cos(a), z = o[1] + d * Math.sin(a);
+        for (int i = 0; i < 46; i++) {
+            double a = i * 2.4 + 0.5 * rand(s, 100 + i), d = LAKE * (1.10 + 0.95 * Math.pow(rand(s, 130 + i), 1.4)), x = o[0] + d * Math.cos(a), z = o[1] + d * Math.sin(a);
             if (top(x, z) > water(o)) {
-                palm(b, x, z, 8 + 7 * rand(s, 160 + i), a + Math.PI + 1.2 * (rand(s, 190 + i) - 0.5), hash(s, i, 7));
+                palm(b, x, z, 8 + 7 * rand(s, 160 + i), a + Math.PI + 1.2 * (rand(s, 200 + i) - 0.5), hash(s, i, 7));
             }
         }
         palm(b, o[0] + ISLET_X, o[1] + ISLET_Z, 12, 2.1, hash(s, 77, 7));

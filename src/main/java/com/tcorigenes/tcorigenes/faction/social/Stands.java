@@ -6,8 +6,10 @@ import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -22,7 +24,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -32,13 +38,17 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Los soportes con armadura de los reinos se pueden robar de a una pieza: hay que tironear un rato, y despues tirar la moneda, que esta cargada en contra.
- * Se puede probar todas las veces que haga falta, pero cada intento puede activar la alarma, y si ya suena la alarga. Lo que sale queda marcado como robado.
+ * Los soportes con armadura de los reinos se pueden robar: hay que tironear un rato y despues tirar la moneda. Si sale, se lleva de una a cinco piezas.
+ * Se puede probar todas las veces que haga falta, pero los sets de diamante para arriba tienen alarma: cada intento pide frenarla (Alarm), y si ya suena la
+ * alarga. Lo que sale queda marcado como robado.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Stands {
-    public static final double WIN = 0.30;
-    private static final double ALARM = 0.3;
+    private static final double WIN = 0.50;
+    /** Ganada la moneda, la chance de llevarse mas de una pieza, mas de dos... De cada 100 intentos salen 25 de una, 15 de dos, 6 de tres, 3 de cuatro y 1 de cinco. */
+    private static final double[] MORE = {0.50, 0.20, 0.08, 0.02};
+    /** Lo que protege cada pieza de diamante; desde ahi el soporte tiene alarma. */
+    private static final Map<EquipmentSlot, Integer> DIAMOND = Map.of(EquipmentSlot.HEAD, 3, EquipmentSlot.CHEST, 8, EquipmentSlot.LEGS, 6, EquipmentSlot.FEET, 3);
     /** Con esto los puso la ciudad (KingdomPiece): ninguna mano les saca nada. */
     private static final int LOCKED = 0x3F3F3F;
     /** Cuanto hay que tironear. */
@@ -182,12 +192,45 @@ public final class Stands {
         return stand.isInvulnerable() && tag.getInt("DisabledSlots") == LOCKED;
     }
 
+    /** El set es de la calidad del diamante o mejor. */
+    private static boolean isAlarmed(ArmorStand stand) {
+        for (EquipmentSlot slot : PARTS) {
+            ItemStack piece = stand.getItemBySlot(slot);
+            double armor = piece.getAttributeModifiers(slot).get(Attributes.ARMOR).stream().mapToDouble(AttributeModifier::getAmount).sum();
+            if (armor >= DIAMOND.getOrDefault(slot, Integer.MAX_VALUE) || piece.getItem() instanceof TieredItem tool && tool.getTier().getLevel() >= Tiers.DIAMOND.getLevel()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Cuantas piezas salen con la moneda ganada. */
+    private static int haul(double roll) {
+        int pieces = 1;
+        while (pieces <= MORE.length && roll < MORE[pieces - 1]) {
+            pieces++;
+        }
+        return pieces;
+    }
+
     private static void finish(ServerPlayer player, ArmorStand stand, EquipmentSlot slot, Kingdom kingdom, boolean won) {
+        boolean alarmed = isAlarmed(stand);
+        int taken = 0;
         if (won) {
-            ItemStack piece = stand.getItemBySlot(slot).copy();
-            stand.setItemSlot(slot, ItemStack.EMPTY);
-            Stolen.mark(piece, kingdom);
-            ItemHandlerHelper.giveItemToPlayer(player, piece);
+            // primero la que tironeo, y despues las demas de arriba para abajo
+            List<EquipmentSlot> order = new ArrayList<>(List.of(PARTS));
+            order.remove(slot);
+            order.add(0, slot);
+            int most = haul(player.getRandom().nextDouble());
+            for (EquipmentSlot next : order) {
+                if (taken < most && stand.hasItemInSlot(next)) {
+                    ItemStack piece = stand.getItemBySlot(next).copy();
+                    stand.setItemSlot(next, ItemStack.EMPTY);
+                    Stolen.mark(piece, kingdom);
+                    ItemHandlerHelper.giveItemToPlayer(player, piece);
+                    taken++;
+                }
+            }
             if (Arrays.stream(PARTS).noneMatch(stand::hasItemInSlot)) {
                 // vacio ya es un soporte comun: se puede romper
                 CompoundTag tag = new CompoundTag();
@@ -197,9 +240,10 @@ public final class Stands {
                 stand.setInvulnerable(false);
             }
         }
-        player.displayClientMessage(Component.translatable(won ? "pa.soporte.robado" : "pa.soporte.perdido").withStyle(won ? ChatFormatting.GOLD : ChatFormatting.DARK_RED), true);
+        player.displayClientMessage(Component.translatable(taken > 1 ? "pa.soporte.robados" : won ? "pa.soporte.robado" : "pa.soporte.perdido", taken)
+                .withStyle(won ? ChatFormatting.GOLD : ChatFormatting.DARK_RED), true);
         Crimes.steal(player, kingdom);
-        if (!Alarm.prolong(player, stand.blockPosition()) && player.getRandom().nextDouble() < ALARM) {
+        if (alarmed) {
             Alarm.ring(player, stand.blockPosition(), kingdom);
         }
     }

@@ -44,6 +44,9 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> RESIST_AIR = ATTRIBUTES.register(
             "resist_air", () -> new RangedAttribute("attribute.name.elementaldamage.resist_air", 0.0, -5.0, 1.0).setSyncable(true));
 
+    public static final RegistryObject<Attribute> RESIST_ELECTRIC = ATTRIBUTES.register(
+            "resist_electric", () -> new RangedAttribute("attribute.name.elementaldamage.resist_electric", 0.0, -5.0, 1.0).setSyncable(true));
+
     /** Poder de hechizos lunares (base 1.0, +2.5% = 0.025 en modificadores multiply_base). Todavia no lo usa ningun hechizo:
      *  despues se le asignan los hechizos con tags (pedido de alejandr0). */
     public static final RegistryObject<Attribute> LUNAR_SPELL_POWER = ATTRIBUTES.register(
@@ -80,6 +83,7 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, RESIST_ENDER.get());
         event.add(EntityType.PLAYER, RESIST_EARTH.get());
         event.add(EntityType.PLAYER, RESIST_AIR.get());
+        event.add(EntityType.PLAYER, RESIST_ELECTRIC.get());
         event.add(EntityType.PLAYER, LUNAR_SPELL_POWER.get());
         event.add(EntityType.PLAYER, ELEMENT_ABSORB.get());
         event.add(EntityType.PLAYER, CRIT_CHANCE.get());

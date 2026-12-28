@@ -49,7 +49,7 @@ if len(sys.argv) > 1:
     save('end_dark_metal_ore', np.where(shine[..., None], metal * 0.95, np.where(around[..., None], ground * 0.45 + np.array((18, 14, 26)), ground)))
 
 SILK = {'condition': 'minecraft:match_tool', 'predicate': {'enchantments': [{'enchantment': 'minecraft:silk_touch', 'levels': {'min': 1}}]}}
-for name, drop, tier in (('deepslate_sapphire_ore', 'iceandfire:sapphire_gem', 'iron'), ('end_dark_metal_ore', 'born_in_chaos_v1:pieceofdarkmetal', 'diamond')):
+for name, drop, tier in (('deepslate_sapphire_ore', 'iceandfire:sapphire_gem', 'iron'), ('end_dark_metal_ore', 'tcorigenes:raw_dark_metal', 'diamond')):
     own = 'tcorigenes:' + name
     write(f'assets/tcorigenes/blockstates/{name}.json', {'variants': {'': {'model': f'tcorigenes:block/{name}'}}})
     write(f'assets/tcorigenes/models/block/{name}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'tcorigenes:block/{name}'}})
@@ -73,5 +73,5 @@ write('data/tcorigenes/forge/biome_modifier/end_dark_metal_ore.json', {'type': '
                                                                        'step': 'underground_ores'})
 for kind, ticks in (('smelting', 200), ('blasting', 100)):
     write(f'data/tcorigenes/recipes/dark_metal_ingot_from_ore_{kind}.json', {'type': 'minecraft:' + kind, 'category': 'misc', 'experience': 2.0, 'cookingtime': ticks,
-                                                                              'ingredient': {'item': 'tcorigenes:end_dark_metal_ore'}, 'result': 'born_in_chaos_v1:dark_metal_ingot'})
+                                                                              'ingredient': [{'item': 'tcorigenes:raw_dark_metal'}, {'item': 'tcorigenes:end_dark_metal_ore'}], 'result': 'born_in_chaos_v1:dark_metal_ingot'})
 print('listo')

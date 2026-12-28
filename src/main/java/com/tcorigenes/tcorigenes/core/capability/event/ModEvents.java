@@ -2,7 +2,6 @@
 package com.tcorigenes.tcorigenes.core.capability.event;
 
 import com.tcorigenes.tcorigenes.ability.AnimaSpiritTracker;
-import com.tcorigenes.tcorigenes.ability.TemporaryInvulnerability;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
 import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
 import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
@@ -98,7 +97,6 @@ public class ModEvents {
         }
         Player player = event.player;
         if (player instanceof ServerPlayer serverPlayer) {
-            TemporaryInvulnerability.tick(serverPlayer);
             if (player.tickCount % 10 == 0 && player.level() instanceof ServerLevel serverLevel) {
                 AnimaSpiritTracker.tick(serverLevel);
             }

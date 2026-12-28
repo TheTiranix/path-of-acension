@@ -39,6 +39,9 @@ public final class CraftingGate {
     private static final List<String> TIER3_PREFIXES = List.of(
             "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_", "cataclysm:black_steel_",
             "iceandfire:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "twilightforest:fiery_");
+    private static final List<String> ARMOR_SUFFIXES = List.of("_helmet", "_chestplate", "_leggings", "_boots");
+    /** Los colores de escama de dragon de Ice and Fire: los otros "armor_" son de cobre, plata y bronce. */
+    private static final List<String> DRAGONS = List.of("red", "bronze", "green", "gray", "blue", "white", "sapphire", "silver", "electric", "amythest", "copper", "black");
     private static final Map<ResourceLocation, Integer> CACHE = new HashMap<>();
 
     private CraftingGate() {
@@ -63,10 +66,27 @@ public final class CraftingGate {
             "_leggings", "_boots", "_dagger", "_longsword", "_katana", "_greatsword", "_battleaxe", "_halberd", "_glaive", "_hammer",
             "_quarterstaff", "_spear");
 
+    /** Armaduras que van solo en la mesa de nivel 3: las del Twilight Forest, las de escamas de dragon y las de los dos magos mas altos. */
+    private static boolean isTier3Armor(ResourceLocation id) {
+        String path = id.getPath();
+        for (String suffix : ARMOR_SUFFIXES) {
+            if (path.endsWith(suffix)) {
+                String set = path.substring(0, path.length() - suffix.length());
+                return switch (id.getNamespace()) {
+                    case "twilightforest" -> true;
+                    case "iceandfire" -> set.startsWith("armor_") && DRAGONS.contains(set.substring("armor_".length()));
+                    case "irons_spellbooks" -> set.equals("electromancer") || set.equals("archevoker");
+                    default -> false;
+                };
+            }
+        }
+        return false;
+    }
+
     /** Armas, herramientas y armaduras de arcane, black steel y dragonsteel (y la Amethyst Rapier y la Spellbreaker). */
     public static boolean isTier3Gear(ResourceLocation id) {
         String s = id.toString();
-        if (s.equals("irons_spellbooks:amethyst_rapier") || s.equals("irons_spellbooks:spellbreaker")) {
+        if (s.equals("irons_spellbooks:amethyst_rapier") || s.equals("irons_spellbooks:spellbreaker") || isTier3Armor(id)) {
             return true;
         }
         for (String prefix : TIER3_PREFIXES) {

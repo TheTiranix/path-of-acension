@@ -87,12 +87,15 @@ for name in sorted(os.listdir(folder)):
     write(path, lang)
 
 INGOT, HANDLE_ITEM = 'born_in_chaos_v1:dark_metal_ingot', 'born_in_chaos_v1:bone_handle'
+# en las mesas de nivel 2 y 3 todas las formas son simetricas
+CENTERED = {'battleaxe': ['M M', 'MSM', ' S '], 'greatsword': ['M M', 'M M', ' S '], 'halberd': ['MMM', ' M ', ' S '], 'glaive': ['M M', ' M ', ' S '], 'katana': [' M ', 'SMS'], 'spear': [' M ', 'S S']}
 for kind in TYPES:
     data = json.load(open(os.path.join(RECIPES, f'diascite_{kind}.json'), encoding='utf8'))
+    data['pattern'] = CENTERED.get(kind, data['pattern'])
     data['key'] = {'M': {'item': INGOT}, 'S': {'item': HANDLE_ITEM}}
     data['result'] = {'item': f'{MOD}:dark_metal_{kind}'}
     write(os.path.join(RECIPES, f'dark_metal_{kind}.json'), data)
-for tool, pattern in (('axe', ['MM', 'MS', ' S']), ('shovel', ['M', 'S', 'S']), ('hoe', ['MM', ' S', ' S'])):
+for tool, pattern in (('axe', [' M ', 'MSM', ' S ']), ('shovel', ['M', 'S', 'S']), ('hoe', ['MSM', ' S '])):
     write(os.path.join(RECIPES, f'dark_metal_{tool}.json'), {'type': 'minecraft:crafting_shaped', 'category': 'equipment', 'pattern': pattern,
                                                             'key': {'M': {'item': INGOT}, 'S': {'item': HANDLE_ITEM}}, 'result': {'item': f'{MOD}:dark_metal_{tool}'}})
 

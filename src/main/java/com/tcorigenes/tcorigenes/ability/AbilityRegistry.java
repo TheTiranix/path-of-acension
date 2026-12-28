@@ -112,7 +112,7 @@ public final class AbilityRegistry {
     }
 
     /**
-     * "Guardia Total" (Escudero): invulnerable 10s y taunt a todo enemigo en un cubo de 20x20x20 a su
+     * "Guardia Total" (Escudero): 99,8% menos de daño por 10s (TotalGuard) y taunt a todo enemigo en un cubo de 20x20x20 a su
      * alrededor (los fuerza a atacarlo a el). Cooldown de 3 minutos (documento v2-1).
      */
     private static void registerGuardiaTotal() {
@@ -134,7 +134,7 @@ public final class AbilityRegistry {
 
             @Override
             public void activate(ServerPlayer player) {
-                TemporaryInvulnerability.grant(player, 20 * 10);
+                TotalGuard.start(player, 20 * 10);
                 player.level().playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK,
                         SoundSource.PLAYERS, 1.0F, 1.0F);
                 // Taunt: todos los enemigos en un cubo de 20x20x20 (10 de radio) pasan a atacarte a vos.

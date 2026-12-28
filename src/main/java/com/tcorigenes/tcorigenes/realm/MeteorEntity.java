@@ -53,7 +53,7 @@ public class MeteorEntity extends Entity implements GeoEntity {
         this.noCulling = true;
     }
 
-    /** size: de 0.6 a 2.2, el radio en bloques. */
+    /** size: el radio en bloques, de 0.6 a 1.6; los medianos llegan a 3.4 y los gigantes a 7. */
     static void drop(ServerLevel level, Vec3 from, Vec3 to, double speed, float size) {
         MeteorEntity meteor = ModEntityTypes.METEOR.get().create(level);
         if (meteor != null) {
@@ -121,11 +121,13 @@ public class MeteorEntity extends Entity implements GeoEntity {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.STONE.defaultBlockState() : ground), at.x, at.y + 0.6, at.z, (int) (60 * size), size, 0.5, size, 0.35);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.AMBIENT, 3.0F + 1.5F * size, 0.9F - 0.2F * size);
         if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            // rompe lo que haya, tambien lo construido: los chicos como un creeper o una TNT (3 a 4), los medianos 5 a 6, los gigantes 7 a 9
+            level.explode(this, at.x, at.y - 0.2, at.z, 2.6F + 0.95F * size, Level.ExplosionInteraction.BLOCK);
             crater(level, BlockPos.containing(at), size);
         }
     }
 
-    /** Un pozo con el fondo quemado; solo en el suelo de la Luna, nunca en lo que construyo alguien. */
+    /** El fondo quemado del pozo; solo en el suelo de la Luna. */
     private static void crater(ServerLevel level, BlockPos center, float size) {
         BlockState burnt = natural("moon_basalt").defaultBlockState();
         double r = 0.8 + 1.1 * size;

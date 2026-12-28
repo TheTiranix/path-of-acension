@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Pedido de alejandr0: los rayos (de la espada de dragonsteel de rayo y del daño elemental de aire) no prenden fuego: solo hacen el daño del
+ * Pedido de alejandr0: los rayos (de la espada de dragonsteel de rayo y del daño elemental electrico) no prenden fuego: solo hacen el daño del
  * rayo. Entity#thunderHit prendia fuego (8 segundos) y despues daba 5 de daño; aca queda solo el daño.
  */
 @Mixin(Entity.class)

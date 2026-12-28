@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "MM",
-    "MM",
-    " S"
+    "M M",
+    "M M",
+    " S "
   ],
   "key": {
     "M": {

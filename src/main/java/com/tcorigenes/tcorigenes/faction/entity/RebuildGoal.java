@@ -96,7 +96,8 @@ class RebuildGoal extends Goal {
     }
 
     private boolean isFree() {
-        return npc.job() == Job.BUILDER && !npc.isPassenger() && npc.getTarget() == null && npc.mind().leader() == null && !npc.mind().hasNews() && !npc.mind().isSurprised();
+        return npc.job() == Job.BUILDER && !npc.isPassenger() && npc.getTarget() == null && npc.mind().leader() == null && !npc.mind().hasNews() && !npc.mind().isSurprised()
+                && !Repairs.isEmbattled(npc, npc.blockPosition()) && (job == null || !Repairs.isEmbattled(npc, job));
     }
 
     private boolean isUnfinished() {

@@ -2,10 +2,12 @@
 package com.tcorigenes.tcorigenes.core;
 
 import com.tcorigenes.tcorigenes.ability.AutomataOverload;
+import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.core.capability.event.ModEvents;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
 import net.minecraft.resources.ResourceKey;
@@ -51,6 +53,35 @@ public final class RacialElemental {
             default -> {
             }
         }
+    }
+
+    private static final float GOD_MAIN = 0.30F;
+    private static final float GOD_SECOND = 0.10F;
+
+    /** Los dioses: el 30% de su daño sale como su elemento principal y otro 10% como el secundario (Deity). El segundo espera al primero: juntos, vanilla descarta el mas chico. */
+    public static void applyGod(LivingHurtEvent event, GodBossEntity god) {
+        Deity deity = god.deity();
+        LivingEntity target = event.getEntity();
+        float total = event.getAmount();
+        if (deity.main == null || deity.second == null || total <= 0.0F) {
+            return;
+        }
+        event.setAmount(total * (1.0F - GOD_MAIN - GOD_SECOND));
+        long now = target.level().getGameTime();
+        PendingElementalHits.queue(target, god, deity.main, beforeDifficulty(target, total * GOD_MAIN), now + PendingElementalHits.SAFE_DELAY_TICKS);
+        PendingElementalHits.queue(target, god, deity.second, beforeDifficulty(target, total * GOD_SECOND), now + PendingElementalHits.SAFE_DELAY_TICKS * 2);
+    }
+
+    /** El golpe ya trae la dificultad aplicada y el elemental vuelve a pasar por Player#hurt: se la saca para que no cuente dos veces. */
+    private static float beforeDifficulty(LivingEntity target, float amount) {
+        if (!(target instanceof Player)) {
+            return amount;
+        }
+        return switch (target.level().getDifficulty()) {
+            case EASY -> Math.max(amount, (amount - 1.0F) * 2.0F);
+            case HARD -> amount / 1.5F;
+            default -> amount;
+        };
     }
 
     private static void extra(LivingEntity target, LivingEntity attacker, ResourceKey<DamageType> element, float amount) {

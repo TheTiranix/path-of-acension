@@ -7,14 +7,18 @@ import com.tcorigenes.tcorigenes.effect.ModEffects;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -24,6 +28,9 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 /** Lo que lastima en Ashen Realm: que la tormenta te estrelle contra algo, el calor y mirar al sol. El empujon lo da cada jugador en client.AshenWind. */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class AshenHazards {
+    private static final TagKey<Item> LENSES = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("tcorigenes", "sun_lenses"));
+    /** Las manchas en la vista duran esto por cada tick que se ve borroso (SunGlare). */
+    public static final int SCAR = 20;
     /** Medios segundos que lleva mirando al sol, en los datos del jugador. */
     private static final String GAZE = "pa_sun_gaze";
     /** De cada jugador: donde estaba, a que velocidad venia y hasta que tick cuenta como llevado por el viento. */
@@ -32,9 +39,9 @@ public final class AshenHazards {
     private AshenHazards() {
     }
 
-    /** Un casco, o algo en la ranura de ropa de la cabeza. */
-    public static boolean isHeadCovered(Player player) {
-        return !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() || !ClimateImmunity.inCurios(player, EquipmentSlot.HEAD).isEmpty();
+    /** Lentes o parecidos, puestos o en la ranura de ropa de la cabeza: un casco comun no tapa los ojos. */
+    public static boolean hasLenses(Player player) {
+        return player.getItemBySlot(EquipmentSlot.HEAD).is(LENSES) || ClimateImmunity.inCurios(player, EquipmentSlot.HEAD).is(LENSES);
     }
 
     @SubscribeEvent
@@ -91,14 +98,14 @@ public final class AshenHazards {
     private static void sun(Player player) {
         CompoundTag data = player.getPersistentData();
         int time = data.getInt(GAZE);
-        boolean looking = AshenWeather.gaze(player, isHeadCovered(player)) > 0;
+        boolean looking = AshenWeather.gaze(player, hasLenses(player)) > 0;
         if (!looking && time == 0) {
             return;
         }
         time = looking ? Math.min(40, time + 1) : time - 1;
         data.putInt(GAZE, time);
         if (looking && time >= 4) {
-            player.addEffect(new MobEffectInstance(ModEffects.BURNT_SIGHT.get(), Math.min(1800, time * 60), Math.min(2, time / 8), false, false, true));
+            player.addEffect(new MobEffectInstance(ModEffects.BURNT_SIGHT.get(), Math.min(1800, time * 60) * SCAR, Math.min(2, time / 8), false, false, true));
             if (time >= 20) {
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, false, false));
             }

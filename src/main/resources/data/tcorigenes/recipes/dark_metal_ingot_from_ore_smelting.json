@@ -3,8 +3,13 @@
   "category": "misc",
   "experience": 2.0,
   "cookingtime": 200,
-  "ingredient": {
-    "item": "tcorigenes:end_dark_metal_ore"
-  },
+  "ingredient": [
+    {
+      "item": "tcorigenes:raw_dark_metal"
+    },
+    {
+      "item": "tcorigenes:end_dark_metal_ore"
+    }
+  ],
   "result": "born_in_chaos_v1:dark_metal_ingot"
 }

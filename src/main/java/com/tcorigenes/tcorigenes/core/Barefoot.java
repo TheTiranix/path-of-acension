@@ -32,7 +32,7 @@ public final class Barefoot {
     private static float wear(Player player) {
         BlockState ground = player.level().getBlockState(player.getOnPos());
         if (ground.isAir() || ground.is(BlockTags.WOOL) || ground.is(BlockTags.WOOL_CARPETS) || ground.is(BlockTags.BEDS) || ground.is(BlockTags.LEAVES) || ground.is(BlockTags.SNOW)
-                || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.HAY_BLOCK)) {
+                || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.HAY_BLOCK) || AshenWeather.isOasis(player.level(), player.blockPosition())) {
             return 0.0F;
         }
         boolean burning = player.level().isDay() && player.level().canSeeSky(player.blockPosition()); // la arena al sol

@@ -691,7 +691,7 @@ public final class Repairs extends SavedData {
             double far = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double cost = far + BlockPos.getY(pos) * 3.0;
             if (cost < least && far < reach && (arm || tall < SEARCH || !isCrowded(repairs, pos)) && Math.abs(BlockPos.getY(pos) - npc.getY()) < tall && (arm || now >= repairs.news.get(pos) - (far < SIGHT ? HEARD - SEEN : 0)) && !repairs.claimed.containsKey(pos) && !repairs.opened.containsKey(pos)
-                    && repairs.canFix(BlockPos.of(pos))) {
+                    && repairs.canFix(BlockPos.of(pos)) && !Fights.isNear(npc.level(), BlockPos.of(pos))) {
                 best = pos;
                 least = cost;
             }
@@ -701,6 +701,11 @@ public final class Repairs extends SavedData {
         }
         repairs.claimed.put(best, now + 800);
         return BlockPos.of(best);
+    }
+
+    /** Se esta peleando ahi, o recien termino: no es momento de reparar. */
+    public static boolean isEmbattled(FactionNpcEntity npc, BlockPos pos) {
+        return Fights.isNear(npc.level(), pos);
     }
 
     public static void release(FactionNpcEntity npc, BlockPos pos) {

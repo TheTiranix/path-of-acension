@@ -97,6 +97,8 @@ public class FactionNpcEntity extends PathfinderMob {
     /** Lo que queda de paso una montura con un habitante arriba: algo mas que un guardia a pie. */
     private static final double RIDE = 0.35;
     private static final UUID RIDER = UUID.fromString("0f3a1f52-93b1-4a53-8b5c-3f1c7d0a9b14");
+    /** Un vecino tiene 20 de vida y un guardia 30, antes de la raza, el talento y el nivel. */
+    private static final double GUARD_HEALTH = 10.0D;
     private static final UUID GUARD_BONUS = UUID.fromString("5b0c1b0e-6f0e-4a35-9d0a-0f4d5a1c7e21");
     /** Hasta donde se aleja de su puesto la gente de una ciudad. */
     private static final int HOME_RANGE = 26;
@@ -338,7 +340,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.set(FEMALE, isFeminine(name));
         setCustomName(Component.literal(name));
         if (guard) {
-            bonus(Attributes.MAX_HEALTH, GUARD_BONUS, 20.0D);
+            bonus(Attributes.MAX_HEALTH, GUARD_BONUS, GUARD_HEALTH);
             bonus(Attributes.MOVEMENT_SPEED, GUARD_BONUS, 0.04D);
             if (job != Job.MAGE) {
                 GuardGear.equip(this);
@@ -581,6 +583,10 @@ public class FactionNpcEntity extends PathfinderMob {
             employ(roll < 8 ? Job.BUILDER : roll < 13 ? Job.HEALER : Job.CITIZEN);
         }
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(PACE);
+        if (isGuard()) { // los de antes tenian 40
+            getAttribute(Attributes.MAX_HEALTH).removePermanentModifier(GUARD_BONUS);
+            bonus(Attributes.MAX_HEALTH, GUARD_BONUS, GUARD_HEALTH);
+        }
         NpcRaces.apply(this);
         NpcRaces.applyTalent(this);
         if (getOffhandItem().hasTag() && getOffhandItem().getTag().contains(BreachGoal.TOOL)) {

@@ -1,24 +1,26 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "result": {
-    "item": "irons_spellbooks:wandering_magician_boots"
-  },
-  "ingredients": [
-    {
-      "item": "minecraft:leather_boots"
-    },
-    {
+  "pattern": [
+    " E ",
+    "GXG",
+    " S "
+  ],
+  "key": {
+    "E": {
       "item": "irons_spellbooks:arcane_essence"
     },
-    {
+    "G": {
       "item": "minecraft:gold_ingot"
     },
-    {
-      "item": "minecraft:gold_ingot"
-    },
-    {
+    "S": {
       "tag": "forge:ingots/silver"
+    },
+    "X": {
+      "item": "minecraft:leather_boots"
     }
-  ]
+  },
+  "result": {
+    "item": "irons_spellbooks:wandering_magician_boots"
+  }
 }

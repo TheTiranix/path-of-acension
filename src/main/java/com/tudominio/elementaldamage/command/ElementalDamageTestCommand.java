@@ -23,7 +23,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * /elementaldamage <elemento> <cantidad> [objetivo] — para probar los 9 tipos de daño sin
+ * /elementaldamage <elemento> <cantidad> [objetivo] — para probar los 10 tipos de daño sin
  * depender de items/hechizos todavia no implementados. 1.20.1 no tiene el comando vanilla
  * /damage (llego recien en 1.20.4), por eso este comando propio.
  */
@@ -38,6 +38,7 @@ public final class ElementalDamageTestCommand {
             Map.entry("lunar", ModDamageTypes.LUNAR),
             Map.entry("tierra", ModDamageTypes.EARTH),
             Map.entry("aire", ModDamageTypes.AIR),
+            Map.entry("electrico", ModDamageTypes.ELECTRIC),
             Map.entry("natural", ModDamageTypes.NATURAL)
     );
 

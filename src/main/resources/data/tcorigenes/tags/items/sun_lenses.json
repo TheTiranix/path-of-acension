@@ -1,0 +1,37 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "create:goggles",
+      "required": false
+    },
+    {
+      "id": "iceandfire:blindfold",
+      "required": false
+    },
+    {
+      "id": "burnt:gas_mask_armor_helmet",
+      "required": false
+    },
+    {
+      "id": "mekanism:hazmat_mask",
+      "required": false
+    },
+    {
+      "id": "alexscaves:hazmat_mask",
+      "required": false
+    },
+    {
+      "id": "alexscaves:diving_helmet",
+      "required": false
+    },
+    {
+      "id": "valoria:bloodsight_monocle",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:escafandra",
+      "required": false
+    }
+  ]
+}

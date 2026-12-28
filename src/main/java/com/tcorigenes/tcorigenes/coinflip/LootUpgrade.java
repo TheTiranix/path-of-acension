@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.coinflip;
 
+import com.tcorigenes.tcorigenes.core.RealStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -68,7 +69,7 @@ public final class LootUpgrade {
     /** Cantidades +50% en promedio pero irregular: cada pila apilable se multiplica x0 (15%), x1 (35%), x2 (35%) o x3 (15%). */
     private static void boostQuantities(List<ItemStack> items, RandomSource random) {
         for (ItemStack stack : items) {
-            if (stack.isEmpty() || stack.getMaxStackSize() <= 1) {
+            if (stack.isEmpty() || RealStack.max(stack.getItem()) <= 1) {
                 continue; // equipo y objetos unicos no se tocan
             }
             double roll = random.nextDouble();
@@ -110,7 +111,7 @@ public final class LootUpgrade {
         switch (roll) {
             case 1 -> { // doble racion de todo lo apilable
                 for (ItemStack stack : items) {
-                    if (stack.getMaxStackSize() > 1) {
+                    if (RealStack.max(stack.getItem()) > 1) {
                         stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() * 2));
                     }
                 }

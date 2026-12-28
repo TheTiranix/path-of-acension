@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Cola de golpes elementales "diferidos": el daño extra que le suma un mob a su ataque normal
- * (ver MobElementalAttackHandler) o el rayo de aire (ver ElementalDamageEvents) tiene que ser un
+ * (ver MobElementalAttackHandler) o el rayo electrico (ver ElementalDamageEvents) tiene que ser un
  * daño APARTE, no sumado al mismo evento de golpe (para que se vea como un hit propio en los
  * mods de damage numbers, y para que resistencias/indicador se calculen de forma independiente).
  *
@@ -18,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
  * cualquier golpe (LivingEntity.hurt: "if (invulnerableTime > 10) { if (amount <= lastHurt)
  * return false; ... }"). Si el golpe diferido llega DENTRO de esa ventana (invulnerableTime > 10,
  * o sea menos de ~10 ticks despues del golpe original) Y su monto es MENOR O IGUAL al del golpe
- * que lo disparo, Minecraft lo descarta enteramente sin hacer nada de daño. El rayo de aire (la
+ * que lo disparo, Minecraft lo descarta enteramente sin hacer nada de daño. El rayo electrico (la
  * mitad del daño base que lo activo) SIEMPRE es menor o igual, asi que con 1 tick de delay nunca
  * hacia daño. Por eso el delay minimo es SAFE_DELAY_TICKS (mas de 10), para que cuando el golpe
  * diferido llegue, invulnerableTime ya haya bajado de 10 y el golpe se aplique completo sin

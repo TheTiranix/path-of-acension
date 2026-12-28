@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +24,19 @@ public final class DataEdits {
             "born_in_chaos_v1:nightmare_mask_k", "born_in_chaos_v1:nightmare_robe_k", "born_in_chaos_v1:nightmare_pantsk", "born_in_chaos_v1:nightmare_boots_k",
             "minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots"); // las de Ice and Fire, solo con cadenas
     /** Los sets de Iron's Spellbooks con receta propia nuestra (ver tools/gen_mage_sets.py). */
-    private static final List<String> OWN_SETS = List.of("cryomancer_", "shadowwalker_", "pumpkin_", "wandering_magician_", "cultist_");
+    private static final List<String> OWN_SETS = List.of("cryomancer_", "shadowwalker_", "pumpkin_", "wandering_magician_", "cultist_", "electromancer_", "archevoker_");
+    /** Armas y herramientas de otros mods que van en las mesas de nivel 2 y 3, con la forma acomodada para que quede centrada y simetrica. */
+    private static final Map<String, List<String>> CENTERED = new HashMap<>(Map.of(
+            "aether:gravitite_axe", List.of(" # ", "#/#", " / "), "aether:zanite_axe", List.of(" # ", "#/#", " / "),
+            "aether:gravitite_hoe", List.of("#/#", " / "), "aether:zanite_hoe", List.of("#/#", " / "),
+            "born_in_chaos_v1:great_reaper_ax_k", List.of("aaa", "bab", " b "), "born_in_chaos_v1:intoxicating_dagger_k", List.of(" a ", "aba", " c "),
+            "born_in_chaos_v1:nightmare_scythe_k", List.of("aba", " c ", " c ")));
+
+    static {
+        for (String tool : List.of("axe", "hoe", "pickaxe", "shovel", "sword")) {
+            CENTERED.put("panascraftrpgmod:the_king_of_the_abyss_" + tool + "_recipe", List.of("cbc", "ada", " e "));
+        }
+    }
 
     private DataEdits() {
     }
@@ -64,11 +77,21 @@ public final class DataEdits {
             });
         }
         files.replaceAll((id, json) -> {
+            List<String> centered = recipes ? CENTERED.get(id.toString()) : null;
+            if (centered != null && json.isJsonObject() && json.getAsJsonObject().has("pattern")) {
+                JsonArray rows = new JsonArray();
+                centered.forEach(rows::add);
+                json.getAsJsonObject().add("pattern", rows);
+                return json;
+            }
             if (id.getNamespace().equals("ars_nouveau") && id.getPath().startsWith("battlemage_")) {
                 return JsonParser.parseString(json.toString().replace("\"minecraft:diamond_", "\"testamentodelacarne:sapphire_")); // tambien en el aparato va con zafiro
             }
             if (id.getNamespace().equals("ars_nouveau") && (id.getPath().startsWith("arcanist_") || id.getPath().startsWith("sorcerer_"))) {
                 return JsonParser.parseString(json.toString().replace("\"ars_nouveau:magebloom_fiber\"", "\"testamentodelacarne:fragmento_de_memoria\"")); // como en la mesa
+            }
+            if (!recipes && id.toString().equals("born_in_chaos_v1:blocks/dark_metal_deposit")) {
+                return JsonParser.parseString(json.toString().replace("\"born_in_chaos_v1:pieceofdarkmetal\"", "\"tcorigenes:raw_dark_metal\"")); // en bruto, como los metales comunes
             }
             if (!id.getNamespace().equals("valoria")) {
                 return json;

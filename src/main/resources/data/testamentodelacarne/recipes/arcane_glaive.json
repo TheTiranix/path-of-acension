@@ -2,11 +2,11 @@
   "type": "testamentodelacarne:tier3_shaped",
   "category": "equipment",
   "pattern": [
-    "   MM",
-    "  MMM",
+    " M M ",
+    " MMM ",
     " MSM ",
-    " S   ",
-    "SE   "
+    "  S  ",
+    "  E  "
   ],
   "key": {
     "M": {

@@ -141,7 +141,13 @@ public final class RealmSky extends DimensionSpecialEffects {
 
     @Override
     public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, LightTexture lightTexture, double camX, double camY, double camZ) {
-        return true;
+        return kind != Kind.ASHEN_REALM; // ahi llueve en el oasis: lo dibuja el juego, que mira el bioma de cada lugar
+    }
+
+    /** El lado oscuro de la Luna: 0 hasta los 2000 bloques hacia el este y 1 desde los 2200. Hacia el oeste no se llega nunca. */
+    private static float farSide() {
+        double x = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().x;
+        return (float) Mth.smoothstep(Mth.clamp((x - 2000.0) / 200.0, 0.0, 1.0));
     }
 
     /** block y sky: de 0 a 15, la luz de cada casillero de la tabla. */
@@ -157,10 +163,10 @@ public final class RealmSky extends DimensionSpecialEffects {
                 colors.mul(1.06F, 0.97F, 0.86F);
                 colors.add(0.21F * open + 0.02F, 0.165F * open + 0.018F, 0.115F * open + 0.015F);
             }
-            case LUNA -> { // sin aire no hay luz que rebote: o da el sol o esta negro
-                float hard = open * open * open * 0.98F;
-                colors.set(Math.max(colors.x * lit, hard), Math.max(colors.y * lit, hard * 0.985F), Math.max(colors.z * lit, hard * 0.97F));
-                colors.add(0.012F, 0.012F, 0.016F);
+            case LUNA -> { // un poco mas oscura que una noche del Overworld, y casi nada del lado oscuro
+                float hard = open * open * open * (1.0F - 0.95F * farSide());
+                colors.set(Math.max(colors.x * lit, hard * 0.115F), Math.max(colors.y * lit, hard * 0.118F), Math.max(colors.z * lit, hard * 0.19F));
+                colors.add(0.008F, 0.008F, 0.012F);
             }
             case ASHEN_REALM -> {
                 float day = day(level, partialTick) * open, night = (1.0F - day(level, partialTick)) * open;
@@ -189,8 +195,11 @@ public final class RealmSky extends DimensionSpecialEffects {
                 default -> {
                     stars.draw(pose, time);
                     RenderSystem.setShader(GameRenderer::getPositionTexShader);
-                    sprite(pose, 0, 2, -38.0F, 34.0F, 30.0F, 1.0F, false);
-                    sprite(pose, 1, 2, 128.0F, 47.0F, 26.0F, 1.0F, true);
+                    float near = 1.0F - farSide();
+                    if (near > 0.01F) { // del lado oscuro no se ven ni la Tierra ni el sol
+                        sprite(pose, 0, 2, -38.0F, 34.0F, 30.0F, near, false);
+                        sprite(pose, 1, 2, 128.0F, 47.0F, 26.0F, near, true);
+                    }
                 }
             }
         }

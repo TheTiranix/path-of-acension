@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.hell.MazoItem;
 import java.util.EnumSet;
+import java.util.Locale;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -95,6 +97,10 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     public String god() {
         return this.god;
+    }
+
+    public Deity deity() {
+        return Deity.valueOf(this.god.toUpperCase(Locale.ROOT));
     }
 
     // ---- animaciones (solo los dioses con modelo de Blockbench)

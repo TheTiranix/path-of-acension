@@ -139,6 +139,8 @@ public final class ElementalDamageIndicator {
             name = Tr.s("Tierra"); color = ChatFormatting.GOLD;
         } else if (element.equals(ModDamageTypes.AIR)) {
             name = Tr.s("Aire"); color = ChatFormatting.WHITE;
+        } else if (element.equals(ModDamageTypes.ELECTRIC)) {
+            name = Tr.s("Eléctrico"); color = ChatFormatting.DARK_AQUA;
         } else if (element.equals(ModDamageTypes.NATURAL)) {
             name = Tr.s("Natural"); color = ChatFormatting.GREEN;
         } else {

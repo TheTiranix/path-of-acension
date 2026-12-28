@@ -7,6 +7,7 @@ import com.tcorigenes.tcorigenes.ability.client.AbilityHudOverlay;
 import com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings;
 import com.tcorigenes.tcorigenes.block.ModBlocks;
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
+import com.tcorigenes.tcorigenes.client.AirSlashRenderer;
 import com.tcorigenes.tcorigenes.client.AnimaSpiritRenderer;
 import com.tcorigenes.tcorigenes.client.DamageDummyRenderer;
 import com.tcorigenes.tcorigenes.client.HudConfig;
@@ -175,6 +176,7 @@ public class TCOrigenes {
         RealmCreature.TYPES.forEach((species, type) ->
                 event.registerEntityRenderer(type.get(), context -> new GuardianRenderer<>(context, species.id, species.scale)));
         event.registerEntityRenderer(ModEntityTypes.METEOR.get(), MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.AIR_SLASH.get(), AirSlashRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), NoopRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
@@ -213,6 +215,7 @@ public class TCOrigenes {
             event.accept(ModItems.ORBE_DE_ORIGENES);
             RealmBlocks.ITEMS.forEach(item -> event.accept(item));
             event.accept(ModItems.RAW_BLACK_STEEL);
+            event.accept(ModItems.RAW_DARK_METAL);
             RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));

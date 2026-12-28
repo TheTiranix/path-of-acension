@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage.event;
 
+import com.tcorigenes.tcorigenes.boss.GodBossEntity;
+import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.ClimateImmunity;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.RacialElemental;
@@ -33,19 +35,21 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * Maneja los 9 elementos: esquive/critico/resistencia base (como antes) mas el efecto propio
+ * Maneja los 10 elementos: esquive/critico/resistencia base (como antes) mas el efecto propio
  * de cada uno. Fuego/lunar/natural se resuelven con mecanicas vanilla (fuego, wither, veneno
  * escalonado) leyendo el daño de ESE golpe. Hielo y ender aplican un debuff (velocidad / armadura)
  * que hay que ir re-calculando con el tiempo (ver ElementalStackManager). Agua acumula stack y
- * se lee al curar (ver onLivingHeal). Tierra y aire son "procs" con cooldown propio por atacante
- * (stun y rayo, ver ElementalProcCooldowns), no debuffs acumulables.
+ * se lee al curar (ver onLivingHeal). Tierra y electrico son "procs" con cooldown propio por atacante
+ * (stun y rayo, ver ElementalProcCooldowns), no debuffs acumulables. Aire lanza un corte (AirSlashEntity).
  * Fuego/luz/agua/lunar ademas tienen bonus de daño fijo contra ciertos tags de enemigo.
  */
 @EventBusSubscriber(modid = "elementaldamage")
@@ -58,7 +62,8 @@ public class ElementalDamageEvents {
             ModDamageTypes.LUNAR, () -> ModAttributes.RESIST_LUNAR,
             ModDamageTypes.ENDER_ELEMENTAL, () -> ModAttributes.RESIST_ENDER,
             ModDamageTypes.EARTH, () -> ModAttributes.RESIST_EARTH,
-            ModDamageTypes.AIR, () -> ModAttributes.RESIST_AIR
+            ModDamageTypes.AIR, () -> ModAttributes.RESIST_AIR,
+            ModDamageTypes.ELECTRIC, () -> ModAttributes.RESIST_ELECTRIC
     );
 
     @SubscribeEvent
@@ -104,7 +109,6 @@ public class ElementalDamageEvents {
             if (!PendingElementalHits.suppressEffect) {
                 applyOnHitEffect(target, attacker, elementKey, baseDamage);
             }
-            ElementalDamageIndicator.show(target, elementKey, event.getAmount());
         } else {
             // No es uno de nuestros 9 tipos (golpe normal de jugador o de mob): si quien pega es
             // un mob con afinidad, le agrega un daño elemental APARTE (ver MobElementalAttackHandler);
@@ -116,7 +120,19 @@ public class ElementalDamageEvents {
             if (attacker instanceof FactionNpcEntity npc) {
                 RacialElemental.apply(event, npc);
             }
+            if (attacker instanceof GodBossEntity god) {
+                RacialElemental.applyGod(event, god);
+            }
             MobElementalAttackHandler.applyExtraElementalDamage(target, event.getSource(), baseDamage);
+        }
+    }
+
+    /** El cartel sale con lo que baja de verdad: despues de la armadura, la dureza, las resistencias, los encantamientos y los efectos. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFinalDamage(LivingDamageEvent event) {
+        ResourceKey<DamageType> element = event.getSource().typeHolder().unwrapKey().orElse(null);
+        if (element != null && ModDamageTypes.ALL.contains(element) && !event.getEntity().level().isClientSide()) {
+            ElementalDamageIndicator.show(event.getEntity(), element, event.getAmount());
         }
     }
 
@@ -265,7 +281,11 @@ public class ElementalDamageEvents {
             }
         } else if (element.equals(ModDamageTypes.AIR)) {
             if (attacker != null) {
-                applyAirLightning(target, attacker, ElementalDamageWindow.record(
+                AirSlashEntity.slash(attacker, target, baseDamage);
+            }
+        } else if (element.equals(ModDamageTypes.ELECTRIC)) {
+            if (attacker != null) {
+                applyLightning(target, attacker, ElementalDamageWindow.record(
                         attacker.getUUID(), target.getUUID(), element, baseDamage, target.level().getGameTime()));
             }
         }
@@ -303,15 +323,15 @@ public class ElementalDamageEvents {
         return wasOff;
     }
 
-    /** Aire: invoca un rayo (solo visual/sonido, sin el daño/fuego vanilla) que hace 5 de daño
-     *  cada 10 de daño base de aire (tope 50), como golpe elemental aparte (PendingElementalHits).
+    /** Electrico: invoca un rayo (solo visual/sonido, sin el daño/fuego vanilla) que hace 5 de daño
+     *  cada 10 de daño base electrico (tope 50), como golpe elemental aparte (PendingElementalHits).
      *  Cooldown de 10s por atacante. */
-    private static void applyAirLightning(LivingEntity target, LivingEntity attacker, float baseDamage) {
+    private static void applyLightning(LivingEntity target, LivingEntity attacker, float baseDamage) {
         if (attacker instanceof Player lightningPlayer && lightningPlayer.getPersistentData().getBoolean(LIGHTNING_OFF)) {
             return; // el jugador apago el rayo al golpear (tecla K)
         }
         long now = target.level().getGameTime();
-        if (!ElementalProcCooldowns.isReady(attacker, ElementalProcCooldowns.Kind.AIR, now)) {
+        if (!ElementalProcCooldowns.isReady(attacker, ElementalProcCooldowns.Kind.ELECTRIC, now)) {
             return;
         }
         float boltDamage = Math.min(baseDamage * 0.5F, 50.0F);
@@ -326,8 +346,8 @@ public class ElementalDamageEvents {
                 serverLevel.addFreshEntity(bolt);
             }
         }
-        PendingElementalHits.queue(target, attacker, ModDamageTypes.AIR, boltDamage, now + PendingElementalHits.SAFE_DELAY_TICKS);
-        ElementalProcCooldowns.startCooldown(attacker, ElementalProcCooldowns.Kind.AIR, now + 10 * 20);
+        PendingElementalHits.queue(target, attacker, ModDamageTypes.ELECTRIC, boltDamage, now + PendingElementalHits.SAFE_DELAY_TICKS);
+        ElementalProcCooldowns.startCooldown(attacker, ElementalProcCooldowns.Kind.ELECTRIC, now + 10 * 20);
     }
 
     /** Reduce toda curacion (natural, pociones, robo de vida) segun el stack de agua acumulado. */

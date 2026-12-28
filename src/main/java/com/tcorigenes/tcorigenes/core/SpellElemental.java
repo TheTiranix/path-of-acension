@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * Los hechizos de Iron's Spellbooks entran en el sistema de daño elemental (diseño de la magia): cada escuela de magia pega con el elemento
- * del pack (fuego, hielo, rayo = aire, sagrado = luz, ender, naturaleza). Sangre, eldritch y evocacion no tienen elemento y quedan como estan.
+ * del pack (fuego, hielo, rayo = electrico, sagrado = luz, ender, naturaleza). Sangre, eldritch y evocacion no tienen elemento y quedan como estan.
  * Reglas, iguales que para las armas: con el Prisma Convertidor todo el golpe pasa a su elemento; si la raza tiene un elemento propio solo
  * se convierten los hechizos de ese elemento (los demas pegan como daño magico normal, sin elemental: no se anulan para no dejar inutil al mago).
  */
@@ -23,7 +23,7 @@ public final class SpellElemental {
     private static final Map<String, ResourceKey<DamageType>> SCHOOLS = Map.of(
             "fire_magic", ModDamageTypes.FIRE_ELEMENTAL,
             "ice_magic", ModDamageTypes.ICE,
-            "lightning_magic", ModDamageTypes.AIR,
+            "lightning_magic", ModDamageTypes.ELECTRIC,
             "holy_magic", ModDamageTypes.LIGHT,
             "ender_magic", ModDamageTypes.ENDER_ELEMENTAL,
             "nature_magic", ModDamageTypes.NATURAL);

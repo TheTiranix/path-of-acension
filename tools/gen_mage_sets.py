@@ -43,14 +43,17 @@ for piece in PIECES:
     # Ars Nouveau en la mesa comun: lo mismo que pedia el aparato, y la Battlemage con piezas de zafiro
     for mage, base in (('sorcerer', 'minecraft:golden_'), ('arcanist', 'minecraft:iron_'), ('battlemage', f'{MOD}:sapphire_')):
         shaped(f'{mage}_{piece}', f'ars_nouveau:{mage}_{ARS[piece]}', [' F ', 'FXF', ' F '], F='ars_nouveau:magebloom_fiber' if mage == 'battlemage' else 'testamentodelacarne:fragmento_de_memoria', X=base + piece)
-    write(os.path.join(RECIPES, f'wandering_magician_{piece}.json'), {
-        'type': 'minecraft:crafting_shapeless', 'category': 'equipment', 'result': {'item': f'{IRON}:wandering_magician_{piece}'},
-        'ingredients': [{'item': f'minecraft:leather_{piece}'}, {'item': f'{IRON}:arcane_essence'}, {'item': 'minecraft:gold_ingot'}, {'item': 'minecraft:gold_ingot'}, {'tag': SILVER[1:]}]})
+    shaped(f'wandering_magician_{piece}', f'{IRON}:wandering_magician_{piece}', [' E ', 'GXG', ' S '], E=f'{IRON}:arcane_essence', G='minecraft:gold_ingot', S=SILVER, X=f'minecraft:leather_{piece}')
     # la Battlemage de gravitite, igual que la de netherite; de una sale la Cryomancer y de la otra la Shadow-Walker, en la mesa de nivel 3
     shaped(f'gravitite_mage_{piece}', f'{MOD}:gravitite_mage_{piece}', [' N ', 'NXN', ' N '], N=f'{MOD}:gravitite_ingot',
            X=(f'{MOD}:dark_chainmail_{piece}', f'born_in_chaos_v1:nightmare_mantleofthe_night_{piece}'))
     shaped(f'cryomancer_{piece}', f'{IRON}:cryomancer_{piece}', [' R ', 'NXN', ' N '], True, R=f'{IRON}:ice_rune', N=f'{MOD}:wintry_ingot', X=f'{MOD}:gravitite_mage_{piece}')
     shaped(f'shadowwalker_{piece}', f'{IRON}:shadowwalker_{piece}', [' R ', 'NXN', ' N '], True, R=f'{MOD}:lunar_rune', N='twilightforest:fiery_ingot', X=f'{IRON}:netherite_mage_{piece}')
+    # la pieza en el centro, su runa arriba y cuatro lingotes en las esquinas
+    shaped(f'archevoker_{piece}', f'{IRON}:archevoker_{piece}', ['NRN', ' X ', 'N N'], True, R=f'{IRON}:evocation_rune', N=f'{MOD}:wintry_ingot', X=f'{MOD}:gravitite_mage_{piece}')
+    shaped(f'electromancer_{piece}', f'{IRON}:electromancer_{piece}', ['NRN', ' X ', 'N N'], True, R=f'{IRON}:lightning_rune', N='twilightforest:fiery_ingot', X=f'{IRON}:netherite_mage_{piece}')
+    for old in ('electromancer_to_archevoker', 'netherite_mage_to_archevoker', 'pyromancer_to_electromancer'):
+        drop(f'is_{old}_{piece}')
     drop(f'cryomancer_upgrade_{piece}')
     drop(f'is_cryomancer_to_shadowwalker_{piece}')
 # con un poco de dark metal; por eso piden la mesa de nivel 2

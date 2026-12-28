@@ -45,6 +45,8 @@ public class ModItems {
     public static final RegistryObject<Item> MAZO_DE_MINOS = ITEMS.register("mazo_de_minos", MazoItem::new);
     /** Lo que suelta el mineral de acero negro de la Luna. */
     public static final RegistryObject<Item> RAW_BLACK_STEEL = ITEMS.register("raw_black_steel", () -> new Item(new Item.Properties()));
+    /** Lo que sueltan las menas de dark metal: la nuestra del End y la de Born in Chaos. */
+    public static final RegistryObject<Item> RAW_DARK_METAL = ITEMS.register("raw_dark_metal", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> PLUMA_DE_ALECTO = ITEMS.register("pluma_de_alecto", PlumaItem::new);
 
     /** Lo que se junta a mano al empezar (ver core.BareHands) y el hacha que se arma con eso. */

@@ -75,6 +75,12 @@ public final class AshenWind {
             double hard = (push - AshenWeather.LIFTS) / (1.0 - AshenWeather.LIFTS), high = player.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ());
             double rise = (0.16 + 0.30 * hard) * Mth.clamp(1.0 - high / (4.0 + 8.0 * hard), -0.2, 1.0);
             move = new Vec3(move.x, Math.max(move.y, Math.min(rise, move.y + 0.14)), move.z);
+        } else if (push > 0.3 && !player.onGround() && move.y < -0.10) {
+            move = new Vec3(move.x, Math.max(move.y, -0.10), move.z); // entre rafagas lo sostiene: sigue de viaje en vez de caer y frenarse
+        }
+        if (push > 1.0) { // la extrema lo revolea como a una hoja
+            double turn = player.tickCount * 0.21;
+            move = move.add(way.z * 0.09 * Math.sin(turn), 0.05 * Math.sin(turn * 1.7), -way.x * 0.09 * Math.sin(turn));
         }
         player.setDeltaMovement(move);
     }
@@ -82,7 +88,7 @@ public final class AshenWind {
     @SubscribeEvent
     public static void onFog(ViewportEvent.RenderFog event) {
         if (storm > 0.02F && event.getMode() == FogRenderer.FogMode.FOG_TERRAIN && event.getType() == FogType.NONE) {
-            float far = Mth.lerp(Mth.sqrt(storm), event.getFarPlaneDistance(), 26.0F);
+            float far = Mth.lerp(Mth.sqrt(Math.min(1.0F, storm)), event.getFarPlaneDistance(), storm > 1.0F ? 18.0F : 26.0F);
             event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.1F));
             event.setFarPlaneDistance(far);
             event.setCanceled(true); // asi se aplica lo de arriba

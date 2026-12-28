@@ -18,7 +18,7 @@ public final class SyntheticShape extends Realm {
     public static final SyntheticShape REALM = new SyntheticShape();
 
     private static final short SCRAP = own("scrap_ground"), RUST = own("rusted_plating"), ALLOY = own("alloy_plating"), HAZARD = own("hazard_plating"), GRATE = own("vent_grate"), TREAD = own("circuit_board");
-    private static final short BRASS = own("brass_plating"), GEAR = own("gear_casing"), BRICK = own("sooty_bricks"), AMBER = own("neon_amber"), CYAN = own("neon_cyan"), CORE = own("tesla_core");
+    private static final short BRASS = own("brass_plating"), GEAR = own("gear_casing"), BRICK = own("sooty_bricks"), AMBER = own("neon_amber"), CYAN = own("neon_cyan"), PINK = own("neon_magenta"), CORE = own("tesla_core");
     private static final short COIL = own("tesla_coil[axis=y]"), WIRE = own("wire_sprout[waterlogged=false]"), REBAR = own("rebar[waterlogged=false]");
     private static final short BEDROCK = id("bedrock"), BLACK = id("black_concrete"), IRON = id("polished_blackstone"), COPPER = id("cut_copper"), OXIDE = id("weathered_cut_copper"), CHAIN = id("chain[axis=y]"), PLANK = id("dark_oak_planks");
     private static final short BARS = id("iron_bars"), GLASS = id("tinted_glass"), MAGMA = id("magma_block"), CHEST = id("chest[facing=north]"), DEEP = id("deepslate"), BURNT = id("blackstone"), BELL = id("bell[attachment=ceiling,facing=north]");
@@ -255,12 +255,19 @@ public final class SyntheticShape extends Realm {
         if (!side && Math.abs(u) <= wide && v <= tall) {
             return HeavenCanvas.AIR;
         }
+        short neon = (s >>> 5 & 1) == 0 ? PINK : AMBER; // el celeste no: con ese se hace el lingote de neon
+        if (!side && Math.abs(u) <= wide && v == tall + 1 && px > x == ((s >>> 9 & 1) == 0)) {
+            return neon; // el dintel de una de las dos puertas
+        }
         if (!side && Math.abs(u) <= wide + 1 && v <= tall + 1) {
             return HAZARD;
         }
         double arch = h - 4 + Math.sqrt(Math.max(0, 9 - (bay - 4) * (bay - 4))) - 3;
         if (noise(px / 7.0 + py / 8.0, pz / 7.0, s & 4095) > 0.72) {
             return HeavenCanvas.AIR; // se vino abajo
+        }
+        if (side && v == h - 1 && bay > 1 && bay < 7 && (hash(Math.floorDiv(u + 4, 8), s, pz > z ? 1 : 2) & 7) == 0) {
+            return neon; // algun tubo suelto en el friso
         }
         if (v >= 3 && v <= arch && bay > 1 && bay < 7 && (side || Math.abs(u) > wide + 2)) {
             return bay == 4 || Math.floorMod(v, 5) == 0 ? ALLOY : (hash(px, py, pz) & 7) < 3 ? HeavenCanvas.AIR : GLASS;

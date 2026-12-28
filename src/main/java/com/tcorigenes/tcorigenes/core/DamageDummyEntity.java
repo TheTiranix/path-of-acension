@@ -74,6 +74,7 @@ public class DamageDummyEntity extends Mob {
         if (path.contains("ice")) return "hielo";
         if (path.contains("earth")) return "tierra";
         if (path.contains("air")) return "aire";
+        if (path.contains("electric")) return "eléctrico";
         if (path.contains("natural")) return "natural";
         return path;
     }

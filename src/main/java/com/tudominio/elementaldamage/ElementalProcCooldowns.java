@@ -7,16 +7,16 @@ import java.util.UUID;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Cooldowns por atacante para los procs de Tierra (stun) y Aire (rayo): "la cuenta para poder
+ * Cooldowns por atacante para los procs de Tierra (stun) y Electrico (rayo): "la cuenta para poder
  * activarse comienza con el primer golpe acertado, y tenes que esperar x tiempo para que vuelva
  * a activarse" (documento). Tambien guarda que victimas estan actualmente stuneadas por Tierra,
  * para poder bloquearles el ataque (ver ModEvents#onAttackEntity).
  */
 public final class ElementalProcCooldowns {
-    public enum Kind { EARTH, AIR }
+    public enum Kind { EARTH, ELECTRIC }
 
     private static final Map<UUID, Long> EARTH_COOLDOWN = new HashMap<>();
-    private static final Map<UUID, Long> AIR_COOLDOWN = new HashMap<>();
+    private static final Map<UUID, Long> ELECTRIC_COOLDOWN = new HashMap<>();
     private static final Map<UUID, Long> STUNNED_UNTIL = new HashMap<>();
 
     private ElementalProcCooldowns() {
@@ -32,7 +32,7 @@ public final class ElementalProcCooldowns {
     }
 
     private static Map<UUID, Long> cooldownMap(Kind kind) {
-        return kind == Kind.EARTH ? EARTH_COOLDOWN : AIR_COOLDOWN;
+        return kind == Kind.EARTH ? EARTH_COOLDOWN : ELECTRIC_COOLDOWN;
     }
 
     public static void markStunned(LivingEntity target, long untilTick) {

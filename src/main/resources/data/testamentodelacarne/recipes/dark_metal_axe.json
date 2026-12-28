@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "MM",
-    "MS",
-    " S"
+    " M ",
+    "MSM",
+    " S "
   ],
   "key": {
     "M": {

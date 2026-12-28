@@ -21,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public class ElementalConverterItem extends Item {
     public static final String[] ELEMENTS = {"", "fire_elemental", "water_elemental", "light", "lunar", "ender_elemental",
-            "ice", "earth", "air", "natural"};
-    public static final String[] NAMES = {"Ninguno", "Fuego", "Agua", "Luz", "Lunar", "Ender", "Hielo", "Tierra", "Aire", "Natural"};
+            "ice", "earth", "air", "natural", "electric"};
+    public static final String[] NAMES = {"Ninguno", "Fuego", "Agua", "Luz", "Lunar", "Ender", "Hielo", "Tierra", "Aire", "Natural", "Eléctrico"};
 
     public static Component nameOf(int index) {
         return Component.translatable("pa.el." + index);

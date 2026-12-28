@@ -2,11 +2,11 @@
   "type": "testamentodelacarne:tier3_shaped",
   "category": "equipment",
   "pattern": [
-    "    A",
-    "  CA ",
+    "  A  ",
+    "  A  ",
     " CAC ",
-    " WC  ",
-    "W    "
+    " CWC ",
+    "  W  "
   ],
   "key": {
     "A": {

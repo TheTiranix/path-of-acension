@@ -161,6 +161,7 @@ public final class WeaponBalance {
     static final ResourceKey<DamageType> ICE = ModDamageTypes.ICE;
     static final ResourceKey<DamageType> EARTH = ModDamageTypes.EARTH;
     static final ResourceKey<DamageType> AIR = ModDamageTypes.AIR;
+    static final ResourceKey<DamageType> ELECTRIC = ModDamageTypes.ELECTRIC;
     static final ResourceKey<DamageType> NATURAL = ModDamageTypes.NATURAL;
 
     /** Durabilidad de cada pieza de gravitite / netherite / valkyrie / phoenix: el ancla del resto. */
@@ -338,7 +339,7 @@ public final class WeaponBalance {
         w("aether:zanite_sword").dmg(6.5); // zanite = osmium
         group("aether:zanite_sword", 6.5, "aether:zanite_axe", "aether:zanite_pickaxe", "aether:zanite_shovel", "aether:zanite_hoe");
         w("aether:holy_sword").dmg(11.5).el(LIGHT, 15);
-        w("aether:lightning_sword").dmg(15).el(AIR, 4).el(LIGHT, 7.5);
+        w("aether:lightning_sword").dmg(15).el(ELECTRIC, 4).el(LIGHT, 7.5);
         w("aether:valkyrie_lance").dmg(17).speed(1.5).reach(3.5).two().el(LIGHT, 5.5);
         w("aether:hammer_of_kingbdogz").dmg(17).el(LIGHT, 5.5);
         w("aether:pig_slayer").dmg(19).el(LIGHT, 4).el(EARTH, 4);
@@ -365,7 +366,7 @@ public final class WeaponBalance {
         w("cataclysm:gauntlet_of_maelstrom").dmg(300).el(ENDER, 200);
         w("mowziesmobs:wrought_axe").two(); // el Axe of a Thousand Metals es la wrought_axe
         w("cataclysm:wrath_of_the_desert").dmg(25000).perProjectile().cycle(LUNAR, N, AIR);
-        w("celestisynth:rainfall_serenity").dmg(120000).shot().cycle(AIR, LIGHT, N, N);
+        w("celestisynth:rainfall_serenity").dmg(120000).shot().cycle(ELECTRIC, LIGHT, N, N);
         w("celestisynth:aquaflora").dmg(180000).speed(3).cycle(NATURAL, WATER, N, N);
         w("celestisynth:breezebreaker").dmg(180000).speed(3).cycle(AIR, NATURAL, N, N);
         w("celestisynth:solaris").dmg(200000).speed(2.7).cycle(FIRE, LUNAR, N, N);
@@ -432,8 +433,8 @@ public final class WeaponBalance {
         w("sculkhorde:blade_of_purity").dmg(40).el(LIGHT, 20);
         w("alexscaves:extinction_spear").dmg(70).el(NATURAL, 30);
         w("mutantmonsters:hulk_hammer").dmg(40).el(LUNAR, 20);
-        // Mutants Buff: Charged Hammer y Flame Burst Hammer (upgraded_hulk_hammer): 45 de daño y 20 de aire.
-        w("mutantsbuff:charged_hammer").dmg(45).el(AIR, 20);
+        // Mutants Buff: Charged Hammer (electrico) y Flame Burst Hammer (upgraded_hulk_hammer, aire): 45 de daño y 20 elemental.
+        w("mutantsbuff:charged_hammer").dmg(45).el(ELECTRIC, 20);
         w("mutantsbuff:upgraded_hulk_hammer").dmg(45).el(AIR, 20);
         w("naturesaura:depth_sword").dmg(14).el(LUNAR, 4);
         SPECS.get(rl("mowziesmobs:wrought_axe")).dmg(600).el(EARTH, 300);
@@ -662,9 +663,9 @@ public final class WeaponBalance {
             // Neptune (Aether): 5 casco y botas, 10 pechera, 8 pantalones, 3 de tenacidad por pieza.
             double neptuneDefense = times(piece, 3.0);
             ARMOR_FIXED.put(rl("aether:neptune_" + piece), new ArmorFixed(neptuneDefense, 3, scaledDurability(neptuneDefense, 3, defense), rl("minecraft:diamond_" + piece)));
-            // Yeti (Twilight Forest): el doble del diamante y 1 mas por pieza, con 5 de tenacidad; 10% de resistencia al retroceso por
+            // Yeti (Twilight Forest): cuatro veces el diamante, con 7 de tenacidad; 10% de resistencia al retroceso por
             // pieza e inmunidad al frio con el set completo (ver YetiArmor y ClimateImmunity).
-            exact("twilightforest:yeti_" + piece, piece, times(piece, 2.0) + 1.0, 5, defense);
+            exact("twilightforest:yeti_" + piece, piece, times(piece, 4.0), 7, defense);
             // Arctic (Twilight Forest): el doble del diamante, con su tenacidad.
             exact("twilightforest:arctic_" + piece, piece, times(piece, 2.0), 2, defense);
             // Naga: tres veces el diamante (casco y botas son nuestros, ver NagaArmorItem).
@@ -688,14 +689,10 @@ public final class WeaponBalance {
                 ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(times(piece, 6.0), 12, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
                 EXACT_DURABILITY.add(rl(set + piece));
             }
-            // Dragon scale armor (Ice and Fire, todos los colores): iguales a las de fiery (2.5 veces el diamante, 5 de tenacidad,
-            // 2500 usos).
-            double dragonDefense = diamondDefenseOf(piece) * 2.5;
+            // Dragon scale armor (Ice and Fire, todos los colores): 25 veces el diamante y 20 de tenacidad.
             for (String color : new String[] {"amythest", "black", "blue", "bronze", "copper", "electric", "gray", "green",
                     "red", "sapphire", "silver", "white"}) {
-                ARMOR_FIXED.put(rl("iceandfire:armor_" + color + "_" + piece),
-                        new ArmorFixed(dragonDefense, 5, GRAVITITE_DURABILITY + 1000, rl("minecraft:diamond_" + piece)));
-                EXACT_DURABILITY.add(rl("iceandfire:armor_" + color + "_" + piece));
+                exact("iceandfire:armor_" + color + "_" + piece, piece, times(piece, 25.0), 20, defense);
             }
             // Armaduras "como" otra (diamante / netherite): tambien igualan su durabilidad (nunca la bajan, ver ArmorDurability)
             for (String set : new String[] {"twilightforest:steeleaf_"}) {
@@ -836,12 +833,12 @@ public final class WeaponBalance {
             };
             ARMOR_FIXED.put(rl("mekanism:" + mekHazmat), new ArmorFixed(1, Double.NaN, -1, rl("minecraft:diamond_" + piece)));
             ARMOR_FIXED.put(rl("alexscaves:hazmat_" + (piece.equals("helmet") ? "mask" : piece)), new ArmorFixed(1, Double.NaN, -1, rl("minecraft:diamond_" + piece)));
-            // Netherite Battlemage (Iron's Spellbooks, netherite_mage_*): valores fijos propios + 4 de tenacidad de armadura.
+            // Netherite Battlemage (Iron's Spellbooks, netherite_mage_*): valores fijos propios + 6 de tenacidad de armadura.
             // La Battlemage normal de Ars Nouveau NO se toca: usa los valores por defecto del mod.
             double battlemageDefense = times(piece, 4.0) - 2.0;
-            ARMOR_FIXED.put(rl("irons_spellbooks:netherite_mage_" + piece), new ArmorFixed(battlemageDefense, 4, scaledDurability(battlemageDefense, 4, defense), rl("minecraft:diamond_" + piece)));
+            exact("irons_spellbooks:netherite_mage_" + piece, piece, battlemageDefense, 6, defense);
             // Gravitite Battlemage (nuestra): igual que la de netherite.
-            ARMOR_FIXED.put(rl("testamentodelacarne:gravitite_mage_" + piece), new ArmorFixed(battlemageDefense, 4, scaledDurability(battlemageDefense, 4, defense), rl("minecraft:diamond_" + piece)));
+            exact("testamentodelacarne:gravitite_mage_" + piece, piece, battlemageDefense, 6, defense);
             // Iron's Spellbooks (armaduras de mago, ligeras): un poco menos que la alternativa pesada de su nivel (ver LEVELS en add_irons.py).
             ARMOR_FIXED.put(rl("irons_spellbooks:cultist_" + piece), new ArmorFixed(times(piece, 1.2) - 0.5, Double.NaN,
                     scaledDurability(times(piece, 1.2) - 0.5, 0, defense), rl("minecraft:diamond_" + piece)));
@@ -852,15 +849,15 @@ public final class WeaponBalance {
                     scaledDurability(times(piece, 1.6) - 1.0, 0, defense), rl("minecraft:diamond_" + piece)));
             ARMOR_FIXED.put(rl("irons_spellbooks:pyromancer_" + piece), new ArmorFixed(times(piece, 1.6) - 1.0, Double.NaN,
                     scaledDurability(times(piece, 1.6) - 1.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            // Cryomancer y Shadow-Walker: 5.5 veces el diamante; se hacen con la Gravitite y la Netherite Battlemage.
-            exact("irons_spellbooks:cryomancer_" + piece, piece, times(piece, 5.5), 4, defense);
-            exact("irons_spellbooks:shadowwalker_" + piece, piece, times(piece, 5.5), 4, defense);
-            ARMOR_FIXED.put(rl("irons_spellbooks:electromancer_" + piece), new ArmorFixed(times(piece, 4.0) - 2.0, Double.NaN,
-                    scaledDurability(times(piece, 4.0) - 2.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            // Archevoker: protege como la Electromancer; lo suyo es la magia (ver SetSpellPower).
-            ARMOR_FIXED.put(rl("irons_spellbooks:archevoker_" + piece), new ArmorFixed(times(piece, 4.0) - 2.0, Double.NaN,
-                    scaledDurability(times(piece, 4.0) - 2.0, 0, defense), rl("minecraft:diamond_" + piece)));
-            EXACT_DURABILITY.add(rl("irons_spellbooks:archevoker_" + piece));
+            // Cryomancer y Shadow-Walker: 5.5 veces el diamante y 8 de tenacidad; se hacen con la Gravitite y la Netherite Battlemage.
+            exact("irons_spellbooks:cryomancer_" + piece, piece, times(piece, 5.5), 8, defense);
+            exact("irons_spellbooks:shadowwalker_" + piece, piece, times(piece, 5.5), 8, defense);
+            // Electromancer y Archevoker: 4.5 veces el diamante, con la tenacidad que ya traen (la magia: ver SetSpellPower).
+            for (String set : new String[] {"electromancer_", "archevoker_"}) {
+                ARMOR_FIXED.put(rl("irons_spellbooks:" + set + piece), new ArmorFixed(times(piece, 4.5), Double.NaN,
+                        scaledDurability(times(piece, 4.5), 0, defense), rl("minecraft:diamond_" + piece)));
+                EXACT_DURABILITY.add(rl("irons_spellbooks:" + set + piece));
+            }
             // Myrmex (Ice and Fire): valores fijos propios, ambas variantes (desierto y jungla).
             double myrmexDefense = switch (piece) {
                 case "helmet" -> 2.5;

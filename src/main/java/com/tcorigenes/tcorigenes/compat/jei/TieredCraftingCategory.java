@@ -63,13 +63,15 @@ public class TieredCraftingCategory implements IRecipeCategory<CraftingRecipe> {
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, CraftingRecipe recipe, IFocusGroup focuses) {
         List<Ingredient> ingredients = recipe.getIngredients();
-        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : this.grid;
+        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : Math.min(this.grid, (int) Math.ceil(Math.sqrt(ingredients.size())));
+        int height = (ingredients.size() + width - 1) / Math.max(1, width);
+        int left = 2 + (this.grid - width) / 2 * 18, top = 2 + (this.grid - height) / 2 * 18; // en el medio de la mesa
         for (int i = 0; i < ingredients.size(); i++) {
             Ingredient ingredient = ingredients.get(i);
             if (ingredient.isEmpty()) {
                 continue;
             }
-            builder.addSlot(RecipeIngredientRole.INPUT, 2 + (i % width) * 18, 2 + (i / width) * 18)
+            builder.addSlot(RecipeIngredientRole.INPUT, left + (i % width) * 18, top + (i / width) * 18)
                     .addIngredients(ingredient);
         }
         var level = Minecraft.getInstance().level;

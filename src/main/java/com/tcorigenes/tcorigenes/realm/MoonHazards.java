@@ -117,8 +117,8 @@ public final class MoonHazards {
                 player.displayClientMessage(Component.translatable("pa.msg.moon.meteors").withStyle(ChatFormatting.GOLD), true);
                 player.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.AMBIENT, 0.8F, 0.5F);
             }
-            if (from >= 0 && now - from > 60 && random.nextInt(12) == 0) {
-                boolean aimed = random.nextInt(8) == 0; // la mayoria cae alrededor; alguno, casi encima
+            if (from >= 0 && now - from > 60 && random.nextInt(4) == 0) {
+                boolean aimed = random.nextInt(16) == 0; // la mayoria cae alrededor; alguno, casi encima
                 fall(level, player, aimed ? 5 : 52, aimed ? 0 : 6, from);
             } else if (from < 0 && random.nextInt(1400) == 0) {
                 fall(level, player, 130, 60, now); // cada tanto, uno suelto a lo lejos
@@ -136,7 +136,9 @@ public final class MoonHazards {
         }
         Vec3 to = new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
         double side = HellShape.rand((int) (shower / 20), 3) * Mth.TWO_PI + 0.15 * random.nextGaussian();
-        float size = 0.6F + 1.6F * (float) Math.pow(random.nextDouble(), 2.5);
+        double luck = random.nextDouble(), more = random.nextDouble();
+        // casi todos chicos; uno de cada quince, mediano; uno de cada ochenta, gigante, que revienta mas que una TNT
+        float size = (float) (luck < 0.0125 ? 5.0 + 2.0 * more : luck < 0.08 ? 2.4 + 1.0 * more : 0.6 + 1.0 * more * more);
         MeteorEntity.drop(level, to.add(70 * Math.cos(side), 105, 70 * Math.sin(side)), to, 1.9 + 0.5 * random.nextDouble(), size);
     }
 }

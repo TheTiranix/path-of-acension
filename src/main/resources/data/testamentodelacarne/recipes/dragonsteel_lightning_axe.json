@@ -3,10 +3,9 @@
   "category": "equipment",
   "pattern": [
     " MMM ",
-    " MMS ",
+    " MSM ",
     "  S  ",
-    "  S  ",
-    "     "
+    "  S  "
   ],
   "key": {
     "M": {

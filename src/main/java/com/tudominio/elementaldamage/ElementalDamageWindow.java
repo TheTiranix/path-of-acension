@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
 
 /**
- * Los efectos especiales de los daños elementales (aturdimiento de tierra, rayo de aire) ya no se
+ * Los efectos especiales de los daños elementales (aturdimiento de tierra, rayo electrico) ya no se
  * calculan con el daño de UN golpe sino con el daño elemental que ese atacante metio sobre ese
  * objetivo durante los ultimos 2 segundos (10 golpes chicos o 1 grande dan lo mismo), para premiar
  * el DPS de un arma rapida aunque pegue menos por golpe (pedido de alejandr0).

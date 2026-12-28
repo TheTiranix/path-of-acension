@@ -340,8 +340,8 @@ def dither(col, levels):
     return np.clip(np.rint(col / step + (BAYER[np.arange(h)[:, None] % 4, np.arange(w)[None] % 4] * 0.85)[..., None]) * step, 0, 255)
 
 
-def strands(dirs, seed, count):
-    """Tentaculos: ramas torcidas que bajan de lo alto y se afinan hacia el horizonte. Cada uno con su luz y el borde en sombra. count: cuantos troncos."""
+def strands(dirs, seed, count, joined=False):
+    """Tentaculos: ramas torcidas que bajan de lo alto y se afinan hacia el horizonte. Cada uno con su luz y el borde en sombra. count: cuantos troncos; joined: salen todos del mismo punto, arriba de todo."""
     alpha = [np.zeros((N, N)) for _ in dirs]
     shade = [np.zeros((N, N)) for _ in dirs]
     r = np.random.default_rng(seed)
@@ -380,7 +380,10 @@ def strands(dirs, seed, count):
             limb(*y)
     for k in range(count):
         a = 2 * np.pi * (k + r.uniform(-0.35, 0.35)) / count
-        limb(a, r.uniform(0.95, 1.35), r.uniform(0.016, 0.042), r.uniform(0.7, 1.5), 2, r.uniform(0.42, 1))
+        if joined:
+            limb(a, np.pi / 2 - 0.004, r.uniform(0.040, 0.052), r.uniform(1.35, 1.75), 2, r.uniform(0.42, 1))
+        else:
+            limb(a, r.uniform(0.95, 1.35), r.uniform(0.016, 0.042), r.uniform(0.7, 1.5), 2, r.uniform(0.42, 1))
     return alpha, shade
 
 
@@ -403,11 +406,11 @@ def main():
         dirs.append(d / np.linalg.norm(d, axis=-1, keepdims=True))
     # tint: el color del tentaculo en la sombra y en la luz
     only = sys.argv[1:] or ["heaven", "hell"]
-    for name, scene, rift, seed, count, tint in (("heaven", heaven, (0.35, 0.16, -1), 77, 4, ((3, 1, 6), (36, 30, 46))), ("hell", hell, (-0.8, 0.20, 0.6), 41, 17, ((2, 1, 3), (34, 31, 38)))):
+    for name, scene, rift, seed, count, tint in (("heaven", heaven, (0.35, 0.16, -1), 77, 4, ((1, 0, 2), (13, 10, 17))), ("hell", hell, (-0.8, 0.20, 0.6), 41, 17, ((1, 0, 1), (9, 7, 10)))):
         if name not in only:
             continue
         sky, web = np.zeros((2 * N, 3 * N, 3)), np.zeros((2 * N, 3 * N, 4))
-        alpha, shade = strands(dirs, seed, count)
+        alpha, shade = strands(dirs, seed, count, name == "heaven")
         for i, d in enumerate(dirs):
             y, x = i // 3 * N, i % 3 * N
             col, veil, arms = scene(d, unit(rift), 5)

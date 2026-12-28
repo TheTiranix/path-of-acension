@@ -27,6 +27,7 @@ import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 import net.minecraftforge.event.entity.player.SleepingLocationCheckEvent;
 import net.minecraftforge.event.entity.player.SleepingTimeCheckEvent;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -168,7 +169,7 @@ public final class SleepDebt {
     }
 
     /** Todo lo que lastima el jugador: cuerpo a cuerpo, a distancia o magia. Al final, para que cada golpe se descuente una sola vez. */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH) // antes que los numeros de daño
     public static void onDamage(LivingDamageEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer player && player != event.getEntity()) {
             double lost = WEAK[STAGES.getOrDefault(player.getUUID(), 0)];

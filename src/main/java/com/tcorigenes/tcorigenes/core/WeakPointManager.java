@@ -27,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -82,6 +83,12 @@ public final class WeakPointManager {
     private static final Map<UUID, Integer> ARCHER_MISSES = new ConcurrentHashMap<>();
     /** Ultimo tick en que un golpe recibio el bono del punto debil (critico), por id de victima: lo usa el cartel de daño para decir "critico". */
     private static final Map<Integer, Long> CRIT_AT = new ConcurrentHashMap<>();
+
+    /** Un golpe a un punto debil que todavia no paso por la armadura. */
+    private record Landed(long at, float extra, boolean physical) {
+    }
+
+    private static final Map<Integer, Landed> LANDED = new ConcurrentHashMap<>();
 
     /** true si el daño que se esta procesando AHORA (este tick) es un golpe critico de punto debil. */
     public static boolean isCriticalNow(LivingEntity target) {
@@ -305,14 +312,25 @@ public final class WeakPointManager {
             event.setAmount(base * multiplier);
             LivingEntity target = event.getEntity();
             CRIT_AT.put(target.getId(), now);
-            if (!elemental) {
-                // pedido de alejandr0: el daño de un punto critico dice "Daño crítico" (los elementales dicen "Hielo crítico", etc.)
-                ElementalDamageIndicator.showCritical(target, base * multiplier);
-            }
-            float extra = base * trueFraction;
-            if (extra > 0.0F) {
-                target.setHealth(Math.max(0.5F, target.getHealth() - extra));
-            }
+            LANDED.put(target.getId(), new Landed(now, base * trueFraction, !elemental));
+        }
+    }
+
+    /** El mismo golpe, ya descontadas la armadura y las resistencias: se le suma el daño real, que no las mira. Primero de todos, para que los numeros lo cuenten. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onTrueDamage(LivingDamageEvent event) {
+        Landed hit = LANDED.get(event.getEntity().getId());
+        if (hit != null && hit.at == event.getEntity().level().getGameTime()) {
+            event.setAmount(event.getAmount() + hit.extra);
+        }
+    }
+
+    /** pedido de alejandr0: el daño de un punto critico dice "Daño crítico" (los elementales dicen "Hielo crítico", etc.). Ultimo de todos: es lo que baja de verdad. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFinalDamage(LivingDamageEvent event) {
+        Landed hit = LANDED.remove(event.getEntity().getId());
+        if (hit != null && hit.physical && hit.at == event.getEntity().level().getGameTime() && event.getAmount() > 0.0F) {
+            ElementalDamageIndicator.showCritical(event.getEntity(), event.getAmount());
         }
     }
 }

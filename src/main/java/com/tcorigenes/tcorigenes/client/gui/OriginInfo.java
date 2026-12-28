@@ -99,6 +99,8 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("+1 de Suerte.")));
                 l.add(plus(Tr.s("Refleja 10% del daño recibido a quien lo ataca.")));
                 l.add(plus(Tr.s("Empieza con el favor de los dioses creadores.")));
+                l.add(plus(Tr.s("Recupera 1,5 de vida cada 2,5 s.")));
+                l.add(note(Tr.s("Habilidad racial (J): Plegaria. Reza 5 s quieto y sin pelear, y al terminar gana Regeneración por 4 s, más fuerte cada 10 niveles. Recarga: 60 s.")));
             }
             case DEMONIO -> {
                 l.add(plus(Tr.s("Inmune al fuego, la lava y el magma.")));
@@ -106,19 +108,27 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("Cada golpe suma 10% de daño de fuego.")));
                 l.add(plus(Tr.s("7% de la armadura enemiga se ignora.")));
                 l.add(plus(Tr.s("El calor extremo no lo afecta.")));
+                l.add(note(Tr.s("Habilidad racial (J): onda de fuego de 7 bloques. Hace 4 de daño de fuego, más 0,8 por nivel. Recarga: 45 s.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de fuego.")));
                 l.add(minus(Tr.s("-40% de resistencia a la luz.")));
             }
             case ANGEL -> {
                 l.add(plus(Tr.s("No recibe daño por caída y planea al caer.")));
                 l.add(plus(Tr.s("+10% de resistencia a la luz.")));
                 l.add(plus(Tr.s("Cada golpe suma 10% de daño de luz.")));
+                l.add(note(Tr.s("Habilidad racial (J): impulso con las alas que lo eleva y lo deja caer despacio. Recarga: 20 s.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de luz.")));
                 l.add(note(Tr.s("Alas visibles en el personaje.")));
             }
             case SIERVO_DE_LA_LUNA -> {
                 l.add(plus(Tr.s("+10% de resistencia lunar.")));
                 l.add(plus(Tr.s("Bajo la luna (de noche y a cielo abierto): +10% de daño, +5% de velocidad de ataque y de carga, visión nocturna, regeneración de 3% de vida por segundo y 10% de daño lunar extra.")));
                 l.add(plus(Tr.s("Puede guardar energía lunar en un colgante.")));
+                l.add(note(Tr.s("Habilidad racial (J): sujeta 3 s a una criatura de su nivel o menor y la vuelve su sirviente. Puede tener 1, y 1 más cada 10 niveles. No sirve con jefes. Recarga: 30 s.")));
+                l.add(note(Tr.s("Click derecho con la mano vacía en un sirviente: seguir, quedarse o atacar.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el lunar.")));
                 l.add(minus(Tr.s("-20% de resistencia a la luz.")));
+                l.add(minus(Tr.s("La cordura le baja bajo el sol y le sube bajo la luna.")));
                 l.add(note(Tr.s("Antenas visibles en el personaje.")));
             }
             case ENDER_WARRIOR -> {
@@ -127,6 +137,7 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("Es 0.5 bloques más alto. 5% de su daño se convierte en ender.")));
                 l.add(plus(Tr.s("Habilidad racial (J): teletransporte de 20 bloques hacia donde miras. Recarga: 4 min.")));
                 l.add(plus(Tr.s("Los Endermans no se enfurecen al mirarlos.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el ender.")));
                 l.add(minus(Tr.s("El agua le hace daño: nadar, la lluvia (20%, se reduce con armadura completa) y beber (4 de daño mágico) lo dañan. La sed siempre está llena.")));
                 l.add(minus(Tr.s("-10% de velocidad de ataque y de carga. -20% de resistencia al agua. Pasa más hambre.")));
                 l.add(note(Tr.s("Para nadar sin daño necesita: escafandra, pechera, pantalón, botas, guantes en ambas manos (o los del Aether) y un brazalete. La poción de Enzima Acuática también lo protege.")));
@@ -134,8 +145,11 @@ public final class OriginInfo {
             case MALNACIDO -> {
                 l.add(plus(Tr.s("+10% de vida.")));
                 l.add(plus(Tr.s("El veneno, el daño mágico y el Wither no lo dañan: lo curan.")));
+                l.add(plus(Tr.s("No muere de hambre.")));
+                l.add(note(Tr.s("Habilidad racial (J): golpe al piso que deja muy lentos por 3 s a todos los que estén a 6 bloques. Recarga: 20 s.")));
                 l.add(minus(Tr.s("-20% de velocidad de ataque y de carga, -15% de velocidad de movimiento.")));
                 l.add(minus(Tr.s("-35% de probabilidad de acertar los golpes.")));
+                l.add(minus(Tr.s("-35% de daño con proyectiles y con magia.")));
                 l.add(minus(Tr.s("Las facciones lo odian y su favor nunca supera 0.")));
                 l.add(note(Tr.s("El Anillo de Purificación rompe la maldición: sin penalizaciones, +15% de daño, críticos mucho más fiables y Regeneración II permanente.")));
             }
@@ -143,14 +157,18 @@ public final class OriginInfo {
                 l.add(plus(Tr.s("+20% de vida.")));
                 l.add(plus(Tr.s("Recibe 5% menos de todo el daño.")));
                 l.add(plus(Tr.s("25% más alto y ancho. 10% de su daño se convierte en tierra.")));
+                l.add(note(Tr.s("Habilidad racial (J): levanta el bloque que tiene enfrente y, al usarla otra vez, lo lanza. Recarga: 15 s.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de tierra.")));
                 l.add(minus(Tr.s("-10% de velocidad de movimiento, de ataque y de carga.")));
             }
             case AUTOMATA -> {
                 l.add(plus(Tr.s("+14% de vida, +10% de daño.")));
+                l.add(plus(Tr.s("Pica 15% más rápido.")));
                 l.add(plus(Tr.s("+25% de resistencia a tierra y aire. 10% de su daño se convierte en aire.")));
                 l.add(plus(Tr.s("Habilidad racial (J, recarga 60 s): 20 s de +50% de daño de aire y -35% de velocidad.")));
                 l.add(plus(Tr.s("Con la habilidad activa, 50% de sus golpes lanzan al enemigo por el aire (daño de caída y 1 s paralizado).")));
                 l.add(plus(Tr.s("La armadura de Create y Mekanism le da mucha más protección que a cualquier otra raza.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de aire.")));
                 l.add(plus(Tr.s("Empieza con mucho favor de Deiros: es su sirviente.")));
                 l.add(minus(Tr.s("-8% de velocidad. -40% de resistencia a fuego y agua elemental.")));
                 l.add(minus(Tr.s("Prohibido usar magia: poder de hechizo en 0.")));
@@ -196,12 +214,13 @@ public final class OriginInfo {
             case ESCUDERO -> {
                 l.add(plus(Tr.s("+20% de vida.")));
                 l.add(plus(Tr.s("Recibe 20% menos de todo el daño.")));
-                l.add(note(Tr.s("Habilidad (G): Guardia Total. Eres invulnerable durante 10 s y todos los enemigos a 10 bloques pasan a atacarte a vos. Recarga: 3 min.")));
+                l.add(note(Tr.s("Habilidad (G): Guardia Total. Durante 10 s recibes 99,8% menos de daño y todos los enemigos a 10 bloques pasan a atacarte. Recarga: 3 min.")));
             }
             case ARQUERO -> {
                 l.add(plus(Tr.s("+100% de daño con arco y ballesta.")));
                 l.add(plus(Tr.s("+50% de probabilidad y de daño crítico, solo con proyectiles.")));
                 l.add(plus(Tr.s("+10% de velocidad de movimiento.")));
+                l.add(plus(Tr.s("Pulso firme: la prueba de habilidad al robar le resulta más fácil.")));
                 l.add(plus(Tr.s("Fuerza base: 80 (puede usar armaduras pesadas sin penalización).")));
                 l.add(minus(Tr.s("Pasar 50 de fuerza en armas es posible, pero con -10% de daño y -15% de velocidad de ataque y de carga.")));
                 l.add(note(Tr.s("Habilidad (G): Ojo de Halcón. Marca los puntos débiles de todos los enemigos a 30 bloques durante 20 s: los proyectiles que los aciertan hacen +40% de daño y 15% ignora la armadura. Fallar 3 flechazos la cancela antes. Recarga: 3 min.")));

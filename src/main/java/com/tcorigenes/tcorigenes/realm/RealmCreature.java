@@ -4,16 +4,19 @@ package com.tcorigenes.tcorigenes.realm;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobType;
@@ -23,8 +26,10 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
@@ -131,6 +136,14 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
             moveControl = new FlyingMoveControl(this, 20, true);
             setNoGravity(true);
         }
+        if (species == Species.ESCORPION_SOLAR) {
+            moveControl = new MoveControl(this) { // gira de a poco: es grande y pesado
+                @Override
+                protected float rotlerp(float from, float to, float most) {
+                    return super.rotlerp(from, to, Math.min(most, PincerGoal.TURN));
+                }
+            };
+        }
         navigation = createNavigation(level); // el constructor de Mob la arma antes de saber la especie
         if (!level.isClientSide) {
             goals();
@@ -167,7 +180,7 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
 
     private void goals() {
         if (species.hostile) {
-            goalSelector.addGoal(2, new MeleeAttackGoal(this, species.way == Way.WALK ? 1.25 : 1.4, true));
+            goalSelector.addGoal(2, species == Species.ESCORPION_SOLAR ? new PincerGoal(this) : new MeleeAttackGoal(this, species.way == Way.WALK ? 1.25 : 1.4, true));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         } else {
@@ -239,6 +252,96 @@ public class RealmCreature extends PathfinderMob implements GeoEntity {
     public boolean doHurtTarget(Entity target) {
         triggerAnim("cuerpo", "atacar");
         return super.doHurtTarget(target);
+    }
+
+    /** El golpe solo, sin la animacion. */
+    private void pinch(LivingEntity target) {
+        super.doHurtTarget(target);
+    }
+
+    /** El escorpion se planta de frente, abre las pinzas, y solo lastima en el momento en que las cierra, a lo que tenga cerca y delante. */
+    private static final class PincerGoal extends Goal {
+        /** Grados por tick que gira. */
+        private static final float TURN = 7.0F;
+        /** En que tick de la animacion "atacar" cierra las pinzas, cuanto dura entera y cuanto descansa despues. */
+        private static final int CLOSES = 9, LASTS = 18, REST = 26;
+        /** Grados a cada lado del frente: para empezar el ataque y para que agarre. */
+        private static final float AIM = 22.0F, FRONT = 42.0F;
+        private static final double ARM = 2.0, TALL = 2.5;
+        private final RealmCreature me;
+        private int strike;
+        private int rest;
+        private int path;
+
+        private PincerGoal(RealmCreature me) {
+            this.me = me;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return me.getTarget() != null && me.getTarget().isAlive();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            strike = 0;
+            me.getNavigation().stop();
+            me.setAggressive(false);
+        }
+
+        private boolean isClose(LivingEntity target) {
+            Vec3 to = target.position().subtract(me.position());
+            return to.horizontalDistance() < me.getBbWidth() * 0.5 + ARM + target.getBbWidth() * 0.5 && Math.abs(to.y) < TALL;
+        }
+
+        /** Hacia donde esta, y cuantos grados le falta girar para tenerlo de frente. */
+        private float yaw(LivingEntity target) {
+            return (float) Math.toDegrees(Math.atan2(me.getX() - target.getX(), target.getZ() - me.getZ()));
+        }
+
+        private float off(LivingEntity target) {
+            return Math.abs(Mth.wrapDegrees(yaw(target) - me.yBodyRot));
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = me.getTarget();
+            if (target == null) {
+                return;
+            }
+            me.setAggressive(true);
+            rest--;
+            if (strike > 0) { // una vez que abrio las pinzas ya no gira: se lo puede esquivar
+                if (++strike == CLOSES && isClose(target) && off(target) <= FRONT && me.hasLineOfSight(target)) {
+                    me.pinch(target);
+                }
+                if (strike > LASTS) {
+                    strike = 0;
+                    rest = REST;
+                }
+                return;
+            }
+            if (!isClose(target)) {
+                if (--path <= 0) {
+                    path = 8;
+                    me.getNavigation().moveTo(target, 1.25);
+                }
+                return;
+            }
+            me.getNavigation().stop();
+            me.setYRot(Mth.approachDegrees(me.yBodyRot, yaw(target), TURN));
+            me.yBodyRot = me.yHeadRot = me.getYRot();
+            if (rest <= 0 && off(target) <= AIM && me.hasLineOfSight(target)) {
+                strike = 1;
+                me.triggerAnim("cuerpo", "atacar");
+            }
+        }
     }
 
     @Override

@@ -19,8 +19,8 @@ bool sky(vec2 p) {
 }
 
 void main() {
-    float dist = sky(uv) ? 400.0 : away(uv);
-    float hot = Heat.x * smoothstep(28.0, 150.0, dist);
+    float dist = sky(uv) ? 120.0 : away(uv);
+    float hot = Heat.x * (0.45 * smoothstep(9.0, 45.0, dist) + 1.75 * smoothstep(35.0, 230.0, dist)); // a lo lejos, el doble que antes, y ahi se queda
     vec3 color;
     if (hot > 0.002) {
         float t = Heat.z;

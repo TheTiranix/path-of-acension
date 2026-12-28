@@ -47,6 +47,7 @@ public final class WeaponStatTooltip {
             case "ice" -> Tr.s("Hielo");
             case "earth" -> Tr.s("Tierra");
             case "air" -> Tr.s("Aire");
+            case "electric" -> Tr.s("Eléctrico");
             case "natural" -> Tr.s("Natural");
             default -> element.location().getPath();
         };
@@ -65,6 +66,7 @@ public final class WeaponStatTooltip {
             case "ice" -> ChatFormatting.BLUE;
             case "earth" -> ChatFormatting.GOLD;
             case "air" -> ChatFormatting.WHITE;
+            case "electric" -> ChatFormatting.DARK_AQUA;
             case "natural" -> ChatFormatting.GREEN;
             default -> ChatFormatting.GRAY;
         };
