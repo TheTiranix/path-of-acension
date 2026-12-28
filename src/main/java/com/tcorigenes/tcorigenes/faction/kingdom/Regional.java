@@ -103,7 +103,10 @@ public final class Regional {
                 };
                 for (String name : new String[] {q + to + rest, q + to + trunk, to + rest, to + trunk, to, to + plural, to + "_block", to + "_bricks"}) {
                     if (exists.test(name) && (rest.length() < 2 || name.endsWith(rest) || name.endsWith(trunk))) {
-                        return name + state.substring(base.length());
+                        String traits = state.substring(base.length());
+                        // las hojas y el pasto tienen propiedades que un vidrio o una piedra no: con ellas el bloque no existe
+                        boolean lost = traits.startsWith("[persistent=") && !name.endsWith("_leaves") || traits.startsWith("[snowy=") && !name.equals("podzol") && !name.equals("mycelium");
+                        return lost ? name : name + traits;
                     }
                 }
                 return state;
