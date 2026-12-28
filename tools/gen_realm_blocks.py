@@ -210,6 +210,26 @@ save('drowned_face', drowned)
 for name, seed, dark, light in (('lumen_coral', 51, '08222f 0b3444 0f4b5c', '1fa6b8 49e0dc a8fff0'), ('gloom_coral', 61, '150d2c 21123f 2f1a57', '6a3fd0 9a6bff d8b8ff')):
     pores = noise(seed, 8) * 0.6 + 0.4 * noise(seed + 1, 4)
     glow(name, tones(hexes(dark), spread(noise(seed + 2, 6) + 0.4 * grain(seed))), tones(hexes(light), spread(pores)), spread(pores) > 0.62)
+EARTH = hexes('5a4632 6b543c 7a6147 8a7053 9a8062')
+save('dry_earth', cracks(rock(EARTH, 81, 3, 7, 0.35), 82, hexes('33271b')[0], hexes('a88f6e')[0]))
+save('dust_soil', rock(EARTH[:4], 84, 4, 8, 0.7))
+art('dry_stalk', '''
+................
+..........a.....
+....a.....b..a..
+....b....ab..b..
+..a.b.a...b.ab..
+..b.bab...bab...
+..ab.b..a.bb....
+...bbb..b.b..a..
+.....bb.bbb.ab..
+..a...b..bb.b...
+..bb..bb.bbb....
+...bb..bbb......
+.....b..bc......
+......bbcc......
+.......bc.......
+.......cc.......''', {'a': 'b79a6c', 'b': '8a6d48', 'c': '5d472f'})
 art('lumen_fan', '''
 ...a....a....a..
 ...b.a..b..a.b..
@@ -599,6 +619,7 @@ BLOCKS = {
     'abyssal_eye': (GLOWING, 'Ojo abisal', 'Abyssal Eye'), 'drowned_face': (CUBE, 'Rostro ahogado', 'Drowned Face'),
     'lumen_fan': (PLANT, 'Abanico lumínico', 'Lumen Fan'), 'abyss_kelp': (TALL, 'Alga abisal', 'Abyss Kelp'), 'lure_stalk': (PLANT, 'Tallo señuelo', 'Lure Stalk'),
     'tube_worms': (PLANT, 'Gusanos de tubo', 'Tube Worms'), 'salt_thorn': (PLANT, 'Espino de sal', 'Salt Thorn'),
+    'dry_earth': (CUBE, 'Tierra reseca', 'Parched Earth'), 'dust_soil': (CUBE, 'Tierra polvorienta', 'Dusty Soil'), 'dry_stalk': (PLANT, 'Tallo seco', 'Dry Stalk'),
     'scrap_ground': (CUBE, 'Suelo de chatarra', 'Scrap Ground'), 'rusted_plating': (CUBE, 'Chapa oxidada', 'Rusted Plating'), 'alloy_plating': (CUBE, 'Chapa de hierro remachada', 'Riveted Iron Plating'),
     'hazard_plating': (CUBE, 'Chapa de peligro', 'Hazard Plating'), 'vent_grate': (CUBE, 'Rejilla de ventilación', 'Vent Grate'), 'circuit_board': (CUBE, 'Chapa estriada', 'Tread Plating'),
     'brass_plating': (CUBE, 'Chapa de bronce', 'Brass Plating'), 'gear_casing': (CUBE, 'Caja de engranajes', 'Gear Casing'), 'sooty_bricks': (CUBE, 'Ladrillos con hollín', 'Sooty Bricks'),
@@ -616,8 +637,8 @@ BLOCKS = {
     'oasis_turf': (CUBE, 'Césped del oasis', 'Oasis Turf'), 'oasis_palm_log': (PILLAR, 'Tronco de palmera marfil', 'Ivory Palm Log'), 'oasis_palm_fronds': (CUBE, 'Hojas de palmera marfil', 'Ivory Palm Fronds'),
     'oasis_lily': (PLANT, 'Lirio del oasis', 'Oasis Lily'),
 }
-TURNED = {'barnacle_stone', 'pale_skin', 'veined_flesh', 'scrap_ground', 'rusted_plating', 'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
-SHOVEL = {'oasis_turf', 'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
+TURNED = {'dry_earth', 'dust_soil', 'barnacle_stone', 'pale_skin', 'veined_flesh', 'scrap_ground', 'rusted_plating', 'oasis_turf', 'moon_dust', 'bright_moon_dust', 'moon_rock', 'moon_basalt'}  # cada bloque sale girado al azar, para que no se note que el dibujo se repite
+SHOVEL = {'dry_earth', 'dust_soil', 'oasis_turf', 'abyssal_silt', 'scrap_ground', 'moon_dust', 'bright_moon_dust', 'ashen_sand'}
 
 
 def write(path, data):

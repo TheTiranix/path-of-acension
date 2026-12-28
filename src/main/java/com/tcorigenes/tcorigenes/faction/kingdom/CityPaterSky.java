@@ -315,7 +315,7 @@ final class CityPaterSky {
     }
 
     /** Templo periptero con front columnas al frente y side a los lados, h de alto de columna. Frente en z=0. */
-    private static void temple(Kit k, int front, int side, int h) {
+    static void temple(Kit k, int front, int side, int h) {
         boolean thick = h > 10;
         int step = thick ? 5 : 4;
         int half = (front - 1) * step / 2;
@@ -455,7 +455,7 @@ final class CityPaterSky {
     }
 
     /** Templo circular con cupula azul. */
-    private static void tholos(Kit k) {
+    static void tholos(Kit k) {
         k.place("templo_cupula", 0, 1, 12);
         k.wing(Blueprint.Wing.SACRED, -10, 0, -10, 10, 30, 10);
         for (int i = 0; i < 3; i++) {
@@ -489,7 +489,7 @@ final class CityPaterSky {
     }
 
     /** Basilica con gran cupula dorada sobre tambor de ventanas, medias cupulas y torres en las esquinas. */
-    private static void basilica(Kit k) {
+    static void basilica(Kit k) {
         k.place("basilica", 0, 1, 2);
         k.box(-18, 0, -36, 18, 0, 0, PAVE);
         k.box(-17, 1, -35, 17, 14, -1, MARBLE);
@@ -560,7 +560,7 @@ final class CityPaterSky {
     }
 
     /** Teatro en semicirculo, abierto hacia el frente. */
-    private static void theatre(Kit k, int r) {
+    static void theatre(Kit k, int r) {
         k.place("teatro", 0, 1, -4);
         int inner = 8;
         for (int x = -r; x <= r; x++) {
@@ -598,7 +598,7 @@ final class CityPaterSky {
     }
 
     /** Portico largo de dos pisos que enmarca el agora. */
-    private static void stoa(Kit k, int half) {
+    static void stoa(Kit k, int half) {
         k.place("portico", 0, 1, 2);
         k.box(-half, 0, -9, half, 0, 0, PAVE);
         for (int f = 0; f < 2; f++) {
@@ -666,7 +666,7 @@ final class CityPaterSky {
         }
     }
 
-    private static void fountain(Kit k) {
+    static void fountain(Kit k) {
         k.take(-6, -6, 6, 6);
         k.cyl(0, 0, 6, 0, 0, "smooth_quartz");
         k.ring(0, 0, 5, 1, 1, 1, "quartz_block");
@@ -692,7 +692,7 @@ final class CityPaterSky {
     // ------------------------------------------------------------------ casas
 
     /** Casa cubica blanca con cupula azul o azotea con pergola. */
-    private static void house(Kit k, int h, int d, boolean two) {
+    static void house(Kit k, int h, int d, boolean two) {
         int back = 1 - d;
         String wall = "calcite*4|white_concrete*2|smooth_quartz";
         String trim = k.rnd.nextInt(3) == 0 ? "yellow_concrete" : "blue_concrete";
@@ -740,7 +740,7 @@ final class CityPaterSky {
     }
 
     /** Villa con patio de columnas y estanque. */
-    private static void villa(Kit k) {
+    static void villa(Kit k) {
         k.box(-9, 0, -19, 9, 0, 0, PAVE);
         k.walls(-9, 1, -19, 9, 5, 0, MARBLE);
         k.walls(-5, 1, -15, 5, 5, -4, "air");

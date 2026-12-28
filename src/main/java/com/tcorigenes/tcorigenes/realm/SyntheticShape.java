@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import com.tcorigenes.tcorigenes.faction.kingdom.PaterRuins;
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.Sight;
 import java.util.ArrayList;
@@ -24,11 +25,16 @@ public final class SyntheticShape extends Realm {
     private static final short BARS = id("iron_bars"), GLASS = id("tinted_glass"), MAGMA = id("magma_block"), CHEST = id("chest[facing=north]"), DEEP = id("deepslate"), BURNT = id("blackstone"), BELL = id("bell[attachment=ceiling,facing=north]");
     private static final short LADDER_E = id("ladder[facing=east]"), LADDER_S = id("ladder[facing=south]");
 
+    private static final short DRY = own("dry_earth"), SOIL = own("dust_soil"), STALK = own("dry_stalk[waterlogged=false]"), COARSE = id("coarse_dirt"), PACKED = id("packed_mud"), MUD = id("mud"), GRAVEL = id("gravel");
+    private static final short BUSH = id("dead_bush"), WATER = id("water"), CALCITE = id("calcite"), DIORITE = id("polished_diorite"), ROUGH = id("diorite"), SOOT = id("tuff"), COBBLE = id("cobbled_deepslate");
+    /** Hasta donde llega el agua contaminada de la tierra seca. */
+    private static final int POND = 76;
+
     /** Lado de cada placa del suelo. */
     private static final int TILE = 24;
 
     private SyntheticShape() {
-        super(0, 255, 230, 631, "synthetic_wasteland", "synthetic_grid", "synthetic_foundry", "synthetic_storm");
+        super(0, 255, 230, 631, "synthetic_wasteland", "synthetic_grid", "synthetic_foundry", "synthetic_storm", "synthetic_dustland", "synthetic_ruins");
     }
 
     // ---------------------------------------------------------------- que hay en cada lugar
@@ -45,10 +51,38 @@ public final class SyntheticShape extends Realm {
         return ease(0.24, 0.38, field(x, z, 600, 603)) * (1 - grid(x, z)) * (1 - foundry(x, z));
     }
 
+    /** Donde quedo en pie algo de una ciudad de marmol. */
+    private static double ruins(double x, double z) {
+        return ease(0.20, 0.32, field(x, z, 600, 661)) * (1 - grid(x, z)) * (1 - foundry(x, z)) * (1 - storm(x, z));
+    }
+
+    /** La tierra seca. */
+    private static double dust(double x, double z) {
+        return ease(-0.10, 0.04, field(x, z, 680, 660)) * (1 - grid(x, z)) * (1 - foundry(x, z)) * (1 - storm(x, z)) * (1 - ruins(x, z));
+    }
+
+    /** Los lagos y los rios de la tierra seca: 1 en lo mas hondo. Lejos de las grietas y de las fabricas, para que el agua no quede colgada. */
+    private static double wet(double x, double z, double dust) {
+        if (dust < 0.9) {
+            return 0;
+        }
+        double in = ease(0.9, 1, dust) * ease(0.060, 0.090, rift(x, z)) * (1 - ease(0, 0.3, yard(x, z)));
+        double river = in == 0 || noise(x / 900, z / 900, seed + 663) < 0.22 ? 0 : ease(0.050, 0.022, Math.abs(noise(x / 430, z / 430, seed + 662) + 0.12 * noise(x / 60, z / 60, seed + 664)));
+        int i = (int) Math.floor(x / 380), j = (int) Math.floor(z / 380), s = hash(i, seed + 665, j);
+        if (in > 0 && rand(s, 3) < 0.36) {
+            double lx = (i + 0.3 + 0.4 * rand(s, 1)) * 380, lz = (j + 0.3 + 0.4 * rand(s, 2)) * 380, a = Math.atan2(z - lz, x - lx), r = (18 + 26 * rand(s, 4)) * (1 + 0.3 * noise(2 * Math.cos(a) + 9, 2 * Math.sin(a) + 9, s & 4095));
+            river = Math.max(river, ease(1.25, 0.55, Math.hypot(x - lx, z - lz) / r));
+        }
+        return in * river;
+    }
+
+    private static double rift(double x, double z) {
+        return Math.abs(noise(x / 520, z / 520, seed + 604) + 0.16 * noise(x / 90, z / 90, seed + 605));
+    }
+
     /** Las grietas: 1 en el medio. */
     private static double fault(double x, double z) {
-        double n = Math.abs(noise(x / 520, z / 520, seed + 604) + 0.16 * noise(x / 90, z / 90, seed + 605));
-        return ease(0.052, 0.024, n) * (1 - yard(x, z));
+        return ease(0.052, 0.024, rift(x, z)) * (1 - yard(x, z));
     }
 
     @Override
@@ -58,7 +92,14 @@ public final class SyntheticShape extends Realm {
         // el suelo armado: placas grandes, cada una a su altura
         int s = hash((int) Math.floor(x / TILE), seed + 610, (int) Math.floor(z / TILE));
         double plate = Math.round(78 + 7 * noise(Math.floor(x / TILE) * TILE / 380, Math.floor(z / TILE) * TILE / 380, seed + 606)) + (rand(s, 1) < 0.16 ? 1 : 0);
-        double h = lerp(base + heap * (1 - 0.6 * storm), plate, flat > 0.5 ? 1 : 0), yard = yard(x, z);
+        double h = lerp(base + heap * (1 - 0.6 * storm), plate, flat > 0.5 ? 1 : 0), yard = yard(x, z), dust = dust(x, z), ruins = ruins(x, z);
+        if (dust > 0) { // carcavas: lomas comidas por una lluvia que hace mucho que no cae
+            double gully = 9 * Math.pow(Math.abs(noise(x / 62, z / 62, seed + 666)), 0.8) + 2.5 * Math.abs(noise(x / 15, z / 15, 667));
+            h = lerp(lerp(h, 79.6 + gully, dust), 68 + 2 * noise(x / 13, z / 13, 668), wet(x, z, dust));
+        }
+        if (ruins > 0) {
+            h = lerp(h, 79 + Math.round(1.6 * noise(x / 70, z / 70, seed + 669)), ruins);
+        }
         if (yard > 0) {
             h = lerp(h, works(x, z)[2], yard);
         }
@@ -72,7 +113,7 @@ public final class SyntheticShape extends Realm {
 
     @Override
     public int biome(int x, int y, int z) {
-        return grid(x, z) > 0.5 ? 1 : foundry(x, z) > 0.5 ? 2 : storm(x, z) > 0.5 ? 3 : 0;
+        return grid(x, z) > 0.5 ? 1 : foundry(x, z) > 0.5 ? 2 : storm(x, z) > 0.5 ? 3 : ruins(x, z) > 0.5 ? 5 : dust(x, z) > 0.5 ? 4 : 0;
     }
 
     private static double split(double x, double z) {
@@ -125,8 +166,15 @@ public final class SyntheticShape extends Realm {
                 int top = (int) Math.round(top(x, z));
                 double fault = fault(x, z), grain = rand(hash(x, 612, z), 1), rust = noise(x / 27.0, z / 27.0, 613) + 0.4 * noise(x / 8.0, z / 8.0, 614);
                 boolean grid = grid(x, z) > 0.5, works = !grid && foundry(x, z) > 0.5, storm = !grid && !works && storm(x, z) > 0.5, seam = Math.floorMod(x, TILE) == 0 || Math.floorMod(z, TILE) == 0;
+                double wear = noise(x / 19.0, z / 19.0, 670) + 0.4 * noise(x / 6.0, z / 6.0, 671);
+                boolean wild = !grid && !works && !storm, ruined = wild && ruins(x, z) > 0.5, dusty = wild && !ruined && dust(x, z) > 0.5;
                 short skin;
-                if (fault > 0.02) {
+                if (dusty && fault <= 0.02) {
+                    skin = top <= POND + 1 ? wear > 0.5 ? GRAVEL : MUD : wear > 0.55 ? COARSE : wear < -0.6 ? PACKED : wear > -0.1 ? DRY : SOIL;
+                } else if (ruined && fault <= 0.02) { // las calles de marmol, gastadas
+                    boolean street = Math.min(Math.floorMod(x, BLOCK), Math.floorMod(z, BLOCK)) < 5;
+                    skin = street && wear < 0.45 ? grain < 0.3 ? DIORITE : grain < 0.6 ? CALCITE : ROUGH : wear > 0.7 ? SOIL : wear < -0.6 ? COBBLE : SCRAP;
+                } else if (fault > 0.02) {
                     skin = fault > 0.97 ? crack(x, z) ? MAGMA : BURNT : GRATE;
                 } else if (grid) {
                     short trace = trace(x, z);
@@ -144,16 +192,20 @@ public final class SyntheticShape extends Realm {
                         block = BEDROCK;
                     } else if (y == top) {
                         block = skin;
-                    } else if (top - y < 4 && !grid && !works && fault < 0.02) {
-                        block = SCRAP;
+                    } else if (top - y < (dusty ? 11 : 4) && !grid && !works && fault < 0.02) {
+                        block = dusty ? SOIL : SCRAP;
                     } else { // abajo es todo maquina, por pisos
                         int story = y / 7, floor = y % 7, q = hash(Math.floorDiv(x, 9), story, Math.floorDiv(z, 9));
                         block = floor == 0 ? ALLOY : fault > 0.02 && floor == 4 && (story & 1) == 0 ? (q & 120) == 0 ? AMBER : BRASS : (q & 7) < 2 ? GEAR : (q & 7) < 4 ? RUST : (q & 7) == 4 ? BRICK : (q & 7) == 5 ? GRATE : BLACK;
                     }
                     b.c.set(x, y, z, block);
                 }
+                for (int y = top + 1; dusty && fault <= 0.02 && y <= POND; y++) {
+                    b.c.set(x, y, z, WATER);
+                }
             }
         }
+        city(b);
         spots(b.c, 230, 80, 631, (x, z, s) -> {
             String what = landmark(x, z, s);
             if (what != null) {
@@ -175,6 +227,12 @@ public final class SyntheticShape extends Realm {
             return;
         }
         int y = (int) Math.round(top(x, z));
+        if (dust(x, z) > 0.5) {
+            if (pick < 0.05 && y > POND + 1 && b.c.get(x, y + 1, z) == HeavenCanvas.AIR && b.c.get(x, y, z) != HeavenCanvas.AIR) {
+                b.c.set(x, y + 1, z, rand(s, 4) < 0.6 ? STALK : BUSH);
+            }
+            return;
+        }
         if (b.c.get(x, y + 1, z) == HeavenCanvas.AIR && b.c.get(x, y, z) != HeavenCanvas.AIR) {
             b.c.set(x, y + 1, z, rand(s, 4) < 0.45 ? WIRE : REBAR);
         }
@@ -364,13 +422,21 @@ public final class SyntheticShape extends Realm {
             for (int j = Math.floorDiv(z - reach, WORKS); j <= Math.floorDiv(z + reach, WORKS); j++) {
                 int[] f = cell(i, j);
                 if (f != null) {
-                    out.add(new Sight("synthetic_megafactory", f[0], f[1]));
+                    out.add(new Sight(isComplex(f) ? "synthetic_complex" : "synthetic_megafactory", f[0], f[1]));
                 }
                 for (int side = 0; side < 2; side++) {
                     int[][] e = bridge(i, j, side);
                     if (e != null) {
                         out.add(new Sight("synthetic_bridge", (e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2));
                     }
+                }
+            }
+        }
+        for (int i = Math.floorDiv(x - reach, BLOCK); i <= Math.floorDiv(x + reach, BLOCK); i++) {
+            for (int j = Math.floorDiv(z - reach, BLOCK); j <= Math.floorDiv(z + reach, BLOCK); j++) {
+                int s = hash(i, seed + 672, j);
+                if (rand(s, 1) < 0.16 && building(i, j, s) == 0) {
+                    out.add(new Sight("synthetic_ruined_temple", i * BLOCK + 32, j * BLOCK + 32));
                 }
             }
         }
@@ -502,7 +568,11 @@ public final class SyntheticShape extends Realm {
     private void megaworks(Brush b) {
         int[] f = works(b.c.x0 + 8, b.c.z0 + 8); // nunca llega al borde de su celda
         if (f != null && Math.abs(b.c.x0 + 8 - f[0]) < 90 && Math.abs(b.c.z0 + 8 - f[1]) < 76) {
-            megafactory(b, f[0], f[2], f[1], f[3]);
+            if (isComplex(f)) {
+                complex(b, f[0], f[2], f[1], f[3]);
+            } else {
+                megafactory(b, f[0], f[2], f[1], f[3]);
+            }
         }
     }
 
@@ -607,6 +677,295 @@ public final class SyntheticShape extends Realm {
         b.set(x + 6, up + 7, z - 6, AMBER);
     }
 
+    /** Dos de cada tres fabricas enormes son un complejo arcano. */
+    private static boolean isComplex(int[] works) {
+        return rand(works[3], 90) < 0.66;
+    }
+
+    /** Un aro alrededor de un punto, de cara a (nx, ny, nz). */
+    private static void ring(Brush b, double x, double y, double z, double nx, double ny, double nz, double r, double thick, Brush.Paint paint) {
+        double l = Math.sqrt(nx * nx + ny * ny + nz * nz), e = r + thick;
+        b.solid(x - e, y - e, z - e, x + e, y + e, z + e, (px, py, pz) -> {
+            double dx = px - x, dy = py - y, dz = pz - z, off = (dx * nx + dy * ny + dz * nz) / l;
+            return Math.hypot(Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - off * off)) - r, off) - thick;
+        }, paint);
+    }
+
+    /** Un caño que sube, dobla y baja, con una brida cada tanto. */
+    private static void arc(Brush b, double ax, double ay, double az, double bx, double by, double bz, double lift, double r, short metal) {
+        double px = ax, py = ay, pz = az;
+        for (int k = 1; k <= 12; k++) {
+            double t = k / 12.0, x = lerp(ax, bx, t), y = lerp(ay, by, t) + lift * 4 * t * (1 - t), z = lerp(az, bz, t);
+            b.limb(px, py, pz, r, x, y, z, r, Brush.plain(metal));
+            if (k % 3 == 0 && k < 12) {
+                b.ball(x, y, z, r + 0.8, r + 0.8, r + 0.8, Brush.plain(BRASS));
+            }
+            px = x;
+            py = y;
+            pz = z;
+        }
+    }
+
+    /**
+     * Un complejo arcano, todo redondo: una rotonda de ladrillo y vidrio con su cupula de costillas de bronce, un nucleo girando adentro de tres aros, una aguja de ciento veinte
+     * bloques con la plataforma de los puentes, y alrededor gasometros, alambiques, torres y chimeneas unidos por caños.
+     */
+    private void complex(Brush b, int x, int y, int z, int s) {
+        int r = 30, up = y + DECK;
+        short neon = (s >>> 5 & 1) == 0 ? PINK : AMBER;
+        b.solid(x - 62, y - 16, z - 50, x + 62, y, z + 50, (px, py, pz) -> { // la base, de ocho lados
+            double u = Math.abs(px - x) * 0.81, w = Math.abs(pz - z);
+            return Math.max(Math.max(u, w), (u + w) * 0.7071) - 50;
+        }, (px, py, pz, depth) -> {
+            double d = Math.hypot(px - x, pz - z), a = Math.atan2(pz - z, px - x);
+            return py < y ? BRICK : depth < 1.2 ? HAZARD : Math.floorMod((int) d, 10) == 0 ? BRASS : Math.abs(Math.sin(a * 6)) * d < 3.4 ? ALLOY : noise(px / 11.0, pz / 11.0, 649) > 0.4 ? RUST : TREAD;
+        });
+        // la rotonda
+        b.solid(x - r - 2, y + 1, z - r - 2, x + r + 2, y + 30, z + r + 2, (px, py, pz) -> {
+            double v = py - y, bay = Math.abs(bay(px - x, pz - z, 24) - 0.5);
+            return Math.hypot(px - x, pz - z) - (v > 23 ? 24 : v > 19 ? r + 1.4 : bay > 0.39 ? r + 1.2 : r);
+        }, (px, py, pz, depth) -> rotunda(px - x, py - y, pz - z, depth, r, s));
+        b.solid(x - 25, y + 31, z - 25, x + 25, y + 46, z + 25, (px, py, pz) -> (Math.sqrt(Brush.sq((px - x) / 24.0) + Brush.sq((py - y - 30) / 15.0) + Brush.sq((pz - z) / 24.0)) - 1) * 15, (px, py, pz, depth) -> { // la cupula
+            double bay = bay(px - x, pz - z, 16);
+            return depth > 1.5 ? HeavenCanvas.AIR : bay < 0.13 || Math.hypot(px - x, pz - z) < 8 ? BRASS : Math.floorMod(py - y, 5) == 0 ? ALLOY : noise(px / 6.0, pz / 6.0 + py / 5.0, s & 4095) > 0.62 ? HeavenCanvas.AIR
+                    : ((int) Math.floor((Math.atan2(pz - z, px - x) / 6.2832 + 0.5) * 16) & 1) == 0 ? OXIDE : GLASS;
+        });
+        // adentro: el nucleo, sus tres aros y la galeria
+        b.pipe(x, z, 6.5, y + 1, y + 2, 0, Brush.plain(ALLOY));
+        b.pipe(x, z, 4.5, y + 3, y + 5, 0, (px, py, pz, depth) -> py == y + 4 && depth < 1 ? neon : GEAR);
+        b.ball(x, y + 15, z, 3.4, 3.4, 3.4, Brush.plain(CORE));
+        ring(b, x, y + 15, z, 0.3, 1, 0.2, 6.2, 0.7, Brush.plain(BRASS));
+        ring(b, x, y + 15, z, 1, 0.35, 0.4, 8.6, 0.8, Brush.plain(COPPER));
+        ring(b, x, y + 15, z, -0.5, 0.3, 1, 11, 0.9, (px, py, pz, depth) -> Math.floorMod(px + py + pz, 9) == 0 ? neon : ALLOY);
+        for (int k = 0; k < 3; k++) {
+            double a = k * 2.094 + 0.5;
+            b.set(x + 5.2 * Math.cos(a), y + 3, z + 5.2 * Math.sin(a), CYAN); // con esto se hace el lingote de neon, como en las otras fabricas
+            b.set(x + 21 * Math.cos(a + 1), y + 1, z + 21 * Math.sin(a + 1), CHEST);
+        }
+        for (int k = 0; k < 8; k++) {
+            double a = k * 0.7854 + 0.39, px = x + 19 * Math.cos(a), pz = z + 19 * Math.sin(a);
+            b.pipe(px, pz, 1.4, y + 1, y + 29, 0, (qx, qy, qz, depth) -> Math.floorMod(qy - y, 9) == 0 ? BRASS : BRICK);
+            b.cable(px, y + 27, pz, x + 4 * Math.cos(a), y + 18, z + 4 * Math.sin(a), 2, IRON);
+        }
+        b.solid(x - r, y + 12, z - r, x + r, y + 13, z + r, (px, py, pz) -> Math.abs(Math.hypot(px - x, pz - z) - 26) - 2.6, (px, py, pz, depth) -> py == y + 12 ? GRATE : Math.hypot(px - x, pz - z) < 24.4 ? BARS : (short) -1);
+        b.box(x + 25, y + 1, z + 9, x + 25, y + 13, z + 9, ALLOY);
+        b.box(x + 25, y + 1, z + 10, x + 25, y + 12, z + 10, LADDER_S);
+        // la aguja, y la plataforma adonde llegan los puentes
+        b.solid(x - 9, y + 43, z - 9, x + 9, y + 101, z + 9, (px, py, pz) -> Math.hypot(px - x, pz - z) - lerp(7.6, 4.6, (py - y - 43) / 58.0), (px, py, pz, depth) -> {
+            int v = py - y;
+            double bay = bay(px - x, pz - z, 6);
+            return depth > 1.3 && v < 96 ? v == DECK || v % 12 == 0 ? GRATE : HeavenCanvas.AIR : v % 9 == 0 ? BRASS : v > DECK + 8 && bay < 0.10 ? neon : v > DECK + 8 && Math.abs(bay - 0.55) < 0.14 && v % 9 > 2 && v % 9 < 8 ? GLASS : BRICK;
+        });
+        b.solid(x - 15, up - 1, z - 15, x + 15, up + 1, z + 15, (px, py, pz) -> Math.hypot(px - x, pz - z) - 14.6, (px, py, pz, depth) -> py == up ? depth < 1.2 ? BRASS : Math.hypot(px - x, pz - z) < 5 ? (short) -1 : GRATE
+                : py < up ? depth < 1.6 ? RUST : (short) -1 : depth < 0.9 ? BARS : (short) -1);
+        for (int k = 0; k < 8; k++) {
+            double a = k * 0.7854 + 0.39, c = Math.cos(a), d = Math.sin(a);
+            b.limb(x + 21 * c, y + 34, z + 21 * d, 1.2, x + 17.5 * c, y + 43, z + 17.5 * d, 1.0, Brush.plain(RUST));
+            b.limb(x + 17.5 * c, y + 43, z + 17.5 * d, 1.0, x + 12.5 * c, up - 1, z + 12.5 * d, 0.9, Brush.plain(BRASS));
+        }
+        gear(b, x, y + 67, z, 0, 1, 0, 13, 1.3, BRASS);
+        gear(b, x, y + 80, z, 0, 1, 0, 9, 1.2, RUST);
+        for (int k = 0; k < 6; k++) { // la garra de la punta, con otro nucleo
+            double a = k * 1.0472, c = Math.cos(a), d = Math.sin(a);
+            b.limb(x + 4 * c, y + 98, z + 4 * d, 1.2, x + 10 * c, y + 107, z + 10 * d, 1.0, Brush.plain(RUST));
+            b.limb(x + 10 * c, y + 107, z + 10 * d, 1.0, x + 5 * c, y + 121, z + 5 * d, 0.6, Brush.plain(BRASS));
+        }
+        b.ball(x, y + 108, z, 4.2, 4.2, 4.2, Brush.plain(CORE));
+        ring(b, x, y + 108, z, 0, 1, 0, 7, 0.6, Brush.plain(neon));
+        // los engranajes de afuera, entre puerta y puerta
+        for (int k = 0; k < 4; k++) {
+            double a = k * 1.5708 + 0.7854, c = Math.cos(a), d = Math.sin(a), size = 7 + 3 * rand(s, 40 + k);
+            gear(b, x + (r + 3) * c, y + 2 + size, z + (r + 3) * d, c, 0, d, size, 1.2, k % 2 == 0 ? BRASS : RUST);
+        }
+        // lo que rodea a la rotonda; la torre por donde se sube va lo mas lejos posible de los puentes
+        double phase = rand(s, 50) * 1.05, best = -1;
+        int lift = 0;
+        for (int k = 0; k < 6; k++) {
+            double free = line(x + 46 * Math.cos(k * 1.0472 + phase), z + 39 * Math.sin(k * 1.0472 + phase));
+            if (free > best) {
+                best = free;
+                lift = k;
+            }
+        }
+        for (int k = 0; k < 6; k++) {
+            double a = k * 1.0472 + phase, px = x + 46 * Math.cos(a), pz = z + 39 * Math.sin(a);
+            if (k == lift) {
+                stairTower(b, x, y, z, (int) Math.round(px), (int) Math.round(pz), up);
+            } else {
+                outwork(b, px, y, pz, line(px, pz) < 14 ? 26 : 200, (int) (4 * rand(s, 60 + k)), hash(s, k, 5));
+            }
+            arc(b, px, y + 13, pz, x + 27 * Math.cos(a), y + 25, z + 25 * Math.sin(a), 9, 1.5, k % 2 == 0 ? COPPER : OXIDE);
+        }
+    }
+
+    /** De 0 a 1, en que parte de su tramo cae ese angulo, con n tramos en la vuelta. */
+    private static double bay(double dx, double dz, int n) {
+        double t = (Math.atan2(dz, dx) / 6.283185 + 1) * n;
+        return t - Math.floor(t);
+    }
+
+    /** La pared de la rotonda: pilastras, ventanales en arco, una cornisa y, arriba, ojos de buey. */
+    private static short rotunda(int dx, int v, int dz, double depth, int r, int s) {
+        int door = Math.min(Math.abs(dx), Math.abs(dz));
+        if (depth > (v > 19 && v <= 23 ? 9 : 1.5) || v == 24 && Math.hypot(dx, dz) < 22.5) {
+            return HeavenCanvas.AIR;
+        }
+        if (door <= 4 && v <= 11) {
+            return door <= 3 && v <= 10 ? HeavenCanvas.AIR : HAZARD;
+        }
+        double bay = Math.abs(bay(dx, dz, 24) - 0.5);
+        boolean broken = (hash(dx, v, dz) & 7) < 2;
+        if (v >= 24) {
+            return Math.hypot(bay * 8, v - 27) < 2.3 ? broken ? HeavenCanvas.AIR : GLASS : v == 24 || v == 30 ? BRASS : RUST;
+        }
+        if (v >= 20) {
+            return depth > 6 ? HeavenCanvas.AIR : v == 20 || v == 23 ? BRASS : bay < 0.2 ? GEAR : BRICK;
+        }
+        if (bay > 0.39) {
+            return v % 9 == 0 ? BRASS : BRICK;
+        }
+        double arch = 13 + 4 * Math.sqrt(1 - Brush.sq(bay / 0.39));
+        return v < 4 || v > arch ? v == 3 ? ALLOY : BRICK : v > arch - 1 ? BRASS : bay < 0.06 || v % 5 == 0 ? ALLOY : broken ? HeavenCanvas.AIR : GLASS;
+    }
+
+    /** Una torre redonda con escalera por adentro y una pasarela hasta la plataforma. */
+    private static void stairTower(Brush b, int x, int y, int z, int px, int pz, int up) {
+        b.pipe(px, pz, 4.4, y + 1, up + 9, 0, (qx, qy, qz, depth) -> depth > 1.3 ? qy == up && (qx != px || qz != pz - 2) || qy == up + 9 ? GRATE : HeavenCanvas.AIR
+                : qy <= y + 4 && Math.abs(qx - px) < 2 ? HeavenCanvas.AIR : Math.floorMod(qy - y, 9) == 0 ? BRASS : Math.floorMod(qy - y, 9) == 5 && bay(qx - px, qz - pz, 6) < 0.3 ? GLASS : BRICK);
+        b.ball(px, up + 10, pz, 5, 6.5, 5, (qx, qy, qz, depth) -> qy < up + 10 ? (short) -1 : bay(qx - px, qz - pz, 8) < 0.2 ? BRASS : OXIDE);
+        b.box(px, y + 1, pz - 3, px, up, pz - 3, BRICK);
+        b.box(px, y + 1, pz - 2, px, up, pz - 2, LADDER_S);
+        double dx = x - px, dz = z - pz, l = Math.hypot(dx, dz);
+        for (double t = 2.4; t < l - 13.4; t += 0.4) {
+            for (double w = -2.2; w <= 2.2; w += 0.4) {
+                double qx = px + dx / l * t - dz / l * w, qz = pz + dz / l * t + dx / l * w;
+                b.set(qx, up, qz, GRATE);
+                b.box(Math.floor(qx), up + 1, Math.floor(qz), Math.floor(qx), up + 3, Math.floor(qz), Math.abs(w) > 1.9 && t > 5 && t < l - 15.5 ? BARS : HeavenCanvas.AIR);
+            }
+        }
+    }
+
+    /** Un gasometro, una chimenea, una torre con cupula de cebolla o un alambique; most es hasta que altura puede llegar. */
+    private static void outwork(Brush b, double x, int y, double z, int most, int kind, int s) {
+        if (kind == 0) {
+            double h = 15 + 9 * rand(s, 1), frame = h + 7;
+            b.pipe(x, z, 8, y + 1, y + h, 0, (px, py, pz, depth) -> py > y + h - 1 ? GRATE : Math.floorMod(py - y, 6) == 0 ? BRASS : noise(px / 5.0 + py / 6.0, pz / 5.0, 652) > 0.4 ? OXIDE : RUST);
+            for (int k = 0; k < 10; k++) {
+                double a = k * 0.6283;
+                b.box(x + 9.8 * Math.cos(a) - 0.5, y + 1, z + 9.8 * Math.sin(a) - 0.5, x + 9.8 * Math.cos(a) + 0.5, y + frame, z + 9.8 * Math.sin(a) + 0.5, ALLOY);
+            }
+            for (double v = 9; v <= frame; v += (frame - 9) / 2) {
+                ring(b, x, y + v, z, 0, 1, 0, 9.8, 0.7, Brush.plain(BRASS));
+            }
+        } else if (kind == 1) {
+            double h = Math.min(most, 46 + 34 * rand(s, 1));
+            b.solid(x - 8, y + 1, z - 8, x + 8, y + h, z + 8, (px, py, pz) -> {
+                double t = (py - y) / h, w = 6.4 - 4.6 * t + 2.6 * t * t * t * t, q = Math.hypot(px - x, pz - z);
+                return Math.max(q - w, w - 1.6 - q);
+            }, (px, py, pz, depth) -> py > y + h - 3 ? HAZARD : Math.floorMod(py - y, 11) == 0 ? BRASS : BRICK);
+            b.pipe(x, z, 4, y + 1, y + 4, 0, Brush.plain(MAGMA));
+        } else if (kind == 2) {
+            double h = Math.min(most - 9, 28 + 18 * rand(s, 1));
+            b.pipe(x, z, 5, y + 1, y + h, 0, (px, py, pz, depth) -> depth > 1.4 ? HeavenCanvas.AIR : Math.floorMod(py - y, 10) == 0 ? BRASS : Math.floorMod(py - y, 10) > 3 && Math.floorMod(py - y, 10) < 8 && bay(px - x, pz - z, 6) < 0.3 ? GLASS : BRICK);
+            b.ball(x, y + h + 5, z, 6.6, 6, 6.6, (px, py, pz, depth) -> bay(px - x, pz - z, 8) < 0.2 ? BRASS : OXIDE);
+            b.limb(x, y + h + 10, z, 2.4, x, y + h + 17, z, 0.4, Brush.plain(BRASS));
+        } else {
+            double[] size = {7, 5, 3.4}, high = {11, 21, 28};
+            for (int k = 0; k < 6; k++) {
+                double a = k * 1.0472;
+                b.limb(x + 7 * Math.cos(a), y + 1, z + 7 * Math.sin(a), 0.9, x + 4 * Math.cos(a), y + 8, z + 4 * Math.sin(a), 0.9, Brush.plain(ALLOY));
+            }
+            for (int k = 0; k < 3; k++) {
+                double w = size[k], v = y + high[k];
+                b.ball(x, v, z, w, w, w, (px, py, pz, depth) -> Math.abs(py - v) < 0.6 ? BRASS : (px + pz & 7) == 0 ? OXIDE : COPPER);
+            }
+            b.limb(x, y + 30, z, 1.3, x + 6, y + 36, z, 0.9, Brush.plain(COPPER));
+            b.limb(x + 6, y + 36, z, 0.9, x + 9, y + 1, z, 0.9, Brush.plain(COPPER));
+        }
+    }
+
+    // ---------------------------------------------------------------- las ruinas de marmol
+
+    /** Lado de cada manzana. */
+    private static final int BLOCK = 60;
+
+    /** Que edificio hay en esa manzana, o -1. */
+    private static int building(int i, int j, int s) {
+        double x = (i + 0.5) * BLOCK + 2, z = (j + 0.5) * BLOCK + 2, pick = rand(s, 1);
+        if (ruins(x, z) < 0.9 || pick > 0.84 || away(x, z) < 110 || line(x, z) < 34) {
+            return -1;
+        }
+        for (int k = 0; k < 8; k++) {
+            if (fault(x + 26 * Math.cos(k * 0.785), z + 26 * Math.sin(k * 0.785)) > 0) {
+                return -1;
+            }
+        }
+        return pick < 0.16 ? 0 : pick < 0.27 ? 1 : pick < 0.36 ? 2 : pick < 0.46 ? 3 : 4; // desde el 4 son los chicos, y van de a cuatro
+    }
+
+    private void city(Brush b) {
+        for (int i = Math.floorDiv(b.c.x0, BLOCK); i <= Math.floorDiv(b.c.x0 + 15, BLOCK); i++) {
+            for (int j = Math.floorDiv(b.c.z0, BLOCK); j <= Math.floorDiv(b.c.z0 + 15, BLOCK); j++) {
+                int s = hash(i, seed + 672, j), kind = building(i, j, s), x = i * BLOCK + 32, z = j * BLOCK + 32;
+                if (kind >= 0 && kind < 4) {
+                    ruin(b, PaterRuins.all().get(kind).get(s >>> 7 & 3), x, z, s);
+                } else if (kind == 4) {
+                    for (int k = 0; k < 4; k++) {
+                        int q = hash(s, k, 9);
+                        if (rand(q, 1) < 0.8) {
+                            ruin(b, PaterRuins.all().get(4 + (int) (6 * rand(q, 2))).get(q >>> 7 & 3), x + (k % 2 * 2 - 1) * 14, z + (k / 2 * 2 - 1) * 14, q);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Un edificio al que se le vino abajo una parte: lo de arriba falta por zonas, el marmol esta gastado y los pedazos quedaron en el suelo. */
+    private void ruin(Brush b, PaterRuins.Piece piece, int x, int z, int s) {
+        int y = (int) Math.round(top(x, z)), r = piece.radius(), salt = s & 4095;
+        for (int px = Math.max(b.c.x0, x - r); px <= Math.min(b.c.x0 + 15, x + r); px++) {
+            for (int pz = Math.max(b.c.z0, z - r); pz <= Math.min(b.c.z0 + 15, z + r); pz++) {
+                double left = piece.height() * (0.42 + 0.75 * noise(px / 9.0, pz / 9.0, salt) + 0.2 * noise(px / 3.0, pz / 3.0, salt + 1)); // hasta donde quedo en pie
+                boolean fell = false;
+                for (int v = 0; v < piece.height(); v++) {
+                    String was = piece.at(px - x, v, pz - z);
+                    if (was.equals("air")) {
+                        continue;
+                    }
+                    short now = worn(was, hash(px, y + v, pz));
+                    if (v > 3 && (v > left || noise(px / 4.0 + v / 3.0, pz / 4.0 - v / 5.0, salt + 2) > 0.66)) {
+                        fell = true;
+                    } else if (now >= 0) {
+                        b.c.set(px, y + v, pz, now);
+                    }
+                }
+                if (fell && (hash(px, 3, pz) & 7) < 2) {
+                    int at = y + 1;
+                    while (at < y + 6 && b.c.get(px, at, pz) != HeavenCanvas.AIR) {
+                        at++;
+                    }
+                    b.c.set(px, at, pz, (hash(px, 5, pz) & 3) == 0 ? CALCITE : ROUGH);
+                }
+            }
+        }
+    }
+
+    /** El marmol, sucio y rajado; el oro y los muebles se los llevaron (-1). */
+    private static short worn(String was, int h) {
+        int roll = h >>> 4 & 15;
+        if (was.contains("quartz_stairs") || was.contains("quartz_slab") || was.startsWith("quartz_pillar") || was.contains("diorite_wall") || was.contains("sandstone")) {
+            return id(was);
+        }
+        if (was.contains("quartz") || was.startsWith("calcite") || was.contains("diorite")) {
+            return roll < 5 ? id(was) : roll < 9 ? CALCITE : roll < 12 ? ROUGH : roll < 14 ? SOOT : DIORITE;
+        }
+        if (was.startsWith("blue_") || was.startsWith("yellow_") || was.startsWith("honeycomb")) {
+            return roll < 6 ? id(was.startsWith("blue_") ? "cyan_terracotta" : "yellow_terracotta") : roll < 11 ? SOOT : ROUGH;
+        }
+        return was.startsWith("dirt") || was.startsWith("coarse") || was.startsWith("grass") ? SOIL : (short) -1;
+    }
+
     /** Una cinta de punta a punta de la nave, con las prensas encima. */
     private void belt(Brush b, int x, int y, int z, int s) {
         b.box(x - 40, y + 1, z - 1, x + 40, y + 2, z + 1, (px, py, pz, depth) -> py == y + 2 ? Math.abs(pz - z) == 1 ? BRASS : BLACK : Math.floorMod(px, 4) == 0 ? GEAR : ALLOY);
@@ -641,6 +1000,22 @@ public final class SyntheticShape extends Realm {
                     b.limb(ox - n * cx, up, oz - n * cz, 1.4, ox + n * cx, up, oz + n * cz, 1.4, metal);
                     b.limb(ox + n * cx, up, oz + n * cz, 1.4, ox + n * cx, y - 2, oz + n * cz, 1.4, metal);
                     b.ball(ox, up, oz, 2.1, 2.1, 2.1, Brush.plain(k == 1 ? BRASS : HAZARD));
+                }
+            }
+            return;
+        }
+        if (ruins(x, z) > 0.2) {
+            return;
+        }
+        double dust = dust(x, z);
+        if (dust > 0.5) { // casi vacio: algun desague que da al agua, tambores y poco mas
+            double wet = wet(x, z, dust);
+            if (wet > 0.15 && wet < 0.75) {
+                b.limb(x, POND + 2, z, 3.2, x + 19 * Math.cos(turn), POND + 5, z + 19 * Math.sin(turn), 3.2, (px, py, pz, depth) -> depth > 1.1 ? HeavenCanvas.AIR : Math.floorMod(px + pz, 7) == 0 ? ALLOY : RUST);
+            } else if (wet == 0 && pick < 0.14) {
+                for (int k = 0; k < 4; k++) {
+                    double px = x + 3 * Math.cos(k * 1.7 + turn), pz = z + 3 * Math.sin(k * 1.7 + turn), up = top(px, pz);
+                    b.pipe(px, pz, 1.1, up + 1, up + 2 + k % 2, 0, (qx, qy, qz, depth) -> qy == (int) up + 2 ? HAZARD : RUST);
                 }
             }
             return;
@@ -729,6 +1104,12 @@ public final class SyntheticShape extends Realm {
         }
         if (storm(x, z) > 0.3) {
             return pick < 0.46 ? "synthetic_tesla_coil" : pick < 0.60 ? "synthetic_head" : pick < 0.74 ? "synthetic_shrine" : pick < 0.86 ? "synthetic_arch" : null;
+        }
+        if (ruins(x, z) > 0.05) {
+            return null; // ahi estan los edificios de marmol
+        }
+        if (dust(x, z) > 0.3) {
+            return wet(x, z, dust(x, z)) > 0 ? null : pick < 0.16 ? "synthetic_head" : pick < 0.30 ? "synthetic_claw" : pick < 0.42 ? "synthetic_arch" : null;
         }
         return pick < 0.15 ? "synthetic_head" : pick < 0.24 ? "synthetic_tesla_coil" : pick < 0.35 ? "synthetic_claw" : pick < 0.45 ? "synthetic_cooling_towers" : pick < 0.59 ? "synthetic_shrine" : pick < 0.70 ? "synthetic_arch"
                 : pick < 0.80 ? "synthetic_bell_tower" : null;

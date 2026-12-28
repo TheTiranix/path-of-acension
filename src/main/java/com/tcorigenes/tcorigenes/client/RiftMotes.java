@@ -34,6 +34,7 @@ public final class RiftMotes {
         PLANKTON("rift_star", 0.07F, 220, 0.004F, 0.012F, true, 0x4FE8E0, 0x6FA8FF, 0xA88CFF), SNOW("rift_petal", 0.05F, 260, -0.012F, 0.010F, false, 0x8FA3B8, 0x6C7F96),
         SPARK("rift_ember", 0.07F, 60, 0.020F, 0.034F, true, 0xFFB54A, 0xFF8A3A, 0xFFD98A), SOOT("rift_petal", 0.08F, 200, -0.012F, 0.022F, false, 0x2E2824, 0x4E4439, 0x1B1715),
         SAND("rift_petal", 0.07F, 110, -0.004F, 0.020F, 0.16F, false, 0xF2EBDD, 0xE0D2B4, 0xFFF9EC),
+        DUST("rift_petal", 0.045F, 150, -0.002F, 0.024F, 0.07F, false, 0xA58A62, 0x7C6647, 0xC7AA7C),
         RUST("rift_petal", 0.07F, 110, -0.004F, 0.020F, 0.16F, false, 0xC46A3A, 0xE08A52, 0x9C4A28), GLINT("rift_star", 0.09F, 130, 0.008F, 0.008F, true, 0xFFC860, 0x9FF0FF, 0xFFFFFF);
 
         final ResourceLocation sprite;
@@ -85,10 +86,12 @@ public final class RiftMotes {
             case "tidal_ossuary", "tidal_city", "tidal_forest", "tidal_columns" -> new Mix[] {new Mix(Kind.PLANKTON, 0.8F), new Mix(Kind.SNOW, 1.6F)};
             case "tidal_reef" -> new Mix[] {new Mix(Kind.PLANKTON, 2.4F), new Mix(Kind.SNOW, 0.7F)};
             case "tidal_trench", "tidal_flesh", "tidal_silence" -> new Mix[] {new Mix(Kind.PLANKTON, 0.35F), new Mix(Kind.SNOW, 2.6F)};
-            case "synthetic_wasteland" -> new Mix[] {new Mix(Kind.SOOT, 1.3F), new Mix(Kind.RUST, 0.6F)};
-            case "synthetic_grid" -> new Mix[] {new Mix(Kind.SOOT, 0.9F), new Mix(Kind.SPARK, 0.10F)};
-            case "synthetic_foundry" -> new Mix[] {new Mix(Kind.SOOT, 1.8F), new Mix(Kind.EMBER, 0.8F)};
-            case "synthetic_storm" -> new Mix[] {new Mix(Kind.SOOT, 1.5F), new Mix(Kind.SPARK, 0.35F)};
+            case "synthetic_dustland" -> new Mix[] {new Mix(Kind.DUST, 5.0F), new Mix(Kind.SOOT, 0.4F)};
+            case "synthetic_ruins" -> new Mix[] {new Mix(Kind.DUST, 3.0F), new Mix(Kind.SOOT, 0.8F)};
+            case "synthetic_wasteland" -> new Mix[] {new Mix(Kind.DUST, 2.4F), new Mix(Kind.SOOT, 1.3F), new Mix(Kind.RUST, 0.6F)};
+            case "synthetic_grid" -> new Mix[] {new Mix(Kind.DUST, 1.6F), new Mix(Kind.SOOT, 0.9F), new Mix(Kind.SPARK, 0.10F)};
+            case "synthetic_foundry" -> new Mix[] {new Mix(Kind.DUST, 1.6F), new Mix(Kind.SOOT, 1.8F), new Mix(Kind.EMBER, 0.8F)};
+            case "synthetic_storm" -> new Mix[] {new Mix(Kind.DUST, 2.4F), new Mix(Kind.SOOT, 1.5F), new Mix(Kind.SPARK, 0.35F)};
             case "ashen_dunes", "ashen_mesas" -> new Mix[] {new Mix(Kind.SAND, 1.9F)};
             case "ashen_salt_flats" -> new Mix[] {new Mix(Kind.SAND, 1.0F), new Mix(Kind.GLINT, 0.3F)};
             case "ashen_red_waste" -> new Mix[] {new Mix(Kind.RUST, 2.2F)};

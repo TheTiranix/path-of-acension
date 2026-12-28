@@ -7,7 +7,9 @@
       "tcorigenes:synthetic_wasteland",
       "tcorigenes:synthetic_grid",
       "tcorigenes:synthetic_foundry",
-      "tcorigenes:synthetic_storm"
+      "tcorigenes:synthetic_storm",
+      "tcorigenes:synthetic_dustland",
+      "tcorigenes:synthetic_ruins"
     ]
   }
 }

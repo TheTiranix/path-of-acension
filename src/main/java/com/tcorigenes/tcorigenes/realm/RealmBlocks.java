@@ -66,6 +66,9 @@ public final class RealmBlocks {
         plant("lure_stalk", 11, false);
         plant("tube_worms", 4, false);
         plant("salt_thorn", 0, false);
+        cube("dry_earth", MapColor.DIRT, 0.6F, SoundType.ROOTED_DIRT, 0);
+        cube("dust_soil", MapColor.DIRT, 0.5F, SoundType.GRAVEL, 0);
+        plant("dry_stalk", 0, false);
         cube("scrap_ground", MapColor.TERRACOTTA_BROWN, 0.9F, SoundType.GRAVEL, 0);
         cube("rusted_plating", MapColor.TERRACOTTA_ORANGE, 3.0F, SoundType.COPPER, 0);
         cube("alloy_plating", MapColor.COLOR_GRAY, 4.0F, SoundType.NETHERITE_BLOCK, 0);

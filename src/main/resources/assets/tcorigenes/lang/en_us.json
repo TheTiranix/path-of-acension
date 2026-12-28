@@ -2349,5 +2349,8 @@
   "block.tcorigenes.pale_skin": "Pale Skin",
   "block.tcorigenes.veined_flesh": "Veined Flesh",
   "block.tcorigenes.abyssal_eye": "Abyssal Eye",
-  "block.tcorigenes.drowned_face": "Drowned Face"
+  "block.tcorigenes.drowned_face": "Drowned Face",
+  "block.tcorigenes.dry_earth": "Parched Earth",
+  "block.tcorigenes.dust_soil": "Dusty Soil",
+  "block.tcorigenes.dry_stalk": "Dry Stalk"
 }

@@ -103,6 +103,25 @@ public final class RealmSky extends DimensionSpecialEffects {
         return false; // con true Embeddium no dibuja el cielo; la niebla del mar la pone Depths
     }
 
+    /** El aire sucio de Synthetic Wasteland: el polvo tapa lo lejano, y mas en la tierra seca. */
+    @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
+    static final class Smog {
+        private static float far = 170.0F;
+
+        @SubscribeEvent
+        public static void onFog(ViewportEvent.RenderFog event) {
+            ClientLevel level = Minecraft.getInstance().level;
+            if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN || event.getType() != FogType.NONE || level == null || !(level.effects() instanceof RealmSky realm) || realm.kind != Kind.SYNTHETIC_WASTELAND) {
+                return;
+            }
+            boolean dusty = level.getBiome(event.getCamera().getBlockPosition()).unwrapKey().map(key -> key.location().getPath().equals("synthetic_dustland")).orElse(false);
+            far += ((dusty ? 115.0F : 170.0F) - far) * 0.01F; // de a poco, al cruzar de un lado al otro
+            event.setNearPlaneDistance(2.0F);
+            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), far));
+            event.setCanceled(true); // asi se aplica lo de arriba
+        }
+    }
+
     /** La niebla del mar negro: arriba se cierra pronto, y abajo es mas oscura cuanto mas hondo. */
     @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
     static final class Depths {

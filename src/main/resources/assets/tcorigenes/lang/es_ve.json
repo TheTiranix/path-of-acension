@@ -1617,5 +1617,8 @@
   "block.tcorigenes.pale_skin": "Piel pálida",
   "block.tcorigenes.veined_flesh": "Carne venosa",
   "block.tcorigenes.abyssal_eye": "Ojo abisal",
-  "block.tcorigenes.drowned_face": "Rostro ahogado"
+  "block.tcorigenes.drowned_face": "Rostro ahogado",
+  "block.tcorigenes.dry_earth": "Tierra reseca",
+  "block.tcorigenes.dust_soil": "Tierra polvorienta",
+  "block.tcorigenes.dry_stalk": "Tallo seco"
 }
