@@ -215,7 +215,9 @@ public class HombreAlargadoEntity extends Monster implements GeoEntity {
             swing = SWING + REST;
             triggerAnim("cuerpo", "atacar");
         }
-        if (--path <= 0) {
+        if (far < REACH - 0.3 && hasLineOfSight(prey)) { // tiene los brazos largos: no se le mete adentro
+            getNavigation().stop();
+        } else if (--path <= 0) {
             path = 4;
             if (!getNavigation().moveTo(prey, 1.12) && time % 40 == 0) {
                 vanish(prey, 6.0, 12.0, false);

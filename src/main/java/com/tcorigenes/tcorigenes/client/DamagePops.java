@@ -84,7 +84,7 @@ public final class DamagePops {
     private static final int MOST = 48, MERGE = 10, FADE = 9;
     private static final double FAR = 40.0;
     /** Alto de una celda en la pantalla, en pixeles de la interfaz, a unos diez bloques. */
-    private static final float SIZE = 17.0F, SIZE_CRITICAL = 25.0F;
+    private static final float SIZE = 22.0F, SIZE_CRITICAL = 30.0F;
 
     private static final List<Pop> POPS = new ArrayList<>();
     private static final Matrix4f VIEW = new Matrix4f();
@@ -101,7 +101,7 @@ public final class DamagePops {
         if (body == null || mc.player == null || kind < 0 || kind >= Kind.values().length || body.distanceToSqr(mc.player) > FAR * FAR) {
             return;
         }
-        Vec3 at = new Vec3(body.getX(), body.getY(0.80), body.getZ());
+        Vec3 at = new Vec3(body.getX(), body.getY(0.95), body.getZ());
         for (Pop pop : POPS) {
             if (pop.entity == id && pop.kind.ordinal() == kind && pop.critical == critical && pop.since <= MERGE) {
                 pop.total += amount;
