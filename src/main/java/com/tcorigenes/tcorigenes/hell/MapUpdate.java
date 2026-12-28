@@ -13,8 +13,16 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,8 +35,10 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class MapUpdate {
-    /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, o los oasis de Ashen Realm. */
-    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2;
+    /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, los oasis de Ashen Realm, o TidalShape y SyntheticShape. */
+    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2, TIDAL = 2, SYNTHETIC = 2;
+    /** En los datos del jugador: con que version del mapa entro la ultima vez. */
+    private static final String SEEN = "pa_mapa_visto";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private MapUpdate() {
@@ -42,6 +52,28 @@ public final class MapUpdate {
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HELL, root), HELL, region -> true);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, MapUpdate::beyond);
         update(DimensionType.getStorageFolder(AshenWeather.ASHEN, root), ASHEN, MapUpdate::oasis);
+        update(folder(root, "tidal_ossuary"), TIDAL, region -> true);
+        update(folder(root, "synthetic_wasteland"), SYNTHETIC, region -> true);
+    }
+
+    private static Path folder(Path root, String realm) {
+        return DimensionType.getStorageFolder(ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", realm)), root);
+    }
+
+    /** Quien se habia quedado adentro de una de las que cambiaron enteras aparece arriba de todo, y no enterrado o a mitad del mar. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        CompoundTag data = event.getEntity().getPersistentData();
+        if (data.getInt(SEEN) >= TIDAL || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        data.putInt(SEEN, TIDAL);
+        String realm = player.level().dimension().location().getPath();
+        if (realm.equals("tidal_ossuary") || realm.equals("synthetic_wasteland")) {
+            player.serverLevel().getChunk(player.blockPosition());
+            BlockPos top = player.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, player.blockPosition());
+            player.teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+        }
     }
 
     /** r.X.Z.mca */
