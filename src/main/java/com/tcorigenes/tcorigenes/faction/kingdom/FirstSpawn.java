@@ -45,13 +45,7 @@ public final class FirstSpawn {
         }
         long start = System.nanoTime();
         List<KingdomPiece> cities = Atlas.cities(level, 0, 0, REACH + 2500, true);
-        BlockPos dry = null;
-        for (int away : AWAY) {
-            List<BlockPos> borders = cities == null ? List.of() : borders(cities, away);
-            for (int i = 0; i < borders.size() && dry == null; i++) {
-                dry = dry(level, cities, borders.get(i), away);
-            }
-        }
+        BlockPos dry = cities == null ? null : find(level, cities);
         if (dry == null) {
             LOGGER.info("[tcorigenes] Sin una frontera de {} reinos cerca del centro: el mundo empieza donde siempre", KINGDOMS);
             return;
@@ -75,6 +69,19 @@ public final class FirstSpawn {
             }
         }
         return out;
+    }
+
+    @Nullable
+    private static BlockPos find(ServerLevel level, List<KingdomPiece> cities) {
+        for (int away : AWAY) {
+            for (BlockPos border : borders(cities, away)) {
+                BlockPos dry = dry(level, cities, border, away);
+                if (dry != null) {
+                    return dry;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean isNearCity(List<KingdomPiece> cities, int x, int z, int away) {
