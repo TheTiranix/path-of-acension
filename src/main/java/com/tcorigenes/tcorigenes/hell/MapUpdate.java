@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.command.DimensionTravelCommand;
 import com.tcorigenes.tcorigenes.heaven.HeavenIsles;
 import com.tcorigenes.tcorigenes.realm.AshenShape;
 import com.tcorigenes.tcorigenes.realm.AshenWeather;
+import com.tcorigenes.tcorigenes.realm.MoonShape;
 import com.tcorigenes.tcorigenes.realm.Realm;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,8 +36,8 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class MapUpdate {
-    /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, los oasis de Ashen Realm, o TidalShape y SyntheticShape. */
-    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2, TIDAL = 2, SYNTHETIC = 2;
+    /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, los oasis de Ashen Realm, los templos de la Luna, o TidalShape y SyntheticShape. */
+    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2, TIDAL = 2, SYNTHETIC = 2, MOON = 2;
     /** En los datos del jugador: con que version del mapa entro la ultima vez. */
     private static final String SEEN = "pa_mapa_visto";
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -54,6 +55,7 @@ public final class MapUpdate {
         update(DimensionType.getStorageFolder(AshenWeather.ASHEN, root), ASHEN, MapUpdate::oasis);
         update(folder(root, "tidal_ossuary"), TIDAL, region -> true);
         update(folder(root, "synthetic_wasteland"), SYNTHETIC, region -> true);
+        update(folder(root, "luna"), MOON, MapUpdate::temple);
     }
 
     private static Path folder(Path root, String realm) {
@@ -80,6 +82,11 @@ public final class MapUpdate {
     private static boolean oasis(String region) {
         String[] part = region.split("\\.");
         return part.length == 4 && AshenShape.isOasisRegion(Integer.parseInt(part[1]), Integer.parseInt(part[2]));
+    }
+
+    private static boolean temple(String region) {
+        String[] part = region.split("\\.");
+        return part.length == 4 && MoonShape.isTempleRegion(Integer.parseInt(part[1]), Integer.parseInt(part[2]));
     }
 
     /** r.X.Z.mca a mas de 1024 bloques del trono: antes del archipielago ahi no habia nada. Lo de Pater y las ruinas no cambio. */

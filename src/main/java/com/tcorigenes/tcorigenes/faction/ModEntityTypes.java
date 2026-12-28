@@ -8,6 +8,7 @@ import com.tcorigenes.tcorigenes.boss.GodSizes;
 import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
 import com.tcorigenes.tcorigenes.core.WeakPointEntity;
+import com.tcorigenes.tcorigenes.dream.HombreAlargadoEntity;
 import com.tcorigenes.tcorigenes.ent.EntEntity;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity;
@@ -142,6 +143,12 @@ public final class ModEntityTypes {
                     .clientTrackingRange(6)
                     .fireImmune()
                     .build("diablillo"));
+    public static final RegistryObject<EntityType<HombreAlargadoEntity>> HOMBRE_ALARGADO = ENTITY_TYPES.register("hombre_alargado",
+            () -> EntityType.Builder.<HombreAlargadoEntity>of(HombreAlargadoEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 2.95F)
+                    .clientTrackingRange(8)
+                    .fireImmune()
+                    .build("hombre_alargado"));
     public static final RegistryObject<EntityType<AgarreEntity>> AGARRE = ENTITY_TYPES.register("agarre",
             () -> EntityType.Builder.<AgarreEntity>of(AgarreEntity::new, MobCategory.MISC)
                     .sized(0.2F, 0.2F)

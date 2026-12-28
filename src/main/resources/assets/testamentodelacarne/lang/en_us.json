@@ -284,5 +284,8 @@
   "item.testamentodelacarne.neon_helmet": "Neon Helmet",
   "item.testamentodelacarne.neon_chestplate": "Neon Chestplate",
   "item.testamentodelacarne.neon_leggings": "Neon Leggings",
-  "item.testamentodelacarne.neon_boots": "Neon Boots"
+  "item.testamentodelacarne.neon_boots": "Neon Boots",
+  "item.testamentodelacarne.unsettling_helmet": "Unsettling Hood",
+  "item.testamentodelacarne.unsettling_leggings": "Unsettling Hakama",
+  "item.testamentodelacarne.unsettling_boots": "Unsettling Geta"
 }

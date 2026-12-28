@@ -37,6 +37,10 @@
     "tcorigenes:pale_skin",
     "tcorigenes:veined_flesh",
     "tcorigenes:abyssal_eye",
-    "tcorigenes:drowned_face"
+    "tcorigenes:drowned_face",
+    "tcorigenes:occult_bricks",
+    "tcorigenes:occult_glyph",
+    "tcorigenes:occult_tiles",
+    "tcorigenes:occult_pillar"
   ]
 }

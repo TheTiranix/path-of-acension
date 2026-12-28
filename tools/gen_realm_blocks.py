@@ -454,6 +454,27 @@ for x, y, r in ((4, 4, 2.0), (11, 3, 1.5), (8, 9, 2.1), (13, 12, 1.7), (3, 12, 1
 save('black_steel_ore', ore)
 facet = spread(noise(191, 3) + 0.5 * np.abs((XX - YY) % 7 / 7 - 0.5))
 save('impact_glass', panel(tones(hexes('0b1a16 12302a 1b4a40 2f7562 6fc0a4'), facet ** 1.4), hexes('5fae94')[0], hexes('081310')[0]))
+# los templos: violeta agrisado, gris y negro
+OCCULT = hexes('2f2542 40325a 534172 67528a 7d67a4')
+save('occult_bricks', bricks(rock(OCCULT, 461, 4, 8, 0.35), OCCULT[0] * 0.55, hexes('9a86c0')[0], OCCULT[0], [7, 7], [[3, 11], [7, 15]]))
+rune = np.array([[c == 'X' for c in row] for row in ('................', '.......XX.......', '......X..X......', '...X.X....X.X...', '....X......X....', '...X...XX...X...', '..X...X..X...X..', '.X...X.XX.X...X.',
+                                                     '.X...X.XX.X...X.', '..X...X..X...X..', '...X...XX...X...', '....X......X....', '...X.X....X.X...', '......X..X......', '.......XX.......', '................')])
+glow('occult_glyph', panel(rock(hexes('0d0b12 14101c 1b1626 241d33'), 463, 4, 8, 0.3), OCCULT[4], hexes('07060a')[0]), tones(hexes('7a35c8 a45cf0 d9b0ff'), noise(464, 4)), rune)
+tile = rock(hexes('0f0e13 15141b 1c1b23 24232d'), 465, 3, 8, 0.25)
+tile[(XX % 8 == 0) | (YY % 8 == 0)] = hexes('08070b')[0]
+tile[((XX % 8 == 1) | (YY % 8 == 1)) & (XX % 8 > 0) & (YY % 8 > 0)] += 9
+tile[(np.abs(XX % 8 - 4.5) + np.abs(YY % 8 - 4.5)) == 2] = hexes('57407a')[0]
+save('occult_tiles', tile)
+flute = np.array([-16, 2, 12, 20, 10, -4, -22, -30, -16, 2, 12, 20, 10, -4, -22, -30])
+column = np.clip(rock(hexes('46464f 52525c 5f5f6a 6d6d79'), 467, 4, 8, 0.4, 1) + flute[None, :, None], 0, 255)
+column[:, [7, 15]] = tones(hexes('45296e 6b3fa8 8a5ad0'), noise(468, 5))[:, [7, 15]]
+save('occult_pillar', column)
+rings = np.maximum(np.abs(XX - 7.5), np.abs(YY - 7.5))
+top = rock(hexes('42424b 4d4d57 595963'), 469, 4, 8, 0.4)
+top[rings == 7.5] = hexes('17171d')[0]
+top[rings == 4.5] = hexes('5d3a92')[0]
+top[rings == 1.5] = hexes('17171d')[0]
+save('occult_pillar_top', top)
 
 # ------------------------------------------------------------------ Ashen Realm: arena blanca, sol y cristales
 SAND = hexes('d6c4a0 e1d2b2 eaddc4 f1e8d5 f9f3e6')
@@ -628,6 +649,7 @@ BLOCKS = {
     'wire_sprout': (PLANT, 'Brote de cables', 'Wire Sprout'), 'rebar': (PLANT, 'Hierros retorcidos', 'Twisted Rebar'),
     'moon_dust': (CUBE, 'Polvo lunar', 'Moon Dust'), 'bright_moon_dust': (CUBE, 'Polvo lunar claro', 'Bright Moon Dust'), 'moon_rock': (CUBE, 'Roca lunar', 'Moon Rock'), 'moon_basalt': (CUBE, 'Basalto lunar', 'Moon Basalt'),
     'black_steel_ore': (CUBE, 'Mineral de acero negro', 'Black Steel Ore'), 'impact_glass': (CUBE, 'Vidrio de impacto', 'Impact Glass'),
+    'occult_bricks': (CUBE, 'Ladrillos ocultistas', 'Occult Bricks'), 'occult_glyph': (GLOWING, 'Glifo ocultista', 'Occult Glyph'), 'occult_tiles': (CUBE, 'Baldosas ocultistas', 'Occult Tiles'), 'occult_pillar': (PILLAR, 'Pilar ocultista', 'Occult Pillar'),
     'ashen_sand': (CUBE, 'Arena cenicienta', 'Ashen Sand'), 'ashen_sandstone': (PILLAR, 'Arenisca cenicienta', 'Ashen Sandstone'), 'ashen_bricks': (CUBE, 'Ladrillos cenicientos', 'Ashen Bricks'),
     'ashen_sun_carving': (GLOWING, 'Sol tallado', 'Ashen Sun Carving'), 'cracked_salt': (CUBE, 'Sal agrietada', 'Cracked Salt'),
     'sun_crystal': (CUBE, 'Cristal solar', 'Sun Crystal'), 'sky_crystal': (CUBE, 'Cristal celeste', 'Sky Crystal'),

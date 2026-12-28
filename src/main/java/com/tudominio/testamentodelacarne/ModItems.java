@@ -331,6 +331,10 @@ public class ModItems {
     public static final RegistryObject<Item> NAGA_BOOTS = ITEMS.register(
             "naga_boots", () -> new NagaArmorItem(ArmorItem.Type.BOOTS, new Item.Properties()));
 
+    public static final RegistryObject<Item> UNSETTLING_HELMET = ITEMS.register("unsettling_helmet", () -> new UnsettlingArmorItem(ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> UNSETTLING_LEGGINGS = ITEMS.register("unsettling_leggings", () -> new UnsettlingArmorItem(ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> UNSETTLING_BOOTS = ITEMS.register("unsettling_boots", () -> new UnsettlingArmorItem(ArmorItem.Type.BOOTS));
+
     public static final RegistryObject<Item> DARKNESS_LEGGINGS = armor("darkness_leggings", DarknessArmorMaterial.INSTANCE, ArmorItem.Type.LEGGINGS);
     public static final RegistryObject<Item> DARKNESS_BOOTS = armor("darkness_boots", DarknessArmorMaterial.INSTANCE, ArmorItem.Type.BOOTS);
 

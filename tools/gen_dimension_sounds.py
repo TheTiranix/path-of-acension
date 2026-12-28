@@ -457,6 +457,53 @@ for i in range(4):
     SOUNDS[f"rat_eat{i + 1}"] = rat_eat
 
 
+
+# ------------------------------------------------------------------ el Hombre Alargado
+
+def murmur(syllables=7):
+    """Alguien que susurra algo al oido: aire por los formantes, sin garganta. No dice nada."""
+    parts = []
+    for _ in range(syllables):
+        n = int(rng.uniform(0.09, 0.26) * FS)
+        air = rng.normal(0, 1, n)
+        a, b = rng.choice(list("aoeiu"), 2)
+        shape = np.linspace(0, 1, n)
+        out = sum(band(air, max(200, VOWELS[a][k] * 0.86), VOWELS[a][k] * 1.14) * g * (1 - shape) + band(air, max(200, VOWELS[b][k] * 0.86), VOWELS[b][k] * 1.14) * g * shape for k, g in ((0, 0.6), (1, 1.0), (2, 0.8), (3, 0.5)))
+        if rng.random() < 0.6:  # una ese o una te adelante
+            m = int(0.07 * FS)
+            out[:m] += band(rng.normal(0, 1, m), 4200, 9000) * np.hanning(m) * 0.5
+        parts += [out * np.hanning(n) ** 0.6, np.zeros(int(rng.uniform(0.01, 0.09) * FS))]
+    return np.concatenate(parts)
+
+
+def gasp():
+    """Un aliento largo y humedo, muy cerca, con la garganta que cruje."""
+    n = int(1.7 * FS)
+    air = band(rng.normal(0, 1, n), 260, 1900) + 0.4 * band(rng.normal(0, 1, n), 2400, 5200)
+    flutter = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(17 + 6 * slow(n, 4)) / FS)
+    creak = np.maximum(0, np.sin(2 * np.pi * np.cumsum(31 + 9 * slow(n, 5)) / FS)) ** 14
+    return (air * flutter + 1.6 * band(creak, 180, 1500)) * curve([(0, 0), (0.3, 1), (0.52, 0.12), (0.7, 0.8), (1, 0)], n)
+
+
+def shriek(k):
+    """Tres gargantas que gritan lo mismo a destiempo."""
+    n = int(2.6 * FS)
+    out = np.zeros(n)
+    for i, (gain, late) in enumerate(((1, 0), (0.7, 0.05), (0.8, 0.02))):
+        b = (520, 710, 176)[i] * (1 + 0.09 * k)
+        x = voice(2.3, [(0, b * 0.6), (0.10, b * 1.5), (0.45, b * 1.7), (0.7, b * 1.3), (1, b * 0.5)], [(0, "u"), (0.12, "a"), (0.6, "e"), (1, "a")], [(0, 0), (0.05, 1), (0.75, 0.9), (1, 0)], breath=0.3, rough=0.75, vibrato=0.05, tilt=0.75, throat=(1, 1.1, 0.72)[i])
+        place(out, x, late, gain)
+    return out
+
+
+for i in range(3):
+    SOUNDS[f"alargado_whisper{i + 1}"] = lambda i=i: close(murmur(6 + i))
+for i in range(2):
+    SOUNDS[f"alargado_breath{i + 1}"] = lambda: close(gasp())
+    SOUNDS[f"alargado_scream{i + 1}"] = lambda i=i: mono(far(shriek(i), 2.6, 2600, dry=0.8, seed=700 + i), 0.85)
+    SOUNDS[f"alargado_hurt{i + 1}"] = lambda i=i: close(shriek(i)[int(0.1 * FS):int(0.75 * FS)] * curve([(0, 0.4), (0.2, 1), (1, 0)], int(0.75 * FS) - int(0.1 * FS)))
+
+
 def main():
     global rng
     os.makedirs(OUT, exist_ok=True)

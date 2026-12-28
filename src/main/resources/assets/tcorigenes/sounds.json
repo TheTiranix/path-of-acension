@@ -522,5 +522,48 @@
         "name": "tcorigenes:dim/rat_eat4"
       }
     ]
+  },
+  "alargado.whisper": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/alargado_whisper1"
+      },
+      {
+        "name": "tcorigenes:dim/alargado_whisper2"
+      },
+      {
+        "name": "tcorigenes:dim/alargado_whisper3"
+      }
+    ]
+  },
+  "alargado.breath": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/alargado_breath1"
+      },
+      {
+        "name": "tcorigenes:dim/alargado_breath2"
+      }
+    ]
+  },
+  "alargado.scream": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/alargado_scream1"
+      },
+      {
+        "name": "tcorigenes:dim/alargado_scream2"
+      }
+    ]
+  },
+  "alargado.hurt": {
+    "sounds": [
+      {
+        "name": "tcorigenes:dim/alargado_hurt1"
+      },
+      {
+        "name": "tcorigenes:dim/alargado_hurt2"
+      }
+    ]
   }
 }

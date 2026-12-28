@@ -2632,5 +2632,11 @@
   "pa.habla.op.nino.juego": "What are you playing?",
   "pa.habla.op.nino.cuento": "Tell an adventure",
   "pa.habla.oficio.nino.m": "Child",
-  "pa.habla.oficio.nino.f": "Child"
+  "pa.habla.oficio.nino.f": "Child",
+  "block.tcorigenes.occult_bricks": "Occult Bricks",
+  "block.tcorigenes.occult_glyph": "Occult Glyph",
+  "block.tcorigenes.occult_tiles": "Occult Tiles",
+  "block.tcorigenes.occult_pillar": "Occult Pillar",
+  "entity.tcorigenes.hombre_alargado": "The Elongated Man",
+  "item.tcorigenes.hombre_alargado_spawn_egg": "Elongated Man Spawn Egg"
 }

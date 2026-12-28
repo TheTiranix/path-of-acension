@@ -72,6 +72,9 @@ public class ModItems {
             "brazalete_dark_metal", () -> new BrazaleteItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 1.0));
 
     /** Huevo del dummy de daño (ver DamageDummyEntity). */
+    public static final RegistryObject<Item> HOMBRE_ALARGADO_EGG = ITEMS.register(
+            "hombre_alargado_spawn_egg", () -> new ForgeSpawnEggItem(ModEntityTypes.HOMBRE_ALARGADO, 0x09080A, 0xA09E9C, new Item.Properties()));
+
     public static final RegistryObject<Item> DAMAGE_DUMMY_EGG = ITEMS.register(
             "damage_dummy_spawn_egg", () -> new ForgeSpawnEggItem(
                     ModEntityTypes.DAMAGE_DUMMY, 0xC8A464, 0x7A4A1E, new Item.Properties()));

@@ -2,6 +2,9 @@
 package com.tcorigenes.tcorigenes.realm;
 
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
+import com.tcorigenes.tcorigenes.heaven.Sight;
+import java.util.ArrayList;
+import java.util.List;
 import static com.tcorigenes.tcorigenes.hell.HellShape.clamp;
 import static com.tcorigenes.tcorigenes.hell.HellShape.hash;
 import static com.tcorigenes.tcorigenes.hell.HellShape.noise;
@@ -117,6 +120,7 @@ public final class MoonShape extends Realm {
         rays(b, tops);
         spots(b.c, 26, 6, 350, (x, z, s) -> scatter(b, x, z, s));
         spots(b.c, 430, 60, 351, (x, z, s) -> build(b, x, z, s));
+        spots(b.c, MoonTemples.CELL, MoonTemples.REACH, MoonTemples.SALT, (x, z, s) -> MoonTemples.build(b, tops, x, z, s));
         return b.c;
     }
 
@@ -184,8 +188,35 @@ public final class MoonShape extends Realm {
 
     @Override
     String landmark(int x, int z, int s) {
+        if (!temples(x, z, 60 + MoonTemples.REACH).isEmpty()) {
+            return null; // ahi hay un templo
+        }
         double pick = rand(s, 3), slope = Math.abs(top(x + 9, z) - top(x - 9, z)) + Math.abs(top(x, z + 9) - top(x, z - 9));
         return pick < 0.16 ? "moon_monolith" : slope > 7 || pick > 0.86 ? null : pick < 0.36 ? "moon_lander" : pick < 0.66 ? "moon_base" : "moon_antenna";
+    }
+
+    /** Los templos que hay a menos de reach. */
+    private static List<Sight> temples(int x, int z, int reach) {
+        List<Sight> out = new ArrayList<>();
+        spots(x, z, reach, MoonTemples.CELL, MoonTemples.SALT, (px, pz, s) -> {
+            String what = MoonTemples.what(px, pz, s);
+            if (what != null) {
+                out.add(new Sight(what, px, pz));
+            }
+        });
+        return out;
+    }
+
+    @Override
+    public List<Sight> sights(int x, int z, int reach) {
+        List<Sight> out = super.sights(x, z, reach);
+        out.addAll(temples(x, z, reach));
+        return out;
+    }
+
+    /** Si a esa region del mapa (512 x 512 bloques) la toca un templo (ver hell.MapUpdate). */
+    public static boolean isTempleRegion(int regionX, int regionZ) {
+        return !temples(regionX * 512 + 256, regionZ * 512 + 256, 256 + MoonTemples.REACH).isEmpty();
     }
 
     private void build(Brush b, int x, int z, int s) {

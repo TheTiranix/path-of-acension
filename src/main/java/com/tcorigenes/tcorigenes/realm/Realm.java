@@ -100,7 +100,7 @@ public abstract class Realm {
         spots(c.x0 + 8, c.z0 + 8, reach + 8, size, salt, spot);
     }
 
-    private static void spots(int x, int z, int r, int size, int salt, Spot spot) {
+    static void spots(int x, int z, int r, int size, int salt, Spot spot) {
         for (int i = Math.floorDiv(x - r, size) - 1; i <= Math.floorDiv(x + r, size); i++) {
             for (int j = Math.floorDiv(z - r, size) - 1; j <= Math.floorDiv(z + r, size); j++) {
                 int s = HellShape.hash(i, seed + salt, j);

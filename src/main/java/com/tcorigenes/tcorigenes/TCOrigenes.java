@@ -23,6 +23,7 @@ import com.tcorigenes.tcorigenes.client.WeakPointRenderer;
 import com.tcorigenes.tcorigenes.client.WeaponWeightTooltip;
 import com.tcorigenes.tcorigenes.client.boss.GodBossRenderer;
 import com.tcorigenes.tcorigenes.client.boss.GodGeoRenderer;
+import com.tcorigenes.tcorigenes.client.hell.AlargadoRenderer;
 import com.tcorigenes.tcorigenes.client.hell.BarcaRenderer;
 import com.tcorigenes.tcorigenes.client.hell.CaronteRenderer;
 import com.tcorigenes.tcorigenes.client.hell.GuardianRenderer;
@@ -33,6 +34,7 @@ import com.tcorigenes.tcorigenes.compat.TanCompat;
 import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
 import com.tcorigenes.tcorigenes.core.capability.event.ModCommands;
 import com.tcorigenes.tcorigenes.core.capability.event.ModEvents;
+import com.tcorigenes.tcorigenes.dream.HombreAlargadoEntity;
 import com.tcorigenes.tcorigenes.effect.ModEffects;
 import com.tcorigenes.tcorigenes.ent.EntEntity;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
@@ -153,6 +155,7 @@ public class TCOrigenes {
         event.put(ModEntityTypes.MALEBRANCHE.get(), MalebrancheEntity.createAttributes().build());
         RealmCreature.TYPES.forEach((species, type) -> event.put(type.get(), RealmCreature.attributes(species)));
         event.put(ModEntityTypes.DIABLILLO.get(), DiablilloEntity.createAttributes().build());
+        event.put(ModEntityTypes.HOMBRE_ALARGADO.get(), HombreAlargadoEntity.createAttributes().build());
         event.put(ModEntityTypes.ALECTO.get(), AlectoEntity.createAttributes().build());
         for (var god : ModEntityTypes.GODS) {
             event.put(god.get(), GodBossEntity.createAttributes().build());
@@ -179,6 +182,7 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.DIABLILLO.get(), context -> new GuardianRenderer<>(context, "diablillo", 1.1F));
         RealmCreature.TYPES.forEach((species, type) ->
                 event.registerEntityRenderer(type.get(), context -> new GuardianRenderer<>(context, species.id, species.scale)));
+        event.registerEntityRenderer(ModEntityTypes.HOMBRE_ALARGADO.get(), AlargadoRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.METEOR.get(), MeteorRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AIR_SLASH.get(), AirSlashRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), NoopRenderer::new);
@@ -224,6 +228,7 @@ public class TCOrigenes {
             event.accept(ModItems.RAW_BLACK_STEEL);
             event.accept(ModItems.RAW_DARK_METAL);
             RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
+            event.accept(ModItems.HOMBRE_ALARGADO_EGG);
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));
             ModItems.TOMES.forEach(tome -> event.accept(tome));

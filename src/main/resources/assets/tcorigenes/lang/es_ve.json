@@ -1880,5 +1880,11 @@
   "pa.habla.op.nino.juego": "¿A qué jugás?",
   "pa.habla.op.nino.cuento": "Contarle una aventura",
   "pa.habla.oficio.nino.m": "Niño",
-  "pa.habla.oficio.nino.f": "Niña"
+  "pa.habla.oficio.nino.f": "Niña",
+  "block.tcorigenes.occult_bricks": "Ladrillos ocultistas",
+  "block.tcorigenes.occult_glyph": "Glifo ocultista",
+  "block.tcorigenes.occult_tiles": "Baldosas ocultistas",
+  "block.tcorigenes.occult_pillar": "Pilar ocultista",
+  "entity.tcorigenes.hombre_alargado": "El Hombre Alargado",
+  "item.tcorigenes.hombre_alargado_spawn_egg": "Huevo de aparición del Hombre Alargado"
 }

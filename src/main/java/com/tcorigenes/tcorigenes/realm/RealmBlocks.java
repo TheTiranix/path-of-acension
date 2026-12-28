@@ -90,6 +90,10 @@ public final class RealmBlocks {
         cube("moon_rock", MapColor.STONE, 2.0F, SoundType.STONE, 0);
         cube("moon_basalt", MapColor.COLOR_GRAY, 2.5F, SoundType.BASALT, 0);
         add("black_steel_ore", p -> new DropExperienceBlock(p, UniformInt.of(3, 7)), hard(MapColor.STONE, 4.5F, SoundType.DEEPSLATE, 0));
+        cube("occult_bricks", MapColor.TERRACOTTA_PURPLE, 3.0F, SoundType.DEEPSLATE_BRICKS, 0);
+        cube("occult_glyph", MapColor.COLOR_PURPLE, 3.0F, SoundType.DEEPSLATE_BRICKS, 9);
+        cube("occult_tiles", MapColor.COLOR_BLACK, 3.0F, SoundType.DEEPSLATE_TILES, 0);
+        pillar("occult_pillar", MapColor.COLOR_GRAY, 3.0F, SoundType.DEEPSLATE);
         cube("impact_glass", MapColor.COLOR_GREEN, 1.5F, SoundType.GLASS, 3);
         add("ashen_sand", p -> new SandBlock(0xE4DDD0, p), BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(0.5F).sound(SoundType.SAND));
         pillar("ashen_sandstone", MapColor.QUARTZ, 0.9F, SoundType.STONE);
