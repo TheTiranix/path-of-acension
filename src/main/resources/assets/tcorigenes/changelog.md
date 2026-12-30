@@ -32,6 +32,10 @@
 ## Mundo
 - **Synthetic Wasteland:** ciudades industriales abandonadas, chapas con líneas de neón y materiales de las cuevas magnéticas.
 - **Tidal Ossuary:** el Fondo Encendido, un bioma donde todo brilla; en el resto brilla una de cada diez plantas. Islas suspendidas en el agua.
+- **Cielo:** se llega a entre 3000 y 5000 bloques de Pater. Bioma nuevo: la Tierra Rota, paredones y pedazos de suelo flotando.
+- **Infierno:** se cae a esa misma distancia de Deiros. Bioma nuevo: el Bosque de Almas. `/locate` encuentra la calzada de Pater (`heaven_bridge`) y el camino a Deiros (`hell_road`).
+- **Cosmisium:** está bajo tierra en esos dos biomas. Suelta esquirlas, y con cuatro se arma la gema.
+- **Ents:** uno de cada 25 árboles medianos de bosques y taigas es un ent. Hay huevos de aparición para todas las criaturas del mod.
 - **Primal Caves:** solo aparece algún guardia, y en tierra firme. El Twilight Crystal sale en el bosque oscuro.
 - El rubí ya no sale en el overworld y el Void Dragon ya no aparece.
 

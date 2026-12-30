@@ -47,24 +47,25 @@ public class AirSlashRenderer extends EntityRenderer<AirSlashEntity> {
         corner(buffer, at, size, -size, 1.0F, 1.0F, alpha);
         corner(buffer, at, size, size, 1.0F, 0.0F, alpha);
         corner(buffer, at, -size, size, 0.0F, 0.0F, alpha);
+        blade(buffer, at, size * 1.16F, -0.06F, alpha * 0.85F, 1.0F); // el borde, celeste oscuro: contra el cielo el blanco no se ve
         for (int echo = 0; echo < 3; echo++) { // dos ecos mas flojos atras
-            blade(buffer, at, size * (1.0F - echo * 0.12F), -echo * 0.55F, alpha * (0.75F - echo * 0.25F));
+            blade(buffer, at, size * (1.0F - echo * 0.12F), -echo * 0.55F, alpha * (0.95F - echo * 0.25F), 0.0F);
         }
         pose.popPose();
     }
 
-    private static void blade(VertexConsumer buffer, PoseStack.Pose at, float size, float back, float alpha) {
+    private static void blade(VertexConsumer buffer, PoseStack.Pose at, float size, float back, float alpha, float deep) {
         for (int i = 0; i < PIECES; i++) {
-            edge(buffer, at, size, back, alpha, i, 1.0F);
-            edge(buffer, at, size, back, alpha, i, -1.0F);
-            edge(buffer, at, size, back, alpha, i + 1, -1.0F);
-            edge(buffer, at, size, back, alpha, i + 1, 1.0F);
+            edge(buffer, at, size, back, alpha, i, 1.0F, deep);
+            edge(buffer, at, size, back, alpha, i, -1.0F, deep);
+            edge(buffer, at, size, back, alpha, i + 1, -1.0F, deep);
+            edge(buffer, at, size, back, alpha, i + 1, 1.0F, deep);
         }
     }
 
-    private static void edge(VertexConsumer buffer, PoseStack.Pose at, float size, float back, float alpha, int piece, float side) {
+    private static void edge(VertexConsumer buffer, PoseStack.Pose at, float size, float back, float alpha, int piece, float side, float deep) {
         float angle = (piece / (float) PIECES * 2.0F - 1.0F) * SPREAD, thick = Mth.cos(angle / SPREAD * Mth.HALF_PI);
-        buffer.vertex(at.pose(), Mth.sin(angle) * size, side * thick * TALL * size, (Mth.cos(angle) * BULGE - 0.3F) * size + back).color(0.86F, 0.97F, 1.0F, alpha * (0.25F + 0.75F * thick)).uv(U, V)
+        buffer.vertex(at.pose(), Mth.sin(angle) * size, side * thick * TALL * size, (Mth.cos(angle) * BULGE - 0.3F) * size + back).color(0.92F - 0.80F * deep, 0.98F - 0.50F * deep, 1.0F - 0.18F * deep, alpha * (0.25F + 0.75F * thick)).uv(U, V)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(at.normal(), 0.0F, 1.0F, 0.0F).endVertex();
     }
 

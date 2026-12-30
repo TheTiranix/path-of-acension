@@ -64,10 +64,10 @@ public final class DivineArmorTweaks {
     private static final double[] OBSIDIAN_STANDS = {0.15, 0.40, 0.30, 0.15};
     private static final double OBSIDIAN_WEIGHT = -0.025;
     private static final UUID[] OBSIDIAN_IDS = {
-            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000051"),
-            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000052"),
-            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000053"),
-            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000054")};
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c1"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c2"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c3"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c4")};
     /** La reduccion de daño aparte que Valoria le pone a sus armaduras: el cobalto protege solo como la netherite. */
     private static final ResourceLocation PERCENT_ARMOR = ResourceLocation.fromNamespaceAndPath("tridot", "percent_armor");
 

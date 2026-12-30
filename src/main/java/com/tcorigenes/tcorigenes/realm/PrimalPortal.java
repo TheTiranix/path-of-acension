@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import net.minecraft.server.TickTask;
 import com.tcorigenes.tcorigenes.block.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -116,7 +117,8 @@ public final class PrimalPortal {
                 return;
             }
             if (!player.isOnPortalCooldown()) {
-                cross(player);
+                // despues del tick: cambiando de dimension en medio del movimiento, el juego lo devuelve a las coordenadas viejas, adentro de la roca
+                player.server.tell(new TickTask(player.server.getTickCount(), () -> cross(player)));
             }
             player.setPortalCooldown();
         }
