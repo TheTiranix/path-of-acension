@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.faction;
 import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity;
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
+import com.tcorigenes.tcorigenes.boss.GodProp;
 import com.tcorigenes.tcorigenes.boss.GodSizes;
 import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.DamageDummyEntity;
@@ -13,6 +14,7 @@ import com.tcorigenes.tcorigenes.ent.EntEntity;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyBoltEntity;
 import com.tcorigenes.tcorigenes.faction.siege.SpellBoltEntity;
+import com.tcorigenes.tcorigenes.heaven.ArchangelEntity;
 import com.tcorigenes.tcorigenes.hell.AgarreEntity;
 import com.tcorigenes.tcorigenes.hell.AlectoEntity;
 import com.tcorigenes.tcorigenes.hell.AlmaEntity;
@@ -46,6 +48,9 @@ public final class ModEntityTypes {
     public static final RegistryObject<EntityType<EntEntity>> ENT = ENTITY_TYPES.register("ent",
             () -> EntityType.Builder.of(EntEntity::new, MobCategory.MONSTER).sized(1.3F, 4.6F).clientTrackingRange(10).build("ent"));
 
+    /** El mismo, pero dormido: un arbol cualquiera hasta que lo quieren talar. Son los que crecen solos. */
+    public static final RegistryObject<EntityType<EntEntity>> ENT_TREE = ENTITY_TYPES.register("ent_tree",
+            () -> EntityType.Builder.<EntEntity>of(EntEntity::new, MobCategory.MONSTER).sized(1.3F, 4.4F).clientTrackingRange(8).build("ent_tree"));
     public static final RegistryObject<EntityType<WeakPointEntity>> WEAK_POINT = ENTITY_TYPES.register("weak_point",
             () -> EntityType.Builder.<WeakPointEntity>of(WeakPointEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)
@@ -75,6 +80,7 @@ public final class ModEntityTypes {
                 () -> EntityType.Builder.<GodBossEntity>of(GodBossEntity::new, MobCategory.MONSTER)
                         .sized(size[0], size[1])
                         .clientTrackingRange(24)
+                        .updateInterval(1) // las peleas se mueven rapido
                         .fireImmune()
                         .build("god_" + name));
     }
@@ -90,6 +96,16 @@ public final class ModEntityTypes {
     public static final RegistryObject<EntityType<GodBossEntity>> GOD_NYTHROS = god("nythros");
     public static final List<RegistryObject<EntityType<GodBossEntity>>> GODS =
             List.of(GOD_PATER, GOD_LUNA, GOD_DEIROS, GOD_MEIDRIS, GOD_FILIS, GOD_TEMPO, GOD_NYTHROS);
+
+    /** Lo que tiran y dejan colgado los dioses. */
+    public static final RegistryObject<EntityType<GodProp>> GOD_PROP = ENTITY_TYPES.register("god_prop",
+            () -> EntityType.Builder.<GodProp>of(GodProp::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("god_prop"));
 
     // ---- el Infierno
     public static final RegistryObject<EntityType<CaronteEntity>> CARONTE = ENTITY_TYPES.register("caronte",
@@ -117,6 +133,14 @@ public final class ModEntityTypes {
                     .noSave()
                     .fireImmune()
                     .build("minos"));
+    public static final RegistryObject<EntityType<ArchangelEntity>> ARCANGEL = ENTITY_TYPES.register("arcangel",
+            () -> EntityType.Builder.<ArchangelEntity>of(ArchangelEntity::new, MobCategory.MISC)
+                    .sized(1.4F, 5.8F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build("arcangel"));
     public static final RegistryObject<EntityType<AlectoEntity>> ALECTO = ENTITY_TYPES.register("alecto",
             () -> EntityType.Builder.<AlectoEntity>of(AlectoEntity::new, MobCategory.MONSTER)
                     .sized(5.0F, 10.5F)

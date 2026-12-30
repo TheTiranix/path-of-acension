@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import net.minecraft.world.level.Level;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
@@ -26,6 +27,8 @@ import net.minecraftforge.registries.RegisterEvent;
 public final class Riches {
     /** 0 = hierro, 1 y 2 = diamante y parecidos, 3 = lo mejor: black steel, arcane, fiery, wintry, netherite y gravitite, que en este pack valen lo mismo. */
     public static final int TOP = 3;
+    /** Las ciudades del End, esten donde esten: siempre lo mejor, y encantado. */
+    public static final int END = 4;
     /** A cuantos bloques del spawn empieza cada escalon. */
     private static final int[] FROM = {2500, 7500, 15000};
 
@@ -33,6 +36,11 @@ public final class Riches {
     }
 
     public static int at(ServerLevel level, double x, double z) {
+        return level.dimension() == Level.END ? END : byDistance(level, x, z);
+    }
+
+    /** Lo que esta construido (ballestas, librerias) sale de aca tambien en el End: si no, los albañiles verian distintas las ciudades que ya estan hechas. */
+    static int byDistance(ServerLevel level, double x, double z) {
         BlockPos spawn = level.getSharedSpawnPos();
         double far = Math.hypot(x - spawn.getX(), z - spawn.getZ());
         int step = 0;
@@ -53,7 +61,7 @@ public final class Riches {
 
             @Override
             public Check deserialize(JsonObject json, JsonDeserializationContext context) {
-                return new Check(GsonHelper.getAsInt(json, "min", 0), GsonHelper.getAsInt(json, "max", TOP));
+                return new Check(GsonHelper.getAsInt(json, "min", 0), GsonHelper.getAsInt(json, "max", END));
             }
         });
 

@@ -9,6 +9,7 @@ import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
+import com.tcorigenes.tcorigenes.networking.packet.ServantPacket;
 import com.tcorigenes.tcorigenes.progression.PlayerLevel;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
@@ -23,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,6 +47,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -77,7 +81,6 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
@@ -108,6 +111,7 @@ public final class RacialAbilities {
     private static final int SLOW_TICKS = 20 * 3;
     private static final double GIANT_REACH = 4.5;
     private static final String SERVANT_KEY = "tc_servant_owner";
+    private static final UUID SERVANT_WEAKNESS = UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000093");
     private static final String HELD_KEY = "tc_giant_block";
 
     private static final Map<UUID, Prayer> PRAYING = new HashMap<>();
@@ -392,6 +396,21 @@ public final class RacialAbilities {
         }
     }
 
+    /** Corrompido, un ser pierde un 30% de su vida y de su golpe. */
+    private static void weaken(@Nullable AttributeInstance attribute) {
+        if (attribute != null && attribute.getModifier(SERVANT_WEAKNESS) == null) {
+            attribute.addPermanentModifier(new AttributeModifier(SERVANT_WEAKNESS, "Siervo", -0.30, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
+    }
+
+    /** El que lo empieza a ver se entera de que es un siervo: se dibuja con los colores invertidos (client.ServantLook). */
+    @SubscribeEvent
+    public static void onSeen(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer player && isServant(event.getTarget())) {
+            Networking.sendToPlayer(player, new ServantPacket(event.getTarget().getId()));
+        }
+    }
+
     private static void makeServant(ServerPlayer player, Mob mob) {
         mob.getPersistentData().putString(SERVANT_KEY, player.getUUID().toString());
         mob.setPersistenceRequired();
@@ -399,13 +418,10 @@ public final class RacialAbilities {
         mob.setTarget(null);
         mob.setGlowingTag(true);
         addServantGoals(mob, player.getUUID());
-        if (ModList.get().isLoaded("pehkui") && mob.getServer() != null) {
-            // cuerpo deformado: mas ancho y encorvado (Pehkui)
-            String selector = mob.getUUID().toString();
-            var source = mob.getServer().createCommandSourceStack().withSuppressedOutput();
-            mob.getServer().getCommands().performPrefixedCommand(source, "scale set pehkui:width 1.35 " + selector);
-            mob.getServer().getCommands().performPrefixedCommand(source, "scale set pehkui:height 0.88 " + selector);
-        }
+        weaken(mob.getAttribute(Attributes.MAX_HEALTH));
+        weaken(mob.getAttribute(Attributes.ATTACK_DAMAGE));
+        mob.setHealth(Math.min(mob.getHealth(), mob.getMaxHealth()));
+        Networking.sendToTrackingAndSelf(mob, new ServantPacket(mob.getId()));
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.SOUL, mob.getX(), mob.getY() + 1.0, mob.getZ(), 24, 0.4, 0.6, 0.4, 0.05);
             level.playSound(null, mob.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.4F, 1.8F);

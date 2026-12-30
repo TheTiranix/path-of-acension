@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tudominio.elementaldamage.ElementalDamageSource;
@@ -28,12 +30,12 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * El efecto del daño elemental de aire: un corte que sale de la punta del arma, va derecho a donde apunta el que pego, atraviesa a todos los que encuentra y
- * lo frenan los bloques. Hace 2 de daño por cada 10 de daño de aire y no empuja a nadie.
+ * lo frenan los bloques. Hace 2 de daño por cada 10 de daño de aire (nunca menos de 1) y no empuja a nadie.
  */
 public class AirSlashEntity extends Projectile {
-    private static final float SHARE = 0.2F;
-    private static final double SPEED = 1.6;
-    private static final int LIFE = 11;
+    private static final float SHARE = 0.2F, LEAST = 1.0F;
+    private static final double SPEED = 1.15;
+    private static final int LIFE = 18;
     /** Mas lejos que esto el golpe fue de un proyectil: el corte sigue de largo desde el que lo recibio. */
     private static final double MELEE = 7.0;
     private static final double AIM = 40.0;
@@ -51,7 +53,7 @@ public class AirSlashEntity extends Projectile {
     /** Un golpe de aire de attacker a target. Los que caen en el mismo tick (un barrido) hacen un solo corte, el del golpe mas fuerte. */
     public static void slash(LivingEntity attacker, LivingEntity target, float airDamage) {
         Level level = attacker.level();
-        float damage = airDamage * SHARE;
+        float damage = Math.max(LEAST, airDamage * SHARE);
         List<AirSlashEntity> same = level.getEntitiesOfClass(AirSlashEntity.class, attacker.getBoundingBox().inflate(4.0), s -> s.getOwner() == attacker && s.tickCount == 0);
         if (!same.isEmpty()) {
             same.get(0).damage = Math.max(same.get(0).damage, damage);
@@ -99,6 +101,9 @@ public class AirSlashEntity extends Projectile {
                     cut(target);
                 }
             }
+        }
+        if (level() instanceof ServerLevel server && tickCount % 2 == 0) {
+            server.sendParticles(ParticleTypes.CLOUD, to.x, to.y, to.z, 3, 0.5, 0.25, 0.5, 0.02);
         }
         setPos(to);
         if (wall.getType() != HitResult.Type.MISS || tickCount >= LIFE) {

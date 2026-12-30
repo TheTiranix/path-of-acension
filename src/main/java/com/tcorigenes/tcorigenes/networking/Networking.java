@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking;
 
+import com.tcorigenes.tcorigenes.networking.packet.BestiaryPacket;
+import com.tcorigenes.tcorigenes.networking.packet.SwingPacket;
+import com.tcorigenes.tcorigenes.networking.packet.ElectrifyPacket;
+import com.tcorigenes.tcorigenes.networking.packet.BatteryPacket;
 import com.tcorigenes.tcorigenes.ability.network.AbilityCooldownSyncPacket;
 import com.tcorigenes.tcorigenes.ability.network.ActivateAbilityPacket;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
@@ -9,7 +13,7 @@ import com.tcorigenes.tcorigenes.intro.IntroAnswersPacket;
 import com.tcorigenes.tcorigenes.intro.IntroManualPacket;
 import com.tcorigenes.tcorigenes.intro.IntroResultPacket;
 import com.tcorigenes.tcorigenes.intro.StartIntroPacket;
-import com.tcorigenes.tcorigenes.networking.packet.BedMenusClosedPacket;
+import com.tcorigenes.tcorigenes.networking.packet.BedMenusPacket;
 import com.tcorigenes.tcorigenes.networking.packet.BedPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseCheckpointPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ChooseClassPacket;
@@ -22,6 +26,7 @@ import com.tcorigenes.tcorigenes.networking.packet.DropsResultPacket;
 import com.tcorigenes.tcorigenes.networking.packet.HeavyCrossbowPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ImpulsedStrikePacket;
 import com.tcorigenes.tcorigenes.networking.packet.KnowledgePacket;
+import com.tcorigenes.tcorigenes.networking.packet.NpcNamePacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCheckpointScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenClassScreenPacket;
 import com.tcorigenes.tcorigenes.networking.packet.OpenCoinflipPacket;
@@ -31,6 +36,7 @@ import com.tcorigenes.tcorigenes.networking.packet.ProfileDataPacket;
 import com.tcorigenes.tcorigenes.networking.packet.RaceSyncPacket;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SayPacket;
+import com.tcorigenes.tcorigenes.networking.packet.ServantPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SkillCheckPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SleepDebtPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SpellMathPacket;
@@ -130,13 +136,19 @@ public class Networking {
         toClient(SpellMathPacket.class, SpellMathPacket::toBytes, SpellMathPacket::new, SpellMathPacket::handle);
         toServer(ImpulsedStrikePacket.class, ImpulsedStrikePacket::toBytes, ImpulsedStrikePacket::new, ImpulsedStrikePacket::handle);
         toClient(KnowledgePacket.class, KnowledgePacket::toBytes, KnowledgePacket::new, KnowledgePacket::handle);
+        toClient(BestiaryPacket.class, BestiaryPacket::toBytes, BestiaryPacket::new, BestiaryPacket::handle);
         toServer(StudyPacket.class, StudyPacket::toBytes, StudyPacket::new, StudyPacket::handle);
         toServer(TomeReadPacket.class, TomeReadPacket::toBytes, TomeReadPacket::new, TomeReadPacket::handle);
         toClient(BedPacket.class, BedPacket::toBytes, BedPacket::new, BedPacket::handle);
-        toServer(BedMenusClosedPacket.class, BedMenusClosedPacket::toBytes, BedMenusClosedPacket::new, BedMenusClosedPacket::handle);
+        toServer(BedMenusPacket.class, BedMenusPacket::toBytes, BedMenusPacket::new, BedMenusPacket::handle);
         toClient(TumblePacket.class, TumblePacket::toBytes, TumblePacket::new, TumblePacket::handle);
         toClient(DamagePopPacket.class, DamagePopPacket::toBytes, DamagePopPacket::new, DamagePopPacket::handle);
         toClient(WatchedPacket.class, WatchedPacket::toBytes, WatchedPacket::new, WatchedPacket::handle);
+        toClient(NpcNamePacket.class, NpcNamePacket::toBytes, NpcNamePacket::new, NpcNamePacket::handle);
+        toClient(ServantPacket.class, ServantPacket::toBytes, ServantPacket::new, ServantPacket::handle);
+        toClient(BatteryPacket.class, BatteryPacket::toBytes, BatteryPacket::new, BatteryPacket::handle);
+        toServer(ElectrifyPacket.class, ElectrifyPacket::toBytes, ElectrifyPacket::new, ElectrifyPacket::handle);
+        toServer(SwingPacket.class, SwingPacket::toBytes, SwingPacket::new, SwingPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

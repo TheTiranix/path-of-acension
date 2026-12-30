@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction;
 
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import com.tcorigenes.tcorigenes.core.WeaponWeights;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Riches;
@@ -30,8 +31,8 @@ public final class GuardGear {
     }
 
     /** De cada doce guardias, cuantos llevan lo comun y cuantos lo bueno, en cada escalon de Riches; el resto, lo mejor que haya en ese lugar. */
-    private static final int[] PLAIN = {11, 6, 2, 1};
-    private static final int[] GOOD = {0, 5, 8, 6};
+    private static final int[] PLAIN = {11, 6, 2, 1, 0};
+    private static final int[] GOOD = {0, 5, 8, 6, 2};
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] PIECES = {"helmet", "chestplate", "leggings", "boots"};
     /** El mejor equipado donde todavia no llega lo mejor de todo: hierro cerca del spawn, diamante despues. */
@@ -123,7 +124,7 @@ public final class GuardGear {
      */
     public static void giveOffhand(FactionNpcEntity guard) {
         int roll = Math.floorMod(guard.getUUID().hashCode() >>> 11, 100);
-        String shield = guard.getKingdom() == Kingdom.DEIROS_2 && riches(guard) == Riches.TOP ? "cataclysm:black_steel_targe" : "minecraft:shield";
+        String shield = guard.getKingdom() == Kingdom.DEIROS_2 && riches(guard) >= Riches.TOP ? "cataclysm:black_steel_targe" : "minecraft:shield";
         if (roll < (guard.isArcher() ? 35 : 50)) {
             put(guard, EquipmentSlot.OFFHAND, shield, "minecraft:shield");
         } else if (roll < 75 && !guard.isArcher()) {
@@ -140,7 +141,7 @@ public final class GuardGear {
         Armory armory = armory(kingdom);
         int roll = random.nextInt(12);
         Suit suit = roll < PLAIN[riches] ? armory.plain : roll < PLAIN[riches] + GOOD[riches] ? armory.good
-                : riches == Riches.TOP ? (random.nextBoolean() ? armory.best : rare(kingdom)) : riches == 0 ? CHIEF : VETERAN;
+                : riches >= Riches.TOP ? (random.nextBoolean() ? armory.best : rare(kingdom)) : riches == 0 ? CHIEF : VETERAN;
         List<Suit> others = suit == armory.plain ? COMMON : suit == armory.good ? FINE : List.of();
         if (!others.isEmpty() && random.nextInt(3) == 0) {
             suit = others.get(random.nextInt(others.size()));
@@ -150,12 +151,18 @@ public final class GuardGear {
             put(guard, SLOTS[i], String.format(suit.armor, piece), "minecraft:iron_" + PIECES[i]);
         }
         put(guard, EquipmentSlot.MAINHAND, suit.weapons.get(random.nextInt(suit.weapons.size())), "minecraft:iron_sword");
+        if (riches == Riches.END) {
+            for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND}) {
+                guard.setItemSlot(slot, EnchantmentHelper.enchantItem(random, guard.getItemBySlot(slot), 24 + random.nextInt(16), false));
+            }
+        }
     }
 
-    /** Al morir a manos de un jugador: 20% de soltar una pieza de lo que llevaba, 10% de dos y 2% de tres, todo bastante gastado. */
+    /** Al morir a manos de un jugador: 20% de soltar una pieza de lo que llevaba, 10% de dos y 2% de tres, todo bastante gastado. En el End, el doble y menos gastado. */
     public static void drop(FactionNpcEntity guard) {
         RandomSource random = guard.getRandom();
-        float roll = random.nextFloat();
+        boolean end = riches(guard) == Riches.END;
+        float roll = random.nextFloat() * (end ? 0.5F : 1.0F), wear = end ? 0.45F : 0.70F;
         int count = roll < 0.02F ? 3 : roll < 0.12F ? 2 : roll < 0.32F ? 1 : 0;
         List<ItemStack> worn = new ArrayList<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -166,7 +173,7 @@ public final class GuardGear {
         for (int i = 0; i < count && !worn.isEmpty(); i++) {
             ItemStack piece = worn.remove(random.nextInt(worn.size())).copy();
             if (piece.isDamageableItem()) {
-                piece.setDamageValue((int) (piece.getMaxDamage() * (0.70F + 0.22F * random.nextFloat())));
+                piece.setDamageValue((int) (piece.getMaxDamage() * (wear + 0.22F * random.nextFloat())));
             }
             guard.spawnAtLocation(piece);
         }

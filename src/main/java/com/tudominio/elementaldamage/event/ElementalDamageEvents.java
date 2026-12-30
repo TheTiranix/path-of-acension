@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage.event;
 
+import net.minecraft.world.entity.Entity;
+import com.tcorigenes.tcorigenes.faction.NpcRaces;
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
+import com.tcorigenes.tcorigenes.core.ArrowBlink;
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.core.AirSlashEntity;
 import com.tcorigenes.tcorigenes.core.ClimateImmunity;
@@ -82,6 +86,10 @@ public class ElementalDamageEvents {
 
         if (dodges(target, isArrow)) {
             event.setCanceled(true);
+            if (isArrow && isEnderWarrior(target)) {
+                Entity arrow = event.getSource().getDirectEntity();
+                ArrowBlink.away(target, arrow.position().subtract(arrow.getDeltaMovement().scale(4.0)));
+            }
             return;
         }
 
@@ -150,6 +158,10 @@ public class ElementalDamageEvents {
         }
         var dodge = target.getAttribute(isArrow ? ModAttributes.ARROW_DODGE_CHANCE.get() : ModAttributes.DODGE_CHANCE.get());
         return dodge != null && target.getRandom().nextDouble() < Math.max(0.0, dodge.getValue());
+    }
+
+    private static boolean isEnderWarrior(LivingEntity entity) {
+        return entity instanceof Player player ? EnderWarriorSize.isEnderWarrior(player) : entity instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.ENDER_WARRIOR;
     }
 
     /** Critico del atacante: chance propia (la vulnerabilidad ender ahora es reduccion de armadura, no critico). */

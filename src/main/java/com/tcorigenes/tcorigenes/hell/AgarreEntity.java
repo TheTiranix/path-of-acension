@@ -15,6 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.network.NetworkHooks;
 import org.joml.Vector3f;
 
@@ -23,6 +26,8 @@ public class AgarreEntity extends Entity {
     private static final EntityDataAccessor<Integer> BEAST = SynchedEntityData.defineId(AgarreEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> HOLD = SynchedEntityData.defineId(AgarreEntity.class, EntityDataSerializers.VECTOR3);
     private static final int GRIP = 160;
+    /** Lo tiene agarrado un dios: agacharse no alcanza para soltarse. */
+    private boolean firm;
 
     public AgarreEntity(EntityType<? extends AgarreEntity> type, Level level) {
         super(type, level);
@@ -30,19 +35,32 @@ public class AgarreEntity extends Entity {
     }
 
     static void hang(Player player, LivingEntity beast) {
-        AgarreEntity grip = ModEntityTypes.AGARRE.get().create(player.level());
-        if (grip == null) {
-            return;
-        }
         AABB body = beast.getBoundingBox();
         Vec3 at = player.position(); // en el borde del cuerpo, un poco mas arriba de donde estaba
         at = new Vec3(Math.max(body.minX, Math.min(body.maxX, at.x)), Math.max(body.minY + 1.0, Math.min(body.maxY - 1.5, at.y + 1.0)), Math.max(body.minZ, Math.min(body.maxZ, at.z)));
-        Vec3 hold = at.subtract(beast.position()).yRot((float) Math.toRadians(beast.yBodyRot));
+        carry(player, beast, at.subtract(beast.position()).yRot((float) Math.toRadians(beast.yBodyRot)), false);
+    }
+
+    /** beast agarra a caught y lo lleva en ese punto de su cuerpo (izquierda, arriba, adelante) hasta que lo suelte (release). */
+    public static AgarreEntity seize(LivingEntity caught, LivingEntity beast, Vec3 hold) {
+        return carry(caught, beast, hold, true);
+    }
+
+    private static AgarreEntity carry(LivingEntity rider, LivingEntity beast, Vec3 hold, boolean firm) {
+        AgarreEntity grip = new AgarreEntity(ModEntityTypes.AGARRE.get(), rider.level());
+        grip.firm = firm;
         grip.entityData.set(BEAST, beast.getId());
         grip.entityData.set(HOLD, hold.toVector3f());
         grip.follow(beast);
-        player.level().addFreshEntity(grip);
-        player.startRiding(grip, true);
+        rider.level().addFreshEntity(grip);
+        rider.startRiding(grip, true);
+        return grip;
+    }
+
+    public void release() {
+        firm = false;
+        ejectPassengers();
+        discard();
     }
 
     private void follow(LivingEntity beast) {
@@ -56,8 +74,20 @@ public class AgarreEntity extends Entity {
         if (beast instanceof LivingEntity living && living.isAlive() && (level().isClientSide || isVehicle() && tickCount < GRIP)) {
             follow(living);
         } else if (!level().isClientSide) {
-            ejectPassengers();
-            discard();
+            release();
+        }
+    }
+
+    @EventBusSubscriber(modid = "tcorigenes")
+    public static final class Hold {
+        private Hold() {
+        }
+
+        @SubscribeEvent
+        public static void onDismount(EntityMountEvent event) {
+            if (event.isDismounting() && event.getEntityBeingMounted() instanceof AgarreEntity grip && grip.firm && event.getEntityMounting() instanceof LivingEntity caught && caught.isAlive()) {
+                event.setCanceled(true);
+            }
         }
     }
 

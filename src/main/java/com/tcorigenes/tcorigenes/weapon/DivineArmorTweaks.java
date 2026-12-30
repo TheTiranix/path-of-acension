@@ -52,14 +52,24 @@ public final class DivineArmorTweaks {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000023"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000024")};
 
-    /** 10% de resistencia al retroceso por pieza (pedido de alejandr0) en las armaduras de gravitite, fiery, wintry, neon y dragonsteel. */
+    /** 10% de resistencia al retroceso por pieza (pedido de alejandr0) en las armaduras de gravitite, rubi, cobalto, fiery, wintry, neon y dragonsteel. */
     private static final UUID[] KNOCKBACK_IDS = {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000031"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000032"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000033"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000034")};
     private static final String[] KNOCKBACK_SETS = {"aether:gravitite_", "twilightforest:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_",
-            "iceandfire:dragonsteel_"};
+            "iceandfire:dragonsteel_", "testamentodelacarne:ruby_", "valoria:cobalt_"};
+    /** La obsidiana refinada de Mekanism: el set entero no se mueve con ningun golpe, pero camina, pega y tensa el arco un 10% mas lento. */
+    private static final double[] OBSIDIAN_STANDS = {0.15, 0.40, 0.30, 0.15};
+    private static final double OBSIDIAN_WEIGHT = -0.025;
+    private static final UUID[] OBSIDIAN_IDS = {
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000051"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000052"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000053"),
+            UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000054")};
+    /** La reduccion de daño aparte que Valoria le pone a sus armaduras: el cobalto protege solo como la netherite. */
+    private static final ResourceLocation PERCENT_ARMOR = ResourceLocation.fromNamespaceAndPath("tridot", "percent_armor");
 
     /** Que magia sube cada una. */
     private static final Map<String, String> POWERS = Map.of(
@@ -106,6 +116,21 @@ public final class DivineArmorTweaks {
             event.addModifier(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
                     YETI_IDS[index(event.getSlotType())], "Armadura de yeti", 0.10, AttributeModifier.Operation.ADDITION));
             return;
+        }
+        if (id != null && id.toString().startsWith("mekanismtools:refined_obsidian_")) {
+            int piece = index(event.getSlotType());
+            event.removeAttribute(Attributes.KNOCKBACK_RESISTANCE);
+            event.addModifier(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(KNOCKBACK_IDS[piece], "Resistencia al retroceso", OBSIDIAN_STANDS[piece], AttributeModifier.Operation.ADDITION));
+            event.addModifier(Attributes.MOVEMENT_SPEED, new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.MULTIPLY_BASE));
+            event.addModifier(Attributes.ATTACK_SPEED, new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.MULTIPLY_BASE));
+            event.addModifier(ModAttributes.DRAW_SPEED.get(), new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.ADDITION));
+            return;
+        }
+        if (id != null && id.toString().startsWith("valoria:cobalt_")) {
+            Attribute percent = ForgeRegistries.ATTRIBUTES.getValue(PERCENT_ARMOR);
+            if (percent != null) {
+                event.removeAttribute(percent);
+            }
         }
         if (id != null) {
             for (String prefix : KNOCKBACK_SETS) {

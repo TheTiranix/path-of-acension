@@ -27,11 +27,12 @@ public final class HellChunkGenerator extends HeavenChunkGenerator {
             RegistryOps.retrieveElement(biome("hell_feathers")),
             RegistryOps.retrieveElement(biome("hell_flesh")),
             RegistryOps.retrieveElement(biome("hell_frost")),
-            RegistryOps.retrieveElement(biome("hell_fire"))
+            RegistryOps.retrieveElement(biome("hell_fire")),
+            RegistryOps.retrieveElement(biome("hell_souls"))
     ).apply(instance, instance.stable(HellChunkGenerator::new)));
 
-    private HellChunkGenerator(Holder<Biome> ash, Holder<Biome> feathers, Holder<Biome> flesh, Holder<Biome> frost, Holder<Biome> fire) {
-        super(new Zones(List.of(ash, feathers, flesh, frost, fire)));
+    private HellChunkGenerator(Holder<Biome> ash, Holder<Biome> feathers, Holder<Biome> flesh, Holder<Biome> frost, Holder<Biome> fire, Holder<Biome> souls) {
+        super(new Zones(List.of(ash, feathers, flesh, frost, fire, souls)));
     }
 
     /** Un bioma por zona, en el orden de HellShape.Zone. Adentro del cuerpo es otro bioma que afuera, a la misma altura. */

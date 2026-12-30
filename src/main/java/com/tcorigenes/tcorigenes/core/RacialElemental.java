@@ -20,7 +20,7 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
  * Daño elemental propio de cada raza, en relacion al DAÑO TOTAL del golpe (lo que pega el arma en
  * mano, sea cuerpo a cuerpo, proyectil o magia). Hay dos formas:
  * - "X% mas de daño elemental": se SUMA un golpe elemental aparte por X% del total (Demonio-fuego,
- *   Angel-luz, Siervo-lunar de noche a la luna).
+ *   Angel-luz, Siervo-lunar de noche a la luna, Autómata-aire y ademas electrico).
  * - "X% se transforma en daño elemental": se RESTA X% al golpe normal y se convierte en un golpe
  *   elemental aparte (Ender Warrior 5% ender, Gigante Rocoso 10% tierra).
  * El golpe elemental sale diferido (PendingElementalHits), como cualquier otro daño elemental.
@@ -49,8 +49,11 @@ public final class RacialElemental {
             case ENDER_WARRIOR -> convert(event, target, attacker, ModDamageTypes.ENDER_ELEMENTAL, 0.05F);
             case RATA -> convert(event, target, attacker, ModDamageTypes.NATURAL, 0.20F);
             case STONE_GIANT -> convert(event, target, attacker, ModDamageTypes.EARTH, 0.10F);
-            case AUTOMATA -> convert(event, target, attacker, ModDamageTypes.AIR,
-                    0.10F * AutomataOverload.airMultiplier((Player) attacker));
+            case AUTOMATA -> { // el segundo espera al primero: juntos, vanilla descarta el mas chico
+                float each = total * 0.10F * (attacker instanceof Player player ? AutomataOverload.elementMultiplier(player) : 1.0F);
+                extra(target, attacker, ModDamageTypes.AIR, each);
+                PendingElementalHits.queue(target, attacker, ModDamageTypes.ELECTRIC, each, target.level().getGameTime() + PendingElementalHits.SAFE_DELAY_TICKS * 2);
+            }
             default -> {
             }
         }

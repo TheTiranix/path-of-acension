@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import com.tcorigenes.tcorigenes.item.Arcan;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -56,7 +57,7 @@ public final class Dialogue {
     private static final int HEAL_REST = 6000;
     /** Con menos vinculo que esto el medico cobra. */
     private static final int FREE_CURE = 15;
-    private static final int CURE_PRICE = 2;
+    private static final int CURE_PRICE = 9;
     /** Cuantos lugares se ofrecen juntos: con las dos respuestas de siempre son nueve, las que se eligen con las teclas 1 a 9. */
     private static final int PLACES = 7;
     /** Dias que espera a que le traigan lo que pidio. */
@@ -86,7 +87,7 @@ public final class Dialogue {
         }
         Dialogue other = npc.mind().dialogue;
         if (other != null && other.player != player && canHear(other.player, npc)) {
-            player.displayClientMessage(Component.translatable("pa.habla.ocupado", npc.getName()), true);
+            player.displayClientMessage(Component.translatable("pa.habla.ocupado", Introductions.nameFor(player, npc)), true);
             return;
         }
         Dialogue talk = new Dialogue(player, npc);
@@ -209,7 +210,10 @@ public final class Dialogue {
         if (isCold()) {
             add(Kind.TALK, "perdon", this::sorry);
         } else {
-            add(Kind.ASK, "nino.quien", () -> child(line("nino.soy", npc.getName())));
+            add(Kind.ASK, "nino.quien", () -> {
+                Introductions.tell(player, npc);
+                child(line("nino.soy", npc.getName()));
+            });
             add(Kind.ASK, "nino.juego", () -> child(line("nino.juego")));
             add(Kind.ASK, "familia", () -> child(family()));
             add(Kind.TALK, "nino.cuento", () -> {
@@ -243,14 +247,16 @@ public final class Dialogue {
             });
             add(Kind.TALK, "perdon", this::sorry);
         } else {
+            if (npc.isSelling()) {
+                add(Kind.GIFT, "comerciar", this::trade);
+            }
             add(Kind.TALK, "charlar", this::talk);
             add(Kind.ASK, "preguntar", () -> ask(line("pregunta")));
             favorChoice();
             if (npc.job() == Job.HEALER && player.getHealth() < player.getMaxHealth()) {
                 boolean free = memory.bond >= FREE_CURE;
-                ItemStack price = new ItemStack(Items.EMERALD, CURE_PRICE);
-                choices.add(new Choice(Kind.HEAL, free ? Component.translatable("pa.habla.op.curar") : Component.translatable("pa.habla.op.curar_paga", many(price)),
-                        free || count(Items.EMERALD) >= CURE_PRICE, this::heal));
+                choices.add(new Choice(Kind.HEAL, free ? Component.translatable("pa.habla.op.curar") : Component.translatable("pa.habla.op.curar_paga", many(Arcan.of(CURE_PRICE).get(0))),
+                        free || Arcan.purse(player) >= CURE_PRICE, this::heal));
             }
             add(Kind.JOKE, "broma", this::jokes);
         }
@@ -364,7 +370,10 @@ public final class Dialogue {
 
     private void ask(Component said) {
         choices.clear();
-        add(Kind.ASK, "quien", () -> ask(line("soy." + Talks.job(npc), npc.getName())));
+        add(Kind.ASK, "quien", () -> {
+            Introductions.tell(player, npc);
+            ask(line("soy." + Talks.job(npc), npc.getName()));
+        });
         add(Kind.ASK, "familia", () -> ask(family()));
         Map<String, BlockPos> places = Repairs.places(player.serverLevel(), npc.blockPosition());
         if (mind.attitude(player) < Bonds.FRIEND) {
@@ -512,7 +521,7 @@ public final class Dialogue {
         memory.favors++;
         Bonds.react(npc, player, 12);
         Reputation.add(player, npc.getKingdom(), 5);
-        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(Items.EMERALD, 2 + npc.getRandom().nextInt(3)));
+        Arcan.pay(player, 12 + npc.getRandom().nextInt(16));
         player.giveExperiencePoints(12);
         root(line("favor_listo"));
     }
@@ -526,7 +535,7 @@ public final class Dialogue {
             case CITIZEN -> switch (npc.getRandom().nextInt(4)) {
                 case 0 -> new ItemStack(Items.BREAD, 2);
                 case 1 -> new ItemStack(Items.CANDLE, 2);
-                case 2 -> new ItemStack(Items.EMERALD);
+                case 2 -> Arcan.of(5 + npc.getRandom().nextInt(4)).get(0);
                 default -> new ItemStack(Items.IRON_INGOT, 2);
             };
         };
@@ -545,11 +554,10 @@ public final class Dialogue {
             return;
         }
         if (memory.bond < FREE_CURE) {
-            if (count(Items.EMERALD) < CURE_PRICE) {
+            if (!Arcan.charge(player, CURE_PRICE)) {
                 root(line("algo_mas"));
                 return;
             }
-            player.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), CURE_PRICE, player.inventoryMenu.getCraftSlots());
         }
         memory.cured = now;
         npc.swing(InteractionHand.MAIN_HAND);
@@ -557,6 +565,15 @@ public final class Dialogue {
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1));
         player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.9F, 1.1F);
         root(line("curado"));
+    }
+
+    private void trade() {
+        if (!npc.isSelling()) {
+            root(line("algo_mas"));
+            return;
+        }
+        npc.setTradingPlayer(player);
+        npc.openTradingScreen(player, Component.translatable("pa.mercado.titulo", trade(npc)), 0);
     }
 
     private void follow() {
@@ -567,10 +584,16 @@ public final class Dialogue {
 
     /** Su oficio, con genero: el de un vecino sale de su UUID. Sirve en los dos lados. */
     public static Component trade(FactionNpcEntity npc) {
+        return Component.translatable("pa.habla.oficio." + craft(npc) + (npc.isFemale() ? ".f" : ".m"));
+    }
+
+    static String craft(FactionNpcEntity npc) {
         String trade = npc.isBaby() ? "nino" : Talks.job(npc);
-        if (trade.equals("vecino")) {
-            trade = TRADES[Math.floorMod(npc.getUUID().hashCode() >>> 9, TRADES.length)];
+        if (!trade.equals("vecino")) {
+            return trade;
         }
-        return Component.translatable("pa.habla.oficio." + trade + (npc.isFemale() ? ".f" : ".m"));
+        int seed = npc.getUUID().hashCode();
+        int food = Math.floorMod(seed >>> 15, 10); // tres de cada diez trabajan con la comida
+        return food < 3 ? food == 0 ? "carnicero" : "agricultor" : TRADES[Math.floorMod(seed >>> 9, TRADES.length)];
     }
 }

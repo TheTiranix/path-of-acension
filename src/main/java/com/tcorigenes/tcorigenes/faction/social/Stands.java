@@ -196,7 +196,7 @@ public final class Stands {
     }
 
     /** El set es de la calidad del diamante o mejor. */
-    private static boolean isAlarmed(ArmorStand stand) {
+    public static boolean isAlarmed(ArmorStand stand) {
         for (EquipmentSlot slot : PARTS) {
             ItemStack piece = stand.getItemBySlot(slot);
             double armor = piece.getAttributeModifiers(slot).get(Attributes.ARMOR).stream().mapToDouble(AttributeModifier::getAmount).sum();

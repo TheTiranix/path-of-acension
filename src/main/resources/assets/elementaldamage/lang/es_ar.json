@@ -27,5 +27,6 @@
   "death.attack.elementaldamage.natural": "%1$s fue reclamado por la naturaleza",
   "attribute.name.elementaldamage.stealth": "Sigilo",
   "attribute.name.elementaldamage.magic_protection": "Protección mágica",
-  "attribute.name.elementaldamage.physical_protection": "Protección física"
+  "attribute.name.elementaldamage.physical_protection": "Protección física",
+  "attribute.name.elementaldamage.one_spell": "Puede lanzar un solo hechizo: el primero que use"
 }

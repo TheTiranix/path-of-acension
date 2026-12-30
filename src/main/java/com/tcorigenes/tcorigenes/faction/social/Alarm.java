@@ -179,7 +179,7 @@ public final class Alarm {
                 continue;
             }
             if (age == 0) {
-                Networking.sendToPlayer(fuse.thief, new SkillCheckPacket(steadiness(fuse.thief), RatRules.isRat(fuse.thief) ? 2 : 3));
+                Networking.sendToPlayer(fuse.thief, new SkillCheckPacket(steadiness(fuse.thief), RatRules.isRat(fuse.thief) ? 2 : 3, false));
             } else if (age > PATIENCE || fuse.thief.hasDisconnected() || !fuse.thief.isAlive()) {
                 answer(fuse.thief, false);
             }
@@ -193,7 +193,7 @@ public final class Alarm {
     }
 
     /** Que tan firme tiene el pulso, de 0 (casi imposible) a 1: el arquero ya arranca en la mitad; suman el sigilo, la suerte y la probabilidad de critico. */
-    private static float steadiness(ServerPlayer thief) {
+    static float steadiness(ServerPlayer thief) {
         boolean archer = thief.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
         double crit = thief.getAttribute(ModAttributes.CRIT_CHANCE.get()) == null ? 0.0 : thief.getAttributeValue(ModAttributes.CRIT_CHANCE.get());
         return (float) Math.min(1.0, (archer ? 0.5 : 0.0) + Stealth.steady(thief) + 0.08 * Math.max(0.0, thief.getLuck()) + 0.5 * crit);

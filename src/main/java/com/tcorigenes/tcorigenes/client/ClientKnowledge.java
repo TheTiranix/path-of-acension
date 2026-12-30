@@ -50,6 +50,11 @@ public final class ClientKnowledge {
         return creative || Tomes.teaching(item) == null || LEARNED.contains(item);
     }
 
+    /** Lo tuvo alguna vez en la mano. */
+    public static boolean hasSeen(Item item) {
+        return SEEN.contains(item);
+    }
+
     /** Si aparece en los buscadores: lo que sabe hacer, y de lo que no se hace (minerales, lo que sueltan las criaturas) lo que ya tuvo en la mano. */
     public static boolean shows(Item item) {
         return creative || (Tomes.teaching(item) != null ? LEARNED.contains(item) : SEEN.contains(item) || made().contains(item));

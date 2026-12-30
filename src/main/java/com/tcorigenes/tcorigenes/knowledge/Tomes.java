@@ -32,6 +32,10 @@ public final class Tomes {
     /** Los colores no cambian la receta: el que sabe hacer uno sabe hacerlos todos. */
     private static final List<String> COLORS = List.of("light_blue", "light_gray", "white", "orange", "magenta", "yellow", "lime", "pink", "gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
 
+    /** Cada tomo son cinco libros: el numero va en el objeto y, donde se guarda un nombre, despues de este signo. Sin numero (los de antes) es el tomo entero. */
+    public static final int VOLUMES = 5;
+    private static final String VOLUME = "#";
+
     /** nivel: 0 a 3, que tan lejos hay que ir para encontrarlo. esquema: filas de objetos, con ">" y "+" en el medio. */
     public record Tome(int nivel, int textos, List<List<String>> esquema, List<String> recetas, List<String> objetos) {
     }
@@ -90,15 +94,22 @@ public final class Tomes {
         return Collections.unmodifiableSet(owner.keySet());
     }
 
+    public static String name(String id, int volume) {
+        return volume == 0 ? id : id + VOLUME + volume;
+    }
+
     @Nullable
     public static Tome get(String id) {
         load();
         return all.get(id);
     }
 
-    public static List<Item> taughtBy(String id) {
-        Tome tome = get(id);
-        return tome == null ? List.of() : tome.objetos().stream().map(name -> ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(name))).filter(item -> item != null && item != Items.AIR).toList();
+    /** Lo que enseña un tomo entero o, si el nombre trae numero, ese libro: su quinta parte. */
+    public static List<Item> taughtBy(String name) {
+        int mark = name.indexOf(VOLUME), volume = mark < 0 ? 0 : Integer.parseInt(name.substring(mark + 1));
+        Tome tome = get(mark < 0 ? name : name.substring(0, mark));
+        List<Item> items = tome == null ? List.of() : tome.objetos().stream().map(item -> ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(item))).filter(item -> item != null && item != Items.AIR).toList();
+        return volume == 0 ? items : items.subList(items.size() * (volume - 1) / VOLUMES, items.size() * volume / VOLUMES);
     }
 
     /** Ese objeto y los que son iguales en otro color. */

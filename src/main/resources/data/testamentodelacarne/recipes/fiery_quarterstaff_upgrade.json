@@ -2,10 +2,14 @@
   "type": "testamentodelacarne:tier3_shaped",
   "category": "equipment",
   "pattern": [
-    "NXN"
+    "M   M",
+    " M M ",
+    "  X  ",
+    " M M ",
+    "M   M"
   ],
   "key": {
-    "N": {
+    "M": {
       "item": "twilightforest:fiery_ingot"
     },
     "X": {

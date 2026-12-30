@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_caza"
+    "item": "tcorigenes:tomo_caza",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

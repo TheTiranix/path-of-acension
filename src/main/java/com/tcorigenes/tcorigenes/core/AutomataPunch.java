@@ -52,6 +52,7 @@ public final class AutomataPunch {
         if (race != Race.AUTOMATA || !AutomataOverload.isActive(attacker)) {
             return; // solo mientras la habilidad esta activa
         }
+        Electrocution.shock(attacker, event.getEntity());
         if (attacker.getRandom().nextFloat() >= LAUNCH_CHANCE) {
             return; // 50% de chance
         }

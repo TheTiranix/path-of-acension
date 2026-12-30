@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "tcorigenes:block/research_table"
+    },
+    "facing=east": {
+      "model": "tcorigenes:block/research_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "tcorigenes:block/research_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "tcorigenes:block/research_table",
+      "y": 270
+    }
+  }
+}

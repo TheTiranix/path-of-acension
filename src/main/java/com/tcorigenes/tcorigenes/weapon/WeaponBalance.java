@@ -185,7 +185,7 @@ public final class WeaponBalance {
         if (full.startsWith("iceandfire:dragonsteel_")) {
             return 5.0;
         }
-        if (path.contains("netherite") || path.contains("gravitite")) {
+        if (path.contains("netherite") || path.contains("gravitite") || full.startsWith("testamentodelacarne:ruby_") || path.startsWith("cobalt_") && !path.endsWith("multi_tool")) {
             return 2.0;
         }
         if (path.matches("naga_(helmet|chestplate|leggings|boots)")) {
@@ -208,6 +208,8 @@ public final class WeaponBalance {
     private static final double STEEL = 0.9;
     /** La parte del golpe que es de luz (arcane) o lunar (black steel). */
     private static final double STEEL_ELEMENT = 0.3;
+    /** Y la de fuego en las armas de rubi. */
+    private static final double RUBY_FIRE = 0.2;
 
     /** Las armas y herramientas de arcane y black steel, segun lo que pega la de dracgium del mismo tipo. Al terminar de cargar: antes no estan los items de los otros mods. */
     static void forgeSteels() {
@@ -215,16 +217,25 @@ public final class WeaponBalance {
             double total = STEEL * WeaponDamageOverrides.finalDamage(rl("iceandfire:dragonsteel_fire_" + tool));
             forgeSteel("testamentodelacarne:arcane_" + tool, total, LIGHT);
             forgeSteel("cataclysm:black_steel_" + tool, total, LUNAR);
+            ResourceLocation netherite = rl("minecraft:netherite_" + tool);
+            forge("testamentodelacarne:ruby_" + tool, WeaponDamageOverrides.finalDamage(netherite), FIRE, RUBY_FIRE);
+            w("valoria:cobalt_" + tool).dmg(WeaponDamageOverrides.finalDamage(netherite)).speed(WeaponDamageOverrides.finalSpeed(netherite));
         }
         for (MaterialWeapons.Type type : MaterialWeapons.TYPES) {
             double total = STEEL * 250.0 / 7.0 * WeaponDamageOverrides.finalDamage(rl(type.diamondRef())); // la espada de dracgium pega 250 y la de diamante 7
             forgeSteel("testamentodelacarne:arcane_" + type.id(), total, LIGHT);
             forgeSteel("testamentodelacarne:black_steel_" + type.id(), total, LUNAR);
+            forge("testamentodelacarne:ruby_" + type.id(), 34.0 / 7.0 * WeaponDamageOverrides.finalDamage(rl(type.diamondRef())), FIRE, RUBY_FIRE); // como la netherite
         }
     }
 
     private static void forgeSteel(String id, double total, ResourceKey<DamageType> element) {
-        SPECS.computeIfAbsent(rl(id), k -> new Spec()).dmg(WeaponDamageOverrides.roundHalf(total * (1.0 - STEEL_ELEMENT))).el(element, WeaponDamageOverrides.roundHalf(total * STEEL_ELEMENT));
+        forge(id, total, element, STEEL_ELEMENT);
+    }
+
+    /** El mismo golpe, repartido: share es la parte que sale del elemento. */
+    private static void forge(String id, double total, ResourceKey<DamageType> element, double share) {
+        SPECS.computeIfAbsent(rl(id), k -> new Spec()).dmg(WeaponDamageOverrides.roundHalf(total * (1.0 - share))).el(element, WeaponDamageOverrides.roundHalf(total * share));
     }
 
     private static void minDur(int uses, String... ids) {
@@ -393,13 +404,13 @@ public final class WeaponBalance {
                 "aether:gravitite_shovel", "aether:gravitite_hoe");
         w("aether:zanite_sword").dmg(6.5); // zanite = osmium
         group("aether:zanite_sword", 6.5, "aether:zanite_axe", "aether:zanite_pickaxe", "aether:zanite_shovel", "aether:zanite_hoe");
-        w("aether:holy_sword").dmg(11.5).el(LIGHT, 15);
-        w("aether:lightning_sword").dmg(15).el(ELECTRIC, 4).el(LIGHT, 7.5);
-        w("aether:valkyrie_lance").dmg(17).speed(1.5).reach(3.5).two().el(LIGHT, 5.5);
-        w("aether:hammer_of_kingbdogz").dmg(17).el(LIGHT, 5.5);
+        w("aether:holy_sword").dmg(21.5).el(LIGHT, 15);
+        w("aether:lightning_sword").dmg(25).el(ELECTRIC, 4).el(LIGHT, 7.5);
+        w("aether:valkyrie_lance").dmg(37).speed(1.5).reach(3.5).two().el(LIGHT, 5.5);
+        w("aether:hammer_of_kingbdogz").dmg(37).el(LIGHT, 5.5);
         w("aether:pig_slayer").dmg(19).el(LIGHT, 4).el(EARTH, 4);
         w("aether:flaming_sword").dmg(17).el(LIGHT, 5.5);
-        w("aether:vampire_blade").dmg(19).el(LIGHT, 7.5);
+        w("aether:vampire_blade").dmg(29).el(LIGHT, 7.5);
 
         // ------------------------------------------------------------- Celestisynth
         // Wrath of the Desert: 3 torbellinos por uso, cada uno con su elemento fijo.
@@ -646,6 +657,9 @@ public final class WeaponBalance {
             w("testamentodelacarne:dark_metal_" + tool).likeScaled("minecraft:diamond_" + tool, 10.0 / 7.0);
         }
 
+        // Cobalto (Valoria): lo mismo que la netherite (el daño, en forgeSteels).
+        minDurTools(2031, "valoria:cobalt_");
+
         // Knightmetal y Steeleaf: al nivel del diamante.
         w("twilightforest:knightmetal_sword").like("minecraft:diamond_sword");
         w("twilightforest:knightmetal_axe").like("minecraft:diamond_axe");
@@ -699,7 +713,7 @@ public final class WeaponBalance {
                 case "leggings" -> 9;
                 default -> 6;
             };
-            for (String set : new String[] {"aether:gravitite_", "minecraft:netherite_"}) {
+            for (String set : new String[] {"aether:gravitite_", "minecraft:netherite_", "testamentodelacarne:ruby_", "valoria:cobalt_"}) {
                 ARMOR_FIXED.put(rl(set + piece), new ArmorFixed(times(piece, 4.0), 8, GRAVITITE_DURABILITY, rl("minecraft:diamond_" + piece)));
             }
             // Valkyrie y Phoenix: +3 de proteccion por pieza sobre lo que tenian (como el diamante) y 4 de tenacidad, igual que

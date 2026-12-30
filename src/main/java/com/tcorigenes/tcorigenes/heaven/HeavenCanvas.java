@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class HeavenCanvas {
     public static final int MIN_Y = 112;
-    public static final int MAX_Y = 319;
+    public static final int MAX_Y = 447;
     public static final short AIR = 0;
 
     private static final List<String> NAMES = new ArrayList<>(List.of("air"));

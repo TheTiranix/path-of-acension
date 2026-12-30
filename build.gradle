@@ -146,6 +146,8 @@ dependencies {
 
     // Solo para poder registrar el plugin de JEI (listas ordenadas por daño/armadura). No se empaqueta.
     compileOnly files('libs/jei-1.20.1-forge-15.20.0.112.jar')
+    // Solo para tapar el cartel de Jade de los mobs desconocidos (JadeMystery). No se empaqueta.
+    compileOnly files('libs/Jade-1.20.1-Forge-11.13.1.jar')
     compileOnly files('libs/ToughAsNails-forge-1.20.1-9.2.0.171.jar')
     compileOnly files('libs/curios-forge-5.14.1+1.20.1.jar')
     // botin propio de cada jugador en los cofres de los reinos (compat/LootrPrivateChest)

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "tcorigenes:cosmisium_shard"
+    }
+  },
+  "result": {
+    "item": "tcorigenes:cosmisium"
+  }
+}

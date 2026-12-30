@@ -1,6 +1,12 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ent;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.DifficultyInstance;
+import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -156,6 +162,21 @@ public final class EntEntity extends Monster {
             }
         }
         return logs >= 4 && leaves >= 14 ? tree : null;
+    }
+
+    /** Puesto con un huevo o un comando no hay ningun arbol, y no se lo veia: se le hace uno. El ent sale despierto y el ent tree, dormido. */
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor accessor, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group, @Nullable CompoundTag tag) {
+        setPersistenceRequired();
+        moveTo(getBlockX() + 0.5, getBlockY(), getBlockZ() + 0.5, 0.0F, 0.0F);
+        if (treeAt(level(), blockPosition()) == null) {
+            Ents.grow(accessor.getLevel(), blockPosition());
+        }
+        if (getType() == ModEntityTypes.ENT.get()) {
+            wake(null);
+        }
+        return super.finalizeSpawn(accessor, difficulty, reason, group, tag);
     }
 
     /** Se saca los bloques al mundo y se los pone. */

@@ -463,7 +463,7 @@ public final class HellShape {
     }
 
     /** En el orden de los biomas de HellChunkGenerator. */
-    public enum Zone { ASH, FEATHERS, FLESH, FROST, FIRE }
+    public enum Zone { ASH, FEATHERS, FLESH, FROST, FIRE, SOULS }
 
     public static Zone zone(int blockX, int blockY, int blockZ) {
         double x = blockX / S, y = blockY / S, z = blockZ / S;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.realm;
 
+import net.minecraftforge.fml.ModList;
 import com.tcorigenes.tcorigenes.faction.kingdom.PaterRuins;
 import com.tcorigenes.tcorigenes.heaven.HeavenCanvas;
 import com.tcorigenes.tcorigenes.heaven.Sight;
@@ -27,7 +28,12 @@ public final class SyntheticShape extends Realm {
 
     private static final short DRY = own("dry_earth"), SOIL = own("dust_soil"), STALK = own("dry_stalk[waterlogged=false]"), COARSE = id("coarse_dirt"), PACKED = id("packed_mud"), MUD = id("mud"), GRAVEL = id("gravel");
     private static final short BUSH = id("dead_bush"), WATER = id("water"), CALCITE = id("calcite"), DIORITE = id("polished_diorite"), ROUGH = id("diorite"), SOOT = id("tuff"), COBBLE = id("cobbled_deepslate");
-    /** Hasta donde llega el agua contaminada de la tierra seca. */
+    private static final short LINE_CYAN = own("alloy_neon_cyan"), LINE_PINK = own("alloy_neon_magenta"), LINE_AMBER = own("rusted_neon_amber");
+    /** Lo de las cuevas magneticas de Alex's Caves; sin ese mod, chapa. */
+    private static final short GALENA = cave("packed_galena", "polished_blackstone"), GALENA_BRICK = cave("galena_bricks", "polished_blackstone_bricks"), CHARGED = cave("energized_galena_neutral", "polished_blackstone");
+    private static final short CHARGED_BLUE = cave("energized_galena_azure", "sea_lantern"), CHARGED_RED = cave("energized_galena_scarlet", "shroomlight");
+    private static final short POLE_BLUE = cave("azure_neodymium_pillar[facing=up,top=false]", "cut_copper"), POLE_RED = cave("scarlet_neodymium_pillar[facing=up,top=false]", "cut_copper");
+        /** Hasta donde llega el agua contaminada de la tierra seca. */
     private static final int POND = 76;
 
     /** Lado de cada placa del suelo. */
@@ -39,8 +45,20 @@ public final class SyntheticShape extends Realm {
 
     // ---------------------------------------------------------------- que hay en cada lugar
 
+    private static short cave(String name, String otherwise) {
+        return ModList.get().isLoaded("alexscaves") ? id("alexscaves:" + name) : id(otherwise);
+    }
+
     private static double grid(double x, double z) {
-        return ease(0.12, 0.24, field(x, z, 640, 601));
+        return Math.max(ease(0.12, 0.24, field(x, z, 640, 601)), burg(x, z));
+    }
+
+    private static final int BURG = 150, LOT = 42;
+
+    /** Una ciudad industrial abandonada, en cada celda donde no quedo fabrica: 1 adentro. */
+    private static double burg(double x, double z) {
+        int i = (int) Math.floor(x / WORKS), j = (int) Math.floor(z / WORKS);
+        return cell(i, j) != null ? 0 : ease(BURG + 22, BURG, Math.hypot(x - (i + 0.5) * WORKS, z - (j + 0.5) * WORKS));
     }
 
     private static double foundry(double x, double z) {
@@ -82,7 +100,7 @@ public final class SyntheticShape extends Realm {
 
     /** Las grietas: 1 en el medio. */
     private static double fault(double x, double z) {
-        return ease(0.052, 0.024, rift(x, z)) * (1 - yard(x, z));
+        return ease(0.052, 0.024, rift(x, z)) * (1 - yard(x, z)) * (1 - burg(x, z));
     }
 
     @Override
@@ -102,6 +120,10 @@ public final class SyntheticShape extends Realm {
         }
         if (yard > 0) {
             h = lerp(h, works(x, z)[2], yard);
+        }
+        double burg = burg(x, z);
+        if (burg > 0) {
+            h = lerp(h, 80, burg);
         }
         double fault = fault(x, z);
         if (fault > 0) {
@@ -213,8 +235,10 @@ public final class SyntheticShape extends Realm {
             }
         });
         shops(b);
+        burgs(b);
         megaworks(b);
         bridges(b);
+        trim(b);
         spots(b.c, 44, 22, 632, (x, z, s) -> junk(b, x, z, s));
         spots(b.c, 6, 1, 633, (x, z, s) -> weed(b, x, z, s));
         pylons(b);
@@ -248,7 +272,7 @@ public final class SyntheticShape extends Realm {
             for (int j = Math.floorDiv(b.c.z0 - 24, SHOP); j <= Math.floorDiv(b.c.z0 + 40, SHOP); j++) {
                 int s = hash(i, seed + 634, j), x = i * SHOP + SHOP / 2, z = j * SHOP + SHOP / 2;
                 double pick = rand(s, 3);
-                if (pick > 0.60 || grid(x, z) < 0.8 || away(x, z) < 110 || line(x, z) < 26 || fault(x + 20, z) + fault(x - 20, z) + fault(x, z + 20) + fault(x, z - 20) + fault(x, z) > 0) {
+                if (pick > 0.60 || burg(x, z) > 0 || grid(x, z) < 0.8 || away(x, z) < 110 || line(x, z) < 26 || fault(x + 20, z) + fault(x - 20, z) + fault(x, z + 20) + fault(x, z - 20) + fault(x, z) > 0) {
                     continue;
                 }
                 boolean taken = false; // ahi hay una maquina grande
@@ -288,6 +312,119 @@ public final class SyntheticShape extends Realm {
                     b.box(x - 15, y + 1, z - 4, x - 13, y + 13, z + 4, (px, py, pz, depth) -> py > y + 2 && py < y + 7 && Math.abs(pz - z) < 2 ? MAGMA : BRICK);
                     b.box(x + 9, y + 1, z - 4, x + 11, y + 4, z + 4, BRICK);
                     b.pipe(x + 6, z, 1.8, y + 11, y + 27, 0, (px, py, pz, depth) -> py > y + 25 ? HAZARD : RUST);
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- las ciudades abandonadas
+
+    /** Manzanas con torres de vivienda peladas, talleres, tanques y hornos; por las calles van los caños en alto. Queda alguna luz. */
+    private void burgs(Brush b) {
+        int i = Math.floorDiv(b.c.x0 + 8, WORKS), j = Math.floorDiv(b.c.z0 + 8, WORKS), cx = i * WORKS + WORKS / 2, cz = j * WORKS + WORKS / 2, y = 80;
+        if (cell(i, j) != null || Math.hypot(b.c.x0 + 8 - cx, b.c.z0 + 8 - cz) > BURG + 40) {
+            return;
+        }
+        for (int p = -3; p <= 3; p++) {
+            for (int q = -3; q <= 3; q++) {
+                int x = cx + p * LOT, z = cz + q * LOT, s = hash(hash(p, seed + 690, q), i, j);
+                if (Math.hypot(p, q) * LOT > BURG - 18 || Math.abs(x - b.c.x0 - 8) > 46 || Math.abs(z - b.c.z0 - 8) > 46) {
+                    continue;
+                }
+                double pick = rand(s, 1);
+                if (p == 0 && q == 0) {
+                    belfry(b, x, y, z, s);
+                } else if (pick < 0.50) {
+                    tenement(b, x, y, z, s);
+                } else if (pick < 0.66) {
+                    shop(b, x, y, z, s);
+                } else if (pick < 0.80) {
+                    for (int k = 0; k < 4; k++) { // tanques
+                        double px = x + (k % 2 * 2 - 1) * 8, pz = z + (k / 2 * 2 - 1) * 8, r = 4 + 2.5 * rand(s, 10 + k), h = 9 + 17 * rand(s, 20 + k);
+                        short skin = rand(s, 30 + k) < 0.5 ? RUST : rand(s, 30 + k) < 0.75 ? OXIDE : ALLOY;
+                        b.pipe(px, pz, r, y + 1, y + h, 0, (qx, qy, qz, depth) -> qy == (int) (y + h) ? GRATE : Math.floorMod(qy - y, 6) == 0 ? BRASS : skin);
+                    }
+                    b.limb(x - 8, y + 6, z, 0.9, x + 8, y + 6, z, 0.9, Brush.plain(COPPER));
+                    b.limb(x, y + 6, z - 8, 0.9, x, y + 6, z + 8, 0.9, Brush.plain(COPPER));
+                } else if (pick < 0.92) { // los hornos, con sus tres chimeneas
+                    b.box(x - 13, y + 1, z - 6, x + 13, y + 9, z + 6, (px, py, pz, depth) -> depth > 2 ? BLACK : py > y + 1 && py < y + 6 && Math.abs(pz - z) == 6 && Math.floorMod(px - x, 8) < 3 ? (s >>> Math.floorMod(px - x, 24) / 8 & 1) == 0 ? BLACK : MAGMA : py == y + 7 ? HAZARD : BRICK);
+                    for (int k = -1; k <= 1; k++) {
+                        int which = k;
+                        double top = y + 26 + 16 * rand(s, 40 + k);
+                        b.pipe(x + 8 * k, z, 2.4, y + 9, top, 1.1, (px, py, pz, depth) -> noise(px / 5.0, pz / 5.0 + which, 693) > 0.55 && py > top - 8 ? HeavenCanvas.AIR : py > top - 2 ? HAZARD : Math.floorMod(py - y, 7) == 0 ? ALLOY : BRICK);
+                    }
+                }
+                double cross = rand(s, 2); // en la esquina: un poste con luz, o el soporte de los caños
+                int ex = x + LOT / 2, ez = z + LOT / 2;
+                b.box(ex - 0.5, y + 1, ez - 0.5, ex + 0.5, y + 13, ez + 0.5, IRON);
+                b.box(ex - 1, y + 14, ez - 1, ex + 1, y + 14, ez + 1, cross < 0.4 ? AMBER : GRATE);
+                if (rand(s, 3) < 0.7) {
+                    b.limb(ex, y + 12, ez, 0.9, ex - LOT, y + 12, ez, 0.9, (px, py, pz, depth) -> Math.floorMod(px, 7) == 0 ? BRASS : COPPER);
+                }
+                if (rand(s, 4) < 0.7) {
+                    b.limb(ex, y + 11, ez, 0.8, ex, y + 11, ez - LOT, 0.8, (px, py, pz, depth) -> Math.floorMod(pz, 7) == 0 ? BRASS : OXIDE);
+                }
+            }
+        }
+    }
+
+    /** Una torre de viviendas: pilares, ventanas casi todas rotas, pisos con agujeros y una escalera de mano; arriba, lo que quedo despues de que se cayera una parte. */
+    private void tenement(Brush b, int x, int y, int z, int s) {
+        int w = 7 + (int) (6 * rand(s, 5)), d = 7 + (int) (6 * rand(s, 6)), floors = 4 + (int) (10 * rand(s, 7)), h = floors * 5, salt = s & 4095;
+        short frame = rand(s, 8) < 0.5 ? BRICK : ALLOY, skin = rand(s, 9) < 0.5 ? RUST : BRICK;
+        b.box(x - w, y + 1, z - d, x + w, y + h + 1, z + d, (px, py, pz, depth) -> {
+            int v = py - y - 1, story = Math.floorMod(v, 5), u = Math.abs(px - x) == w ? pz - z : px - x;
+            if (v > h * (0.80 + 0.55 * noise(px / 9.0, pz / 9.0, salt)) || noise(px / 6.0 + py / 9.0, pz / 6.0 - py / 9.0, salt + 1) > 0.80) {
+                return HeavenCanvas.AIR; // se cayo
+            }
+            boolean shaft = px <= x - w + 1 && pz <= z - d + 1;
+            if (depth >= 1) {
+                return shaft ? LADDER_E : story == 4 && noise(px / 4.0, pz / 4.0, salt + 2 + v) < 0.5 ? GRATE : (hash(px, py, pz) & 1023) == 7 && story == 0 ? GEAR : HeavenCanvas.AIR;
+            }
+            if (v < 3 && Math.abs(u) <= 1) {
+                return HeavenCanvas.AIR; // las puertas
+            }
+            if (story == 4) {
+                return frame;
+            }
+            return Math.floorMod(u + w, 4) == 0 || story == 0 ? skin : (hash(px, py / 5, pz) & 7) < 5 ? HeavenCanvas.AIR : GLASS;
+        });
+        double tall = y + Math.min(h, 24) - 3, sx = x + w + 1;
+        b.box(sx, y + 8, z - 1, sx, tall, z, rand(s, 11) < 0.5 ? PINK : AMBER); // el cartel, que todavia anda
+        b.limb(x - w - 1, y + 1, z + d - 2, 0.8, x - w - 1, y + h * 0.8, z + d - 2, 0.8, Brush.plain(COPPER));
+        if (rand(s, 12) < 0.45) {
+            b.set(x + w - 2, y + 6, z + d - 2, CHEST);
+            b.set(x + w - 2, y + 5, z + d - 2, GRATE);
+        }
+    }
+
+    // ---------------------------------------------------------------- las terminaciones
+
+    /** Sobre lo ya construido, adentro y afuera: en algunas zonas la chapa lleva lineas de neon, y en otras hay galena y columnas de neodimio. */
+    private void trim(Brush b) {
+        for (int z = b.c.z0; z < b.c.z0 + 16; z++) {
+            for (int x = b.c.x0; x < b.c.x0 + 16; x++) {
+                double line = noise(x / 41.0, z / 41.0, 691), magnet = noise(x / 37.0, z / 37.0, 692);
+                if (line < 0.12 && magnet < 0.18) {
+                    continue;
+                }
+                boolean pole = Math.floorMod(x, 9) == 4 && Math.floorMod(z, 9) == 4, red = noise(x / 80.0, z / 80.0, 694) > 0;
+                for (int y = (int) Math.round(top(x, z)) + 2; y < maxY - 1; y++) {
+                    short here = b.c.get(x, y, z);
+                    if (here != ALLOY && here != RUST && here != BRICK && here != GEAR && here != GRATE) {
+                        continue;
+                    }
+                    if (magnet > 0.18 && here != GRATE) {
+                        int q = hash(Math.floorDiv(x, 3), Math.floorDiv(y, 3) * 31 + 695, Math.floorDiv(z, 3)) & 31;
+                        short other = pole ? red ? POLE_RED : POLE_BLUE : q < 5 ? GALENA : q < 9 ? GALENA_BRICK : q == 9 ? CHARGED : q == 10 ? red ? CHARGED_RED : CHARGED_BLUE : -1;
+                        if (other >= 0) {
+                            b.c.set(x, y, z, other);
+                            continue;
+                        }
+                    }
+                    if (line > 0.12 && Math.floorMod(y, 7) == 3 && (here == ALLOY || here == RUST || here == BRICK)) {
+                        b.c.set(x, y, z, here == ALLOY ? red ? LINE_PINK : LINE_CYAN : LINE_AMBER);
+                    }
                 }
             }
         }
@@ -1093,7 +1230,7 @@ public final class SyntheticShape extends Realm {
         for (int k = 0; k < 8; k++) {
             near += fault(x + 34 * Math.cos(k * 0.785), z + 34 * Math.sin(k * 0.785));
         }
-        if (near + fault(x, z) > 0 || grid(x, z) > 0.05 && grid(x, z) < 0.95 || away(x, z) < 150 || line(x, z) < 38) {
+        if (near + fault(x, z) > 0 || burg(x, z) > 0 || grid(x, z) > 0.05 && grid(x, z) < 0.95 || away(x, z) < 150 || line(x, z) < 38) {
             return null;
         }
         if (grid(x, z) > 0.5) {

@@ -55,6 +55,8 @@ public class ModJeiPlugin implements IModPlugin {
     public static final RecipeType<StatSortRecipe> PROJECTILE_SORT = RecipeType.create("tcorigenes", "projectile_sort", StatSortRecipe.class);
     /** Sets de armadura livianos para magos, ordenados por proteccion total (ver LightArmorSets). */
     public static final RecipeType<SetSortRecipe> MAGE_SETS = RecipeType.create("tcorigenes", "mage_sets", SetSortRecipe.class);
+    /** Los sets de cuatro piezas, de cualquier peso: es una solapa mas del orden de armaduras. */
+    public static final RecipeType<SetSortRecipe> FULL_SETS = RecipeType.create("tcorigenes", "full_sets", SetSortRecipe.class);
     public static final Map<ArmorCategory, RecipeType<StatSortRecipe>> ARMOR_SORT = new EnumMap<>(ArmorCategory.class);
 
     static {
@@ -164,6 +166,7 @@ public class ModJeiPlugin implements IModPlugin {
     public static void showArmor() {
         if (runtime != null) {
             List<RecipeType<?>> types = new ArrayList<>(ARMOR_SORT.values());
+            types.add(FULL_SETS);
             runtime.getRecipesGui().showTypes(types);
         }
     }
@@ -194,6 +197,7 @@ public class ModJeiPlugin implements IModPlugin {
             registration.addRecipeCategories(new StatSortCategory(ARMOR_SORT.get(category),
                     Component.translatable("pa.msg.6174639ae2", category.label()), new ItemStack(iconOf(category)), guiHelper));
         }
+        registration.addRecipeCategories(new SetSortCategory(FULL_SETS, Component.translatable("pa.jei.full_sets"), new ItemStack(Items.ARMOR_STAND), guiHelper));
         registration.addRecipeCategories(new SetSortCategory(MAGE_SETS, Component.literal(Tr.s("Sets livianos (magos)")),
                 new ItemStack(Items.LEATHER_CHESTPLATE), guiHelper));
         registration.addRecipeCategories(new TieredCraftingCategory(TIER2_CRAFTING, Component.translatable("pa.msg.13e24d7260"),
@@ -201,7 +205,7 @@ public class ModJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new TieredCraftingCategory(TIER3_CRAFTING, Component.translatable("pa.msg.230719fc3d"),
                 new ItemStack(ModCrafting.TIER3_TABLE_ITEM.get()), 5, guiHelper));
         if (!celestialTable().isEmpty()) {
-            registration.addRecipeCategories(new TieredCraftingCategory(CELESTIAL_CRAFTING, Component.translatable("container.testamentodelacarne.celestial_crafting"), celestialTable(), 5, guiHelper));
+            registration.addRecipeCategories(new TieredCraftingCategory(CELESTIAL_CRAFTING, Component.translatable("container.testamentodelacarne.celestial_crafting"), celestialTable(), 9, guiHelper));
         }
     }
 
@@ -211,12 +215,8 @@ public class ModJeiPlugin implements IModPlugin {
         LoggerFactory.getLogger(ModJeiPlugin.class).info(
                 "[tcorigenes] JEI: {} items con daño, {} con armadura", damageEntries.size(), ItemStatRanking.armorRanking().size());
 
-        var mageSets = LightArmorSets.sets();
-        List<SetSortRecipe> mageSetPages = new ArrayList<>();
-        for (int i = 0; i < mageSets.size(); i += SetSortCategory.ROWS_PER_PAGE) {
-            mageSetPages.add(new SetSortRecipe(mageSets.subList(i, Math.min(i + SetSortCategory.ROWS_PER_PAGE, mageSets.size()))));
-        }
-        registration.addRecipes(MAGE_SETS, mageSetPages);
+        registration.addRecipes(MAGE_SETS, pages(LightArmorSets.sets()));
+        registration.addRecipes(FULL_SETS, pages(LightArmorSets.complete()));
         registration.addRecipes(TIER2_CRAFTING, craftingRecipes(2));
         registration.addRecipes(TIER3_CRAFTING, craftingRecipes(3));
         if (!celestialTable().isEmpty()) {
@@ -227,6 +227,14 @@ public class ModJeiPlugin implements IModPlugin {
         for (ArmorCategory category : ArmorCategory.values()) {
             registration.addRecipes(ARMOR_SORT.get(category), chunk(ItemStatRanking.armorRanking(category), "Armadura"));
         }
+    }
+
+    private static List<SetSortRecipe> pages(List<LightArmorSets.ArmorSet> sets) {
+        List<SetSortRecipe> pages = new ArrayList<>();
+        for (int i = 0; i < sets.size(); i += SetSortCategory.ROWS_PER_PAGE) {
+            pages.add(new SetSortRecipe(sets.subList(i, Math.min(i + SetSortCategory.ROWS_PER_PAGE, sets.size()))));
+        }
+        return pages;
     }
 
     /** Parte la lista completa en tandas de GRID_COLUMNS*GRID_ROWS para que cada pagina de JEI

@@ -27,7 +27,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Muestra "Nv. X" sobre la cabeza del mob hostil al que estas apuntando (hasta 24 bloques) y
- * lo oculta cuando dejas de mirarlo. El nombre de la gente de los reinos dice ademas de que bando es (NpcNames). El nivel se deduce del modificador de vida que
+ * lo oculta cuando dejas de mirarlo. De los que no conoce solo se ve un signo de pregunta (ClientBestiary). El nombre de la gente de los reinos dice ademas de que bando es (NpcNames). El nivel se deduce del modificador de vida que
  * MobScaling le pone en el servidor (el cliente ya lo recibe con los atributos del mob).
  */
 public final class MobLevelDisplay {
@@ -67,6 +67,11 @@ public final class MobLevelDisplay {
     public static void onRenderNameTag(RenderNameTagEvent event) {
         Entity entity = event.getEntity();
         if (entity.getId() != targetedId || !(entity instanceof Mob monster) || entity instanceof Guardian || entity instanceof GodBossEntity || entity instanceof HombreAlargadoEntity) {
+            return;
+        }
+        if (ClientBestiary.hides(monster)) {
+            event.setContent(ClientBestiary.mystery(monster));
+            event.setResult(Event.Result.ALLOW);
             return;
         }
         int level = 1;

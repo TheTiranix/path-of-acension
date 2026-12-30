@@ -81,6 +81,9 @@ public final class RealmBlocks {
         cube("neon_cyan", MapColor.COLOR_CYAN, 1.0F, SoundType.GLASS, 8);
         cube("neon_magenta", MapColor.COLOR_MAGENTA, 1.0F, SoundType.GLASS, 8);
         cube("neon_amber", MapColor.COLOR_ORANGE, 1.0F, SoundType.GLASS, 11);
+        cube("alloy_neon_cyan", MapColor.COLOR_CYAN, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon
+        cube("alloy_neon_magenta", MapColor.COLOR_MAGENTA, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon
+        cube("rusted_neon_amber", MapColor.COLOR_ORANGE, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon
         pillar("tesla_coil", MapColor.COLOR_ORANGE, 3.0F, SoundType.COPPER);
         cube("tesla_core", MapColor.COLOR_LIGHT_BLUE, 2.0F, SoundType.GLASS, 15);
         plant("wire_sprout", 0, false);

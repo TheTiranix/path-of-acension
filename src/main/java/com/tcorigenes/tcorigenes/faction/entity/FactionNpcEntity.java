@@ -1,6 +1,18 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
+import com.tcorigenes.tcorigenes.faction.social.Taming;
+import com.tcorigenes.tcorigenes.faction.social.Market;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.resources.ResourceLocation;
 import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.faction.Faction;
@@ -11,6 +23,7 @@ import com.tcorigenes.tcorigenes.faction.NpcRaces;
 import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import com.tcorigenes.tcorigenes.faction.social.Introductions;
 import com.tcorigenes.tcorigenes.faction.social.Crimes;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import com.tcorigenes.tcorigenes.faction.social.Mind;
@@ -84,7 +97,10 @@ import org.jetbrains.annotations.Nullable;
  * Villager de vanilla: entidad y modelos propios. Los civiles pasean y solo se defienden; los guardias atacan a la vista
  * a los monstruos y a quienes su reino no soporta.
  */
-public class FactionNpcEntity extends PathfinderMob {
+public class FactionNpcEntity extends PathfinderMob implements Merchant {
+    /** En que pasa el rato (ver PastimeGoal). */
+    public enum Pastime { NONE, PRAY, WARM, READ }
+
     private static final EntityDataAccessor<Integer> KINGDOM =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PEOPLE =
@@ -97,6 +113,7 @@ public class FactionNpcEntity extends PathfinderMob {
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> TREATING =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> PASTIME = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
     /** Persiguiendo (x1.1) un civil va apenas mas rapido que un jugador caminando, y un guardia (+0.04) que uno corriendo. */
     private static final double PACE = 0.3;
     /** Lo que queda de paso una montura con un habitante arriba: algo mas que un guardia a pie. */
@@ -130,6 +147,7 @@ public class FactionNpcEntity extends PathfinderMob {
     /** El gigante va agachado: por donde pasa no entra parado. */
     private static final EntityDataAccessor<Boolean> STOOPED = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CHILD = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> NUMBER = SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
     /** Uno de cada tres vecinos es un chico: queda en uno de cada cinco de toda la ciudad, con los guardias. */
     public static final float CHILDREN = 0.32F;
     /** Tres cuartos de un adulto, como el modelo (tools/npc_models/kids.py). */
@@ -164,6 +182,17 @@ public class FactionNpcEntity extends PathfinderMob {
     public int voiceUntil;
     @Nullable
     private BlockPos bed;
+    /** El puesto del mercado que atiende, o null (ver StallGoal), a quien le esta vendiendo y lo que tiene hoy. */
+    @Nullable
+    private BlockPos stall;
+    @Nullable
+    private Player buyer;
+    private MerchantOffers goods = new MerchantOffers();
+    private long goodsDay = -1;
+    /** Su animal, cuando se bajo, y hasta cuando camina. */
+    @Nullable
+    private UUID mount;
+    private int onFoot;
     /** Anda de paso: se va cuando no queda ningun jugador cerca. */
     private boolean roams;
 
@@ -191,12 +220,20 @@ public class FactionNpcEntity extends PathfinderMob {
         this.entityData.define(FEMALE, false);
         this.entityData.define(JOB, Job.CITIZEN.ordinal());
         this.entityData.define(TREATING, false);
+        this.entityData.define(PASTIME, 0);
         this.entityData.define(STOOPED, false);
         this.entityData.define(CHILD, false);
+        this.entityData.define(NUMBER, 0);
+    }
+
+    /** El que lo distingue hasta que se sabe su nombre (ver social.Introductions). */
+    public int getNumber() {
+        return this.entityData.get(NUMBER);
     }
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(1, new GiveWayGoal(this));
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(0, new HealGoal(this));
         this.goalSelector.addGoal(0, new CoverGoal(this));
@@ -209,6 +246,7 @@ public class FactionNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new AlertGoal(this));
         this.goalSelector.addGoal(1, new SeekCareGoal(this));
         this.goalSelector.addGoal(1, new ShootFromPostGoal(this));
+        this.goalSelector.addGoal(1, new MountGoal(this));
         this.goalSelector.addGoal(1, new FightGoal());
         this.goalSelector.addGoal(1, new CallForHelpGoal(this));
         this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
@@ -234,6 +272,8 @@ public class FactionNpcEntity extends PathfinderMob {
         });
         this.goalSelector.addGoal(3, play);
         this.goalSelector.addGoal(3, new PatrolGoal(this));
+        this.goalSelector.addGoal(3, new StallGoal(this));
+        this.goalSelector.addGoal(3, new PastimeGoal(this));
         this.goalSelector.addGoal(3, new ChatterGoal(this));
         this.goalSelector.addGoal(3, stroll);
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -446,6 +486,14 @@ public class FactionNpcEntity extends PathfinderMob {
         return this.entityData.get(TREATING);
     }
 
+    public Pastime pastime() {
+        return Pastime.values()[Math.floorMod(this.entityData.get(PASTIME), Pastime.values().length)];
+    }
+
+    void pass(Pastime pastime) {
+        this.entityData.set(PASTIME, pastime.ordinal());
+    }
+
     void setTreating(boolean treating) {
         this.entityData.set(TREATING, treating);
     }
@@ -589,7 +637,9 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                          @Nullable SpawnGroupData spawnGroupData, @Nullable CompoundTag dataTag) {
-        settle(Kingdom.fromBiome(level.getBiome(this.blockPosition())), Job.CITIZEN, this.random, this.random.nextFloat() < CHILDREN);
+        // a Primal Caves nadie se va a vivir: solo se ve algun guardia explorando
+        boolean caves = level.getBiome(this.blockPosition()).unwrapKey().map(key -> key.location().getNamespace().equals("alexscaves")).orElse(false);
+        settle(Kingdom.fromBiome(level.getBiome(this.blockPosition())), caves ? Job.GUARD : Job.CITIZEN, this.random, !caves && this.random.nextFloat() < CHILDREN);
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, dataTag);
     }
 
@@ -601,12 +651,16 @@ public class FactionNpcEntity extends PathfinderMob {
         tag.putBoolean("Guard", isGuard());
         tag.putBoolean("Female", isFemale());
         tag.putBoolean("Child", isBaby());
+        tag.putInt("Number", getNumber());
         tag.putString("Job", job().name());
         tag.putInt("Gear", GEAR);
         tag.putBoolean("Counted", counted);
         tag.putBoolean("Soldier", soldier);
         tag.putBoolean("Roams", roams || orders != null); // si el mundo se cierra en medio de una batalla, los que atacaban quedan de paso
         tag.put("Mind", mind.save());
+        if (mount != null) {
+            tag.putUUID("Mount", mount);
+        }
         if (hasRestriction()) {
             tag.putLong("Home", getRestrictCenter().asLong());
         }
@@ -615,6 +669,7 @@ public class FactionNpcEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.entityData.set(NUMBER, tag.getInt("Number"));
         Kingdom kingdom = Kingdom.byId(tag.getString("Kingdom"));
         if (kingdom == null) {
             // guardado de antes de los reinos: solo tenia la faccion y el nombre
@@ -663,6 +718,7 @@ public class FactionNpcEntity extends PathfinderMob {
             restrictTo(BlockPos.of(tag.getLong("Home")), range());
         }
         mind.load(tag.getCompound("Mind"));
+        mount = tag.hasUUID("Mount") ? tag.getUUID("Mount") : null;
         counted = tag.getBoolean("Counted");
         soldier = tag.getBoolean("Soldier");
         roams = tag.getBoolean("Roams");
@@ -715,12 +771,114 @@ public class FactionNpcEntity extends PathfinderMob {
         }
     }
 
+    /** Su animal lo espera donde lo dejo. Queda marcado como de el: otro no se lo lleva sin robarlo (social.Taming). */
     @Override
     public void stopRiding() {
-        if (getVehicle() instanceof Mob mount && !level().isClientSide()) {
-            mount.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(RIDER);
+        if (getVehicle() instanceof Mob animal && !level().isClientSide()) {
+            animal.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(RIDER);
+            animal.restrictTo(animal.blockPosition(), 5);
+            Taming.own(animal, getKingdom());
+            mount = animal.getUUID();
+            onFoot = 600 + random.nextInt(1200);
         }
         super.stopRiding();
+    }
+
+    /** El animal que dejo cerca, si sigue ahi, solo y siendo suyo. */
+    @Nullable
+    Mob mount() {
+        return mount != null && level() instanceof ServerLevel server && server.getEntity(mount) instanceof Mob animal && animal.isAlive() && !animal.isVehicle() && Taming.isOwned(animal)
+                && distanceToSqr(animal) < 1024.0 ? animal : null;
+    }
+
+    boolean isRested() {
+        return onFoot <= 0;
+    }
+
+    /** Cada tanto se baja a caminar un rato, sin irse lejos del animal. */
+    private void stretch() {
+        onFoot -= 10;
+        if (getVehicle() instanceof Mob && getTarget() == null && !soldier && !roams && !mind.isAlarmed() && random.nextInt(180) == 0 && level().getNearestPlayer(this, 64.0) != null) {
+            stopRiding();
+        }
+    }
+
+    // ------------------------------------------------------------------ el mercado (ver social.Market)
+
+    @Nullable
+    public BlockPos stall() {
+        return stall;
+    }
+
+    void attend(@Nullable BlockPos spot) {
+        stall = spot;
+        if (spot == null) {
+            buyer = null;
+        }
+    }
+
+    /** Ya esta parado atras del mostrador. */
+    public boolean isSelling() {
+        return stall != null && distanceToSqr(Vec3.atBottomCenterOf(stall)) < 0.6;
+    }
+
+    @Override
+    public void setTradingPlayer(@Nullable Player player) {
+        buyer = player;
+    }
+
+    @Nullable
+    @Override
+    public Player getTradingPlayer() {
+        return buyer;
+    }
+
+    @Override
+    public MerchantOffers getOffers() {
+        long today = level().getDayTime() / 24000;
+        if (goodsDay != today) {
+            goodsDay = today;
+            goods = Market.today(this, today);
+        }
+        return goods;
+    }
+
+    @Override
+    public void overrideOffers(MerchantOffers offers) {
+    }
+
+    @Override
+    public void notifyTrade(MerchantOffer offer) {
+        offer.increaseUses();
+        playSound(getNotifyTradeSound(), 0.6F, 1.1F);
+    }
+
+    @Override
+    public void notifyTradeUpdated(ItemStack stack) {
+    }
+
+    @Override
+    public int getVillagerXp() {
+        return 0;
+    }
+
+    @Override
+    public void overrideXp(int xp) {
+    }
+
+    @Override
+    public boolean showProgressBar() {
+        return false;
+    }
+
+    @Override
+    public SoundEvent getNotifyTradeSound() {
+        return SoundEvents.CHAIN_PLACE; // el ruido de las monedas
+    }
+
+    @Override
+    public boolean isClientSide() {
+        return level().isClientSide();
     }
 
     public void useDoors(boolean use) {
@@ -757,6 +915,9 @@ public class FactionNpcEntity extends PathfinderMob {
                     return;
                 }
             }
+            if (getNumber() == 0) {
+                this.entityData.set(NUMBER, Introductions.nextNumber((ServerLevel) level(), this));
+            }
             if ((tickCount + getId()) % 20 == 0) {
                 far = level().getNearestPlayer(this, 48.0) == null;
             }
@@ -788,6 +949,16 @@ public class FactionNpcEntity extends PathfinderMob {
         if (isGuard() && byPlayer) {
             GuardGear.drop(this);
         }
+        if (byPlayer && !isBaby() && level().dimension() == Level.END) {
+            pockets(looting);
+        }
+    }
+
+    /** Lo que llevan encima los que viven en el End, que no es poco. */
+    private void pockets(int looting) {
+        LootTable table = level().getServer().getLootData().getLootTable(ResourceLocation.fromNamespaceAndPath("tcorigenes", "entities/end_dweller"));
+        table.getRandomItems(new LootParams.Builder((ServerLevel) level()).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this)
+                .withLuck(looting).create(LootContextParamSets.GIFT)).forEach(this::spawnAtLocation);
     }
 
     /** Un guardia no lastima a otro de los suyos sin querer, le pegue como le pegue: un barrido, un virote o un hechizo. A un vecino si. */
@@ -889,6 +1060,9 @@ public class FactionNpcEntity extends PathfinderMob {
         }
         if (!RacialAbilities.isServant(this)) {
             mind.tick();
+        }
+        if (tickCount % 10 == 0) {
+            stretch();
         }
         if (roams && tickCount % 100 == 0) {
             wander();

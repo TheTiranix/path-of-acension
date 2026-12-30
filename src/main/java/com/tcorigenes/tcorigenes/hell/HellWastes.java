@@ -34,6 +34,10 @@ public final class HellWastes {
     private static final short BRICK_SLAB = id("polished_blackstone_brick_slab[type=bottom]"), BARS = id("iron_bars"), FIRE = id("soul_fire"), SOUL_LANTERN = id("soul_lantern[hanging=false]");
     private static final short CHEST = id("chest[facing=north]"), OBSIDIAN = id("obsidian"), CRYING = id("crying_obsidian"), DEEP = id("deepslate");
 
+    private static final short ORE = id("tcorigenes:cosmisium_ore"), SOUL_SAND = id("soul_sand");
+    /** De cada cien pedazos de mapa del bosque de almas, cuantos tienen una veta de cosmisium: sale un 60% menos que el diamante. */
+    private static final double VEINS = 0.42;
+
     private HellWastes() {
     }
 
@@ -65,10 +69,15 @@ public final class HellWastes {
         return smooth(clamp((field(x, z, 540, 4) - 0.10) / 0.4, 0, 1)) * (1 - sea(x, z)) * (1 - frost(x, z)) * (1 - 0.7 * flesh(x, z));
     }
 
+    /** El bosque de almas: los que se quitaron la vida, uno al lado del otro. */
+    private static double souls(double x, double z) {
+        return smooth(clamp((field(x, z, 430, 6) - 0.30) / 0.1, 0, 1)) * (1 - sea(x, z)) * (1 - frost(x, z)) * (1 - flesh(x, z)) * (1 - peaks(x, z));
+    }
+
     /** El bioma del paramo en ese lugar. */
     static HellShape.Zone zone(double x, double z) {
         return sea(x, z) > 0.5 ? HellShape.Zone.FIRE : frost(x, z) > 0.5 ? HellShape.Zone.FROST : flesh(x, z) > 0.5 ? HellShape.Zone.FLESH
-                : field(x, z, 300, 5) > 0.45 ? HellShape.Zone.FEATHERS : HellShape.Zone.ASH;
+                : souls(x, z) > 0.5 ? HellShape.Zone.SOULS : field(x, z, 300, 5) > 0.45 ? HellShape.Zone.FEATHERS : HellShape.Zone.ASH;
     }
 
     /** Altura del suelo. Lo que queda debajo de LAKE se llena de lava. */
@@ -109,6 +118,9 @@ public final class HellWastes {
             double hot = Math.abs(noise(x / 24.0, z / 24.0 + y / 40.0, 119));
             return hot < 0.03 ? MAGMA : hot > 0.45 ? BLACKSTONE : rand(hash(x, y >> 2, z), 2) > 0.3 ? BASALT : SMOOTH_BASALT;
         }
+        if (y >= LAKE && deep < 5 && souls(x, z) + grain > 0.5) {
+            return noise(x / 9.0, z / 9.0, 120) > 0.25 ? SOUL_SAND : SOUL;
+        }
         return y < LAKE ? deep < 2 ? MAGMA : BLACKSTONE : -1;
     }
 
@@ -133,6 +145,7 @@ public final class HellWastes {
                 }
             }
         }
+        vein(h, mx, mz);
         for (int i = Math.floorDiv(mx - 24, SCRUB); i <= Math.floorDiv(mx + 24, SCRUB); i++) {
             for (int j = Math.floorDiv(mz - 24, SCRUB); j <= Math.floorDiv(mz + 24, SCRUB); j++) {
                 int s = hash(i, seed + 202, j);
@@ -141,6 +154,24 @@ public final class HellWastes {
                     scrub(h, x, z, s);
                 }
             }
+        }
+    }
+
+    /** El cosmisium, bien abajo del bosque de almas. */
+    private static void vein(HellShape h, int mx, int mz) {
+        int s = hash(mx, seed + 203, mz);
+        if (rand(s, 1) > VEINS || wild(mx, mz) < 0.9 || souls(mx, mz) < 0.5) {
+            return;
+        }
+        int x = mx - 6 + (int) (12 * rand(s, 2)), y = 14 + (int) (62 * rand(s, 3)), z = mz - 6 + (int) (12 * rand(s, 4));
+        for (int k = 0; k < 3 + (s & 1); k++) {
+            if (h.c.get(x, y, z) != HeavenCanvas.AIR && h.c.get(x, y, z) != LAVA) {
+                h.c.set(x, y, z, ORE);
+            }
+            int way = s >>> 3 + 2 * k & 3;
+            x += way == 0 ? 1 : 0;
+            y += way == 1 ? 1 : 0;
+            z += way > 1 ? way == 2 ? 1 : -1 : 0;
         }
     }
 
@@ -226,6 +257,17 @@ public final class HellWastes {
         if (zone == HellShape.Zone.FLESH) {
             if (pick < 0.5) {
                 h.limb(new Limb(x, y - 2, z, 1.9, x + 5 * Math.cos(a), y + 6 + 9 * rand(s, 5), z + 5 * Math.sin(a), 0.5), 0);
+            }
+            return;
+        }
+        if (zone == HellShape.Zone.SOULS) {
+            if (pick < 0.72) {
+                tree(h, x, y, z, s);
+                if (pick < 0.16 && x >= h.c.x0 && x < h.c.x0 + 16 && z + 3 >= h.c.z0 && z + 3 < h.c.z0 + 16) { // una luz al pie, por el que fue
+                    h.c.set(x, floor(x, z + 3) + 1, z + 3, SOUL_LANTERN);
+                }
+            } else if (pick < 0.90) {
+                soul(h, x, y, z, a);
             }
             return;
         }

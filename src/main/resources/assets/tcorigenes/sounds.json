@@ -510,16 +510,19 @@
     "subtitle": "subtitles.tcorigenes.rat.eat",
     "sounds": [
       {
-        "name": "tcorigenes:dim/rat_eat1"
+        "name": "tcorigenes:rata/mordisco_0"
       },
       {
-        "name": "tcorigenes:dim/rat_eat2"
+        "name": "tcorigenes:rata/mordisco_1"
       },
       {
-        "name": "tcorigenes:dim/rat_eat3"
+        "name": "tcorigenes:rata/mordisco_2"
       },
       {
-        "name": "tcorigenes:dim/rat_eat4"
+        "name": "tcorigenes:rata/mordisco_3"
+      },
+      {
+        "name": "tcorigenes:rata/mordisco_4"
       }
     ]
   },
@@ -563,6 +566,46 @@
       },
       {
         "name": "tcorigenes:dim/alargado_hurt2"
+      }
+    ]
+  },
+  "rat.hurt": {
+    "subtitle": "subtitles.tcorigenes.rat.hurt",
+    "sounds": [
+      {
+        "name": "tcorigenes:rata/herida_0"
+      },
+      {
+        "name": "tcorigenes:rata/herida_1"
+      },
+      {
+        "name": "tcorigenes:rata/herida_2"
+      },
+      {
+        "name": "tcorigenes:rata/herida_3"
+      }
+    ]
+  },
+  "rat.squeak": {
+    "subtitle": "subtitles.tcorigenes.rat.squeak",
+    "sounds": [
+      {
+        "name": "tcorigenes:rata/chillido_0"
+      },
+      {
+        "name": "tcorigenes:rata/chillido_1"
+      },
+      {
+        "name": "tcorigenes:rata/chillido_2"
+      },
+      {
+        "name": "tcorigenes:rata/chillido_3"
+      },
+      {
+        "name": "tcorigenes:rata/chillido_4"
+      },
+      {
+        "name": "tcorigenes:rata/chillido_5"
       }
     ]
   }

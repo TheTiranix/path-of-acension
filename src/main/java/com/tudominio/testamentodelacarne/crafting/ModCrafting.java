@@ -47,7 +47,9 @@ public final class ModCrafting {
     public static final RegistryObject<RecipeSerializer<Tier3ShapedRecipe>> TIER3_SERIALIZER = RECIPE_SERIALIZERS.register("tier3_shaped",
             Tier3ShapedRecipe.Serializer::new);
     public static final RegistryObject<MenuType<Tier3CraftingMenu>> TIER3_MENU = MENUS.register("tier3_crafting",
-            () -> IForgeMenuType.create((id, inventory, data) -> new Tier3CraftingMenu(id, inventory)));
+            () -> IForgeMenuType.create((id, inventory, data) -> new Tier3CraftingMenu(id, inventory, 3)));
+    public static final RegistryObject<MenuType<Tier3CraftingMenu>> CELESTIAL_MENU = MENUS.register("celestial_crafting",
+            () -> IForgeMenuType.create((id, inventory, data) -> new Tier3CraftingMenu(id, inventory, 4)));
 
     public static final RegistryObject<Block> TIER2_TABLE = BLOCKS.register("tier2_crafting_table",
             () -> new Tier2Table(BlockBehaviour.Properties.copy(Blocks.CRAFTING_TABLE).strength(3.0F, 6.0F)));
@@ -99,7 +101,7 @@ public final class ModCrafting {
         }
     }
 
-    /** Abre la grilla de 5x5 de esa mesa. */
+    /** Abre la grilla de esa mesa: 5x5 la de nivel 3, 9x9 la celestial. */
     public static void openGrid(Level level, BlockPos pos, Player player, Block table, int tier, String title) {
         player.openMenu(new SimpleMenuProvider((id, inventory, p) ->
                 new Tier3CraftingMenu(id, inventory, ContainerLevelAccess.create(level, pos), table, tier), Component.translatable(title)));

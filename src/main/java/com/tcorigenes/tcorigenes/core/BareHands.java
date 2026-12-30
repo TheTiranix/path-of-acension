@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import net.minecraft.core.BlockPos;
+import java.util.UUID;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Set;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.core.registries.Registries;
@@ -30,7 +34,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Los bloques duros (troncos, y todo lo que pide herramienta: piedra, minerales, metal) no se rompen a mano limpia, y lastiman. Para salir de ahi, las hojas de
+ * Los bloques duros (troncos, y todo lo que pide herramienta: piedra, minerales, metal) no se rompen a mano limpia: se llega hasta la mitad, y de ahi en adelante solo lastiman. Para salir de ahi, las hojas de
  * los arboles sueltan ramas y los pastos fibra: con una rama fuerte, un pedernal y una fibra se arma el hacha improvisada.
  */
 @EventBusSubscriber(modid = "tcorigenes")
@@ -39,7 +43,33 @@ public final class BareHands {
     /** De donde sale la fibra: pastos altos, helechos y enredaderas. */
     private static final Set<String> FIBROUS = Set.of("blocks/grass", "blocks/tall_grass", "blocks/fern", "blocks/large_fern", "blocks/vine", "blocks/dead_bush");
 
+    /** Hasta donde se puede romper con la mano. */
+    private static final float HALF = 0.5F, SLOW = 0.6F;
+    /** Lo que lleva cada jugador con el bloque que esta golpeando; del cliente y del servidor por separado (en el singleplayer viven juntos). */
+    private static final Map<UUID, Dent> CLIENT = new HashMap<>(), SERVER = new HashMap<>();
+
+    private static final class Dent {
+        private BlockPos at = BlockPos.ZERO;
+        private float done;
+        private long tick;
+    }
+
     private BareHands() {
+    }
+
+    /** true si ya llego a la mitad de ese bloque. Si lo suelta o cambia de bloque, empieza de nuevo. */
+    private static boolean isHalfway(Player player, BlockPos at, BlockState state, float speed) {
+        Dent dent = (player.level().isClientSide() ? CLIENT : SERVER).computeIfAbsent(player.getUUID(), id -> new Dent());
+        long now = player.level().getGameTime();
+        if (!dent.at.equals(at) || now - dent.tick > 5 || now < dent.tick) {
+            dent.at = at.immutable();
+            dent.done = 0.0F;
+        }
+        if (now != dent.tick) {
+            dent.done += speed / Math.max(0.1F, state.getDestroySpeed(player.level(), at)) / 30.0F;
+        }
+        dent.tick = now;
+        return dent.done >= HALF;
     }
 
     /** Nada que sirva para romper: ni herramienta, ni arma, ni tijera, ni lo de otros mods que sepa sacar ese bloque. */
@@ -57,6 +87,12 @@ public final class BareHands {
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         if (!isHard(event.getState()) || !isBare(player.getMainHandItem(), event.getState())) {
+            return;
+        }
+        BlockPos at = event.getPosition().orElse(null);
+        float speed = event.getNewSpeed() * SLOW;
+        if (at != null && !isHalfway(player, at, event.getState(), speed)) {
+            event.setNewSpeed(speed * (event.getState().requiresCorrectToolForDrops() ? 100.0F / 30.0F : 1.0F)); // sin herramienta el juego lo divide por 100 y no por 30
             return;
         }
         event.setNewSpeed(0.0F);

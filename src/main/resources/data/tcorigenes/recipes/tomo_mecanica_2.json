@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_mecanica_2"
+    "item": "tcorigenes:tomo_mecanica_2",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

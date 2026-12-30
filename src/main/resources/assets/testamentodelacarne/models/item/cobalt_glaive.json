@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:item/handheld",
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "testamentodelacarne:item/cobalt_glaive_held"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "testamentodelacarne:item/cobalt_glaive_gui"
+    },
+    "ground": {
+      "parent": "testamentodelacarne:item/cobalt_glaive_gui"
+    },
+    "fixed": {
+      "parent": "testamentodelacarne:item/cobalt_glaive_gui"
+    }
+  }
+}

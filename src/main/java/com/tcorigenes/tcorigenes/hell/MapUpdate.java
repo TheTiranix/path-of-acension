@@ -4,6 +4,7 @@ package com.tcorigenes.tcorigenes.hell;
 import com.mojang.logging.LogUtils;
 import com.tcorigenes.tcorigenes.command.DimensionTravelCommand;
 import com.tcorigenes.tcorigenes.heaven.HeavenIsles;
+import com.tcorigenes.tcorigenes.heaven.HeavenShape;
 import com.tcorigenes.tcorigenes.realm.AshenShape;
 import com.tcorigenes.tcorigenes.realm.AshenWeather;
 import com.tcorigenes.tcorigenes.realm.MoonShape;
@@ -37,7 +38,7 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class MapUpdate {
     /** Sumar uno cada vez que cambie HellShape, lo que ya estaba dibujado del Cielo, los oasis de Ashen Realm, los templos de la Luna, o TidalShape y SyntheticShape. */
-    private static final int HELL = 2, HEAVEN = 2, ASHEN = 2, TIDAL = 2, SYNTHETIC = 2, MOON = 2;
+    private static final int HELL = 2, HEAVEN = 3, ASHEN = 2, TIDAL = 2, SYNTHETIC = 2, MOON = 2;
     /** En los datos del jugador: con que version del mapa entro la ultima vez. */
     private static final String SEEN = "pa_mapa_visto";
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -51,7 +52,7 @@ public final class MapUpdate {
         HellWastes.seed = HeavenIsles.seed = Realm.seed = Long.hashCode(seed) & 0xFFFFFF;
         Path root = event.getServer().getWorldPath(LevelResource.ROOT);
         update(DimensionType.getStorageFolder(DimensionTravelCommand.HELL, root), HELL, region -> true);
-        update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, MapUpdate::beyond);
+        update(DimensionType.getStorageFolder(DimensionTravelCommand.HEAVEN, root), HEAVEN, region -> true);
         update(DimensionType.getStorageFolder(AshenWeather.ASHEN, root), ASHEN, MapUpdate::oasis);
         update(folder(root, "tidal_ossuary"), TIDAL, region -> true);
         update(folder(root, "synthetic_wasteland"), SYNTHETIC, region -> true);
@@ -66,12 +67,15 @@ public final class MapUpdate {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         CompoundTag data = event.getEntity().getPersistentData();
-        if (data.getInt(SEEN) >= TIDAL || !(event.getEntity() instanceof ServerPlayer player)) {
+        if (data.getInt(SEEN) >= HEAVEN || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        data.putInt(SEEN, TIDAL);
+        int seen = data.getInt(SEEN);
+        data.putInt(SEEN, HEAVEN);
         String realm = player.level().dimension().location().getPath();
-        if (realm.equals("tidal_ossuary") || realm.equals("synthetic_wasteland")) {
+        if (realm.equals("heaven")) {
+            player.teleportTo(0.5, HeavenShape.ARRIVAL_Y, HeavenShape.ARRIVAL_Z - 9.5);
+        } else if (seen < TIDAL && (realm.equals("tidal_ossuary") || realm.equals("synthetic_wasteland"))) {
             player.serverLevel().getChunk(player.blockPosition());
             BlockPos top = player.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, player.blockPosition());
             player.teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
@@ -87,16 +91,6 @@ public final class MapUpdate {
     private static boolean temple(String region) {
         String[] part = region.split("\\.");
         return part.length == 4 && MoonShape.isTempleRegion(Integer.parseInt(part[1]), Integer.parseInt(part[2]));
-    }
-
-    /** r.X.Z.mca a mas de 1024 bloques del trono: antes del archipielago ahi no habia nada. Lo de Pater y las ruinas no cambio. */
-    private static boolean beyond(String region) {
-        String[] part = region.split("\\.");
-        return part.length == 4 && (outside(part[1]) || outside(part[2]));
-    }
-
-    private static boolean outside(String index) {
-        return Integer.parseInt(index) > 1 || Integer.parseInt(index) < -2;
     }
 
     private static void update(Path folder, int version, Predicate<String> stale) {
@@ -118,6 +112,9 @@ public final class MapUpdate {
                 for (Path file : files) {
                     Files.createDirectories(kept);
                     Files.move(file, kept.resolve(file.getFileName()));
+                }
+                if (kind.equals("entities")) { // Pater se fue con el mapa viejo: hay que volver a despertarlo
+                    Files.deleteIfExists(folder.resolve("data").resolve("tcorigenes_heaven_bells.dat"));
                 }
                 LOGGER.info("Mapa nuevo: {} archivos de {} quedaron en {}", files.size(), folder.resolve(kind), kept);
             }

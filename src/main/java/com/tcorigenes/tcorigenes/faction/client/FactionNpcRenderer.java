@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.faction.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import java.util.HashMap;
@@ -13,9 +14,11 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -23,6 +26,15 @@ import net.minecraftforge.client.ForgeHooksClient;
 
 /** Elige el modelo segun reino y figura (hombre, mujer o guardia) y la variante de piel y pelo segun el UUID. */
 public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpcModel> {
+    private static final double DIAMOND_RANGE = 20.0;
+    private static final float DIAMOND = 0.17F;
+    /** Dioses creadores, rebeldes y herejes: los mismos colores que el nombre (NpcNames). */
+    private static final ResourceLocation[] DIAMONDS = {diamondOf("creador"), diamondOf("rebelde"), diamondOf("hereje")};
+
+    private static ResourceLocation diamondOf(String side) {
+        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/entity/npc/rombo_" + side + ".png");
+    }
+
     private record Outfit(FactionNpcModel model, Map<Character, List<ResourceLocation>> looks) {
     }
 
@@ -75,6 +87,26 @@ public class FactionNpcRenderer extends MobRenderer<FactionNpcEntity, FactionNpc
         this.model = outfit(npc).model;
         super.render(npc, yaw, partialTick, pose, buffers, light);
         Bubbles.draw(npc, partialTick, pose, buffers);
+        if (entityRenderDispatcher.distanceToSqr(npc) <= DIAMOND_RANGE * DIAMOND_RANGE && !npc.isInvisible()) {
+            diamond(npc, pose, buffers);
+        }
+    }
+
+    /** El rombo sobre la cabeza: de que bando es, de un vistazo. Un solo cuadrado con una textura de 8x8. */
+    private void diamond(FactionNpcEntity npc, PoseStack pose, MultiBufferSource buffers) {
+        Kingdom kingdom = npc.getKingdom();
+        ResourceLocation side = DIAMONDS[kingdom.faction == null ? 2 : kingdom.isRebel() ? 1 : 0];
+        pose.pushPose();
+        pose.translate(0.0F, npc.getBbHeight() + 0.42F, 0.0F);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        PoseStack.Pose at = pose.last();
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(side));
+        for (int i = 0; i < 4; i++) {
+            float u = i == 0 || i == 3 ? 0.0F : 1.0F, v = i < 2 ? 1.0F : 0.0F;
+            out.vertex(at.pose(), (u - 0.5F) * DIAMOND, (0.5F - v) * DIAMOND, 0.0F).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(LightTexture.FULL_BRIGHT).normal(at.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        }
+        pose.popPose();
     }
 
     @Override

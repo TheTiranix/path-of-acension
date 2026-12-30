@@ -37,16 +37,24 @@ public final class LightArmorSets {
     public record ArmorSet(String name, ItemStack[] pieces, float total) {
     }
 
-    private static List<ArmorSet> cache;
+    private static List<ArmorSet> cache, complete;
 
     private LightArmorSets() {
     }
 
     public static synchronized List<ArmorSet> sets() {
         if (cache == null) {
-            cache = compute();
+            cache = compute(true);
         }
         return cache;
+    }
+
+    /** Todas las armaduras, livianas o no, que tienen las cuatro piezas. */
+    public static synchronized List<ArmorSet> complete() {
+        if (complete == null) {
+            complete = compute(false);
+        }
+        return complete;
     }
 
     private static int slotIndexOf(String path) {
@@ -90,7 +98,7 @@ public final class LightArmorSets {
         return path;
     }
 
-    private static List<ArmorSet> compute() {
+    private static List<ArmorSet> compute(boolean light) {
         Map<String, ItemStack[]> sets = new LinkedHashMap<>();
         for (var item : ForgeRegistries.ITEMS.getValues()) {
             if (!(item instanceof ArmorItem armor)) {
@@ -98,8 +106,7 @@ public final class LightArmorSets {
             }
             ItemStack stack = new ItemStack(item);
             ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-            if (id == null || stack.isEmpty() || EXCLUDED_NAMESPACES.contains(id.getNamespace())
-                    || RemovedItems.isRemoved(stack) || HeavyArmor.isHeavy(stack)) {
+            if (id == null || stack.isEmpty() || RemovedItems.isRemoved(stack) || light && (EXCLUDED_NAMESPACES.contains(id.getNamespace()) || HeavyArmor.isHeavy(stack))) {
                 continue;
             }
             int index = switch (armor.getType()) {
@@ -139,12 +146,12 @@ public final class LightArmorSets {
                     }
                 }
             }
-            if (count >= 2 && total > 0.0F) {
+            if (count >= (light ? 2 : 4) && total > 0.0F) {
                 result.add(new ArmorSet(prettify(entry.getKey()), pieces, total));
             }
         }
         result.sort(Comparator.comparingDouble(ArmorSet::total));
-        LoggerFactory.getLogger(LightArmorSets.class).info("[tcorigenes] Sets livianos para magos: {}", result.size());
+        LoggerFactory.getLogger(LightArmorSets.class).info("[tcorigenes] Sets {}: {}", light ? "livianos para magos" : "completos", result.size());
         return result;
     }
 

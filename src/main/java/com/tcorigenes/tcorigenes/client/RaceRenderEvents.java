@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.world.entity.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
@@ -45,6 +46,8 @@ public final class RaceRenderEvents {
     private static final float MALNACIDO_ARM_SCALE = 1.5F;
     private static final float RAT_HEAD_SCALE = 1.18F;
     private static final float RAT_WIDTH_SCALE = 0.448F;
+    /** A que altura tiene los ojos un humano parado. */
+    private static final float EYES = 1.62F;
 
     private RaceRenderEvents() {
     }
@@ -77,6 +80,11 @@ public final class RaceRenderEvents {
         } else if (race == Race.AUTOMATA) {
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(1.22F, 1.22F, 1.22F);
+        }
+        if (player.getPose() == Pose.SLEEPING && isScaled(race) && player.getBedOrientation() != null) {
+            // el juego corre al que duerme el alto de sus ojos, pero aca ya esta todo achicado o agrandado: faltaba o sobraba la diferencia y la cabeza no caia en la almohada
+            float missing = EYES - player.getEyeHeight(Pose.STANDING);
+            event.getPoseStack().translate(-player.getBedOrientation().getStepX() * missing, 0.0F, -player.getBedOrientation().getStepZ() * missing);
         }
         // El Malnacido se dibuja en RaceFeaturesLayer (ver renderMalnacido).
     }
@@ -126,9 +134,24 @@ public final class RaceRenderEvents {
             setScale(event.getRenderer().getModel().head, 1.0F);
             setScale(event.getRenderer().getModel().hat, 1.0F);
         }
-        if (race == Race.ENDER_WARRIOR || race == Race.STONE_GIANT || race == Race.AUTOMATA || race == Race.RATA) {
+        if (isScaled(race)) {
             event.getPoseStack().popPose();
         }
+    }
+
+    private static boolean isScaled(Race race) {
+        return race == Race.ENDER_WARRIOR || race == Race.STONE_GIANT || race == Race.AUTOMATA || race == Race.RATA;
+    }
+
+    /** Cuanto mas alto o mas bajo que un humano se dibuja. */
+    public static float height(Player player) {
+        return switch (ClientRaceData.get(player.getUUID())) {
+            case ENDER_WARRIOR -> ENDER_WARRIOR_HEIGHT_SCALE;
+            case RATA -> EnderWarriorSize.RAT_SCALE;
+            case STONE_GIANT -> 1.25F;
+            case AUTOMATA -> 1.22F;
+            default -> 1.0F;
+        };
     }
 
     private static boolean armScaled = false;

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability.network;
 
+import net.minecraft.network.chat.Component;
+import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.tcorigenes.tcorigenes.ability.AbilityCooldownManager;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
@@ -52,6 +54,10 @@ public class ActivateRacialAbilityPacket {
             player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(raceInfo -> {
                 String abilityId = RACE_ABILITIES.get(raceInfo.getRace());
                 if (abilityId == null) {
+                    return;
+                }
+                if (raceInfo.getRace() == Race.AUTOMATA && AutomataBattery.charge(player) <= 0.0F) {
+                    player.displayClientMessage(Component.translatable("pa.battery.empty"), true);
                     return;
                 }
                 PlayerAbility ability = AbilityRegistry.get(abilityId);

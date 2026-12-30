@@ -47,7 +47,7 @@ public final class HeavenEvents {
     private static final String STRIKE_KEY = "pa_heaven_strike";
     private static final int ALL_BELLS = 0b1111;
     /** Pater no se aleja mas que esto de su trono: no se lo puede sacar del palacio y dejarlo perdido. */
-    private static final double LEASH = 130.0;
+    private static final double LEASH = 500.0;
     // Mobs de HolyHell (viene en el modpack); sin ese mod el Cielo queda vacio de guardianes.
     private static final List<String> RUINS_MOBS = List.of("holyhell:heretic", "holyhell:heretic", "holyhell:kamikaze", "holyhell:kamikaze", "holyhell:revenant");
     private static final List<String> GUARDIANS = List.of("holyhell:angel", "holyhell:angel", "holyhell:cherub", "holyhell:holy_spirit");
@@ -146,6 +146,14 @@ public final class HeavenEvents {
         }
     }
 
+    /** El trigo de los campos no se pisa. */
+    @SubscribeEvent
+    public static void onTrample(BlockEvent.FarmlandTrampleEvent event) {
+        if (event.getLevel() instanceof Level level && isHeaven(level) && HeavenShape.isPerfect(event.getPos().getX(), event.getPos().getZ())) {
+            event.setCanceled(true);
+        }
+    }
+
     // ------------------------------------------------------------------ las cuatro campanas
 
     @SubscribeEvent
@@ -174,6 +182,11 @@ public final class HeavenEvents {
                 level.playSound(null, player.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 1.0F, 0.6F);
             }
         }
+    }
+
+    /** Sonaron las cuatro. */
+    static boolean isAwake(ServerLevel level) {
+        return Bells.get(level).rung == ALL_BELLS;
     }
 
     private static void announce(ServerLevel level, Component message) {
@@ -247,14 +260,14 @@ public final class HeavenEvents {
     private static void keepPater(ServerLevel level, Bells bells) {
         BlockPos throne = new BlockPos(0, HeavenShape.SEAT_Y, 0);
         if (!bells.summoned) {
-            boolean visited = level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX(), p.getZ()) < 60.0);
+            boolean visited = level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX(), p.getZ()) < 200.0 && p.getY() > HeavenShape.PALACE - 4);
             if (visited && ModEntityTypes.GOD_PATER.get().spawn(level, throne, MobSpawnType.EVENT) != null) {
                 bells.set(bells.rung, true);
                 HeavenGate.strike(level, throne, true);
             }
             return;
         }
-        List<GodBossEntity> found = level.getEntitiesOfClass(GodBossEntity.class, new AABB(throne).inflate(260.0, 200.0, 260.0), god -> "pater".equals(god.god()));
+        List<GodBossEntity> found = level.getEntitiesOfClass(GodBossEntity.class, new AABB(throne).inflate(640.0, 260.0, 640.0), god -> "pater".equals(god.god()));
         for (GodBossEntity pater : found) {
             if (pater != found.get(0)) { // estaba en un chunk sin cargar mientras el mundo paso por pacifico
                 pater.discard();
@@ -262,7 +275,7 @@ public final class HeavenEvents {
                 pater.setTarget(null);
                 pater.moveTo(throne, pater.getYRot(), 0.0F);
             } else if (pater.getTarget() == null) { // en su palacio sabe donde esta cada uno, aunque no lo vea
-                pater.setTarget(level.getNearestPlayer(pater.getX(), pater.getY(), pater.getZ(), 90.0, true));
+                pater.setTarget(level.getNearestPlayer(pater.getX(), pater.getY(), pater.getZ(), 260.0, true));
             }
         }
     }

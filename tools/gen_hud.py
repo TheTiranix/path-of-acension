@@ -125,6 +125,12 @@ def bolt(d):
     d.polygon(pts([(6.4, 0.3), (2.0, 5.5), (4.6, 5.5), (3.3, 9.7), (8.0, 4.0), (5.4, 4.0)]), fill=255)
 
 
+def battery(d):
+    d.rectangle(pts([(3.6, 0.6), (6.4, 2.0)]), fill=255)
+    d.rounded_rectangle(pts([(1.9, 1.8), (8.1, 9.5)]), radius=K, fill=255)
+    d.polygon(pts([(5.9, 2.8), (3.1, 6.1), (4.8, 6.1), (4.1, 8.6), (6.9, 5.2), (5.2, 5.2)]), fill=0)
+
+
 GEMS = ((15, 2.9), (15, 27.1), (2.9, 15), (27.1, 15))
 
 
@@ -211,6 +217,7 @@ badge_icon("icon_food.png", (240, 176, 80), drumstick)
 badge_icon("icon_thirst.png", (88, 200, 248), drop)
 badge_icon("icon_mana.png", (160, 128, 255), sparkle)
 badge_icon("icon_stamina.png", (96, 224, 168), bolt)
+badge_icon("icon_battery.png", (92, 246, 232), battery)
 emblem("emblem.png", "emblem_gem.png", "emblem_glow.png")
 slot("slot.png")
 selected("slot_selected.png")

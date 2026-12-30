@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.WallBlock;
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
@@ -217,6 +220,7 @@ public final class Repairs extends SavedData {
     @SubscribeEvent
     public static void onLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            Founders.open(level);
             Atlas.open(level);
         }
     }
@@ -225,6 +229,7 @@ public final class Repairs extends SavedData {
     public static void onUnload(LevelEvent.Unload event) {
         LEVELS.remove(event.getLevel());
         Atlas.forget(event.getLevel());
+        Founders.forget(event.getLevel());
         Outposts.forget(event.getLevel());
     }
 
@@ -629,6 +634,14 @@ public final class Repairs extends SavedData {
         return new Place(city.piece.kingdom(), city.piece.hub(), city.piece.size(), city.piece.radius(), edge);
     }
 
+    /** Adentro de un templo de la ciudad. */
+    public static boolean isTemple(ServerLevel level, BlockPos pos) {
+        Repairs repairs = LEVELS.get(level);
+        City city = repairs == null ? null : repairs.at(pos);
+        BlockPos in = city == null || city.plan == null ? null : pos.subtract(city.piece.center());
+        return in != null && city.plan.isTemple(in) && !level.canSeeSky(pos);
+    }
+
     /** El reino que puso el bloque que hay ahi, o null si no es de ninguno. */
     @Nullable
     public static Kingdom owner(ServerLevel level, BlockPos pos) {
@@ -818,6 +831,16 @@ public final class Repairs extends SavedData {
         return wanted != null && (isGone(now) || now.canBeReplaced()) && level.isUnobstructed(wanted, pos, CollisionContext.empty());
     }
 
+    /** Como no se avisa a los vecinos, los muros, cercas, rejas y escaleras de ese lugar y de alrededor se vuelven a unir a mano. */
+    private static void connect(ServerLevel level, BlockPos pos) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            BlockState state = level.getBlockState(at);
+            if (at.distManhattan(pos) <= 1 && (state.getBlock() instanceof WallBlock || state.getBlock() instanceof CrossCollisionBlock || state.getBlock() instanceof StairBlock)) {
+                level.setBlock(at.immutable(), Block.updateFromNeighbourShapes(state, level, at.immutable()), KingdomPiece.FLAGS);
+            }
+        }
+    }
+
     public static void fix(FactionNpcEntity npc, BlockPos pos) {
         Repairs repairs = LEVELS.get(npc.level());
         if (repairs == null) {
@@ -832,6 +855,7 @@ public final class Repairs extends SavedData {
         state = state == null ? city.piece.wanted(repairs.level, city.plan, pos) : state;
         // sin avisar a los vecinos, como al generarse: una antorcha repuesta antes que su pared no se cae
         repairs.level.setBlock(pos, state, KingdomPiece.FLAGS);
+        connect(repairs.level, pos);
         if (repairs.level.getBlockEntity(pos) instanceof PrivateChestBlockEntity chest) {
             chest.setKingdom(npc.getKingdom().id()); // vuelve vacio
         }

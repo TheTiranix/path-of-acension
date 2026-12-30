@@ -35,6 +35,9 @@ public final class AnalyzeKey {
     private static Item last;
     private static List<Component> parts = List.of();
     private static long until;
+    private static Item asked;
+    private static long askedAt;
+    private static boolean able;
 
     private AnalyzeKey() {
     }
@@ -50,6 +53,17 @@ public final class AnalyzeKey {
         }
     }
 
+    /** Se acuerda de la ultima respuesta: la descripcion la pide en cada cuadro. */
+    private static boolean canStudy(Item wanted) {
+        long now = Minecraft.getInstance().level.getGameTime();
+        if (wanted != asked || now - askedAt > 20 || now < askedAt) {
+            asked = wanted;
+            askedAt = now;
+            able = Knowledge.canStudy(Minecraft.getInstance().level, ClientKnowledge::hasSeen, wanted);
+        }
+        return able;
+    }
+
     private static boolean held() {
         InputConstants.Key key = AbilityKeyBindings.ANALYZE.getKey();
         return key.getType() == InputConstants.Type.KEYSYM && key.getValue() > 0 && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getValue());
@@ -62,7 +76,7 @@ public final class AnalyzeKey {
         }
         Minecraft mc = Minecraft.getInstance();
         Slot under = mc.player != null && mc.screen instanceof AbstractContainerScreen<?> screen && !(screen.getFocused() instanceof EditBox) && held() ? screen.getSlotUnderMouse() : null;
-        if (under == null || !under.hasItem() || ClientKnowledge.knows(under.getItem().getItem()) || under.index >= mc.player.containerMenu.slots.size()) {
+        if (under == null || !under.hasItem() || ClientKnowledge.knows(under.getItem().getItem()) || under.index >= mc.player.containerMenu.slots.size() || !canStudy(under.getItem().getItem())) {
             item = null;
             progress = 0;
             return;
@@ -100,6 +114,8 @@ public final class AnalyzeKey {
                 int full = Math.min(20, progress * 20 / Knowledge.STUDY);
                 event.getToolTip().add(Component.translatable("pa.saber.analizando").withStyle(ChatFormatting.AQUA).append(Component.literal(" " + "|".repeat(full)).withStyle(ChatFormatting.AQUA))
                         .append(Component.literal("|".repeat(20 - full)).withStyle(ChatFormatting.DARK_GRAY)));
+            } else if (!canStudy(shown)) {
+                event.getToolTip().add(Component.translatable("pa.saber.a_la_mesa").withStyle(ChatFormatting.DARK_AQUA));
             } else {
                 event.getToolTip().add(Component.translatable("pa.saber.analizar", key.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_AQUA));
             }

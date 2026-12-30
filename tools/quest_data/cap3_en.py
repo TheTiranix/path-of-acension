@@ -5,8 +5,8 @@ EN = {
     "sections": ["The Road to the Unknown", "The Naga and the Lich", "The Labyrinth and the Hydra", "Eternal Fire", "The Dark Tower and the Knights",
                  "Eternal Winter", "Giants and Final Challenges", "Primordial Caves", "The Ancient Gods"],
     "quests": {
-        "c3_mats": ("The Road to the Unknown", "A forest that exists outside of time. To reach it: a pool of water, flowers around it and a diamond.", "A 2x2 pool of water ringed by plants, flowers or mushrooms.", ""),
-        "c3_portal": ("A Portal Between Worlds", "Throw the diamond into the water. If the forest accepts you, the pool glows.", "", "I activated the portal"),
+        "c3_mats": ("The Road to the Unknown", "A forest that exists outside of time. To reach it: a pool of water, flowers around it and a Twilight Crystal, which can only be crafted inside a dark forest.", "A 2x2 pool of water ringed by plants, flowers or mushrooms.", ""),
+        "c3_portal": ("A Portal Between Worlds", "Throw the crystal into the water. If the forest accepts you, the pool glows.", "", "I activated the portal"),
         "c3_lore1": ("The Forgotten Gods", "Meidris left here what didn't fit in the world: humanoids, old magic, light elves. The forest keeps their memory.", "", "I read the forest's memory"),
         "c3_enter": ("The Twilight Forest", "The sky turns green and the air smells of wet leaves. Cross over.", "", ""),
         "c3_biomes": ("A World to Explore", "Forest, swamp, dense forest: every corner has its own rules.", "", ""),

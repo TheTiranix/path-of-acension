@@ -23,6 +23,7 @@ public final class Territory extends SavedData {
     private static final String NAME = "tcorigenes_territorios";
     /** Hasta donde llega lo de una ciudad si nadie se lo disputa, desde el centro, segun el tamaño. Hay una cada 2700 bloques: se tocan, y quedan claros. */
     private static final int[] REACH = {1100, 1700, 2400};
+    static final int SIZES = REACH.length;
     /** Entre dos reinos en guerra queda una franja de nadie, de unos 160 bloques: hasta esta diferencia de fuerza no manda ninguno. */
     private static final double EVEN = 0.08;
     /** Lo que domina a su alrededor una avanzada tomada. */
@@ -89,6 +90,10 @@ public final class Territory extends SavedData {
             }
         }
         return new Claim(best, true);
+    }
+
+    static int reach(int size) {
+        return REACH[size];
     }
 
     static double force(KingdomPiece city, int x, int z) {

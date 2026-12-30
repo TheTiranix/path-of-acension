@@ -17,8 +17,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class DurabilityView {
     private static final int FRAME = 0xFF1A0608, EMPTY = 0xFF3A1216;
-    /** De roto a nuevo: rojo sangre, ambar y hueso. */
-    private static final int[] SHADES = {0xB01020, 0xD9822B, 0xE9DDBB};
+    /** De roto a nuevo: rojo, naranja, amarillo y verde. */
+    private static final int[] SHADES = {0xC8161C, 0xEC7A1C, 0xEBD424, 0x48C83C};
 
     private DurabilityView() {
     }

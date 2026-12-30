@@ -103,7 +103,7 @@ public final class Borders {
 
     private static Component relation(ServerPlayer player, Kingdom kingdom) {
         int fame = Reputation.get(player, kingdom);
-        String how = kingdom.hates(player) || fame <= Reputation.OUTLAW ? "enemigo" : fame <= -20 ? "mal" : fame >= 30 ? "amigo" : "paz";
+        String how = kingdom.hates(player) || fame <= Reputation.OUTLAW ? "enemigo" : fame <= Reputation.DISTRUST ? "mal" : fame >= Reputation.FRIEND ? "amigo" : "paz";
         return Component.translatable("pa.frontera." + how).withStyle(how.equals("enemigo") ? ChatFormatting.RED : how.equals("mal") ? ChatFormatting.GOLD
                 : how.equals("amigo") ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }

@@ -6,8 +6,10 @@ import com.tcorigenes.tcorigenes.core.SoulboundItems;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
+import com.tudominio.elementaldamage.ModAttributes;
 import java.lang.reflect.Method;
 import java.util.function.Consumer;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -21,8 +23,8 @@ import org.slf4j.LoggerFactory;
 import top.theillusivec4.curios.api.CuriosApi;
 
 /**
- * La magia es cosa del Ritualista Arcano. Los demas solo tienen acceso limitado:
- * - Iron's Spellbooks: cualquiera puede lanzar hechizos de nivel 1; de nivel 2 para arriba, solo el Ritualista, y su tope sube con el
+ * La magia es cosa del Ritualista Arcano. A los demas les queda solo la que traen sus armas: un hechizo imbuido o una habilidad propia, no la de un baston.
+ * - Iron's Spellbooks: el tope de nivel del Ritualista sube con el
  *   nivel de progresion (ver ProgressionTier y MAGE_LEVEL_CAP): 2 en el Overworld, 3 tras el Nether/Aether, 4 tras Twilight/Alex's Caves,
  *   sin tope tras matar al Ender Dragon.
  * - Ars Nouveau: solo el Ritualista, y los glifos de tier 2 y 3 se desbloquean con el nivel de progresion 2 y 3.
@@ -55,8 +57,8 @@ public final class MagicRestrictions {
                     return;
                 }
                 if (!isMage(player)) {
-                    if (level > 1) {
-                        deny(player, "pa.m.mage_lvl2");
+                    if (!isCommanded(event) && !fromWeapon(player, event)) {
+                        deny(player, "pa.m.mage_none");
                         event.setCanceled(true);
                     }
                 } else if (!(player.isCreative() && player.hasPermissions(2))) {
@@ -154,7 +156,7 @@ public final class MagicRestrictions {
         return false;
     }
 
-    private static boolean isStaff(ItemStack stack) {
+    public static boolean isStaff(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
@@ -202,9 +204,48 @@ public final class MagicRestrictions {
         }
     }
 
-    private static boolean isMage(Player player) {
+
+    private static String text(Event event, String getter) {
+        try {
+            return String.valueOf(event.getClass().getMethod(getter).invoke(event));
+        } catch (ReflectiveOperationException e) {
+            return "";
+        }
+    }
+
+    private static boolean isCommanded(Event event) {
+        String source = text(event, "getCastSource");
+        return source.equals("COMMAND") || source.equals("MOB");
+    }
+
+    /** El hechizo es del arma que tiene en la mano: imbuido o de nacimiento. Los de los bastones son magia. */
+    private static boolean fromWeapon(Player player, Event event) {
+        if (!text(event, "getCastSource").equals("SWORD")) {
+            return false;
+        }
+        String spell = text(event, "getSpellId");
+        return !isStaff(player.getMainHandItem()) && holds(player.getMainHandItem(), spell) || !isStaff(player.getOffhandItem()) && holds(player.getOffhandItem(), spell);
+    }
+
+    private static boolean holds(ItemStack stack, String spell) {
+        if (!stack.hasTag()) {
+            return false;
+        }
+        for (Tag entry : stack.getTag().getCompound("ISB_Spells").getList("data", Tag.TAG_COMPOUND)) {
+            if (((CompoundTag) entry).getString("id").equals(spell)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isRitualist(Player player) {
         return player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
-                .map(data -> data.getPlayerClass() == PlayerClass.RITUALISTA_ARCANO).orElse(false)
+                .map(data -> data.getPlayerClass() == PlayerClass.RITUALISTA_ARCANO).orElse(false);
+    }
+
+    private static boolean isMage(Player player) {
+        return isRitualist(player)
                 || player.hasPermissions(2) && player.isCreative();
     }
 

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "tcorigenes:arcan_silver"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:arcan_bronze",
+    "count": 9
+  }
+}

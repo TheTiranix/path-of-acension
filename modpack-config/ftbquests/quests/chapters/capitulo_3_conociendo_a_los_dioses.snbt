@@ -103,7 +103,7 @@
 		{
 			id: "D6BFF8DB077382B2"
 			title: "The Road to the Unknown"
-			description: ["A forest that exists outside of time. To reach it: a pool of water, flowers around it and a diamond." "&7A 2x2 pool of water ringed by plants, flowers or mushrooms."]
+			description: ["A forest that exists outside of time. To reach it: a pool of water, flowers around it and a Twilight Crystal, which can only be crafted inside a dark forest." "&7A 2x2 pool of water ringed by plants, flowers or mushrooms."]
 			icon: "minecraft:water_bucket"
 			x: -16.08d
 			y: -10.12d
@@ -117,7 +117,7 @@
 				{
 					id: "762113212C61428A"
 					type: "item"
-					item: "minecraft:diamond"
+					item: "tcorigenes:twilight_crystal"
 				}
 			]
 			rewards: [
@@ -131,8 +131,8 @@
 		{
 			id: "FF91F23505113D90"
 			title: "A Portal Between Worlds"
-			description: ["Throw the diamond into the water. If the forest accepts you, the pool glows."]
-			icon: "minecraft:diamond"
+			description: ["Throw the crystal into the water. If the forest accepts you, the pool glows."]
+			icon: "tcorigenes:twilight_crystal"
 			x: -14.33d
 			y: -9.90d
 			shape: "diamond"

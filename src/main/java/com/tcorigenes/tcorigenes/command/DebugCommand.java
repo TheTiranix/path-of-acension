@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.command;
 
+import com.tcorigenes.tcorigenes.knowledge.Bestiary;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.tcorigenes.tcorigenes.knowledge.Knowledge;
@@ -29,7 +30,8 @@ public final class DebugCommand {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onCommands(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> debug = Commands.literal("debug").requires(s -> s.hasPermission(2)).executes(c -> list(c.getSource()))
-                .then(Commands.literal("allrecipes").executes(c -> allRecipes(c.getSource())));
+                .then(Commands.literal("allrecipes").executes(c -> allRecipes(c.getSource())))
+                .then(Commands.literal("allmobs").executes(c -> allMobs(c.getSource())));
         for (String name : COMMANDS) {
             CommandNode<CommandSourceStack> real = event.getDispatcher().getRoot().getChild(name);
             if (real != null) {
@@ -49,12 +51,23 @@ public final class DebugCommand {
             send(source, name);
         }
         send(source, "debug allrecipes");
-        return COMMANDS.size() + 1;
+        send(source, "debug allmobs");
+        return COMMANDS.size() + 2;
     }
 
     private static void send(CommandSourceStack source, String command) {
         source.sendSuccess(() -> Component.literal("/" + command).withStyle(style -> style.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/" + command + " ")))
                 .append(Component.literal("  ").append(Component.translatable("pa.debug." + command.replace(' ', '.'))).withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(null))), false);
+    }
+
+    private static int allMobs(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        int learned = Bestiary.learnAll(player);
+        source.sendSuccess(() -> Component.translatable("pa.debug.mobs", learned), true);
+        return Math.max(1, learned);
     }
 
     private static int allRecipes(CommandSourceStack source) {

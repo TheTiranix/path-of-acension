@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.knowledge;
 
+import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.Ingredient;
+import java.util.function.Predicate;
+import java.util.Arrays;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.KnowledgePacket;
 import java.util.ArrayList;
@@ -46,6 +50,7 @@ public final class Knowledge {
     /** Lo que tarda en analizarse un objeto. El servidor perdona unos ticks de demora. */
     public static final int STUDY = 40;
     private static final int LAG = 8;
+    private static final int FAMILIAR = 2;
 
     private static final class Mind {
         final Set<Item> learned = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -142,6 +147,13 @@ public final class Knowledge {
         return saved(player).getList(READ, Tag.TAG_STRING).contains(StringTag.valueOf(tome));
     }
 
+    /** Con la tecla solo se entiende lo que esta hecho de cosas conocidas: todos los materiales, o mas de dos. Lo demas, en la mesa de investigacion. */
+    public static boolean canStudy(Level level, Predicate<Item> known, Item item) {
+        List<Ingredient> parts = Ingredients.distinct(level, item);
+        long familiar = parts.stream().filter(part -> Arrays.stream(part.getItems()).anyMatch(option -> known.test(option.getItem()))).count();
+        return !parts.isEmpty() && (familiar == parts.size() || familiar > FAMILIAR);
+    }
+
     // ------------------------------------------------------------------ aprender
 
     /** Aprende eso y devuelve cuantas cosas eran nuevas. */
@@ -165,13 +177,13 @@ public final class Knowledge {
         learn(player, Tomes.subjects(), true);
     }
 
-    public static void readTome(ServerPlayer player, String tome) {
+    public static void readTome(ServerPlayer player, String tome, Component title) {
         if (hasRead(player, tome)) {
             return;
         }
         append(player, READ, List.of(tome));
         int fresh = learn(player, Tomes.taughtBy(tome), false);
-        player.sendSystemMessage(Component.translatable("pa.saber.tomo", Component.translatable("item.tcorigenes.tomo_" + tome), fresh).withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage(Component.translatable("pa.saber.tomo", title, fresh).withStyle(ChatFormatting.GOLD));
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.3F);
     }
 
@@ -188,10 +200,15 @@ public final class Knowledge {
             mind.since = now;
             return;
         }
-        if (item == Items.AIR || item != mind.studying || now - mind.since < STUDY - LAG || Tomes.teaching(item) == null) {
+        if (item == Items.AIR || item != mind.studying || now - mind.since < STUDY - LAG || Tomes.teaching(item) == null || !canStudy(player.level(), mind.seen::contains, item)) {
             return;
         }
         mind.studying = Items.AIR;
+        research(player, item);
+    }
+
+    /** Lo aprende del todo, con sus colores. */
+    public static void research(ServerPlayer player, Item item) {
         if (learn(player, Tomes.family(item), true) > 0) {
             player.displayClientMessage(Component.translatable("pa.saber.aprendido", new ItemStack(item).getHoverName()).withStyle(ChatFormatting.GOLD), true);
             player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.2F);

@@ -1,9 +1,18 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.client.Minecraft;
+import com.tudominio.elementaldamage.ModAttributes;
 import com.tcorigenes.tcorigenes.compat.EndersoulGlove;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.weapon.ArmorSetBonus;
+import com.tcorigenes.tcorigenes.weapon.SetSpellPower;
 import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,7 +110,14 @@ public final class WeaponStatTooltip {
         // el bonus de set completo es solo de la armadura, no de las armas ni herramientas de la misma linea
         for (ArmorSetBonus.SetBonus bonus : ArmorSetBonus.SETS) {
             if (stack.getItem() instanceof ArmorItem && id.toString().startsWith(bonus.prefix())) {
-                lines.add(statLine("pa.stat.set", (int) Math.round(bonus.amount()), elementName(bonus.element())));
+                if (bonus.share() > 0.0) {
+                    lines.add(statLine("pa.stat.set_share", (int) Math.round(bonus.share() * 100.0), elementName(bonus.element())));
+                    lines.add(statLine("pa.stat.set_resist", (int) Math.round(SetSpellPower.RUBY_RESIST * 100.0), elementName(bonus.element())));
+                    continue;
+                }
+                if (bonus.amount() > 0.0) {
+                    lines.add(statLine("pa.stat.set", (int) Math.round(bonus.amount()), elementName(bonus.element())));
+                }
                 if (bonus.boost() > 0.0) {
                     lines.add(statLine("pa.stat.set_boost", (int) Math.round(bonus.boost() * 100.0), elementName(bonus.element())));
                 }
@@ -124,15 +140,17 @@ public final class WeaponStatTooltip {
             lines.add(elementLine(EndersoulGlove.ENDER_DAMAGE, "Ender", ChatFormatting.LIGHT_PURPLE));
             return lines;
         }
-        if (id.toString().equals("minecraft:bow")) {
-            lines.add(statLine("pa.stat.impact", "9"));
-        }
         WeaponBalance.Spec spec = WeaponBalance.spec(id);
+        float impact = spec != null && spec.ranged && spec.damage != null ? spec.damage.floatValue() : usualImpact(stack.getItem());
+        if (impact > 0.0F) {
+            lines.add(statLine("pa.stat.impact", trim(impact)));
+        }
+        float draw = drawTime(stack);
+        if (draw > 0.0F) {
+            lines.add(statLine("pa.stat.draw", String.format(Locale.ROOT, "%.2f", draw)));
+        }
         if (spec == null) {
             return lines;
-        }
-        if (spec.ranged && spec.damage != null) {
-            lines.add(statLine("pa.stat.impact", trim(spec.damage.floatValue())));
         }
         for (WeaponBalance.Extra extra : spec.extras) {
             lines.add(elementLine(extra.amount(), elementName(extra.element()), elementColor(extra.element())));
@@ -151,6 +169,19 @@ public final class WeaponStatTooltip {
             }
         }
         return lines;
+    }
+
+    /** Lo que pega, con la carga completa, lo que dispara un arma que no tiene numero propio en WeaponBalance: una flecha comun, o el tridente. */
+    private static float usualImpact(Item item) {
+        return item instanceof BowItem || item instanceof CrossbowItem ? 9.0F : item instanceof TridentItem ? 8.0F : 0.0F;
+    }
+
+    /** Segundos hasta la carga completa, con la velocidad de carga que tiene el jugador (DrawSpeedHandler); 0 si no se tensa. */
+    private static float drawTime(ItemStack stack) {
+        int ticks = stack.getItem() instanceof BowItem ? BowItem.MAX_DRAW_DURATION : stack.getItem() instanceof CrossbowItem ? CrossbowItem.getChargeDuration(stack) : stack.getItem() instanceof TridentItem ? TridentItem.THROW_THRESHOLD_TIME : 0;
+        Player player = Minecraft.getInstance().player;
+        AttributeInstance speed = player == null || stack.getItem() instanceof TridentItem ? null : player.getAttribute(ModAttributes.DRAW_SPEED.get());
+        return ticks / 20.0F / (float) Math.max(0.1, 1.0 + (speed == null ? 0.0 : speed.getValue()));
     }
 
     private static Component elementLine(float amount, String elementName, ChatFormatting color) {

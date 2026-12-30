@@ -16,17 +16,22 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * Bonus de set completo al poder de hechizos de Iron's Spellbooks (pedido de alejandr0): el set Nightmare da +50% de poder lunar (la escuela
  * eldritch, la magia de la Luna) y el set Holy da +50% de poder de luz (la escuela holy).
+ * El de rubi resiste un 10% de la magia y del daño elemental de fuego.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class SetSpellPower {
     private record Bonus(String prefix, String attribute, UUID id, double amount) {
     }
 
+    public static final double RUBY_RESIST = 0.10;
+
     private static final Bonus[] BONUSES = {
             new Bonus("born_in_chaos_v1:nightmare_mantleofthe_night_", "irons_spellbooks:eldritch_spell_power",
                     UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a1"), 0.5),
             new Bonus("testamentodelacarne:holy_", "irons_spellbooks:holy_spell_power",
-                    UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a2"), 0.5)};
+                    UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a2"), 0.5),
+            new Bonus("testamentodelacarne:ruby_", "irons_spellbooks:fire_magic_resist", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a3"), RUBY_RESIST),
+            new Bonus("testamentodelacarne:ruby_", "elementaldamage:resist_fire", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a4"), RUBY_RESIST)};
 
     private SetSpellPower() {
     }
@@ -55,7 +60,8 @@ public final class SetSpellPower {
             boolean want = fullSet(player, bonus.prefix());
             boolean has = instance.getModifier(bonus.id()) != null;
             if (want && !has) {
-                instance.addTransientModifier(new AttributeModifier(bonus.id(), "Set bonus", bonus.amount(), AttributeModifier.Operation.MULTIPLY_BASE));
+                instance.addTransientModifier(new AttributeModifier(bonus.id(), "Set bonus", bonus.amount(),
+                        attribute.getDefaultValue() == 0.0 ? AttributeModifier.Operation.ADDITION : AttributeModifier.Operation.MULTIPLY_BASE));
             } else if (!want && has) {
                 instance.removeModifier(bonus.id());
             }

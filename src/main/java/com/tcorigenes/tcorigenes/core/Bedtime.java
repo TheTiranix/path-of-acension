@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import com.tcorigenes.tcorigenes.checkpoint.CheckpointManager;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.BedPacket;
@@ -22,7 +23,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 /**
- * El orden de una noche: se acuesta (animacion), guarda, mira sus habilidades y se duerme; a la mañana se despierta de a poco. Mientras tiene esas pantallas abiertas la noche lo espera: antes
+ * El orden de una noche: se acuesta (animacion), guarda, mira sus habilidades si aprieta la tecla y se duerme; a la mañana se despierta de a poco. Mientras tiene esas pantallas abiertas la noche lo espera: antes
  * pasaba igual, y el que se tomaba su tiempo se quedaba sin guardar. Lo que se ve, en client/BedScene.
  */
 @EventBusSubscriber(modid = "tcorigenes")
@@ -85,10 +86,11 @@ public final class Bedtime {
         }
     }
 
-    public static void menusClosed(ServerPlayer player) {
+    /** Abrio una pantalla acostado, y se lo espera, o las cerro todas. */
+    public static void menus(ServerPlayer player, boolean open) {
         Night night = player == null ? null : NIGHTS.get(player.getUUID());
         if (night != null) {
-            night.until = 0;
+            night.until = open ? night.time + PATIENCE : 0;
         }
     }
 
@@ -102,6 +104,9 @@ public final class Bedtime {
             return;
         }
         boolean slept = player.getSleepTimer() >= ASLEEP || !event.updateLevel();
+        if (slept) {
+            SkillTreeManager.sleptOn(player);
+        }
         Networking.sendToTrackingAndSelf(player, new BedPacket(player.getId(), player.hurtTime > 0 ? Act.CANCEL : slept ? Act.WAKE_UP : Act.GET_UP, night.bed, night.head, slept ? thought(player) : -1));
     }
 

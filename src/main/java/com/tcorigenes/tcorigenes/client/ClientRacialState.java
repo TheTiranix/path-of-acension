@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.Util;
 import com.tcorigenes.tcorigenes.networking.packet.RacialStateSyncPacket;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,7 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Cache cliente del estado visual de las habilidades raciales de los jugadores cercanos (ver RacialStateSyncPacket). */
 public final class ClientRacialState {
-    private static final Set<Integer> PRAYING = new HashSet<>();
+    /** Quien reza, y desde cuando (en milisegundos). */
+    private static final Map<Integer, Long> PRAYING = new HashMap<>();
     private static final Set<Integer> PULLING = new HashSet<>();
     private static final Map<Integer, BlockState> HELD = new HashMap<>();
 
@@ -22,7 +24,7 @@ public final class ClientRacialState {
     public static void apply(int entityId, int kind, int value) {
         if (kind == RacialStateSyncPacket.KIND_PRAYING) {
             if (value != 0) {
-                PRAYING.add(entityId);
+                PRAYING.put(entityId, Util.getMillis());
             } else {
                 PRAYING.remove(entityId);
             }
@@ -42,7 +44,12 @@ public final class ClientRacialState {
     }
 
     public static boolean isPraying(int entityId) {
-        return PRAYING.contains(entityId);
+        return PRAYING.containsKey(entityId);
+    }
+
+    /** De 0 a 1: cuanto lleva juntando las manos. */
+    public static float joined(int entityId) {
+        return Math.min(1.0F, (Util.getMillis() - PRAYING.getOrDefault(entityId, 0L)) / 450.0F);
     }
 
     /** Tironeando de un soporte de armadura (Stands). */

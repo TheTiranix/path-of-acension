@@ -64,7 +64,7 @@ public record OreLayers() implements BiomeModifier {
             "mekanism:ore_uranium_small", new Range(14, 28, false),
             "mekanism:ore_uranium_buried", new Range(14, 28, false));
 
-    private static final Set<String> REMOVED = Set.of("valoria:sapphire_ore_placed", "valoria:sapphire_geode", "iceandfire:sapphire_ore",
+    private static final Set<String> REMOVED = Set.of("valoria:sapphire_ore_placed", "valoria:sapphire_geode", "valoria:ruby_ore_placed", "valoria:ruby_geode", "iceandfire:sapphire_ore",
             "born_in_chaos_v1:infected_diamond_ore_feature", "born_in_chaos_v1:infected_deepslate_diamond_ore_feature");
 
     private static final Set<String> DIAMOND = Set.of("minecraft:ore_diamond", "minecraft:ore_diamond_large", "minecraft:ore_diamond_buried");

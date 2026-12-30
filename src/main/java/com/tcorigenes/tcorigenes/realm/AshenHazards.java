@@ -50,6 +50,9 @@ public final class AshenHazards {
         if (event.phase != TickEvent.Phase.END || player.level().isClientSide) {
             return;
         }
+        if (player.tickCount % 20 == 0 && TanCompat.isLoaded() && !player.isCreative() && !player.isSpectator()) {
+            TanCompat.freeze(player);
+        }
         if (player.level().dimension() != AshenWeather.ASHEN || player.isCreative() || player.isSpectator() || !player.isAlive()) {
             FLIGHT.remove(player.getUUID());
             return;

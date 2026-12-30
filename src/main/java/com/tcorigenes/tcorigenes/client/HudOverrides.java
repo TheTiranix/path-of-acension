@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
@@ -61,6 +62,7 @@ public final class HudOverrides {
     private static final ResourceLocation ICON_THIRST = tex("icon_thirst");
     private static final ResourceLocation ICON_MANA = tex("icon_mana");
     private static final ResourceLocation ICON_STAMINA = tex("icon_stamina");
+    private static final ResourceLocation ICON_BATTERY = tex("icon_battery");
     private static final ResourceLocation DIGITS = tex("digits");
     private static final String GLYPHS = "0123456789/:.";   // orden de las celdas de digits.png (7x9 px de interfaz cada una)
 
@@ -85,6 +87,8 @@ public final class HudOverrides {
     private static final int WATER_BOTTOM = 0xFF2C80C8;
     private static final int STAMINA_TOP = 0xFF60E0A8;
     private static final int STAMINA_BOTTOM = 0xFF2C9870;
+    private static final int BATTERY_TOP = 0xFF5CF6E8;
+    private static final int BATTERY_BOTTOM = 0xFF1688A8;
     private static final int MANA_TOP = 0xFFA080FF;
     private static final int MANA_BOTTOM = 0xFF5038D0;
     private static final int XP_TOP = 0xFFFFE890;
@@ -313,13 +317,18 @@ public final class HudOverrides {
         int row2 = height - ROW2 + 2;
         lowHealthVignette(g, player, width, height);
         drawHealth(g, player, barL, row1);
-        if (!riding) {
+        boolean automata = ClientRaceData.get(player.getUUID()) == Race.AUTOMATA;
+        if (automata) {
+            drawBattery(g, barL, row2);
+        } else if (!riding) {
             drawFood(g, player, barL, row2, thirstOf(player));
         }
         if (manaMax(player) > 0) {
             drawMana(g, player, barR, row1);
         }
-        drawStamina(g, player, barR, row2);
+        if (!automata) { // no se cansa
+            drawStamina(g, player, barR, row2);
+        }
         drawEmblem(g, player, cx, height - 38);
     }
 
@@ -365,13 +374,13 @@ public final class HudOverrides {
     }
 
     // ------------------------------------------------------------------ vida
-    /** Con menos del 30 % de vida los bordes de la pantalla se tiñen de carmesi y laten (mas rapido bajo el 15 %). */
+    /** Con menos del 20 % de vida los bordes de la pantalla se tiñen de carmesi y laten (mas rapido bajo el 10 %). */
     private static void lowHealthVignette(GuiGraphics g, LocalPlayer player, int w, int h) {
         float ratio = player.getHealth() / Math.max(1.0F, player.getMaxHealth());
-        if (ratio > 0.3F) {
+        if (ratio >= 0.2F) {
             return;
         }
-        float beat = (float) ((Math.sin(System.currentTimeMillis() / 1000.0 * (ratio < 0.15F ? 7.0 : 4.0)) + 1.0) / 2.0);
+        float beat = (float) ((Math.sin(System.currentTimeMillis() / 1000.0 * (ratio < 0.1F ? 7.0 : 4.0)) + 1.0) / 2.0);
         int base = (int) ((0.12F + 0.22F * beat) * (1.0F - ratio / 0.6F) * 255);
         for (int i = 0; i < 18; i++) {
             int color = ((base * (18 - i) / 18) << 24) | 0xC4202C;
@@ -442,6 +451,13 @@ public final class HudOverrides {
             bar(g, tx, y, HALF_WIDTH, thirst / 20.0F, WATER_TOP, WATER_BOTTOM, thirstEdge, ICON_THIRST, true);
             label(Integer.toString(thirst), tx + HALF_WIDTH / 2 + 3, y, TEXT);
         }
+    }
+
+    /** La del Autómata, en el lugar del hambre y la sed (core.AutomataBattery). */
+    private static void drawBattery(GuiGraphics g, int x, int y) {
+        int charge = AutomataBattery.shown();
+        bar(g, x, y, BAR_WIDTH, charge / 100.0F, BATTERY_TOP, BATTERY_BOTTOM, charge <= 20 ? pulse(EDGE, EDGE_HOT, 5.0) : EDGE, ICON_BATTERY, true);
+        label(Integer.toString(charge), x + BAR_WIDTH / 2 + 3, y, TEXT);
     }
 
     private static Method thirstHelper;

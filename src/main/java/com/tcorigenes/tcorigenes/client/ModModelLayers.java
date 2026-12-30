@@ -24,10 +24,6 @@ public final class ModModelLayers {
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "siervo_antennas"), "main");
     public static final ModelLayerLocation ANGEL_WINGS =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "angel_wings"), "main");
-    public static final ModelLayerLocation AUTOMATA_GEARS =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "automata_gears"), "main");
-    public static final ModelLayerLocation AUTOMATA_CORE =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "automata_core"), "main");
     public static final ModelLayerLocation CRUCIFIX =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "crucifix"), "main");
     public static final ModelLayerLocation DEMON_TAIL =
@@ -64,8 +60,6 @@ public final class ModModelLayers {
         event.registerLayerDefinition(DEMON_HORNS, ModModelLayers::createHornsLayer);
         event.registerLayerDefinition(ANGEL_WINGS, ModModelLayers::createWingsLayer);
         event.registerLayerDefinition(SIERVO_ANTENNAS, ModModelLayers::createAntennasLayer);
-        event.registerLayerDefinition(AUTOMATA_GEARS, ModModelLayers::createGearsLayer);
-        event.registerLayerDefinition(AUTOMATA_CORE, ModModelLayers::createCoreLayer);
         event.registerLayerDefinition(ANIMA_SPIRIT, AnimaSpiritModel::createLayer);
         event.registerLayerDefinition(CRUCIFIX, ModModelLayers::createCrucifixLayer);
         event.registerLayerDefinition(GodBossRenderer.layer("pater"), GodModelData::pater);
@@ -80,61 +74,6 @@ public final class ModModelLayers {
         event.registerLayerDefinition(RAT_SKIN, ModModelLayers::createRatSkinLayer);
         event.registerLayerDefinition(SIERVO_EYES, ModModelLayers::createEyesLayer);
         NpcModels.register(event);
-    }
-
-    /** Nucleo de energia en el pecho (pedido de alejandr0): brilla de verdad, ver RaceFeaturesLayer. */
-    private static LayerDefinition createCoreLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-        root.addOrReplaceChild("core",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-1.6F, -1.6F, -0.6F, 3.2F, 3.2F, 1.2F),
-                PartPose.offset(0.0F, 4.0F, -2.3F));
-        return LayerDefinition.create(mesh, 16, 16);
-    }
-
-    /** Un engranaje por hombro y uno en la espalda, con la posicion HORNEADA en el propio PartPose
-     *  (igual que las plumas del ala, ver addWing): asi se dibujan renderizando la RAIZ una sola vez
-     *  (this.gears.render(...)), que es la forma que ya sabemos que funciona para alas/cuernos, en vez
-     *  de buscar el hijo y traducir la pose a mano antes de dibujarlo (eso fallaba: no se veian).
-     *  Gira sobre si mismo en RaceFeaturesLayer. La textura (madera o metal segun el arbol de
-     *  habilidades) dibuja el color base; los dientes son geometria real (ver gearCuboids), no textura,
-     *  para que se vea como un engranaje de verdad desde cualquier angulo.
-     *  Posicion: Y negativo = por ENCIMA de la linea del hombro (el body vanilla mide y=[0,12], 0 arriba
-     *  del todo), apoyados sobre el hombro en vez de enterrados adentro del brazo (que ocupa x=[4,8]/y=[0,12]
-     *  del lado derecho, espejado del izquierdo). Antes estaban centrados en y=0.5 (adentro del brazo) y
-     *  ahora quedan arriba, con solo el borde inferior tocando el hombro. */
-    private static LayerDefinition createGearsLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-        // z NEGATIVO = adelante (mismo lado que la cara): si fuera positivo el brazo (solido, opaco)
-        // queda ENTRE la camara y el engranaje y lo tapa por completo desde una vista de frente.
-        root.addOrReplaceChild("left_gear",
-                gearCuboids(), PartPose.offset(6.5F, -2.0F, -0.3F));
-        root.addOrReplaceChild("right_gear",
-                gearCuboids(), PartPose.offset(-6.5F, -2.0F, -0.3F));
-        root.addOrReplaceChild("back_gear",
-                gearCuboids(), PartPose.offset(0.0F, 1.5F, 2.6F));
-        return LayerDefinition.create(mesh, 16, 16);
-    }
-
-    /** Engranaje real: un cubo central (buje) mas 8 dientes cuadrados distribuidos en circulo
-     *  (trigonometria simple, sin rotar cada caja), asi el contorno tiene muescas de verdad entre
-     *  diente y diente en vez de ser solo una plancha lisa con textura pintada. */
-    private static CubeListBuilder gearCuboids() {
-        float hubHalf = 1.5F;
-        float toothHalf = 0.8F;
-        float toothOffset = 2.0F;
-        float depth = 1.6F;
-        CubeListBuilder builder = CubeListBuilder.create().texOffs(0, 0)
-                .addBox(-hubHalf, -hubHalf, -depth / 2.0F, hubHalf * 2.0F, hubHalf * 2.0F, depth);
-        int teeth = 8;
-        for (int i = 0; i < teeth; i++) {
-            double angle = Math.PI * 2.0 * i / teeth;
-            float cx = (float) (Math.cos(angle) * toothOffset);
-            float cy = (float) (Math.sin(angle) * toothOffset);
-            builder.addBox(cx - toothHalf, cy - toothHalf, -depth / 2.0F, toothHalf * 2.0F, toothHalf * 2.0F, depth);
-        }
-        return builder;
     }
 
     /** Crucifijo dorado colgando del cuello: cadena en V y cruz sobre el pecho (cuelga delante de la armadura). */

@@ -23,9 +23,9 @@ def r(n, *gives):
 
 SECTIONS = [
     {"name": "El camino hacia lo desconocido", "quests": [
-        q("c3_mats", "El camino hacia lo desconocido", "Un bosque que existe fuera del tiempo. Para llegar, un charco de agua, flores a su alrededor y un diamante.", [item("minecraft:water_bucket"), item("minecraft:diamond")], r(60),
+        q("c3_mats", "El camino hacia lo desconocido", "Un bosque que existe fuera del tiempo. Para llegar, un charco de agua, flores a su alrededor y un cristal del crepúsculo, que solo se arma dentro de un bosque oscuro.", [item("minecraft:water_bucket"), item("tcorigenes:twilight_crystal")], r(60),
           tip="Pozo de agua de 2x2 rodeado de plantas, flores o setas."),
-        q("c3_portal", "Un portal entre mundos", "Arroja el diamante al agua. Si el bosque te acepta, el charco brilla.", [check("Activé el portal")], r(60), icon="minecraft:diamond", kind="lore"),
+        q("c3_portal", "Un portal entre mundos", "Arroja el cristal al agua. Si el bosque te acepta, el charco brilla.", [check("Activé el portal")], r(60), icon="tcorigenes:twilight_crystal", kind="lore"),
         q("c3_lore1", "Los dioses olvidados", "Meidris dejó aquí lo que no cabía en el mundo: humanoides, magia vieja, elfos de luz. El bosque conserva su memoria.", [check("Leí la memoria del bosque")], r(40), icon="minecraft:book", kind="lore"),
         q("c3_enter", "El bosque crepuscular", "El cielo se vuelve verde y el aire huele a hojas mojadas. Cruza.", [dim("twilightforest:twilight_forest")], r(150, ("minecraft:golden_carrot", 8)), kind="place"),
         q("c3_biomes", "Un mundo que explorar", "Bosque, pantano, bosque denso: cada rincón tiene sus reglas.", [biome("twilightforest:forest"), biome("twilightforest:dense_forest"), biome("twilightforest:swamp")], r(80), kind="place"),

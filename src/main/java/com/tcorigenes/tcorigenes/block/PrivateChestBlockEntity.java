@@ -66,7 +66,7 @@ public class PrivateChestBlockEntity extends ChestBlockEntity {
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable(isSecret() ? "pa.cofre.secreto" : "block.tcorigenes.private_chest");
+        return Component.translatable("block.tcorigenes.private_chest");
     }
 
     @Override

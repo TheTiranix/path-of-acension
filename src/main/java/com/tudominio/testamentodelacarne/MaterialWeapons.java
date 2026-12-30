@@ -54,7 +54,10 @@ public final class MaterialWeapons {
             // dark metal: su espada (la de Born in Chaos) es de 10; un escalon entre el zafiro y el netherite o la gravitite, que se hacen con estas
             new Material("dark_metal", "Dark Metal", 10.0 / 7.0, 1800, "born_in_chaos_v1:dark_metal_ingot"),
             // wintry: como fiery pero frio (espada de 50, 3031 usos); las armas congelan al golpear (ver WintryEffects)
-            new Material("wintry", "Wintry", 50.0 / 7.0, 3031, "testamentodelacarne:wintry_ingot"));
+            new Material("wintry", "Wintry", 50.0 / 7.0, 3031, "testamentodelacarne:wintry_ingot"),
+            // rubi y cobalto (Valoria): lo mismo que la netherite; en el rubi, una quinta parte del golpe es de fuego (WeaponBalance.forgeSteels)
+            new Material("ruby", "Ruby", 34.0 / 7.0, 2031, "valoria:ruby_gem"),
+            new Material("cobalt", "Cobalt", 34.0 / 7.0, 2031, "valoria:cobalt_ingot"));
 
     public static final List<Type> TYPES = List.of(
             new Type("dagger", "vtaw_mw:diamond_dagger", "Dagger"),

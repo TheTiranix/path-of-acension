@@ -57,6 +57,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class CheckpointManager {
     /** Espera de una cama nueva, desde que se la toca por primera vez: 10 minutos. */
     private static final long NEW_BED_WAIT_TICKS = 12000;
+    /** La primera cama de cada jugador, por unica vez: 2 minutos. */
+    private static final long FIRST_BED_WAIT_TICKS = 2400;
     /** Cooldown entre saves de cama (pedido de alejandr0): 10 minutos. Como solo se guarda durmiendo y al dormir se pasa la noche, en la practica es "hay que esperar a la siguiente". */
     private static final long SAVE_COOLDOWN_TICKS = 12000;
     private static final String PREFERRED_KEY = "tc_preferred_checkpoint";
@@ -242,10 +244,10 @@ public final class CheckpointManager {
         if (!data.newBeds.remove(key, player.getUUID())) {
             return;
         }
-        data.bedPlacedAt.put(key, player.level().getGameTime());
         String previous = data.saveBed.put(player.getUUID(), key);
+        data.bedPlacedAt.put(key, player.level().getGameTime() - (previous == null ? NEW_BED_WAIT_TICKS - FIRST_BED_WAIT_TICKS : 0));
         data.setDirty();
-        player.displayClientMessage(Component.translatable(previous != null ? "pa.m.newbed_replace" : "pa.m.newbed")
+        player.displayClientMessage(Component.translatable(previous != null ? "pa.m.newbed_replace" : "pa.m.newbed_first")
                 .withStyle(ChatFormatting.GOLD), false);
     }
 

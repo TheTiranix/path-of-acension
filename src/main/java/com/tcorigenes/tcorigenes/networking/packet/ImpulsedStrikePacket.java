@@ -18,7 +18,7 @@ public record ImpulsedStrikePacket() {
 
     public void handle(Supplier<Context> supplier) {
         ServerPlayer player = supplier.get().getSender();
-        if (player != null && player.isAlive() && !player.isSpectator() && !ImpulsedStrike.isStriking(player)) {
+        if (player != null && player.isAlive() && !player.isSpectator() && !ImpulsedStrike.isStriking(player) && ImpulsedStrike.isReady(player)) {
             ImpulsedStrike.start(player);
         }
         supplier.get().setPacketHandled(true);

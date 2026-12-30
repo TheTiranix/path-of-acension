@@ -163,7 +163,17 @@ public class TestamentoDeLaCarne {
                         output.accept((ItemLike) ModItems.LUNAR_RUNE.get());
                         output.accept((ItemLike) ModItems.RUNIC_PLATE.get());
                         output.accept((ItemLike) ModItems.PRISMA_CONVERTIDOR.get());
+                        output.accept((ItemLike) ModItems.RUBY_HELMET.get());
+                        output.accept((ItemLike) ModItems.RUBY_CHESTPLATE.get());
+                        output.accept((ItemLike) ModItems.RUBY_LEGGINGS.get());
+                        output.accept((ItemLike) ModItems.RUBY_BOOTS.get());
+                        output.accept((ItemLike) ModItems.RUBY_SWORD.get());
+                        output.accept((ItemLike) ModItems.RUBY_PICKAXE.get());
+                        output.accept((ItemLike) ModItems.RUBY_AXE.get());
+                        output.accept((ItemLike) ModItems.RUBY_SHOVEL.get());
+                        output.accept((ItemLike) ModItems.RUBY_HOE.get());
                         MaterialWeapons.ALL.forEach(weapon -> output.accept((ItemLike) weapon.get()));
+                        ModItems.CELESTIAL_PARTS.forEach(part -> output.accept((ItemLike) part.get()));
                         // Armas de otros mods que no aparecian en el creativo.
                         for (String extra : new String[] {"cataclysm:zweiender", "cataclysm:final_fractal"}) {
                             var item = ForgeRegistries.ITEMS.getValue(

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core.capability.event;
 
+import com.tcorigenes.tcorigenes.weapon.AutomataMachineArmor;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.SpellElemental;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
@@ -14,6 +15,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -67,7 +69,8 @@ public final class GeneralDamageRules {
         boolean projectile = source.getDirectEntity() instanceof Projectile;
         boolean magic = SpellElemental.converting || isMagic(source, elemental);
 
-        float multiplier = multiplier(attacker, race, cls, melee, projectile, elemental, magic);
+        boolean irons = key != null && key.location().getNamespace().equals("irons_spellbooks");
+        float multiplier = multiplier(attacker, race, cls, melee, projectile, elemental, magic, irons || source.getDirectEntity() instanceof AbstractArrow);
         if (multiplier != 1.0F) {
             event.setAmount(event.getAmount() * multiplier);
         }
@@ -77,14 +80,15 @@ public final class GeneralDamageRules {
         }
     }
 
-    /** Lo que suman y restan la raza y la clase a un golpe. */
-    private static float multiplier(Player attacker, Race race, PlayerClass cls, boolean melee, boolean projectile, boolean elemental, boolean magic) {
+    /** Lo que suman y restan la raza y la clase a un golpe. moonCounted: el bono de la luna ya vino en el golpe. */
+    private static float multiplier(Player attacker, Race race, PlayerClass cls, boolean melee, boolean projectile, boolean elemental, boolean magic, boolean moonCounted) {
         float multiplier = 1.0F;
         if (!melee) {
             switch (race) {
                 case DEMONIO -> multiplier *= 1.05F;
+                case AUTOMATA -> multiplier *= projectile && !elemental && !magic ? AutomataMachineArmor.shotBonus(attacker) : 1.0F;
                 case SIERVO_DE_LA_LUNA -> {
-                    if (ModEvents.isMoonExposed(attacker)) {
+                    if (!moonCounted && ModEvents.isMoonExposed(attacker)) { // a las flechas y a los hechizos de Iron's ya se lo suma el atributo (ModEvents.moonPower)
                         multiplier *= 1.10F;
                     }
                 }
@@ -112,7 +116,7 @@ public final class GeneralDamageRules {
     public static float spellMultiplier(Player caster) {
         Race race = caster.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
         PlayerClass cls = caster.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(d -> d.getPlayerClass()).orElse(PlayerClass.NINGUNA);
-        return multiplier(caster, race, cls, false, true, false, true);
+        return multiplier(caster, race, cls, false, true, false, true, true);
     }
 
     /** Demonio: sube el golpe lo justo para que un 7% de la armadura de la victima no cuente. */

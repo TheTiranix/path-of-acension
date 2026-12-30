@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.favor;
 
+import com.tcorigenes.tcorigenes.faction.social.Reputation;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.favor.network.FavorSyncPacket;
@@ -37,6 +38,9 @@ public final class FavorManager {
     private static int startingFavorFor(Race race, Deity deity) {
         return race == Race.AUTOMATA && deity == Deity.DEIROS ? 75 : 10;
     }
+
+    /** De -10000 a 10000 con cada dios. */
+    public static final int MOST = 10000;
 
     private FavorManager() {
     }
@@ -162,9 +166,32 @@ public final class FavorManager {
             if (race == Race.HEREJE) {
                 newValue = Math.min(newValue, 0);
             }
+            newValue = Math.max(-MOST, Math.min(MOST, newValue));
+            int moved = newValue - data.getFavor(deity);
             data.setFavor(deity, newValue);
             sync(player, data);
+            if (!echoing) {
+                Reputation.echo(player, deity, moved);
+            }
         });
+    }
+
+    private static boolean echoing;
+
+    /** Lo que hizo en un reino le llega un poco a su dios. No vuelve al reino. */
+    public static void echo(ServerPlayer player, Deity deity, float amount) {
+        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        float total = persisted.getFloat(FRAC_KEY + "eco_" + deity.name()) + amount;
+        persisted.putFloat(FRAC_KEY + "eco_" + deity.name(), total - (int) total);
+        player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
+        if ((int) total != 0) {
+            echoing = true;
+            try {
+                addFavorRaw(player, deity, (int) total);
+            } finally {
+                echoing = false;
+            }
+        }
     }
 
     public static int getFavor(ServerPlayer player, Deity deity) {

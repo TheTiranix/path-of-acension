@@ -23,6 +23,7 @@ public final class DataEdits {
     /** Recetas que ya no van. */
     private static final Set<String> GONE = Set.of("valoria:sapphire_block", "valoria:sapphire_from_block", "valoria:sapphire_gem_from_smelting",
             "valoria:sapphire_gem_from_blasting", "valoria:deepslate_sapphire_gem_from_smelting", "valoria:deepslate_sapphire_gem_from_blasting",
+            "born_in_chaos_v1:darkupgradek", // la plantilla de herreria de dark metal
             "born_in_chaos_v1:nightmare_mask_k", "born_in_chaos_v1:nightmare_robe_k", "born_in_chaos_v1:nightmare_pantsk", "born_in_chaos_v1:nightmare_boots_k",
             "irons_spellbooks:netherite_mage_helmet", "irons_spellbooks:netherite_mage_chestplate", "irons_spellbooks:netherite_mage_leggings", "irons_spellbooks:netherite_mage_boots", // con un solo lingote
             "minecraft:chainmail_helmet", "minecraft:chainmail_chestplate", "minecraft:chainmail_leggings", "minecraft:chainmail_boots"); // las de Ice and Fire, solo con cadenas

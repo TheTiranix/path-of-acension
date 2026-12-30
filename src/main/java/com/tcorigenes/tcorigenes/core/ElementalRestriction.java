@@ -39,6 +39,11 @@ public final class ElementalRestriction {
         };
     }
 
+    /** El Autómata arranca con dos elementos: ademas del aire le funciona el electrico. */
+    public static boolean isSecond(Player player, ResourceKey<DamageType> element) {
+        return ModDamageTypes.ELECTRIC.equals(element) && raceElement(player) == ModDamageTypes.AIR;
+    }
+
     /** Elemento al que convierte el Prisma Convertidor que lleva el jugador (null si no lleva ninguno configurado). */
     public static ResourceKey<DamageType> converterElement(Player player) {
         for (ItemStack stack : player.getInventory().items) {

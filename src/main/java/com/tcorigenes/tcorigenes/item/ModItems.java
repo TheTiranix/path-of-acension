@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.item;
 
+import net.minecraft.world.entity.Mob;
+import java.util.function.Supplier;
 import com.tcorigenes.tcorigenes.boss.GodBossEntity;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.hell.BarcaItem;
@@ -8,6 +10,7 @@ import com.tcorigenes.tcorigenes.hell.ColmilloItem;
 import com.tcorigenes.tcorigenes.hell.MazoItem;
 import com.tcorigenes.tcorigenes.hell.PlumaItem;
 import com.tcorigenes.tcorigenes.knowledge.Tomes;
+import com.tcorigenes.tcorigenes.realm.IdoloPrimigenioItem;
 import java.util.List;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.AxeItem;
@@ -50,10 +53,20 @@ public class ModItems {
     public static final RegistryObject<Item> RAW_DARK_METAL = ITEMS.register("raw_dark_metal", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> PLUMA_DE_ALECTO = ITEMS.register("pluma_de_alecto", PlumaItem::new);
 
+    /** La llave del Twilight Forest (en lugar del diamante) y el que levanta el portal de Primal Caves. */
+    public static final RegistryObject<Item> TWILIGHT_CRYSTAL = ITEMS.register("twilight_crystal", () -> new HintedItem(new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> IDOLO_PRIMIGENIO = ITEMS.register("idolo_primigenio", IdoloPrimigenioItem::new);
+
     /** Lo que se junta a mano al empezar (ver core.BareHands) y el hacha que se arma con eso. */
     public static final RegistryObject<Item> WEAK_BRANCH = ITEMS.register("weak_branch", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> STRONG_BRANCH = ITEMS.register("strong_branch", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> DRIED_HERB = ITEMS.register("dried_herb", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COSMISIUM_SHARD = ITEMS.register("cosmisium_shard", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> COSMISIUM = ITEMS.register("cosmisium", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
+    /** Las monedas, de la que menos vale a la que mas (ver Arcan). */
+    public static final List<RegistryObject<Item>> ARCANS = Arcan.METALS.stream().map(metal -> ITEMS.register("arcan_" + metal, () -> new Item(new Item.Properties().rarity(metal.equals("cosmisium") ? Rarity.EPIC : metal.equals("diamond") ? Rarity.RARE : Rarity.COMMON)))).toList();
+    /** Dice si un cofre privado o un soporte de armadura tiene alarma. */
+    public static final RegistryObject<Item> ALARM_DETECTOR = ITEMS.register("alarm_detector", AlarmDetectorItem::new);
     public static final RegistryObject<Item> CIGAR = ITEMS.register("cigar", () -> new SmokableItem(new Item.Properties().stacksTo(16), false));
     public static final RegistryObject<Item> PIPE = ITEMS.register("pipe", () -> new SmokableItem(new Item.Properties().durability(64), true));
     /** Los tomos que enseñan recetas, en el orden de Tomes.IDS. */
@@ -78,6 +91,24 @@ public class ModItems {
     public static final RegistryObject<Item> DAMAGE_DUMMY_EGG = ITEMS.register(
             "damage_dummy_spawn_egg", () -> new ForgeSpawnEggItem(
                     ModEntityTypes.DAMAGE_DUMMY, 0xC8A464, 0x7A4A1E, new Item.Properties()));
+
+    private static RegistryObject<Item> egg(String name, Supplier<? extends EntityType<? extends Mob>> type, int back, int spots) {
+        return ITEMS.register(name + "_spawn_egg", () -> new ForgeSpawnEggItem(type, back, spots, new Item.Properties()));
+    }
+
+    /** Los huevos de todo lo demas que es nuestro (los de las dimensiones estan en RealmCreature). */
+    public static final List<RegistryObject<Item>> EGGS = List.of(
+            egg("ent", ModEntityTypes.ENT, 0x5A4028, 0x6E9A3A),
+            egg("ent_tree", ModEntityTypes.ENT_TREE, 0x6E9A3A, 0x5A4028),
+            egg("faction_npc", ModEntityTypes.FACTION_NPC, 0xC9A06A, 0x3A5A8C),
+            egg("caronte", ModEntityTypes.CARONTE, 0x1C2230, 0x8FB6C8),
+            egg("cerbero", ModEntityTypes.CERBERO, 0x1A0F0E, 0xE04A1A),
+            egg("minos", ModEntityTypes.MINOS, 0x5A2A22, 0xC9A24A),
+            egg("arcangel", ModEntityTypes.ARCANGEL, 0xF2EEE2, 0xE0B84A),
+            egg("alecto", ModEntityTypes.ALECTO, 0x2A0E14, 0xB01E2E),
+            egg("alma", ModEntityTypes.ALMA, 0xAFC4CC, 0x5E7884),
+            egg("malebranche", ModEntityTypes.MALEBRANCHE, 0x4A1410, 0xE07A1E),
+            egg("diablillo", ModEntityTypes.DIABLILLO, 0x8C1E1A, 0x2A0A08));
 
     /** Huevos de aparicion de los dioses jefe (colores: fondo y manchas). */
     private static RegistryObject<Item> godEgg(String name,

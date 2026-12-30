@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -25,7 +27,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * - nivel 4 (mesa celestial, la mas avanzada): todo lo de Celestisynth; ademas hace, sin esperar, lo de su starlit factory;
  * - nivel 3 (mesa de 5x5): las recetas propias de ese tipo (Tier3ShapedRecipe) y cualquiera que fabrique armas, herramientas o
  *   armaduras de arcane, black steel, dragonsteel, fiery o wintry (las recetas viejas de 3x3 de esos items se sacan con KubeJS);
- * - nivel 2: todo crafteo que use dark metal, gravitite, zanite o netherite como ingrediente (un ingrediente cuenta solo si TODOS
+ * - nivel 2: los lingotes de netherite y de gravitite, las llaves de los portales (FIXED) y todo crafteo que use dark metal, gravitite, zanite o netherite como ingrediente (un ingrediente cuenta solo si TODOS
  *   sus items lo son: una etiqueta generica de lingotes no);
  * - nivel 1: el resto (la mesa comun).
  * El nivel de la mesa que se esta usando lo fija CraftingMenuMixin mientras se calcula el resultado.
@@ -34,8 +36,12 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class CraftingGate {
     /** Nivel de la mesa que esta calculando un resultado ahora mismo (-1 = ninguna, no se filtra). Lo pone CraftingMenuMixin. */
     public static int currentTier = -1;
+    /** Quien la esta usando. */
+    public static Player currentPlayer;
 
     private static final String[] TIER2_MARKERS = {"dark_metal", "darkmetal", "gravitite", "zanite", "netherite"};
+    private static final Map<String, Integer> FIXED = Map.of("minecraft:netherite_ingot", 2, "testamentodelacarne:gravitite_ingot", 2, "tcorigenes:twilight_crystal", 2, "tcorigenes:idolo_primigenio", 2);
+    private static final ResourceLocation TWILIGHT_CRYSTAL = ResourceLocation.fromNamespaceAndPath("tcorigenes", "twilight_crystal");
     private static final List<String> TIER3_PREFIXES = List.of(
             "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_", "cataclysm:black_steel_",
             "iceandfire:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "twilightforest:fiery_");
@@ -109,6 +115,11 @@ public final class CraftingGate {
                 CraftingBookCategory.EQUIPMENT, recipe.getResultItem(access), recipe.getIngredients())).toList();
     }
 
+    /** El cristal del crepusculo solo se arma en el bosque oscuro, el que mas se parece al Twilight Forest. */
+    public static boolean allowedHere(CraftingRecipe recipe, Player player) {
+        return !recipe.getId().equals(TWILIGHT_CRYSTAL) || player.level().getBiome(player.blockPosition()).is(Biomes.DARK_FOREST);
+    }
+
     public static int requiredTier(CraftingRecipe recipe, RegistryAccess access) {
         if (recipe instanceof Tier3ShapedRecipe) {
             return 3;
@@ -127,6 +138,8 @@ public final class CraftingGate {
         ResourceLocation resultId = result.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(result.getItem());
         if (resultId != null && (resultId.getNamespace().equals("celestisynth") || resultId.toString().startsWith("testamentodelacarne:divine_"))) {
             tier = 4;
+        } else if (resultId != null && FIXED.containsKey(resultId.toString())) {
+            tier = FIXED.get(resultId.toString());
         } else if (resultId != null && isTier3Gear(resultId)) {
             tier = 3;
         } else {

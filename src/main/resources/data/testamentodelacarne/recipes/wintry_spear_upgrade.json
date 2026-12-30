@@ -2,14 +2,24 @@
   "type": "testamentodelacarne:tier3_shaped",
   "category": "equipment",
   "pattern": [
-    "NXN"
+    "  M  ",
+    " MMM ",
+    "  X  ",
+    "  S  ",
+    "  E  "
   ],
   "key": {
-    "N": {
+    "M": {
       "item": "testamentodelacarne:wintry_ingot"
     },
     "X": {
       "item": "testamentodelacarne:gravitite_spear"
+    },
+    "S": {
+      "item": "minecraft:diamond"
+    },
+    "E": {
+      "item": "minecraft:diamond"
     }
   },
   "result": {

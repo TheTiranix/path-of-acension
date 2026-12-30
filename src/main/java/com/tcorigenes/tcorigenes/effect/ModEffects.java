@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.effect;
 
+import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.compat.TanCompat;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,6 +77,9 @@ public final class ModEffects {
 
     /** Cuanto gasta de verdad algo que costaba amount; lo que no llega a uno entero sale a suerte, para que lo que cuesta de a uno tambien rinda. */
     public static int effort(Player player, int amount) {
+        if (AutomataBattery.isAutomata(player)) {
+            return 0; // no se cansa: lo suyo es la bateria
+        }
         MobEffectInstance tireless = player.getEffect(TIRELESS.get());
         if (tireless == null || amount <= 0) {
             return amount;

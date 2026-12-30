@@ -278,7 +278,7 @@ public class HeavenChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getGenDepth() {
-        return 384;
+        return 512;
     }
 
     @Override

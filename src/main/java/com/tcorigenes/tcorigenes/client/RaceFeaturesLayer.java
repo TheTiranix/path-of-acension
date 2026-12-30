@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.client.renderer.LightTexture;
+import java.util.function.ToDoubleFunction;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -9,6 +11,7 @@ import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.progression.SkillTree;
 import com.tcorigenes.tcorigenes.progression.client.ClientSkillData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,6 +22,10 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * Geometria extra segun la raza del jugador (ver ClientRaceData, sincronizada por
@@ -35,12 +42,10 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/angel_wings.png");
     private static final ResourceLocation WINGS_GOLD_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/angel_wings_gold.png");
-    private static final ResourceLocation GEARS_WOOD_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/automata_gear_wood.png");
-    private static final ResourceLocation GEARS_METAL_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/automata_gear_metal.png");
-    private static final ResourceLocation CORE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/automata_core.png");
+    /** tools/hell_models/automata.js */
+    private static final ResourceLocation GEARS = ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "geo/automata_engranajes.geo.json");
+    private static final ResourceLocation GEARS_TEXTURE = ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/automata_engranajes.png");
+    private static final ResourceLocation GEARS_NEON = ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/automata_engranajes_glowmask.png");
 
     private static final ResourceLocation CRUCIFIX_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TCOrigenes.MOD_ID, "textures/entity/race/crucifix.png");
@@ -62,8 +67,6 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
     private final ModelPart horns;
     private final ModelPart wings;
     private final ModelPart antennas;
-    private final ModelPart gears;
-    private final ModelPart core;
 
     public RaceFeaturesLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent, EntityModelSet modelSet) {
         super(parent);
@@ -76,8 +79,6 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         this.horns = modelSet.bakeLayer(ModModelLayers.DEMON_HORNS);
         this.wings = modelSet.bakeLayer(ModModelLayers.ANGEL_WINGS);
         this.antennas = modelSet.bakeLayer(ModModelLayers.SIERVO_ANTENNAS);
-        this.gears = modelSet.bakeLayer(ModModelLayers.AUTOMATA_GEARS);
-        this.core = modelSet.bakeLayer(ModModelLayers.AUTOMATA_CORE);
     }
 
     @Override
@@ -116,12 +117,11 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         } else if (race == Race.RATA) {
             renderRat(poseStack, buffer, packedLight, player, limbSwingAmount, ageInTicks);
         } else if (race == Race.DEVOTO) {
-            renderCrucifix(poseStack, buffer, packedLight, limbSwing, limbSwingAmount, ageInTicks);
+            renderCrucifix(poseStack, buffer, packedLight, player, limbSwing, limbSwingAmount, ageInTicks);
         } else if (race == Race.MALNACIDO && !ClientRaceData.isPurified(player.getUUID())) {
             renderMalnacido(poseStack, buffer, packedLight, player);
         } else if (race == Race.AUTOMATA) {
-            renderGears(poseStack, buffer, packedLight, ageInTicks);
-            renderCore(poseStack, buffer, ageInTicks);
+            renderGears(poseStack, buffer, packedLight, player, ageInTicks);
         }
     }
 
@@ -149,12 +149,23 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         poseStack.popPose();
     }
 
+    /** Cuanto hay que adelantar lo que cuelga del pecho para que quede por encima de la pechera: las de modelo propio son mas gruesas que las comunes. */
+    private float overArmor(AbstractClientPlayer player) {
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (chest.isEmpty() || !(chest.getItem() instanceof ArmorItem)) {
+            return 0.0F;
+        }
+        HumanoidModel<?> worn = IClientItemExtensions.of(chest).getHumanoidArmorModel(player, chest, EquipmentSlot.CHEST, this.getParentModel());
+        return worn == this.getParentModel() ? 0.7F : 2.0F;
+    }
+
     /** Crucifijo dorado que cuelga del cuello y se mece un poco al caminar. */
-    private void renderCrucifix(PoseStack poseStack, MultiBufferSource buffer, int packedLight, float limbSwing, float limbSwingAmount, float ageInTicks) {
+    private void renderCrucifix(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float ageInTicks) {
         ModelPart cross = this.crucifix.getChild("cross");
         cross.xRot = Math.min(0.5F, limbSwingAmount * 0.6F) * (float) Math.sin(limbSwing * 0.6662F) * 0.5F + (float) Math.sin(ageInTicks * 0.05F) * 0.03F;
         poseStack.pushPose();
         this.getParentModel().body.translateAndRotate(poseStack);
+        poseStack.translate(0.0F, 0.0F, -overArmor(player) / 16.0F);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(CRUCIFIX_TEXTURE));
         this.crucifix.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
@@ -203,22 +214,6 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         poseStack.popPose();
     }
 
-    /** Nucleo de energia en el pecho: brillo real, full-bright, con un leve pulso. Antes usaba
-     *  RenderType.eyes (aditivo, como los ojos del Enderman) pero el pack usa Oculus/Sodium, que en
-     *  varias versiones rompe ese pipeline especifico y lo deja negro solido en vez de brillar (bug
-     *  conocido, no es exclusivo de este mod). entityTranslucentEmissive pasa por el pipeline normal
-     *  de renderizado de entidades (con blending real, respeta el degrade de la textura) forzando luz
-     *  maxima, que es mucho mas compatible. */
-    private void renderCore(PoseStack poseStack, MultiBufferSource buffer, float ageInTicks) {
-        float pulse = 0.85F + 0.15F * (float) Math.sin(ageInTicks * 0.1F);
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(CORE_TEXTURE));
-        poseStack.pushPose();
-        this.getParentModel().body.translateAndRotate(poseStack);
-        poseStack.scale(pulse, pulse, 1.0F);
-        this.core.render(poseStack, consumer, 0xF000F0, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
-    }
-
     /** true si el jugador ya desbloqueo TODOS los nodos del arbol de su clase actual. */
     private static boolean treeMaxed() {
         var cls = ClientSkillData.playerClass();
@@ -230,23 +225,20 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         return nodes.stream().allMatch(node -> unlocked.contains(node.storageKey()));
     }
 
-    /** Engranajes girando en cada hombro y uno en la espalda; de madera hasta que el arbol de la clase
-     *  actual esta al maximo, ahi pasan a ser de metal (pedido de alejandr0). Misma tecnica EXACTA que
-     *  las alas del Angel (que sabemos que se ve): la posicion va horneada en el PartPose de cada hijo
-     *  (ver ModModelLayers#createGearsLayer), aca solo se gira cada uno y se dibuja la RAIZ una vez. */
-    private void renderGears(PoseStack poseStack, MultiBufferSource buffer, int packedLight, float ageInTicks) {
-        ResourceLocation texture = treeMaxed() ? GEARS_METAL_TEXTURE : GEARS_WOOD_TEXTURE;
-        // Mismo sentido en los 3 (antes el hombro derecho giraba al reves que el izquierdo: el efecto
-        // combinado de las dos direcciones opuestas daba la sensacion de que "se cerraban" hacia adentro).
+    /** Los engranajes de acero negro y el nucleo del pecho, con el neon prendido. Los de la espalda engranan: el chico gira al reves y mas rapido. */
+    private void renderGears(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player, float ageInTicks) {
         float spin = ageInTicks * 0.08F;
-        this.gears.getChild("left_gear").zRot = spin;
-        this.gears.getChild("right_gear").zRot = spin;
-        this.gears.getChild("back_gear").zRot = spin * 0.5F;
-
+        ToDoubleFunction<String> turns = bone -> switch (bone) {
+            case "hombro_der", "hombro_izq" -> spin;
+            case "espalda" -> spin * 0.6F;
+            case "espalda_chica" -> -spin * 0.9F;
+            default -> 0.0F;
+        };
         poseStack.pushPose();
         this.getParentModel().body.translateAndRotate(poseStack);
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(texture));
-        this.gears.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
+        poseStack.scale(-1.0F, -1.0F, 1.0F); // el modelo viene con la y para arriba
+        GeoPart.render(GEARS, poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(GEARS_TEXTURE)), packedLight, turns);
+        GeoPart.render(GEARS, poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(GEARS_NEON)), LightTexture.FULL_BRIGHT, turns);
         poseStack.popPose();
     }
 

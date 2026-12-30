@@ -319,7 +319,7 @@ key_key.tcorigenes.activate_racial:key.keyboard.r
 key_key.tcorigenes.toggle_keres_shadows:key.keyboard.k
 key_key.tcorigenes.toggle_sweep:key.keyboard.j
 key_key.tcorigenes.impulsed_strike:key.keyboard.f
-key_key.tcorigenes.open_profile:key.keyboard.o
+
 key_key.tcorigenes.analyze:key.keyboard.f
 key_Inspect Key:key.keyboard.unknown
 key_key.controlflex.open_settings:key.keyboard.unknown

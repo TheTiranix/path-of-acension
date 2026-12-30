@@ -30,7 +30,7 @@ public final class TomeScreen extends Screen {
     private static final int PAGE_W = 146, PAGE_H = 186, MARGIN = 12, INNER = PAGE_W - MARGIN * 2;
     private static final int INK = 0xFF3A2A1C, FADED = 0xFF8A6F4E, PAPER = 0xFFEBDDBB, PAPER_DARK = 0xFFD8C69C, SLOT = 0x40785A36;
     private static final float SMALL = 0.8F;
-    private static final int COLUMNS = 6, ROWS = 7;
+    private static final int COLUMNS = 6, ROWS = 7, EXAMPLES = 4;
 
     /** Una hoja se dibuja con (g, x, y): la esquina de adentro del margen. */
     private interface Leaf {
@@ -38,20 +38,23 @@ public final class TomeScreen extends Screen {
     }
 
     private final String id;
+    /** Que libro del tomo es (item.TomeItem). El primero cuenta la historia; los demas van derecho a las recetas. */
+    private final int volume;
     private final boolean offhand;
     private final List<Leaf> leaves = new ArrayList<>();
     private int spread;
     private boolean read;
     private ItemStack pointed = ItemStack.EMPTY;
 
-    private TomeScreen(String id, boolean offhand) {
-        super(Component.translatable("item.tcorigenes.tomo_" + id));
+    private TomeScreen(String id, int volume, boolean offhand) {
+        super(volume == 0 ? Component.translatable("item.tcorigenes.tomo_" + id) : Component.translatable("pa.saber.libro", Component.translatable("item.tcorigenes.tomo_" + id), volume, Tomes.VOLUMES));
         this.id = id;
+        this.volume = volume;
         this.offhand = offhand;
     }
 
-    public static void open(String id, boolean offhand) {
-        Minecraft.getInstance().setScreen(new TomeScreen(id, offhand));
+    public static void open(String id, int volume, boolean offhand) {
+        Minecraft.getInstance().setScreen(new TomeScreen(id, volume, offhand));
     }
 
     @Override
@@ -62,12 +65,17 @@ public final class TomeScreen extends Screen {
             return;
         }
         leaves.add(this::cover);
-        for (int i = 0; i < tome.textos(); i++) {
+        boolean first = volume <= 1;
+        for (int i = 0; i < tome.textos() && first; i++) {
             Component text = Component.translatable("pa.tomo." + id + "." + i);
             leaves.add((g, x, y, mx, my) -> text(g, text, x, y + 4, INNER, INK));
         }
-        leaves.add((g, x, y, mx, my) -> scheme(g, tome, x, y, mx, my));
-        List<Item> shown = tome.recetas().stream().map(TomeScreen::item).filter(item -> item != Items.AIR && Ingredients.recipe(minecraft.level, item) != null).toList();
+        if (first) {
+            leaves.add((g, x, y, mx, my) -> scheme(g, tome, x, y, mx, my));
+        }
+        List<Item> all = Tomes.taughtBy(Tomes.name(id, volume));
+        // en los libros sueltos los ejemplos son de los suyos
+        List<Item> shown = (volume == 0 ? tome.recetas().stream().map(TomeScreen::item) : all.stream()).filter(item -> item != Items.AIR && Ingredients.recipe(minecraft.level, item) != null).limit(EXAMPLES).toList();
         for (int i = 0; i < shown.size(); i += 2) {
             List<Item> pair = shown.subList(i, Math.min(i + 2, shown.size()));
             leaves.add((g, x, y, mx, my) -> {
@@ -76,7 +84,6 @@ public final class TomeScreen extends Screen {
                 }
             });
         }
-        List<Item> all = Tomes.taughtBy(id);
         for (int i = 0; i < all.size(); i += COLUMNS * ROWS) {
             List<Item> part = all.subList(i, Math.min(i + COLUMNS * ROWS, all.size()));
             leaves.add((g, x, y, mx, my) -> index(g, part, all.size(), x, y, mx, my));

@@ -56,6 +56,7 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> ELEMENT_ABSORB = ATTRIBUTES.register(
             "element_absorb", () -> new RangedAttribute("attribute.name.elementaldamage.element_absorb", 0.0, 0.0, 1.0).setSyncable(true));
 
+
     public static final RegistryObject<Attribute> CRIT_CHANCE = ATTRIBUTES.register(
             "crit_chance", () -> new RangedAttribute("attribute.name.elementaldamage.crit_chance", 0.0, 0.0, 1.0).setSyncable(true));
 

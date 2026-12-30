@@ -109,7 +109,7 @@ public final class OriginInfo {
             case DEMONIO -> {
                 l.add(plus(Tr.s("Inmune al fuego, la lava y el magma.")));
                 l.add(plus(Tr.s("+5% de daño y +15% de resistencia al fuego elemental.")));
-                l.add(plus(Tr.s("Cada golpe suma 10% de daño de fuego.")));
+                l.add(plus(Tr.s("Cada golpe y cada proyectil suman 10% de daño de fuego.")));
                 l.add(plus(Tr.s("7% de la armadura enemiga se ignora.")));
                 l.add(plus(Tr.s("El calor extremo no lo afecta.")));
                 l.add(note(Tr.s("Habilidad racial (J): onda de fuego de 7 bloques. Hace 4 de daño de fuego, más 0,8 por nivel. Recarga: 45 s.")));
@@ -119,14 +119,14 @@ public final class OriginInfo {
             case ANGEL -> {
                 l.add(plus(Tr.s("No recibe daño por caída y planea al caer.")));
                 l.add(plus(Tr.s("+10% de resistencia a la luz.")));
-                l.add(plus(Tr.s("Cada golpe suma 10% de daño de luz.")));
+                l.add(plus(Tr.s("Cada golpe y cada proyectil suman 10% de daño de luz.")));
                 l.add(note(Tr.s("Habilidad racial (J): impulso con las alas que lo eleva y lo deja caer despacio. Recarga: 20 s.")));
                 l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de luz.")));
                 l.add(note(Tr.s("Alas visibles en el personaje.")));
             }
             case SIERVO_DE_LA_LUNA -> {
                 l.add(plus(Tr.s("+10% de resistencia lunar.")));
-                l.add(plus(Tr.s("Bajo la luna (de noche y a cielo abierto): +10% de daño, +5% de velocidad de ataque y de carga, visión nocturna, regeneración de 3% de vida por segundo y 10% de daño lunar extra.")));
+                l.add(plus(Tr.s("Bajo la luna (de noche y a cielo abierto): +10% de daño, de poder de hechizos y de daño de proyectiles, +5% de velocidad de ataque y de carga, visión nocturna, regeneración de 3% de vida por segundo y 10% de daño lunar extra, también con proyectiles.")));
                 l.add(plus(Tr.s("Puede guardar energía lunar en un colgante.")));
                 l.add(note(Tr.s("Habilidad racial (J): sujeta 3 s a una criatura de su nivel o menor y la vuelve su sirviente. Puede tener 1, y 1 más cada 10 niveles. No sirve con jefes. Recarga: 30 s.")));
                 l.add(note(Tr.s("Click derecho con la mano vacía en un sirviente: seguir, quedarse o atacar.")));
@@ -137,8 +137,8 @@ public final class OriginInfo {
             }
             case ENDER_WARRIOR -> {
                 l.add(plus(Tr.s("+10% de vida, +15% de resistencia al retroceso, +10% de resistencia ender.")));
-                l.add(plus(Tr.s("+20% de esquive de flechas y +10% de alcance de ataque.")));
-                l.add(plus(Tr.s("Es 0.5 bloques más alto. 5% de su daño se convierte en ender.")));
+                l.add(plus(Tr.s("+20% de esquive de proyectiles: al esquivar uno aparece unos bloques al costado o más atrás. +10% de alcance de ataque.")));
+                l.add(plus(Tr.s("Es 0.5 bloques más alto. 5% de su daño se convierte en ender, también el de sus proyectiles.")));
                 l.add(plus(Tr.s("Habilidad racial (J): teletransporte de 20 bloques hacia donde miras. Recarga: 4 min.")));
                 l.add(plus(Tr.s("Los Endermans no se enfurecen al mirarlos.")));
                 l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el ender.")));
@@ -160,34 +160,36 @@ public final class OriginInfo {
             case STONE_GIANT -> {
                 l.add(plus(Tr.s("+20% de vida.")));
                 l.add(plus(Tr.s("Recibe 5% menos de todo el daño.")));
-                l.add(plus(Tr.s("25% más alto y ancho. 10% de su daño se convierte en tierra.")));
+                l.add(plus(Tr.s("25% más alto y ancho. 10% de su daño se convierte en tierra, también el de sus proyectiles.")));
                 l.add(note(Tr.s("Habilidad racial (J): levanta el bloque que tiene enfrente y, al usarla otra vez, lo lanza. Recarga: 15 s.")));
                 l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de tierra.")));
                 l.add(minus(Tr.s("-10% de velocidad de movimiento, de ataque y de carga.")));
             }
             case RATA -> {
-                l.add(plus(Tr.s("+10% de velocidad de ataque. El 20% de su daño se convierte en natural.")));
+                l.add(plus(Tr.s("+10% de velocidad de ataque. El 20% de su daño se convierte en natural, también el de sus proyectiles.")));
                 l.add(plus(Tr.s("Inmune al veneno, al Wither y al hambre de la comida podrida.")));
-                l.add(plus(Tr.s("Mide un bloque y es muy flaca: entra por cualquier agujero.")));
+                l.add(plus(Tr.s("Mide un bloque y es muy flaca: entra por cualquier agujero. Trepa 50% más rápido, se arrastra 300% más rápido, agachada pierde 40% de velocidad en vez de 70% y recibe 40% menos daño por caída.")));
                 l.add(plus(Tr.s("Le da 65% menos hambre y sed, y tiene el doble de estamina.")));
                 l.add(plus(Tr.s("+10 de sigilo, y el que gana después le rinde 50% más, hasta 200 (las demás razas, hasta 100). La ven desde 20% menos lejos.")));
                 l.add(plus(Tr.s("Frena una alarma con 2 aciertos en vez de 3, y los guardias tardan 30% más en sospechar.")));
                 l.add(minus(Tr.s("-60% de vida, -20% de daño y -20% de alcance.")));
+                l.add(minus(Tr.s("Los carnívoros grandes (tigres, osos, cocodrilos) la ven como presa y la atacan.")));
                 l.add(minus(Tr.s("Su fuerza llega a 50, como la de un Ritualista: no puede con armas ni armaduras pesadas.")));
                 l.add(minus(Tr.s("En los reinos le tienen desconfianza: no la atacan por eso, pero hasta que se la gane ni la curan ni la defienden de los monstruos.")));
             }
             case AUTOMATA -> {
-                l.add(plus(Tr.s("+14% de vida, +10% de daño.")));
-                l.add(plus(Tr.s("Pica 15% más rápido.")));
-                l.add(plus(Tr.s("+25% de resistencia a tierra y aire. 10% de su daño se convierte en aire.")));
-                l.add(plus(Tr.s("Habilidad racial (J, recarga 60 s): 20 s de +50% de daño de aire y -35% de velocidad.")));
-                l.add(plus(Tr.s("Con la habilidad activa, 50% de sus golpes lanzan al enemigo por el aire (daño de caída y 1 s paralizado).")));
-                l.add(plus(Tr.s("La armadura de Create y Mekanism le da mucha más protección que a cualquier otra raza.")));
-                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de aire.")));
+                l.add(plus(Tr.s("+10% de vida, +10% de daño.")));
+                l.add(note(Tr.s("No tiene hambre, sed ni cansancio: anda con una batería (la barra debajo de la vida). Se recarga con carbón o algo mejor (click derecho) o con agua electronizada: F mirando agua la electroniza, F otra vez y la toma. Vacía, no corre y va 40% más lento.")));
+                l.add(plus(Tr.s("Rompe cualquier bloque 25% más rápido, y 30% más todavía con la Meka-Tool.")));
+                l.add(plus(Tr.s("+25% de resistencia a tierra y aire. Cada golpe y cada proyectil suman 10% de daño de aire y 10% de daño eléctrico: arranca con dos elementos.")));
+                l.add(plus(Tr.s("Habilidad racial (J, recarga 60 s, gasta batería): 20 s de +50% de su daño de aire y eléctrico y -35% de velocidad. Se cubre de rayos y electrocuta a los enemigos que tenga cerca.")));
+                l.add(plus(Tr.s("Con la habilidad activa cada golpe electrocuta, y la mitad lanza al enemigo por el aire (daño de caída y 1 s paralizado).")));
+                l.add(plus(Tr.s("El MekaSuit lo protege 50% más. Con el arco eléctrico y el desensamblador atómico hace 25% más de daño y tensa y golpea 25% más rápido.")));
+                l.add(note(Tr.s("El único daño elemental de armas y armaduras que le funciona es el de aire y el eléctrico.")));
                 l.add(plus(Tr.s("Empieza con mucho favor de Deiros: es su sirviente.")));
-                l.add(minus(Tr.s("-8% de velocidad. -40% de resistencia a fuego y agua elemental.")));
+                l.add(minus(Tr.s("-10% de velocidad. -40% de resistencia a fuego y agua elemental.")));
                 l.add(minus(Tr.s("Prohibido usar magia: poder de hechizo en 0.")));
-                l.add(note(Tr.s("25% más alto y ancho, con engranajes en los hombros (metal con el árbol al máximo).")));
+                l.add(note(Tr.s("25% más alto y ancho, de color gris, con engranajes negros con luces de neón.")));
             }
         }
         return l;

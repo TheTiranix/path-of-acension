@@ -176,14 +176,14 @@ public class RaceAttributeManager {
                 add(player, toApply, drawSpeed, DRAW_SPEED_MODIFIER_ID, "Gigante Rocoso Draw Speed", -0.10, AttributeModifier.Operation.ADDITION);
             }
             case AUTOMATA -> {
-                // Hibrido tanque/daño (ninguno de los dos puro): +14% vida, +10% daño, -8% velocidad
+                // Hibrido tanque/daño (ninguno de los dos puro): +10% vida, +10% daño, -10% velocidad
                 // base (aparte de la penalizacion de la habilidad, que es propia y aparte, ver
                 // AutomataOverload). Afinidad tierra/aire (+25% resistencia) y debilidad marcada a
                 // fuego/agua (-40%, toma mas daño). Prohibido usar magia: el poder de hechizo de Iron's
                 // Spellbooks queda en 0 (Ars Nouveau no tiene un atributo equivalente para anular).
-                add(player, toApply, health, HEALTH_MODIFIER_ID, "Autómata Health", 0.14, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, health, HEALTH_MODIFIER_ID, "Autómata Health", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, attackDamage, ATTACK_DAMAGE_MODIFIER_ID, "Autómata Damage", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                add(player, toApply, speed, SPEED_MODIFIER_ID, "Autómata Slowness", -0.08, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                add(player, toApply, speed, SPEED_MODIFIER_ID, "Autómata Slowness", -0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, resistEarth, RESIST_EARTH_MODIFIER_ID, "Autómata Earth Affinity", 0.25, AttributeModifier.Operation.ADDITION);
                 add(player, toApply, resistAir, RESIST_AIR_MODIFIER_ID, "Autómata Air Affinity", 0.25, AttributeModifier.Operation.ADDITION);
                 add(player, toApply, resistFire, RESIST_FIRE_MODIFIER_ID, "Autómata Fire Weakness", -0.40, AttributeModifier.Operation.ADDITION);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression.client;
 
+import com.tcorigenes.tcorigenes.networking.packet.OpenProfilePacket;
 import com.tcorigenes.tcorigenes.client.BedScene;
 import com.tcorigenes.tcorigenes.core.Tr;
 import com.tcorigenes.tcorigenes.networking.Networking;
@@ -110,6 +111,9 @@ public class SkillTreeScreen extends Screen {
                 button -> Networking.sendToServer(new BuyPointPacket())).bounds(this.width - 176, 8, 168, 20).build());
         cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("pa.msg.c111e0ab9d"), button -> pending.clear())
                 .bounds(centerX + 5, y, 100, 20).build());
+        if (!inBed) {
+            this.addRenderableWidget(Button.builder(Component.translatable("pa.arbol.perfil"), button -> Networking.sendToServer(new OpenProfilePacket())).bounds(this.width - 176, 30, 168, 20).build());
+        }
         if (inBed) {
             this.addRenderableWidget(Button.builder(Component.translatable("pa.arbol.dormir"), button -> onClose()).bounds(this.width - 176, 52, 168, 20).build());
         }
@@ -327,6 +331,7 @@ public class SkillTreeScreen extends Screen {
         buyButton.setMessage(Component.translatable("pa.msg.d9957f3eac", price));
         buyButton.active = ClientSkillData.xp() >= price;
         g.drawCenteredString(this.font, Tr.s("Arrastrá para mover la página, rueda para zoom"), this.width / 2, 38, 0x888888);
+        g.drawCenteredString(this.font, Component.translatable("pa.arbol.al_dormir"), this.width / 2, 50, 0xFFB040);
 
         if (cls == PlayerClass.NINGUNA) {
             g.drawCenteredString(this.font, Tr.s("Elegí una clase para ver tu árbol de habilidades."), this.width / 2, this.height / 2, 0xAAAAAA);

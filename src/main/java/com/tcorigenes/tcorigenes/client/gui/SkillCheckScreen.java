@@ -39,6 +39,8 @@ public class SkillCheckScreen extends Screen {
     @Nullable
     private final Screen before;
     private final int rounds;
+    /** Esta amansando un animal, y no frenando una alarma. */
+    private final boolean animal;
     private final float zone;
     private final float speed;
     private final RandomSource random = RandomSource.create();
@@ -47,8 +49,9 @@ public class SkillCheckScreen extends Screen {
     private int done;
     private Boolean ended;
 
-    private SkillCheckScreen(float steadiness, int rounds, @Nullable Screen before) {
-        super(Component.translatable("pa.alarma.pulso"));
+    private SkillCheckScreen(float steadiness, int rounds, boolean animal, @Nullable Screen before) {
+        super(Component.translatable(animal ? "pa.montura.pulso" : "pa.alarma.pulso"));
+        this.animal = animal;
         this.before = before;
         this.rounds = rounds;
         zone = Mth.lerp(steadiness, NARROW, WIDE);
@@ -56,9 +59,9 @@ public class SkillCheckScreen extends Screen {
         next();
     }
 
-    public static void open(float steadiness, int rounds) {
+    public static void open(float steadiness, int rounds, boolean animal) {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new SkillCheckScreen(steadiness, rounds, mc.screen));
+        mc.setScreen(new SkillCheckScreen(steadiness, rounds, animal, mc.screen));
         play(SoundEvents.TRIPWIRE_CLICK_ON, 0.8F);
     }
 
@@ -96,7 +99,7 @@ public class SkillCheckScreen extends Screen {
             ended = stopped;
             start = Util.getMillis();
             play(stopped ? SoundEvents.PLAYER_LEVELUP : SoundEvents.ITEM_BREAK, stopped ? 1.4F : 0.6F);
-            Networking.sendToServer(new SkillCheckPacket(stopped ? 1.0F : 0.0F, 0));
+            Networking.sendToServer(new SkillCheckPacket(stopped ? 1.0F : 0.0F, 0, animal));
         }
     }
 
@@ -155,7 +158,7 @@ public class SkillCheckScreen extends Screen {
         }
         graphics.drawCenteredString(font, title, x, y - RADIUS - 34, 0xFFD4AF37);
         graphics.drawCenteredString(font, Component.translatable("pa.alarma.pulso.como"), x, y - RADIUS - 22, 0xFFB9AFA6);
-        graphics.drawCenteredString(font, ended == null ? done + "/" + rounds : Component.translatable(ended ? "pa.alarma.pulso.bien" : "pa.alarma.pulso.mal").getString(), x, y - 4, face);
+        graphics.drawCenteredString(font, ended == null ? done + "/" + rounds : Component.translatable(animal ? ended ? "pa.montura.bien" : "pa.montura.mal" : ended ? "pa.alarma.pulso.bien" : "pa.alarma.pulso.mal").getString(), x, y - 4, face);
     }
 
     /** Un pedazo de anillo, en grados desde arriba y en el sentido del reloj. */

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.gui;
 
+import com.tcorigenes.tcorigenes.favor.FavorManager;
+import com.tcorigenes.tcorigenes.progression.client.SkillTreeScreen;
 import com.tcorigenes.tcorigenes.client.ClientRaceData;
 import com.tcorigenes.tcorigenes.client.HudConfig;
 import com.tcorigenes.tcorigenes.core.Race;
@@ -22,14 +24,13 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Pantalla de perfil del personaje (personalizacion): pestaña "Perfil" con raza, clase, nivel de progresion, favor de cada dios y estadisticas
- * principales; pestaña "Interfaz" con las opciones de la barra de vida y la HUD (ver HudConfig). Se abre con la tecla del perfil (O por defecto).
+ * principales; pestaña "Interfaz" con las opciones de la barra de vida y la HUD (ver HudConfig). Se abre desde el arbol de habilidades (tecla H).
  */
 public class ProfileScreen extends Screen {
     private static final int WIDTH = 260;
     private static final int HEIGHT = 200;
     private static final int BORDER = 0xFF5A0A0A;
     private static final int BACKGROUND = 0xE6140808;
-    private static final int FAVOR_RANGE = 100;
 
     private final int tier;
     private final PlayerClass playerClass;
@@ -71,6 +72,7 @@ public class ProfileScreen extends Screen {
             interfaceTab = true;
             rebuildWidgets();
         }).bounds(x + 134, y + 24, 118, 16).build());
+        addRenderableWidget(Button.builder(Component.translatable("pa.perfil.arbol"), button -> SkillTreeScreen.open()).bounds(x + 8, y + HEIGHT + 6, 118, 16).build());
         if (interfaceTab) {
             customHudButton = addRenderableWidget(Button.builder(customHudLabel(), button -> {
                 HudConfig.toggle(HudConfig.CUSTOM_HUD);
@@ -196,7 +198,8 @@ public class ProfileScreen extends Screen {
             int barW = 130;
             g.fill(barX, line, barX + barW, line + 8, 0xFF2A1A1A);
             int mid = barX + barW / 2;
-            int len = Math.round(Mth.clamp(favor, -FAVOR_RANGE, FAVOR_RANGE) / (float) FAVOR_RANGE * (barW / 2));
+            // con raiz: de 0 a 100 se tiene que notar aunque el tope sea 10000
+            int len = Math.round(Math.signum(favor) * (float) Math.sqrt(Math.min(1.0F, Math.abs(favor) / (float) FavorManager.MOST)) * (barW / 2));
             g.fill(Math.min(mid, mid + len), line, Math.max(mid, mid + len), line + 8, godColor(deity));
             g.fill(mid, line - 1, mid + 1, line + 9, 0xFFFFFFFF);
             g.drawString(font, (favor > 0 ? "+" : "") + favor, barX + barW + 6, line, 0xFFCCCCCC, false);

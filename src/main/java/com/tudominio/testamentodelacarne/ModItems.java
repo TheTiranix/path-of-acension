@@ -7,6 +7,7 @@ import com.tudominio.testamentodelacarne.util.ModArmorMaterials;
 import com.tudominio.testamentodelacarne.util.ModTiers;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ArmorItem;
@@ -172,6 +173,20 @@ public class ModItems {
     public static final RegistryObject<Item> ESPADA_ANIMA_AUTOMATA_1 = anima("espada_anima_automata_", 1);
     public static final RegistryObject<Item> ESPADA_ANIMA_AUTOMATA_2 = anima("espada_anima_automata_", 2);
     public static final RegistryObject<Item> ESPADA_ANIMA_AUTOMATA_3 = anima("espada_anima_automata_", 3);
+
+    /** Las tres piezas sin pulir de cada arma de Celestisynth: de la empuñadura a la punta (tools/gen_celestial_parts.py). */
+    public static final List<RegistryObject<Item>> CELESTIAL_PARTS = Stream.of("aquaflora", "breezebreaker", "crescentia", "frostbound", "keres", "poltergeist", "rainfall_serenity", "solaris")
+            .flatMap(weapon -> Stream.of("lower", "middle", "upper").map(part -> ITEMS.<Item>register(weapon + "_" + part, () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE))))).toList();
+
+    public static final RegistryObject<Item> RUBY_HELMET = armor("ruby_helmet", ModArmorMaterials.RUBY, ArmorItem.Type.HELMET);
+    public static final RegistryObject<Item> RUBY_CHESTPLATE = armor("ruby_chestplate", ModArmorMaterials.RUBY, ArmorItem.Type.CHESTPLATE);
+    public static final RegistryObject<Item> RUBY_LEGGINGS = armor("ruby_leggings", ModArmorMaterials.RUBY, ArmorItem.Type.LEGGINGS);
+    public static final RegistryObject<Item> RUBY_BOOTS = armor("ruby_boots", ModArmorMaterials.RUBY, ArmorItem.Type.BOOTS);
+    public static final RegistryObject<Item> RUBY_SWORD = ITEMS.register("ruby_sword", () -> new SwordItem(ModTiers.RUBY_TIER, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> RUBY_PICKAXE = ITEMS.register("ruby_pickaxe", () -> new PickaxeItem(ModTiers.RUBY_TIER, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> RUBY_AXE = ITEMS.register("ruby_axe", () -> new AxeItem(ModTiers.RUBY_TIER, 5.0F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> RUBY_SHOVEL = ITEMS.register("ruby_shovel", () -> new ShovelItem(ModTiers.RUBY_TIER, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> RUBY_HOE = ITEMS.register("ruby_hoe", () -> new HoeItem(ModTiers.RUBY_TIER, -3, 0.0F, new Item.Properties()));
 
     public static final RegistryObject<Item> SAPPHIRE_HELMET = armor("sapphire_helmet", ModArmorMaterials.SAPPHIRE, ArmorItem.Type.HELMET);
     public static final RegistryObject<Item> SAPPHIRE_CHESTPLATE = armor("sapphire_chestplate", ModArmorMaterials.SAPPHIRE, ArmorItem.Type.CHESTPLATE);

@@ -10,12 +10,12 @@ public final class GodSizes {
 
     /** {ancho del hitbox, alto del hitbox, escala del modelo} por dios. */
     public static final Map<String, float[]> SIZES = Map.of(
-        "pater", new float[] {4.0F, 14.0F, 1.0F}, // modelo GeckoLib: ~17 bloques de alto con el eclipse
-        "luna", new float[] {3.6F, 7.6F, 1.55F},
-        "deiros", new float[] {6.0F, 20.0F, 1.0F}, // modelo GeckoLib: ~18 de ancho y ~22 de alto
-        "meidris", new float[] {6.0F, 7.0F, 1.00F},
-        "filis", new float[] {3.4F, 7.4F, 1.55F},
+        "pater", new float[] {3.2F, 9.2F, 1.0F}, // modelo GeckoLib: ~9 bloques de alto, 11 con los aros
+        "luna", new float[] {2.4F, 9.4F, 1.0F}, // modelo GeckoLib: ~9 de alto, flota
+        "deiros", new float[] {3.2F, 9.4F, 1.0F}, // modelo GeckoLib: ~10 de alto; el ojo de la ultima etapa tiene su propio tamaño (GodBossEntity)
+        "meidris", new float[] {2.2F, 9.0F, 1.0F}, // modelo GeckoLib: ~9 de alto
+        "filis", new float[] {2.6F, 9.2F, 1.0F}, // modelo GeckoLib: ~9 de alto
         "tempo", new float[] {4.5F, 7.4F, 1.60F},
-        "nythros", new float[] {4.0F, 13.0F, 1.0F} // modelo GeckoLib: ~20 de ancho con las alas y ~16 de alto
+        "nythros", new float[] {3.0F, 8.8F, 1.0F} // modelo GeckoLib: ~9 de alto y ~20 de ancho con las alas
     );
 }

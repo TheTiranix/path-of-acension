@@ -189,6 +189,11 @@ public final class Atlas {
     /** Agrega a out los cascos que empiezan cerca; false si falta averiguar alguno. */
     private boolean cores(int x, int z, int reach, boolean wait, List<KingdomPiece> out) {
         boolean missing = false;
+        for (KingdomPiece city : Founders.cities(level)) {
+            if (Math.max(Math.abs(city.center().getX() - x), Math.abs(city.center().getZ() - z)) <= reach) {
+                out.add(city);
+            }
+        }
         long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
         for (Grid grid : grids) {
             int step = grid.spread.spacing();
@@ -251,6 +256,9 @@ public final class Atlas {
     }
 
     private KingdomPiece find(StructureSet set, ChunkPos chunk) {
+        if (Founders.blocks(level.getChunkSource().getGenerator(), chunk)) {
+            return null;
+        }
         try {
             CompoundTag saved = level.getChunkSource().chunkMap.read(chunk).join().orElse(null);
             CompoundTag starts = saved == null ? null : saved.getCompound("structures").getCompound("starts");

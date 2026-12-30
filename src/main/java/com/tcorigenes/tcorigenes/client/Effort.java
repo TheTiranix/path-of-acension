@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.logging.LogUtils;
+import com.tcorigenes.tcorigenes.core.ImpulsedStrike;
 import java.lang.reflect.Method;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -14,11 +15,11 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * Pegar, picar y nadar rapido tambien gastan la estamina de ParCool. Correr a fondo gasta 40 por segundo; nadar rapido, lo mismo; picar, 3; y cada golpe que
- * acierta, 8. Por reflexion, como la barra (HudOverrides): ParCool puede no estar.
+ * acierta, 8; el impulsado, lo de cinco, acierte o no. Por reflexion, como la barra (HudOverrides): ParCool puede no estar.
  */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class Effort {
-    private static final int HIT = 8, SWIM = 2;
+    private static final int HIT = 8, IMPULSE = HIT * 5, SWIM = 2;
     private static Method staminaOf, consume, skillsOf, skill, isDoing;
     private static Class<?> fastSwim;
     private static boolean missing;
@@ -49,7 +50,14 @@ public final class Effort {
 
     /** Le llega cada golpe que acierta (TirePacket). */
     public static void hit() {
-        spend(HIT);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !ImpulsedStrike.isStriking(player)) { // el impulsado ya se cobro entero
+            spend(HIT);
+        }
+    }
+
+    static void impulse() {
+        spend(IMPULSE);
     }
 
     private static void spend(int amount) {

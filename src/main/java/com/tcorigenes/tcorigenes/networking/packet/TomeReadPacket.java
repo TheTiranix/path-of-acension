@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking.packet;
 
+import net.minecraft.world.item.ItemStack;
 import com.tcorigenes.tcorigenes.item.TomeItem;
 import com.tcorigenes.tcorigenes.knowledge.Knowledge;
 import java.util.function.Supplier;
@@ -21,8 +22,9 @@ public record TomeReadPacket(boolean offhand) {
 
     public void handle(Supplier<Context> supplier) {
         ServerPlayer player = supplier.get().getSender();
-        if (player != null && player.getItemInHand(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND).getItem() instanceof TomeItem tome) {
-            Knowledge.readTome(player, tome.id());
+        ItemStack held = player == null ? ItemStack.EMPTY : player.getItemInHand(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        if (held.getItem() instanceof TomeItem tome) {
+            Knowledge.readTome(player, tome.id(held), held.getHoverName());
         }
         supplier.get().setPacketHandled(true);
     }

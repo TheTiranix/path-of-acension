@@ -61,9 +61,6 @@ public final class Warnings {
         event.setCancellationResult(InteractionResult.SUCCESS);
         player.sendSystemMessage(Component.translatable("pa.cofre.prohibido", kingdom.getDisplayName()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
         player.sendSystemMessage(Component.translatable("pa.cofre.muerte").withStyle(ChatFormatting.RED));
-        if (chest.isSecret()) {
-            player.sendSystemMessage(Component.translatable("pa.cofre.raro").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
-        }
         player.sendSystemMessage(Component.translatable("pa.cofre.apagar").withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/cofres aviso no"))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("/cofres aviso no")))));

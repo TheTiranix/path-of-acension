@@ -28,6 +28,8 @@ public enum ModArmorMaterials implements ArmorMaterial {
     WINTRY(all(2500), new int[] {8, 15, 20, 8}, 5.0F, 15, SoundEvents.ARMOR_EQUIP_DIAMOND, "testamentodelacarne:wintry_ingot"),
     /** Protege lo mismo que la wintry. */
     NEON(all(2500), new int[] {8, 15, 20, 8}, 5.0F, 15, SoundEvents.ARMOR_EQUIP_DIAMOND, "testamentodelacarne:neon_ingot"),
+    /** Igual que la netherite (ver WeaponBalance); el set completo es de fuego (ver ArmorSetBonus y SetSpellPower). */
+    RUBY(new int[] {407, 592, 555, 481}, new int[] {3, 6, 8, 3}, 3.0F, 15, SoundEvents.ARMOR_EQUIP_NETHERITE, "valoria:ruby_gem"),
     /** Lo que completa el kimono inquietante de Alex's Mobs: el 70% de la fiery. */
     UNSETTLING(all(1500), new int[] {6, 11, 14, 6}, 2.0F, 15, SoundEvents.ARMOR_EQUIP_LEATHER, "alexsmobs:elastic_tendon"),
     /** Tunicas sagradas: proteccion exacta del diamante y durabilidad del dark metal; el set completo da poder de hechizos de luz (ver SetSpellPower). */

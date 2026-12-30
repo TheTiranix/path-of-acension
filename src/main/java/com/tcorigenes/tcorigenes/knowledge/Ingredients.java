@@ -29,6 +29,20 @@ public final class Ingredients {
         return all.filter(recipe -> !recipe.isSpecial() && recipe.getResultItem(level.registryAccess()).is(item)).findFirst().orElse(null);
     }
 
+    /** Los ingredientes de esa receta, sin repetir. */
+    public static List<Ingredient> distinct(Level level, Item item) {
+        Recipe<?> recipe = recipe(level, item);
+        Map<Item, Ingredient> parts = new LinkedHashMap<>();
+        if (recipe != null) {
+            for (Ingredient ingredient : recipe.getIngredients()) {
+                if (ingredient.getItems().length > 0) {
+                    parts.putIfAbsent(ingredient.getItems()[0].getItem(), ingredient);
+                }
+            }
+        }
+        return List.copyOf(parts.values());
+    }
+
     /** "3x Lingote de hierro", una linea por ingrediente. */
     public static List<Component> of(Level level, Item item) {
         Recipe<?> recipe = recipe(level, item);

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.util.RandomSource;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tcorigenes.tcorigenes.faction.ModStructureTypes;
@@ -80,8 +83,10 @@ public class KingdomStructure extends Structure {
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         int x = context.chunkPos().getMiddleBlockX();
         int z = context.chunkPos().getMiddleBlockZ();
-        int roll = context.random().nextInt(10);
-        int wanted = roll < 5 ? 2 : roll < 8 ? 1 : 0;
+        if (mode != Mode.CAVE && Founders.blocks(context.chunkGenerator(), context.chunkPos())) {
+            return Optional.empty();
+        }
+        int wanted = wanted(context.random());
         long seed = context.random().nextLong();
         // el bioma primero: es lo barato, y casi siempre es lo que descarta el lugar
         int y = mode == Mode.CAVE ? CAVE_FLOOR : height(context, x, z, Heightmap.Types.WORLD_SURFACE_WG);
@@ -100,6 +105,18 @@ public class KingdomStructure extends Structure {
             }
         }
         return Optional.empty();
+    }
+
+    /** De que tamaño va a querer ser la ciudad que empiece en ese chunk; si no entra, sale mas chica. */
+    static int wanted(long seed, ChunkPos chunk) {
+        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L)); // como Structure.GenerationContext
+        random.setLargeFeatureSeed(seed, chunk.x, chunk.z);
+        return wanted(random);
+    }
+
+    private static int wanted(RandomSource random) {
+        int roll = random.nextInt(10);
+        return roll < 5 ? 2 : roll < 8 ? 1 : 0;
     }
 
     private static Holder<Biome> biome(BiomeSource source, RandomState state, int x, int y, int z) {

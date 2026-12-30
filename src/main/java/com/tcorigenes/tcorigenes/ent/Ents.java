@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ent;
 
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.tags.BiomeTags;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -27,9 +31,10 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 /** En que arboles hay un ent dormido, y que los despierta. */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Ents {
-    /** Uno de cada tantos pedazos de mapa nuevos, si ahi hay un arbol que sirva. */
-    private static final int RARE = 45;
-    private static final int PER_SECOND = 4, WAITING = 200;
+    /** Uno de cada 25 arboles medianos: se mira uno de cada tres pedazos de mapa nuevos, y ahi son tres de cada 25. */
+    private static final int CHUNKS = 3;
+    private static final float TREES = CHUNKS / 25.0F;
+    private static final int PER_SECOND = 12, WAITING = 400;
     private static final Deque<ChunkPos> NEW = new ArrayDeque<>();
 
     private Ents() {
@@ -39,7 +44,7 @@ public final class Ents {
 
     @SubscribeEvent
     public static void onChunk(ChunkEvent.Load event) {
-        if (event.isNewChunk() && event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && level.random.nextInt(RARE) == 0) {
+        if (event.isNewChunk() && event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && level.random.nextInt(CHUNKS) == 0) {
             synchronized (NEW) {
                 NEW.add(event.getChunk().getPos());
             }
@@ -71,10 +76,14 @@ public final class Ents {
         }
     }
 
+    /** Solo en bosques y taigas. */
+    private static boolean isHome(ServerLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        return biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA);
+    }
+
     private static void settle(ServerLevel level, ChunkPos chunk) {
-        int start = level.random.nextInt(256);
-        for (int i = 0; i < 256; i++) { // todas las columnas, salteadas para que no gane siempre el arbol de la misma esquina
-            int column = start + i * 97 & 255;
+        for (int column = 0; column < 256; column++) {
             BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chunk.getBlockAt(column & 15, 0, column >> 4)).below();
             if (!level.getBlockState(at).is(BlockTags.LOGS)) {
                 continue;
@@ -82,16 +91,34 @@ public final class Ents {
             while (level.getBlockState(at).is(BlockTags.LOGS)) {
                 at = at.below();
             }
-            if (level.getBlockState(at).is(BlockTags.DIRT) && sleep(level, at.above())) {
-                return;
+            if (level.getBlockState(at).is(BlockTags.DIRT) && level.random.nextFloat() < TREES && isHome(level, at)) {
+                sleep(level, at.above());
             }
+        }
+    }
+
+    /** Hace crecer un arbol mediano ahi, de la madera del bioma: el que va a ser un ent puesto con un huevo o un comando. */
+    static void grow(ServerLevel level, BlockPos foot) {
+        var biome = level.getBiome(foot);
+        Block log = biome.is(BiomeTags.IS_TAIGA) ? Blocks.SPRUCE_LOG : biome.is(BiomeTags.IS_JUNGLE) ? Blocks.JUNGLE_LOG : biome.is(BiomeTags.IS_SAVANNA) ? Blocks.ACACIA_LOG : Blocks.OAK_LOG;
+        Block leaf = log == Blocks.SPRUCE_LOG ? Blocks.SPRUCE_LEAVES : log == Blocks.JUNGLE_LOG ? Blocks.JUNGLE_LEAVES : log == Blocks.ACACIA_LOG ? Blocks.ACACIA_LEAVES : Blocks.OAK_LEAVES;
+        int high = 6 + level.random.nextInt(2);
+        BlockState leaves = leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (BlockPos at : BlockPos.betweenClosed(foot.offset(-2, high - 3, -2), foot.offset(2, high + 1, 2))) {
+            int out = Math.abs(at.getX() - foot.getX()) + Math.abs(at.getZ() - foot.getZ()), up = at.getY() - foot.getY() - high;
+            if (out <= (up >= 0 ? 1 : up == -1 ? 2 : 3) && level.getBlockState(at).canBeReplaced()) {
+                level.setBlock(at, leaves, Block.UPDATE_CLIENTS);
+            }
+        }
+        for (int y = 0; y < high; y++) {
+            level.setBlock(foot.above(y), log.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
     /** Pone un ent dormido en el arbol que tiene ahi el pie. */
     public static boolean sleep(ServerLevel level, BlockPos foot) {
         List<BlockPos> tree = EntEntity.treeAt(level, foot);
-        EntEntity ent = tree == null ? null : ModEntityTypes.ENT.get().create(level);
+        EntEntity ent = tree == null ? null : ModEntityTypes.ENT_TREE.get().create(level);
         if (ent == null) {
             return false;
         }

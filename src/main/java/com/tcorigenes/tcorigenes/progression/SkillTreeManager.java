@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.progression;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.ChatFormatting;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadout;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
 import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
@@ -38,6 +40,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public final class SkillTreeManager {
     public static final String PACT_KEY = "tc_pact";
+    /** Los nodos que ya compro pero todavia no durmio: no dan nada hasta que se despierte. */
+    private static final String AWAKE = "pa_arbol_sin_dormir";
+
     /** Precio en XP del primer punto comprado; cada punto comprado suma PRICE_STEP al precio del siguiente. */
     public static final long PRICE_BASE = 100;
     public static final long PRICE_STEP = 10; // el arbol tiene el triple de nodos: el precio sube mas despacio para que el ultimo punto cueste parecido
@@ -86,6 +91,36 @@ public final class SkillTreeManager {
         return ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.fromNamespaceAndPath("attributeslib", "life_steal"));
     }
 
+    private static CompoundTag kept(Player player) {
+        CompoundTag kept = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        player.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        return kept;
+    }
+
+    private static boolean isWaiting(Player player, SkillNode node) {
+        return kept(player).getCompound(AWAKE).contains(node.id());
+    }
+
+    private static void waits(Player player, SkillNode node) {
+        CompoundTag waiting = kept(player).getCompound(AWAKE);
+        waiting.putBoolean(node.id(), true);
+        kept(player).put(AWAKE, waiting);
+    }
+
+    /** Durmio: lo que habia elegido empieza a valer. */
+    public static void sleptOn(ServerPlayer player) {
+        int fresh = kept(player).getCompound(AWAKE).size();
+        if (fresh > 0) {
+            kept(player).remove(AWAKE);
+            refresh(player);
+            player.sendSystemMessage(Component.translatable("pa.arbol.desperto", fresh).withStyle(ChatFormatting.GREEN));
+        }
+    }
+
+    private static void warn(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("pa.arbol.al_dormir").withStyle(ChatFormatting.GOLD));
+    }
+
     /** Reaplica todos los bonos del arbol/origen/pacto y manda el estado al cliente. */
     public static void refresh(ServerPlayer player) {
         grantAbilityOfUnlockedNodes(player);
@@ -98,7 +133,7 @@ public final class SkillTreeManager {
         PlayerClass cls = currentClass(player);
         player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY).ifPresent(loadout -> {
             for (SkillNode node : SkillTree.forClass(cls)) {
-                if (node.abilityId() != null && loadout.isUnlocked(node.storageKey())) {
+                if (node.abilityId() != null && loadout.isUnlocked(node.storageKey()) && !isWaiting(player, node)) {
                     loadout.unlockAbility(node.abilityId());
                 }
             }
@@ -138,7 +173,7 @@ public final class SkillTreeManager {
         PlayerClass cls = currentClass(player);
         Set<String> unlocked = unlockedNodes(player);
         for (SkillNode node : SkillTree.all()) {
-            if (node.playerClass() == cls && unlocked.contains(node.storageKey())) {
+            if (node.playerClass() == cls && unlocked.contains(node.storageKey()) && !isWaiting(player, node)) {
                 add(player, node.attribute().get(), node.modifierId(), "Arbol: " + node.title(), node.amount(), node.operation());
             }
         }
@@ -233,6 +268,7 @@ public final class SkillTreeManager {
                 unlocked.remove(id);
             }
             loadout.setSkillPoints(loadout.getSkillPoints() + refunded[0]);
+            kept(player).remove(AWAKE);
         });
         refresh(player);
         return refunded[0];
@@ -277,10 +313,9 @@ public final class SkillTreeManager {
             }
             loadout.setSkillPoints(loadout.getSkillPoints() - node.cost());
             loadout.unlockAbility(node.storageKey());
-            if (node.abilityId() != null) {
-                loadout.unlockAbility(node.abilityId());
-            }
+            waits(player, node);
             player.displayClientMessage(Component.translatable("pa.msg.1071f377bf", node.title()), true);
+            warn(player);
         });
         refresh(player);
     }
@@ -308,9 +343,7 @@ public final class SkillTreeManager {
                     }
                     loadout.setSkillPoints(loadout.getSkillPoints() - node.cost());
                     loadout.unlockAbility(node.storageKey());
-                    if (node.abilityId() != null) {
-                        loadout.unlockAbility(node.abilityId());
-                    }
+                    waits(player, node);
                     it.remove();
                     applied++;
                     progressed = true;
@@ -318,6 +351,7 @@ public final class SkillTreeManager {
             }
             if (applied > 0) {
                 player.displayClientMessage(Component.translatable("pa.msg.d48455ccb8", applied), true);
+                warn(player);
             }
             if (!pending.isEmpty()) {
                 player.displayClientMessage(Component.translatable("pa.msg.f3d48c6c04", pending.size()), true);

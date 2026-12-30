@@ -115,6 +115,9 @@ public final class SkillTree {
         // Fase 1: el Prisma Elemental (funcion del Prisma Convertidor sin llevar el item, ver ElementalRestriction#skillAbsorbElement)
         add(cls, key + "_prisma", new Perk("Prisma Elemental", () -> ModItems.PRISMA_CONVERTIDOR.get(),
                 () -> ModAttributes.ELEMENT_ABSORB.get(), Operation.ADDITION, 1.0), 0, 2.0, 0, 2, List.of(key + "_raiz"), null);
+        // al que no es ritualista, la magia le esta cerrada salvo por este nodo: un solo hechizo, siempre el mismo (compat.MagicRestrictions)
+        if (cls != PlayerClass.RITUALISTA_ARCANO) {
+        }
         String prevA = key + "_raiz";
         String prevB = key + "_raiz";
         for (int i = 0; i < NODES_PER_PATH; i++) {

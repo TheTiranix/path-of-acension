@@ -366,6 +366,10 @@ public class KingdomPiece extends StructurePiece {
             return Math.abs(x) > r || Math.abs(z) > r ? 127 : edge[(z + r) * (r * 2 + 1) + x + r];
         }
 
+        boolean isTemple(BlockPos in) {
+            return bp.wing(in.getX(), in.getY(), in.getZ()) == Blueprint.Wing.SACRED;
+        }
+
         /** Ahi hay ciudad, de esta parte o de otra. */
         boolean isCity(int x, int z) {
             return town != null ? town.isLand(x + cx, z + cz) : edge(x, z) == 0;
@@ -477,7 +481,7 @@ public class KingdomPiece extends StructurePiece {
 
     /** El bioma del centro, igual para todos los chunks de la ciudad, y que tan lejos esta del spawn. */
     String biome(WorldGenLevel level) {
-        return level.getBiome(hub).unwrapKey().map(key -> key.location().getPath()).orElse("") + RICH + Riches.at(level.getLevel(), hub.getX(), hub.getZ());
+        return level.getBiome(hub).unwrapKey().map(key -> key.location().getPath()).orElse("") + RICH + Riches.byDistance(level.getLevel(), hub.getX(), hub.getZ());
     }
 
     Plan plan(String biome) {

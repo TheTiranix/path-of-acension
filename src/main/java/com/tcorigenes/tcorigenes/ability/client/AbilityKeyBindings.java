@@ -6,7 +6,6 @@ import com.tcorigenes.tcorigenes.ability.network.ActivateAbilityPacket;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
 import com.tcorigenes.tcorigenes.client.HudConfig;
 import com.tcorigenes.tcorigenes.networking.Networking;
-import com.tcorigenes.tcorigenes.networking.packet.OpenProfilePacket;
 import com.tcorigenes.tcorigenes.networking.packet.ToggleKeresShadowsPacket;
 import com.tcorigenes.tcorigenes.progression.client.SkillTreeScreen;
 import net.minecraft.client.KeyMapping;
@@ -46,9 +45,6 @@ public class AbilityKeyBindings {
     public static final KeyMapping ANALYZE = new KeyMapping(
             "key.tcorigenes.analyze", KeyConflictContext.GUI, InputConstants.Type.KEYSYM, InputConstants.KEY_SEMICOLON, "key.categories.tcorigenes");
 
-    /** Abre la pantalla de perfil del personaje (raza, clase, progresion, favor y opciones de interfaz). */
-    public static final KeyMapping OPEN_PROFILE = new KeyMapping(
-            "key.tcorigenes.open_profile", InputConstants.Type.KEYSYM, InputConstants.KEY_O, "key.categories.tcorigenes");
 
     /** Se registra explicitamente en el bus del mod (ver TCOrigenes): asi las teclas siempre aparecen en Controles. */
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
@@ -58,7 +54,6 @@ public class AbilityKeyBindings {
         event.register(TOGGLE_KERES_SHADOWS);
         event.register(TOGGLE_SWEEP);
         event.register(IMPULSED_STRIKE);
-        event.register(OPEN_PROFILE);
         event.register(ANALYZE);
     }
 
@@ -69,12 +64,6 @@ public class AbilityKeyBindings {
         }
         while (ACTIVATE_ABILITY.consumeClick()) {
             Networking.sendToServer(new ActivateAbilityPacket());
-        }
-        while (OPEN_PROFILE.consumeClick()) {
-            var self = Minecraft.getInstance();
-            if (self.player != null && self.screen == null) {
-                Networking.sendToServer(new OpenProfilePacket());
-            }
         }
         while (OPEN_ABILITY_TREE.consumeClick()) {
             SkillTreeScreen.open();

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.client;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
@@ -83,11 +84,14 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
     @Override
     public void setupAnim(FactionNpcEntity npc, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch) {
         moving.forEach(ModelPart::resetPose);
+        root.resetPose();
         Kingdom.People people = npc.getPeople();
         horns.visible = tail.visible = people == Kingdom.People.DEMON;
         halo.visible = wingR.visible = wingL.visible = people == Kingdom.People.ANGEL;
         ears.visible = people == Kingdom.People.ELF;
         lids.visible = npc.isSleeping();
+        // la pollera del uniforme es mas ancha que un pantalon de armadura: se asomaba por encima
+        robeR.visible = robeL.visible = !npc.isGuard() || npc.getItemBySlot(EquipmentSlot.LEGS).isEmpty();
         int bust = npc.getUUID().hashCode() >>> 11 & 3; // 3: ninguna
         for (int i = 0; i < busts.size(); i++) {
             busts.get(i).visible = i == bust;
@@ -101,6 +105,8 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
             poseCivilian(npc, limbSwing, amount, breath, headYaw, headPitch);
             if (npc.isTreating()) {
                 poseTreating(age);
+            } else if (npc.pastime() != FactionNpcEntity.Pastime.NONE) {
+                posePastime(npc.pastime(), age);
             }
         }
 
@@ -124,6 +130,42 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
         armR.yRot = -0.28F + work * 0.12F;
         armL.yRot = 0.28F + work * 0.12F;
         foreR.xRot = foreL.xRot = -0.45F;
+    }
+
+    /** Rezando va de rodillas con las manos juntas; en la fogata estira las palmas, y en el atril se inclina a leer. */
+    private void posePastime(FactionNpcEntity.Pastime pastime, float age) {
+        float sway = Mth.sin(age * 0.05F) * 0.03F;
+        switch (pastime) {
+            case PRAY -> {
+                root.y += 5.6F;
+                legR.xRot = legL.xRot = robeR.xRot = robeL.xRot = -0.06F;
+                shinR.xRot = shinL.xRot = 1.5F;
+                torso.xRot = 0.1F + sway;
+                head.xRot = 0.42F + sway;
+                head.yRot = 0.0F;
+                armR.xRot = armL.xRot = -0.85F;
+                armR.yRot = -0.42F;
+                armL.yRot = 0.42F;
+                foreR.xRot = foreL.xRot = -1.05F;
+            }
+            case WARM -> {
+                armR.xRot = armL.xRot = -1.0F + sway * 2.0F;
+                armR.yRot = -0.12F;
+                armL.yRot = 0.12F;
+                foreR.xRot = foreL.xRot = -0.35F;
+                torso.xRot = 0.08F;
+            }
+            case READ -> {
+                torso.xRot = 0.14F;
+                head.xRot += 0.2F;
+                armR.xRot = -0.75F;
+                foreR.xRot = -0.75F + Math.max(0.0F, Mth.sin(age * 0.04F) - 0.9F) * 4.0F; // cada tanto da vuelta la hoja
+                armL.xRot = -0.7F;
+                foreL.xRot = -0.7F;
+            }
+            default -> {
+            }
+        }
     }
 
     private void poseCivilian(FactionNpcEntity npc, float limbSwing, float amount, float breath, float headYaw, float headPitch) {

@@ -11,7 +11,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Velocidad y nivel de minado de las herramientas (pedido de alejandr0), respecto del diamante (velocidad 8, nivel 3):
- * zafiro +3% y el mismo nivel; dark metal +10% y nivel 4; netherite y gravitite +15% y nivel 5; fiery y wintry +20% y nivel 6; arcane y
+ * zafiro +3% y el mismo nivel; dark metal +10% y nivel 4; netherite, gravitite, rubi y cobalto +15% y nivel 5; fiery y wintry +20% y nivel 6; arcane y
  * black steel, la velocidad del dracgium y nivel 7, como el. Los tiers propios (zafiro, dark metal, wintry) ya traen la velocidad exacta; la de los tiers de otros
  * mods (netherite, gravitite, fiery) no se puede cambiar en el tier, asi que se corrige al romper el bloque.
  */
@@ -49,7 +49,8 @@ public final class ToolBalance {
         if (s.startsWith("testamentodelacarne:dark_metal_")) {
             return new Stat(1.10, 4);
         }
-        if (s.startsWith("minecraft:netherite_") || s.startsWith("mekanismtools:netherite_") || s.startsWith("aether:gravitite_")) {
+        if (s.startsWith("minecraft:netherite_") || s.startsWith("mekanismtools:netherite_") || s.startsWith("aether:gravitite_")
+                || s.startsWith("testamentodelacarne:ruby_") || s.startsWith("valoria:cobalt_")) {
             return new Stat(1.15, 5);
         }
         if (s.startsWith("twilightforest:fiery_") || s.startsWith("testamentodelacarne:wintry_")) {

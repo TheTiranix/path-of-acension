@@ -3,6 +3,7 @@
 Escribe las paginas en saberes.json, los textos en los 8 idiomas, y las tapas y grabados. Uso: python tools/gen_tomos.py
 """
 import json, math, os, random
+import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src/main/resources')
@@ -225,12 +226,24 @@ def emblem(d, i, c, dark, s=1):
         E(5, 4, 11, 10); [P([(5 if q < 0 else 11, 5 + k * 1.6), (8 + q * (7.8 - k), 2.6 + k * 2.4), (8 + q * (6.4 - k), 5.6 + k * 2)], soft if k % 2 else c) for q in (-1, 1) for k in range(3)]; L([(8, 10.4), (8, 15.6)], 0.8); L([(5.6, 12.6), (10.4, 12.6)], 0.8); [L([(8 + 3.6 * math.cos(a), 7 + 3.6 * math.sin(a)), (8 + 5 * math.cos(a), 7 + 5 * math.sin(a))], 0.4) for a in (-2.2, -1.57, -0.94)]
 
 
+def lay(image, corners, size):
+    """Acuesta un dibujo cuadrado sobre las cuatro esquinas dadas (arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda)."""
+    w, h = image.size; rows = []; want = []
+    for (x, y), (u, v) in zip(corners, ((0, 0), (w, 0), (w, h), (0, h))):
+        rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]; want += [u, v]
+    return image.transform((size, size), Image.PERSPECTIVE, np.linalg.solve(np.array(rows, float), np.array(want, float)), Image.BICUBIC)
+
+
 def icon(i, t):
-    """El libro del inventario: tapa de cuero con el dibujo grabado."""
-    big = Image.new('RGBA', (128, 128)); d = ImageDraw.Draw(big); c, k = rgb(t['cover']), mix(rgb(t['cover']), (12, 8, 10), 0.6)
-    d.rounded_rectangle([18, 10, 110, 118], 6, fill=k); d.rectangle([26, 14, 112, 110], fill=(226, 214, 184)); [d.line([(28, y), (112, y)], fill=(188, 172, 140), width=2) for y in range(100, 112, 4)]
-    d.rounded_rectangle([18, 8, 106, 104], 5, fill=c, outline=k, width=4); d.rectangle([18, 8, 32, 104], fill=mix(c, (0, 0, 0), 0.3)); [d.rectangle([18, y, 32, y + 5], fill=mix(c, rgb(t['ink']), 0.5)) for y in (22, 84)]
-    e = Image.new('RGBA', (64, 64)); emblem(ImageDraw.Draw(e), i, rgb(t['ink']), k, 4); big.alpha_composite(e, (38, 24)); return big.resize((32, 32), Image.LANCZOS)
+    """El libro del inventario, acostado en diagonal como los de vanilla: la tapa con el dibujo grabado, el lomo adelante y el canto de las hojas a la derecha."""
+    c, k = rgb(t['cover']), mix(rgb(t['cover']), (12, 8, 10), 0.6); face = Image.new('RGBA', (96, 96), c); d = ImageDraw.Draw(face)
+    d.rectangle([0, 0, 95, 95], outline=mix(c, (255, 255, 255), 0.18), width=4); d.rectangle([0, 0, 13, 95], fill=mix(c, (0, 0, 0), 0.3)); [d.rectangle([0, y, 13, y + 6], fill=mix(c, rgb(t['ink']), 0.5)) for y in (14, 74)]
+    e = Image.new('RGBA', (64, 64)); emblem(ImageDraw.Draw(e), i, rgb(t['ink']), k, 4); face.alpha_composite(e, (24, 17))
+    left, top, right, low, deep = (6, 60), (62, 8), (122, 50), (66, 104), 16; down = lambda p: (p[0], p[1] + deep)
+    big = Image.new('RGBA', (128, 128)); d = ImageDraw.Draw(big); d.polygon([left, low, down(low), down(left)], fill=mix(c, (0, 0, 0), 0.38)); d.polygon([low, right, down(right), down(low)], fill=(226, 214, 184))
+    for n in (4, 8, 12): d.line([(low[0], low[1] + n), (right[0], right[1] + n)], fill=(184, 168, 136), width=2)
+    d.line([down(left), down(low), down(right)], fill=k, width=5); d.line([right, down(right)], fill=k, width=4)
+    big.alpha_composite(lay(face, (left, top, right, low), 128)); d.polygon([left, top, right, low], outline=k, width=3); return big.resize((32, 32), Image.LANCZOS)
 
 
 def engraving(i, t):

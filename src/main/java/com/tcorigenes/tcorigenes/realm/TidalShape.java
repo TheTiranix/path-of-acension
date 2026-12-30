@@ -29,6 +29,13 @@ public final class TidalShape extends Realm {
     private static final short FAN = own("lumen_fan[waterlogged=true]"), LURE = own("lure_stalk[waterlogged=true]"), WORMS = own("tube_worms[waterlogged=true]"), THORN = own("salt_thorn[waterlogged=false]");
     private static final short KELP = own("abyss_kelp[tip=false,waterlogged=true]"), KELP_TIP = own("abyss_kelp[tip=true,waterlogged=true]");
     private static final short WATER = id("water"), BLACKSTONE = id("blackstone"), SCULK = id("sculk"), FLESH = own("abyssal_flesh"), MAGMA = id("magma_block");
+    /** Lo que crece igual pero no brilla: casi todo, menos en el bioma de los fondos encendidos. */
+    private static final short[] DULL_REEF = {id("dead_tube_coral_block"), id("tube_coral_block"), id("dead_bubble_coral_block"), id("brain_coral_block")};
+    private static final short[] DULL_WEED = {id("tube_coral_fan[waterlogged=true]"), id("dead_brain_coral_fan[waterlogged=true]"), id("brain_coral[waterlogged=true]"), id("dead_horn_coral[waterlogged=true]"),
+            id("seagrass"), id("seagrass"), id("bubble_coral_fan[waterlogged=true]")};
+    /** De cada cien plantas, cuantas brillan afuera de ese bioma. */
+    private static final double LIT = 0.10;
+    private static final int GLOW = 8;
     private static final short BEDROCK = id("bedrock"), BLACK = id("black_concrete"), OBSIDIAN = id("obsidian"), TRUNK = id("polished_basalt[axis=y]"), LANTERN = id("soul_lantern[hanging=false]");
     private static final short CHEST = id("chest[facing=north]"), SPAR = id("stripped_warped_hyphae[axis=y]"), PLANK = id("warped_planks");
     private static final short BARNACLE = own("barnacle_stone"), SKIN = own("pale_skin"), VEINED = own("veined_flesh"), EYE = own("abyssal_eye"), FACE = own("drowned_face");
@@ -36,7 +43,7 @@ public final class TidalShape extends Realm {
     private static final short SOUL = id("soul_soil"), OSSEOUS = id("bone_block[axis=y]"), BASALT = id("basalt[axis=y]"), SMOOTH = id("smooth_basalt"), DEEPSLATE = id("deepslate[axis=y]");
 
     private TidalShape() {
-        super(0, 1071, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city", "tidal_forest", "tidal_columns", "tidal_flesh", "tidal_silence");
+        super(0, 1071, 240, 430, "tidal_ossuary", "tidal_reef", "tidal_trench", "tidal_city", "tidal_forest", "tidal_columns", "tidal_flesh", "tidal_silence", "tidal_glow");
     }
 
     @Override
@@ -76,6 +83,20 @@ public final class TidalShape extends Realm {
     private static double reef(double x, double z) {
         double stage = stage(x, z);
         return stage >= 1 ? 0 : (1 - cliff(stage)) * (1 - trench(x, z));
+    }
+
+    /** Los fondos encendidos: manchas de unos cientos de bloques donde todo lo que crece brilla. */
+    private static boolean isGlowing(double x, double z) {
+        return field(x, z, 430, 428) > 0.42 && zone(x, z) < COLUMNS;
+    }
+
+    private static boolean isLit(double x, double z, int s) {
+        return isGlowing(x, z) || rand(s, 900) < LIT;
+    }
+
+    /** Ese coral, o uno apagado. */
+    private static short coral(boolean lit, short bright, int s) {
+        return lit ? bright : DULL_REEF[(int) (rand(s, bright) * DULL_REEF.length)];
     }
 
     /** Donde esta la ciudad de esa celda, o null si no hay. */
@@ -185,7 +206,7 @@ public final class TidalShape extends Realm {
 
     @Override
     public int biome(int x, int y, int z) {
-        return town(x, z) > 0.5 ? 3 : trench(x, z) > 0.4 ? 2 : BIOME[zone(x, z)];
+        return town(x, z) > 0.5 ? 3 : trench(x, z) > 0.4 ? 2 : isGlowing(x, z) ? GLOW : BIOME[zone(x, z)];
     }
 
     @Override
@@ -223,6 +244,7 @@ public final class TidalShape extends Realm {
         spots(b.c, 34, 16, 431, (x, z, s) -> growth(b, x, z, s));
         spots(b.c, 5, 1, 432, (x, z, s) -> weed(b, x, z, s));
         isles(b);
+        spots(b.c, 230, 40, 433, (x, z, s) -> adrift(b, x, z, s));
         return b.c;
     }
 
@@ -547,6 +569,7 @@ public final class TidalShape extends Realm {
             return;
         }
         int zone = zone(x, z);
+        boolean lit = isLit(x, z, s);
         if (zone == SILENCE && trench(x, z) < 0.3) {
             return; // ahi no crece nada
         }
@@ -558,15 +581,16 @@ public final class TidalShape extends Realm {
             }
             return;
         }
-        if (reef < 0.3) {
+        if (reef < 0.3 && !isGlowing(x, z)) {
             if (pick < 0.30) {
-                branches(b, x, y, z, s, 0.75, pick < 0.12 ? LUMEN : GLOOM);
+                branches(b, x, y, z, s, 0.75, coral(lit, pick < 0.12 ? LUMEN : GLOOM, s));
             } else if (pick < 0.44) {
                 b.ball(x, y, z, 3 + 3 * rand(s, 5), 2 + 2.5 * rand(s, 6), 3 + 3 * rand(s, 7), (px, py, pz, depth) -> depth < 1 && noise(px / 3.0, pz / 3.0, 443) > 0.45 ? SCULK : STONE);
             }
             return;
         }
-        short main = noise(x / 90.0, z / 90.0, 444) > 0 ? LUMEN : GLOOM, other = main == LUMEN ? GLOOM : LUMEN;
+        boolean blue = noise(x / 90.0, z / 90.0, 444) > 0;
+        short main = coral(lit, blue ? LUMEN : GLOOM, s), other = coral(lit, blue ? GLOOM : LUMEN, s);
         if (pick < 0.34) {
             double h = 7 + 9 * rand(s, 5), r = 6 + 6 * rand(s, 6);
             b.limb(x, y - 2, z, 2.2, x + 1, y + h, z, 1.3, Brush.plain(STONE));
@@ -574,7 +598,7 @@ public final class TidalShape extends Realm {
                 double w = r * (1 - 0.27 * k), ty = y + h + 3.2 * k - 3, ox = 2.5 * Math.cos(k * 2.2 + s), oz = 2.5 * Math.sin(k * 2.2 + s);
                 b.ball(x + ox, ty, z + oz, w, 1.3, w, (px, py, pz, depth) -> py > ty ? main : STONE);
                 for (int q = 0; q < 5; q++) {
-                    b.set(x + ox + (w - 1.5) * Math.cos(q * 1.26), ty + 2, z + oz + (w - 1.5) * Math.sin(q * 1.26), FAN);
+                    b.set(x + ox + (w - 1.5) * Math.cos(q * 1.26), ty + 2, z + oz + (w - 1.5) * Math.sin(q * 1.26), lit ? FAN : DULL_WEED[(s >>> q & 7) % DULL_WEED.length]);
                 }
             }
         } else if (pick < 0.68) {
@@ -626,7 +650,7 @@ public final class TidalShape extends Realm {
             return;
         } else if (zone(x, z) >= MEAT && deep < 0.3) {
             return;
-        } else if (forest > 0.36 && deep < 0.3 && pick < 0.62) {
+        } else if (forest > 0.36 && deep < 0.3 && pick < 0.62 && !isGlowing(x, z)) {
             int h = (int) Math.min(SEA - 6 - y, 7 + (wood ? 95 : 26) * rand(s, 4) * ease(0.3, 0.8, forest));
             if (b.c.get(x, y + 1, z) != WATER) {
                 return;
@@ -638,8 +662,8 @@ public final class TidalShape extends Realm {
                 }
                 b.c.set(x, y + k, z, k == h ? KELP_TIP : KELP);
             }
-        } else if (reef > 0.4 ? pick < 0.42 : deep > 0.5 ? pick < 0.10 : pick < 0.045) {
-            plant(b, x, z, rand(s, 5) < 0.5 ? FAN : rand(s, 5) < 0.8 ? LURE : WORMS);
+        } else if (reef > 0.4 || isGlowing(x, z) ? pick < 0.42 : deep > 0.5 ? pick < 0.10 : pick < 0.045) {
+            plant(b, x, z, !isLit(x, z, s) ? DULL_WEED[(int) (rand(s, 6) * DULL_WEED.length)] : rand(s, 5) < 0.5 ? FAN : rand(s, 5) < 0.8 ? LURE : WORMS);
         }
     }
 
@@ -740,6 +764,44 @@ public final class TidalShape extends Realm {
     }
 
     // ---------------------------------------------------------------- las islas
+
+    /** Una isla que no llega a la superficie ni toca el fondo: queda suspendida en el agua, con su pradera arriba y la roca colgando abajo. */
+    private void adrift(Brush b, int x, int z, int s) {
+        double r = 9 + 15 * rand(s, 5), floor = 0;
+        for (int i = 0; i < 9; i++) {
+            floor = Math.max(floor, top(x + (i % 3 - 1) * r, z + (i / 3 - 1) * r));
+        }
+        double thick = 0.75 * r, room = SEA - 16 - floor - thick - 12;
+        if (rand(s, 3) > 0.55 || room < 6 || town(x, z) > 0) {
+            return;
+        }
+        double y = floor + thick + 12 + room * rand(s, 4);
+        boolean lit = isLit(x, z, s);
+        b.solid(x - r - 3, y - thick * 1.6, z - r - 3, x + r + 3, y + 3, z + r + 3, (px, py, pz) -> {
+            double far = Math.hypot(px - x, pz - z) / (r * (1 + 0.22 * noise(px / 9.0, pz / 9.0, 434))), up = py - y - 1.6 * noise(px / 11.0, pz / 11.0, 435);
+            double hang = thick * (1 - far * far) * (0.65 + 0.6 * Math.abs(noise(px / 4.5, pz / 4.5, 436))); // abajo, puntas de roca
+            return Math.max(up, Math.max(-up - hang, (far - 1) * r));
+        }, (px, py, pz, depth) -> py > y - 2.5 ? SILT : rock(px, py, pz, 0));
+        for (int i = 0; i < r * r * 0.9; i++) {
+            double a = rand(s, 100 + i) * 6.28, d = r * 0.9 * Math.sqrt(rand(s, 600 + i));
+            int px = (int) Math.floor(x + d * Math.cos(a)), pz = (int) Math.floor(z + d * Math.sin(a));
+            if (px < b.c.x0 || px >= b.c.x0 + 16 || pz < b.c.z0 || pz >= b.c.z0 + 16) {
+                continue;
+            }
+            for (int py = (int) y + 3; py > y - 4; py--) {
+                if (b.c.get(px, py, pz) == SILT && b.c.get(px, py + 1, pz) == WATER) {
+                    int high = i % 6 == 0 ? 3 + (int) (7 * rand(s, 1200 + i)) : 0;
+                    for (int k = 1; k <= high; k++) {
+                        b.c.set(px, py + k, pz, k == high ? KELP_TIP : KELP);
+                    }
+                    if (high == 0) {
+                        b.c.set(px, py + 1, pz, lit ? FAN : DULL_WEED[i % DULL_WEED.length]);
+                    }
+                    break;
+                }
+            }
+        }
+    }
 
     private void isles(Brush b) {
         for (int i = Math.floorDiv(b.c.x0 - 90, 560); i <= Math.floorDiv(b.c.x0 + 105, 560); i++) {

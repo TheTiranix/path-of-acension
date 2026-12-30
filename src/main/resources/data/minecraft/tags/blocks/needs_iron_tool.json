@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "tcorigenes:deepslate_sapphire_ore"
+    "tcorigenes:deepslate_sapphire_ore",
+    "tcorigenes:void_ruby_ore",
+    "tcorigenes:void_cobalt_ore",
+    "tcorigenes:cosmisium_ore"
   ]
 }

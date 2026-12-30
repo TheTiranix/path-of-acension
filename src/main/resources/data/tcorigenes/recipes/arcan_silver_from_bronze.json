@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    },
+    {
+      "item": "tcorigenes:arcan_bronze"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:arcan_silver"
+  }
+}

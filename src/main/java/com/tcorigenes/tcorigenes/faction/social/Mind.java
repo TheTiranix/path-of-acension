@@ -71,6 +71,14 @@ public final class Mind {
         int repeats;
         long giftDay;
         int giftToday;
+        /** Le dijo como se llama. */
+        boolean named;
+    }
+
+    /** Ese jugador ya sabe su nombre. */
+    boolean hasTold(Player player) {
+        Memory memory = memories.get(player.getUUID());
+        return memory != null && memory.named;
     }
 
     private final FactionNpcEntity npc;
@@ -128,12 +136,12 @@ public final class Mind {
 
     /** Como lo trata: lo que vivio con el, mas lo que se dice en el reino. */
     int attitude(Player player) {
-        return Mth.clamp(bond(player) + Reputation.get(player, npc.getKingdom()) / 2, -100, 100);
+        return Mth.clamp(bond(player) + Reputation.weight(player, npc.getKingdom()), -100, 100);
     }
 
-    /** A una rata humana no la ayudan hasta que se gane un poco de confianza: ni la curan ni le sacan un monstruo de encima. */
+    /** Al que le desconfian no lo ayudan: ni lo curan ni le sacan un monstruo de encima. A una rata humana, hasta que se gane un poco de confianza. */
     public boolean helps(Player player) {
-        return !RatRules.isRat(player) || attitude(player) >= TRUST;
+        return RatRules.isRat(player) ? attitude(player) >= TRUST : Reputation.get(player, npc.getKingdom()) > Reputation.DISTRUST;
     }
 
     public Personality personality() {
@@ -243,6 +251,11 @@ public final class Mind {
         return isAtPeace() && !npc.isArcher() && !npc.isBaby() && partner == null && !npc.isSleeping();
     }
 
+    /** Puede seguir atendiendo un puesto: con un cliente hablandole tambien. */
+    public boolean isAtWork() {
+        return npc.isAlive() && !npc.isPassenger() && npc.getTarget() == null && leader == null && !hasNews() && !isAlarmed();
+    }
+
     /** Nada lo apura: puede irse a dormir o a que lo curen. */
     public boolean isAtPeace() {
         return npc.isAlive() && !npc.isPassenger() && npc.getTarget() == null && leader == null && talker == null && !hasNews() && !isSurprised() && !isAlarmed();
@@ -301,6 +314,7 @@ public final class Mind {
         memory.when = now();
         memory.told = false;
         memory.bond = Mth.clamp(memory.bond + crime.bond, -100, 100);
+        Reputation.learned(player, npc, crime, memory.when);
         surprised = now();
         culprit = player.getUUID();
         abandon(player.getUUID());
@@ -315,6 +329,9 @@ public final class Mind {
             memory.when = when;
             memory.told = true;
             memory.bond = Mth.clamp(memory.bond + crime.bond / 2, -100, 100);
+            if (npc.level().getPlayerByUUID(player) instanceof ServerPlayer culprit) {
+                Reputation.learned(culprit, npc, crime, when);
+            }
         }
         abandon(player);
     }
@@ -373,7 +390,6 @@ public final class Mind {
             }
             if (guards && npc.level().getPlayerByUUID(id) instanceof ServerPlayer player) {
                 player.displayClientMessage(Component.translatable("pa.crimen.aviso", npc.getName()), true);
-                Reputation.report(player, npc.getKingdom(), memory.crime, memory.when);
             }
         });
     }
@@ -551,6 +567,7 @@ public final class Mind {
             tag.putInt("Rumors", m.rumors);
             tag.putInt("Favor", m.favor);
             tag.putLong("FavorDay", m.favorDay);
+            tag.putBoolean("Named", m.named);
             tag.putLong("FavorDone", m.favorDone);
             tag.putInt("Favors", m.favors);
             tag.putLong("TreatDay", m.treatDay);
@@ -599,6 +616,7 @@ public final class Mind {
                 m.rumors = tag.getInt("Rumors");
                 m.favor = tag.getInt("Favor");
                 m.favorDay = tag.getLong("FavorDay");
+                m.named = tag.getBoolean("Named");
                 m.favorDone = tag.getLong("FavorDone");
                 m.favors = tag.getInt("Favors");
                 m.treatDay = tag.getLong("TreatDay");

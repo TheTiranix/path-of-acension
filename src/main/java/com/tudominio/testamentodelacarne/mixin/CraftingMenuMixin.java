@@ -33,12 +33,14 @@ public abstract class CraftingMenuMixin {
             ResultContainer result, CallbackInfo ci) {
         // todo menu que no sea de nuestras mesas con nivel (mesa comun, grilla 2x2 del inventario, mesas de otros mods) es nivel 1
         CraftingGate.currentTier = menu instanceof CraftingTier tiered ? tiered.craftingTier() : 1;
+        CraftingGate.currentPlayer = player;
     }
 
     @Inject(method = "m_150546_", at = @At("RETURN"), remap = false, require = 0)
     private static void testamentodelacarne$tierEnd(AbstractContainerMenu menu, Level level, Player player, CraftingContainer container,
             ResultContainer result, CallbackInfo ci) {
         CraftingGate.currentTier = -1;
+        CraftingGate.currentPlayer = null;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -49,7 +51,7 @@ public abstract class CraftingMenuMixin {
         Optional<Recipe> found = manager.getRecipeFor(type, container, level);
         int tier = CraftingGate.currentTier;
         if (tier >= 0 && found.isPresent() && found.get() instanceof CraftingRecipe recipe
-                && CraftingGate.requiredTier(recipe, level.registryAccess()) > tier) {
+                && (CraftingGate.requiredTier(recipe, level.registryAccess()) > tier || !CraftingGate.allowedHere(recipe, CraftingGate.currentPlayer))) {
             return Optional.empty();
         }
         return found;

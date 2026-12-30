@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/realm/glow_cube",
+  "textures": {
+    "side": "tcorigenes:block/cosmisium_ore",
+    "end": "tcorigenes:block/cosmisium_ore",
+    "glow": "tcorigenes:block/cosmisium_ore_glow",
+    "glow_end": "tcorigenes:block/cosmisium_ore_glow"
+  }
+}

@@ -13,6 +13,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_abismo"
+    "item": "tcorigenes:tomo_abismo",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

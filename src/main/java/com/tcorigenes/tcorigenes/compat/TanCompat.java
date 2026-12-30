@@ -4,7 +4,13 @@ package com.tcorigenes.tcorigenes.compat;
 import com.tcorigenes.tcorigenes.core.ClimateImmunity;
 import com.tcorigenes.tcorigenes.core.ClimateTuning;
 import com.tcorigenes.tcorigenes.realm.AshenWeather;
+import com.tcorigenes.tcorigenes.realm.Realm;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.fml.ModList;
 import toughasnails.api.temperature.ITemperature;
 import toughasnails.api.temperature.TemperatureHelper;
@@ -14,7 +20,33 @@ import toughasnails.api.thirst.ThirstHelper;
 
 /** Unico lugar que toca clases de Tough As Nails, para que el mod no crashee si no esta instalado. */
 public final class TanCompat {
+    private static final ResourceKey<Level> MOON = realm("luna"), TIDAL = realm("tidal_ossuary");
+    /** De la superficie (0) al fondo de todo (1): desde donde el mar esta helado. */
+    private static final double TIDAL_ICE = 0.5;
+
     private TanCompat() {
+    }
+
+    private static ResourceKey<Level> realm(String name) {
+        return ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("tcorigenes", name));
+    }
+
+    private static double tidalDepth(Player player) {
+        int sea = Realm.of("tidal_ossuary").sea();
+        return Mth.clamp((sea - player.getY()) / (sea - player.level().getMinBuildHeight()), 0.0, 1.0);
+    }
+
+    /** Una vez por segundo en la Luna y en el mar negro: el frio cala mucho mas rapido que en el mundo comun, y mas rapido cuanto mas hondo. */
+    public static void freeze(Player player) {
+        boolean moon = player.level().dimension() == MOON;
+        if (!moon && player.level().dimension() != TIDAL) {
+            return;
+        }
+        ITemperature body = TemperatureHelper.getTemperatureData(player);
+        body.setChangeDelayTicks(Math.min(body.getChangeDelayTicks(), moon ? 60 : 200));
+        if (body.getLevel() == TemperatureLevel.ICY) {
+            body.setExtremityDelayTicks(Math.min(body.getExtremityDelayTicks(), moon ? 200 : (int) Mth.lerp(tidalDepth(player), 2400.0, 500.0)));
+        }
     }
 
     public static boolean isLoaded() {
@@ -35,6 +67,13 @@ public final class TanCompat {
                     return player.level().isDay() && open ? TemperatureLevel.WARM : TemperatureLevel.NEUTRAL;
                 }
                 result = player.level().isDay() ? open ? TemperatureLevel.HOT : TemperatureLevel.WARM : open ? TemperatureLevel.COLD : TemperatureLevel.NEUTRAL;
+            }
+            boolean moon = player.level().dimension() == MOON;
+            if (moon) { // el vacio: el frio mas grande que hay, y moverse no alcanza para entrar en calor
+                return ClimateTuning.warmth(player) >= 0.65 ? TemperatureLevel.COLD : TemperatureLevel.ICY;
+            }
+            if (player.level().dimension() == TIDAL) { // frio, y helado como la nieve en lo hondo
+                result = tidalDepth(player) < TIDAL_ICE ? TemperatureLevel.COLD : TemperatureLevel.ICY;
             }
             double exertion = ClimateTuning.exertion(player);
             if (exertion >= 0.09 && result.ordinal() < TemperatureLevel.HOT.ordinal() && !(desert && result == TemperatureLevel.COLD)) {

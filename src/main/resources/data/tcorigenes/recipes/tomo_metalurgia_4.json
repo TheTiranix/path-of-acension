@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_metalurgia_4"
+    "item": "tcorigenes:tomo_metalurgia_4",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

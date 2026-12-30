@@ -48,6 +48,13 @@ public class ModTiers {
                     ResourceLocation.fromNamespaceAndPath("testamentodelacarne", "wintry_ingot")))
     );
 
+    /** Herramientas de rubi: las de netherite (2031 usos, 15% mas rapidas que las de diamante), pero de la gema de Valoria. */
+    public static final ForgeTier RUBY_TIER = new ForgeTier(
+            4, 2031, 9.2F, 4.0F, 15, BlockTags.NEEDS_DIAMOND_TOOL,
+            () -> Ingredient.of(ForgeRegistries.ITEMS.getValue(
+                    ResourceLocation.fromNamespaceAndPath("valoria", "ruby_gem")))
+    );
+
     /** Pico de Dark Metal: un nivel por encima del diamante y al mismo nivel que el netherite (se registra entre el diamante y el
      *  netherite en TierSortingRegistry, ver TestamentoDeLaCarne#commonSetup), 10% mas rapido que el diamante (8.8). */
     public static final ForgeTier DARK_METAL_TIER = new ForgeTier(

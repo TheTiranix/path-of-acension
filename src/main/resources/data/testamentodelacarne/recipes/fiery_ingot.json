@@ -1,29 +1,24 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "testamentodelacarne:tier3_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "NONON",
+    "ONGNO",
+    "NONON",
+    "ONBNO",
+    "NONON"
+  ],
+  "key": {
+    "N": {
       "item": "minecraft:netherite_ingot"
     },
-    {
-      "item": "minecraft:netherite_ingot"
-    },
-    {
-      "item": "minecraft:netherite_ingot"
-    },
-    {
-      "item": "minecraft:netherite_ingot"
-    },
-    {
+    "O": {
       "item": "mekanism:ingot_osmium"
     },
-    {
-      "item": "mekanism:ingot_osmium"
-    },
-    {
+    "G": {
       "item": "alexscaves:occult_gem"
     },
-    [
+    "B": [
       {
         "item": "twilightforest:fiery_blood"
       },
@@ -31,9 +26,9 @@
         "item": "twilightforest:fiery_tears"
       }
     ]
-  ],
+  },
   "result": {
     "item": "twilightforest:fiery_ingot",
-    "count": 4
+    "count": 15
   }
 }

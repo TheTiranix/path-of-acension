@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_celestial"
+    "item": "tcorigenes:tomo_celestial",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "tcorigenes:arcan_cosmisium"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:arcan_diamond",
+    "count": 9
+  }
+}

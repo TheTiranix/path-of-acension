@@ -1,34 +1,29 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "testamentodelacarne:tier3_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "NONON",
+    "ONGNO",
+    "NONON",
+    "ONBNO",
+    "NONON"
+  ],
+  "key": {
+    "N": {
       "item": "testamentodelacarne:gravitite_ingot"
     },
-    {
-      "item": "testamentodelacarne:gravitite_ingot"
-    },
-    {
-      "item": "testamentodelacarne:gravitite_ingot"
-    },
-    {
-      "item": "testamentodelacarne:gravitite_ingot"
-    },
-    {
+    "O": {
       "item": "mekanism:ingot_osmium"
     },
-    {
-      "item": "mekanism:ingot_osmium"
-    },
-    {
+    "G": {
       "item": "alexscaves:sea_glass_shards"
     },
-    {
+    "B": {
       "item": "testamentodelacarne:wintry_essence"
     }
-  ],
+  },
   "result": {
     "item": "testamentodelacarne:wintry_ingot",
-    "count": 4
+    "count": 15
   }
 }

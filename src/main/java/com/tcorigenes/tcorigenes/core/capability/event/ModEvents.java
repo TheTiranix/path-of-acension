@@ -51,6 +51,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -70,6 +71,7 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -242,6 +244,23 @@ public class ModEvents {
         }
     }
 
+    private static final UUID MOON_POWER_ID = UUID.fromString("e8a2d7a8-8a2c-4b8a-9a2d-7a8a2d7a8a32");
+    /** El poder de los hechizos de Iron's y el daño de las flechas: GeneralDamageRules no los vuelve a contar. */
+    private static final List<String> MOON_POWERS = List.of("irons_spellbooks:spell_power", "attributeslib:arrow_damage");
+
+    private static void moonPower(Player player, boolean on) {
+        for (String name : MOON_POWERS) {
+            Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.parse(name));
+            AttributeInstance instance = attribute == null ? null : player.getAttribute(attribute);
+            if (instance != null && on != (instance.getModifier(MOON_POWER_ID) != null)) {
+                instance.removeModifier(MOON_POWER_ID);
+                if (on) {
+                    instance.addTransientModifier(new AttributeModifier(MOON_POWER_ID, "Luz de luna", 0.10, AttributeModifier.Operation.MULTIPLY_BASE));
+                }
+            }
+        }
+    }
+
     private static void handleSiervoDeLaLunaTick(Player player) {
         tickSiervoLunaSanity(player);
         AttributeInstance damageInstance = player.getAttribute(Attributes.ATTACK_DAMAGE);
@@ -258,6 +277,7 @@ public class ModEvents {
             // Se suman con el % de raza y clase (ver OriginBonuses).
             OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.10);
             OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.05);
+            moonPower(player, true);
 
             if (drawSpeedInstance != null && drawSpeedInstance.getModifier(LUNAR_DRAW_SPEED_ID) == null) {
                 drawSpeedInstance.addTransientModifier(new AttributeModifier(
@@ -284,6 +304,7 @@ public class ModEvents {
         } else {
             OriginBonuses.set(player, "moon", Attributes.ATTACK_DAMAGE, 0.0);
             OriginBonuses.set(player, "moon", Attributes.ATTACK_SPEED, 0.0);
+            moonPower(player, false);
             if (drawSpeedInstance != null) {
                 drawSpeedInstance.removeModifier(LUNAR_DRAW_SPEED_ID);
             }

@@ -23,41 +23,46 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Mesa de crafteo tier 3: grilla de 5x5. Resuelve primero las recetas de 5x5 (Tier3ShapedRecipe) y despues las de crafteo comun
- * (las de 3x3 caben en la grilla). La mesa celestial es la misma con nivel 4: tambien hace lo de Celestisynth (ver CraftingGate).
+ * (las de 3x3 caben en la grilla). La mesa celestial es la misma con nivel 4 y 9x9: tambien hace lo de Celestisynth (ver CraftingGate).
  */
 public class Tier3CraftingMenu extends AbstractContainerMenu implements CraftingTier {
-    public static final int GRID = 5;
+    public static final int GRID = 5, CELESTIAL_GRID = 9;
     public static final int RESULT_SLOT = 0;
     private static final int GRID_START = 1;
-    private static final int GRID_END = GRID_START + GRID * GRID;
-    private static final int INV_START = GRID_END;
-    private static final int INV_END = INV_START + 27;
-    private static final int HOTBAR_END = INV_END + 9;
 
-    private final CraftingContainer craftSlots = new TransientCraftingContainer(this, GRID, GRID);
+    private final CraftingContainer craftSlots;
     private final ResultContainer resultSlots = new ResultContainer();
     private final ContainerLevelAccess access;
     private final Player player;
     private final Block table;
     private final int tier;
+    /** Donde empieza el inventario en la lista de casillas, y donde la barra. */
+    private final int invStart, invEnd, hotbarEnd;
 
-    public Tier3CraftingMenu(int id, Inventory inventory) {
-        this(id, inventory, ContainerLevelAccess.NULL, null, 3);
+    /** El del cliente: solo sabe de que tamaño es la grilla. */
+    public Tier3CraftingMenu(int id, Inventory inventory, int tier) {
+        this(id, inventory, ContainerLevelAccess.NULL, null, tier);
     }
 
     public Tier3CraftingMenu(int id, Inventory inventory, ContainerLevelAccess access, Block table, int tier) {
-        super(ModCrafting.TIER3_MENU.get(), id);
+        super(tier == 4 ? ModCrafting.CELESTIAL_MENU.get() : ModCrafting.TIER3_MENU.get(), id);
+        int grid = tier == 4 ? CELESTIAL_GRID : GRID;
+        boolean wide = tier == 4; // la de 9x9 lleva el inventario al costado: abajo no entraba en la pantalla
+        this.craftSlots = new TransientCraftingContainer(this, grid, grid);
+        this.invStart = GRID_START + grid * grid;
+        this.invEnd = invStart + 27;
+        this.hotbarEnd = invEnd + 9;
         this.access = access;
         this.player = inventory.player;
         this.table = table;
         this.tier = tier;
-        this.addSlot(new ResultSlot(inventory.player, this.craftSlots, this.resultSlots, 0, 142, 56) {
+        this.addSlot(new ResultSlot(inventory.player, this.craftSlots, this.resultSlots, 0, wide ? 254 : 142, wide ? 44 : 56) {
             /** El de vanilla pregunta que se devuelve solo a las recetas comunes: con una de 5x5 no encontraba ninguna y devolvia los ingredientes. */
             @Override
             public void onTake(Player taker, ItemStack taken) {
                 this.checkTakeAchievements(taken);
                 CraftingRecipe recipe = find(taker.level());
-                NonNullList<ItemStack> left = recipe == null ? NonNullList.withSize(GRID * GRID, ItemStack.EMPTY) : recipe.getRemainingItems(craftSlots);
+                NonNullList<ItemStack> left = recipe == null ? NonNullList.withSize(craftSlots.getContainerSize(), ItemStack.EMPTY) : recipe.getRemainingItems(craftSlots);
                 for (int i = 0; i < left.size(); i++) {
                     craftSlots.removeItem(i, 1);
                     if (left.get(i).isEmpty()) {
@@ -71,18 +76,19 @@ public class Tier3CraftingMenu extends AbstractContainerMenu implements Crafting
                 }
             }
         });
-        for (int row = 0; row < GRID; row++) {
-            for (int col = 0; col < GRID; col++) {
-                this.addSlot(new Slot(this.craftSlots, col + row * GRID, 18 + col * 18, 20 + row * 18));
+        for (int row = 0; row < grid; row++) {
+            for (int col = 0; col < grid; col++) {
+                this.addSlot(new Slot(this.craftSlots, col + row * grid, (wide ? 8 : 18) + col * 18, 20 + row * 18));
             }
         }
+        int left = wide ? 182 : 8, top = wide ? 104 : 132;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18));
+                this.addSlot(new Slot(inventory, col + row * 9 + 9, left + col * 18, top + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(inventory, col, 8 + col * 18, 190));
+            this.addSlot(new Slot(inventory, col, left + col * 18, top + 58));
         }
     }
 
@@ -91,19 +97,46 @@ public class Tier3CraftingMenu extends AbstractContainerMenu implements Crafting
         return this.tier;
     }
 
+    /** El pedazo de la grilla que tiene algo; null si esta vacia. Con las 81 casillas cada receta se probaba en decenas de lugares y cada clic trababa el servidor. */
+    @Nullable
+    private CraftingContainer used() {
+        int size = this.craftSlots.getWidth(), left = size, top = size, right = -1, bottom = -1;
+        for (int i = 0; i < size * size; i++) {
+            if (!this.craftSlots.getItem(i).isEmpty()) {
+                left = Math.min(left, i % size);
+                right = Math.max(right, i % size);
+                top = Math.min(top, i / size);
+                bottom = Math.max(bottom, i / size);
+            }
+        }
+        if (right < 0) {
+            return null;
+        }
+        int width = right - left + 1, height = bottom - top + 1;
+        NonNullList<ItemStack> items = NonNullList.withSize(width * height, ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) {
+            items.set(i, this.craftSlots.getItem(left + i % width + (top + i / width) * size));
+        }
+        return new TransientCraftingContainer(this, width, height, items);
+    }
+
     /** La receta que hay puesta en la grilla, de las que esta mesa sabe hacer; null si ninguna. */
     @Nullable
     private CraftingRecipe find(Level level) {
+        CraftingContainer used = used();
+        if (used == null) {
+            return null;
+        }
         var manager = level.getRecipeManager();
-        var big = manager.getRecipeFor(ModCrafting.TIER3_TYPE.get(), this.craftSlots, level);
+        var big = manager.getRecipeFor(ModCrafting.TIER3_TYPE.get(), used, level);
         if (big.isPresent()) {
             return big.get();
         }
-        var common = manager.getRecipeFor(RecipeType.CRAFTING, this.craftSlots, level);
-        if (common.isPresent() && CraftingGate.requiredTier(common.get(), level.registryAccess()) <= this.tier) {
+        var common = manager.getRecipeFor(RecipeType.CRAFTING, used, level);
+        if (common.isPresent() && CraftingGate.requiredTier(common.get(), level.registryAccess()) <= this.tier && CraftingGate.allowedHere(common.get(), this.player)) {
             return common.get();
         }
-        return this.tier < 4 ? null : CraftingGate.starlit(manager, level.registryAccess()).stream().filter(r -> r.matches(this.craftSlots, level)).findFirst().orElse(null);
+        return this.tier < 4 ? null : CraftingGate.starlit(manager, level.registryAccess()).stream().filter(r -> r.matches(used, level)).findFirst().orElse(null);
     }
 
     @Override
@@ -148,21 +181,21 @@ public class Tier3CraftingMenu extends AbstractContainerMenu implements Crafting
             copy = stack.copy();
             if (index == RESULT_SLOT) {
                 this.access.execute((level, pos) -> stack.getItem().onCraftedBy(stack, level, player));
-                if (!this.moveItemStackTo(stack, INV_START, HOTBAR_END, true)) {
+                if (!this.moveItemStackTo(stack, invStart, hotbarEnd, true)) {
                     return ItemStack.EMPTY;
                 }
                 slot.onQuickCraft(stack, copy);
-            } else if (index >= INV_START && index < HOTBAR_END) {
-                if (!this.moveItemStackTo(stack, GRID_START, GRID_END, false)) {
-                    if (index < INV_END) {
-                        if (!this.moveItemStackTo(stack, INV_END, HOTBAR_END, false)) {
+            } else if (index >= invStart && index < hotbarEnd) {
+                if (!this.moveItemStackTo(stack, GRID_START, invStart, false)) {
+                    if (index < invEnd) {
+                        if (!this.moveItemStackTo(stack, invEnd, hotbarEnd, false)) {
                             return ItemStack.EMPTY;
                         }
-                    } else if (!this.moveItemStackTo(stack, INV_START, INV_END, false)) {
+                    } else if (!this.moveItemStackTo(stack, invStart, invEnd, false)) {
                         return ItemStack.EMPTY;
                     }
                 }
-            } else if (!this.moveItemStackTo(stack, INV_START, HOTBAR_END, false)) {
+            } else if (!this.moveItemStackTo(stack, invStart, hotbarEnd, false)) {
                 return ItemStack.EMPTY;
             }
             if (stack.isEmpty()) {

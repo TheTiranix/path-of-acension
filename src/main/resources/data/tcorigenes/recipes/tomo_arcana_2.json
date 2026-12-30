@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_arcana_2"
+    "item": "tcorigenes:tomo_arcana_2",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_ferrocarril"
+    "item": "tcorigenes:tomo_ferrocarril",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

@@ -15,7 +15,7 @@ public final class HeavenIsles {
     /** Semilla del mundo (ver MapUpdate). */
     public static volatile int seed;
     /** Distancia al trono desde donde empieza. */
-    static final double FROM = 1130;
+    static final double FROM = HeavenShape.END_R - 120;
     private static final int CELL = 158, SMALL = 58;
     private static final int MEADOW = 0, GROVE = 1, RUINS = 2, CRYSTAL = 3, GRAVES = 4, TEMPLE = 5, SPIRE = 6, RING = 7;
 

@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    },
+    {
+      "item": "tcorigenes:arcan_silver"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:arcan_gold"
+  }
+}

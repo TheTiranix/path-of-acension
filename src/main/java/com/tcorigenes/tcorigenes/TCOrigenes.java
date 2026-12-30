@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes;
 
+import java.util.stream.IntStream;
+import com.tcorigenes.tcorigenes.client.ResearchTableRenderer;
+import com.tcorigenes.tcorigenes.knowledge.Tomes;
+import com.tcorigenes.tcorigenes.item.TomeItem;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.AnimaSpiritEntity;
 import com.tcorigenes.tcorigenes.ability.client.AbilityHudOverlay;
@@ -24,6 +28,7 @@ import com.tcorigenes.tcorigenes.client.WeakPointRenderer;
 import com.tcorigenes.tcorigenes.client.WeaponWeightTooltip;
 import com.tcorigenes.tcorigenes.client.boss.GodBossRenderer;
 import com.tcorigenes.tcorigenes.client.boss.GodGeoRenderer;
+import com.tcorigenes.tcorigenes.client.boss.GodPropRenderer;
 import com.tcorigenes.tcorigenes.client.hell.AlargadoRenderer;
 import com.tcorigenes.tcorigenes.client.hell.BarcaRenderer;
 import com.tcorigenes.tcorigenes.client.hell.CaronteRenderer;
@@ -47,6 +52,7 @@ import com.tcorigenes.tcorigenes.faction.client.HeavyBoltRenderer;
 import com.tcorigenes.tcorigenes.faction.client.HeavyCrossbowRenderer;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.Riches;
+import com.tcorigenes.tcorigenes.heaven.ArchangelEntity;
 import com.tcorigenes.tcorigenes.heaven.HeavenChunkGenerator;
 import com.tcorigenes.tcorigenes.hell.AlectoEntity;
 import com.tcorigenes.tcorigenes.hell.AlmaEntity;
@@ -151,8 +157,10 @@ public class TCOrigenes {
         event.put(ModEntityTypes.ANIMA_SPIRIT.get(), AnimaSpiritEntity.createAttributes().build());
         event.put(ModEntityTypes.DAMAGE_DUMMY.get(), DamageDummyEntity.createAttributes().build());
         event.put(ModEntityTypes.ENT.get(), EntEntity.createAttributes().build());
+        event.put(ModEntityTypes.ENT_TREE.get(), EntEntity.createAttributes().build());
         event.put(ModEntityTypes.CARONTE.get(), CaronteEntity.createAttributes().build());
         event.put(ModEntityTypes.CERBERO.get(), CerberoEntity.createAttributes().build());
+        event.put(ModEntityTypes.ARCANGEL.get(), ArchangelEntity.createAttributes().build());
         event.put(ModEntityTypes.MINOS.get(), MinosEntity.createAttributes().build());
         event.put(ModEntityTypes.ALMA.get(), AlmaEntity.createAttributes().build());
         event.put(ModEntityTypes.MALEBRANCHE.get(), MalebrancheEntity.createAttributes().build());
@@ -168,6 +176,7 @@ public class TCOrigenes {
     private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.FACTION_NPC.get(), FactionNpcRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.PRIVATE_CHEST_ENTITY.get(), PrivateChestRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.RESEARCH_TABLE_ENTITY.get(), ResearchTableRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.HEAVY_CROSSBOW_ENTITY.get(), HeavyCrossbowRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.HEAVY_BOLT.get(), HeavyBoltRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.SPELL_BOLT.get(), NoopRenderer::new);
@@ -175,9 +184,11 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.ANIMA_SPIRIT.get(), AnimaSpiritRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.DAMAGE_DUMMY.get(), DamageDummyRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.ENT.get(), EntRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.ENT_TREE.get(), EntRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.CARONTE.get(), CaronteRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.BARCA_DE_CARONTE.get(), BarcaRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.CERBERO.get(), context -> new GuardianRenderer<>(context, "cerbero", 2.2F));
+        event.registerEntityRenderer(ModEntityTypes.ARCANGEL.get(), context -> new GuardianRenderer<>(context, "arcangel", 1.0F));
         event.registerEntityRenderer(ModEntityTypes.MINOS.get(), context -> new GuardianRenderer<>(context, "minos", 2.2F));
         event.registerEntityRenderer(ModEntityTypes.ALECTO.get(), context -> new GuardianRenderer<>(context, "alecto", 1.6F));
         event.registerEntityRenderer(ModEntityTypes.ALMA.get(), context -> new GuardianRenderer<>(context, "alma", 1.0F));
@@ -189,10 +200,11 @@ public class TCOrigenes {
         event.registerEntityRenderer(ModEntityTypes.METEOR.get(), MeteorRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AIR_SLASH.get(), AirSlashRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.AGARRE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.GOD_PROP.get(), GodPropRenderer::new);
         for (int i = 0; i < ModEntityTypes.GOD_NAMES.length; i++) {
             String god = ModEntityTypes.GOD_NAMES[i];
             if (GodBossEntity.usesGeoModel(god)) { // modelo y animaciones de Blockbench (GeckoLib)
-                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new GodGeoRenderer(context, god));
+                event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new GodGeoRenderer(context));
             } else {
                 event.registerEntityRenderer(ModEntityTypes.GODS.get(i).get(), context -> new GodBossRenderer(context, god));
             }
@@ -229,18 +241,27 @@ public class TCOrigenes {
             event.accept(ModItems.IMPROVISED_AXE);
             event.accept(ModItems.ORBE_DE_ORIGENES);
             RealmBlocks.ITEMS.forEach(item -> event.accept(item));
+            ModItems.ARCANS.forEach(coin -> event.accept(coin));
+            event.accept(ModBlocks.COSMISIUM_ORE_ITEM);
+            event.accept(ModItems.COSMISIUM_SHARD);
+            event.accept(ModItems.COSMISIUM);
+            event.accept(ModItems.ALARM_DETECTOR);
+            event.accept(ModBlocks.RESEARCH_TABLE_ITEM);
             event.accept(ModItems.RAW_BLACK_STEEL);
             event.accept(ModItems.RAW_DARK_METAL);
             RealmCreature.EGGS.values().forEach(egg -> event.accept(egg));
             event.accept(ModItems.HOMBRE_ALARGADO_EGG);
             event.accept(ModItems.DAMAGE_DUMMY_EGG);
             ModItems.GOD_EGGS.forEach(egg -> event.accept(egg));
-            ModItems.TOMES.forEach(tome -> event.accept(tome));
+            ModItems.EGGS.forEach(egg -> event.accept(egg));
+            ModItems.TOMES.forEach(tome -> IntStream.rangeClosed(1, Tomes.VOLUMES).forEach(volume -> event.accept(((TomeItem) tome.get()).stack(volume))));
             event.accept(ModItems.ANILLO_DE_PURIFICACION);
             event.accept(ModItems.BATERIA_LUNAR);
             event.accept(ModItems.VINCULO_DE_CARNE);
             event.accept(ModItems.ESCAFANDRA);
             event.accept(ModItems.MEMORIA_DEL_CIELO);
+            event.accept(ModItems.TWILIGHT_CRYSTAL);
+            event.accept(ModItems.IDOLO_PRIMIGENIO);
             event.accept(ModItems.BARCA_DE_CARONTE);
             event.accept(ModItems.COLMILLO_DE_CERBERO);
             event.accept(ModItems.MAZO_DE_MINOS);
@@ -259,6 +280,7 @@ public class TCOrigenes {
             ModBlocks.HEAVY_CROSSBOW_ITEMS.forEach(event::accept);
             event.accept(ModBlocks.DEEPSLATE_SAPPHIRE_ORE_ITEM);
             event.accept(ModBlocks.END_DARK_METAL_ORE_ITEM);
+            ModBlocks.VOID_ORES.forEach(event::accept);
         }
     }
 }

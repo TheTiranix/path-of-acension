@@ -13,6 +13,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_viajero"
+    "item": "tcorigenes:tomo_viajero",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

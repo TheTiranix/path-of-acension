@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.realm;
 
+import com.tcorigenes.tcorigenes.item.Arcan;
 import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
@@ -416,10 +417,7 @@ public final class War {
             int deed = battle.deeds.getOrDefault(player.getUUID(), 0) * (taken ? -1 : 1);
             if (deed > 0) {
                 Reputation.add(player, winner, Math.min(12, 4 + deed * 2));
-                ItemStack pay = new ItemStack(Items.EMERALD, Math.min(12, 3 + deed * 2));
-                if (!player.getInventory().add(pay)) {
-                    player.drop(pay, false);
-                }
+                Arcan.pay(player, Math.min(12, 3 + deed * 2) * 6);
                 player.sendSystemMessage(Component.translatable("pa.guerra.gracias", winner.getDisplayName()).withStyle(ChatFormatting.GREEN));
             }
         }
@@ -427,6 +425,11 @@ public final class War {
 
     public static boolean isFighting(FactionNpcEntity soldier) {
         return battle(soldier) != null;
+    }
+
+    /** Esta ayudando a ese reino a defender una avanzada: ya bajo a alguno de los que atacan. */
+    public static boolean isDefending(ServerPlayer player, Kingdom kingdom) {
+        return BATTLES.values().stream().anyMatch(one -> one.defender == kingdom && one.level == player.level() && one.deeds.getOrDefault(player.getUUID(), 0) > 0);
     }
 
     /** La batalla en la que esta peleando, o null. */

@@ -13,6 +13,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_botanica_1"
+    "item": "tcorigenes:tomo_botanica_1",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

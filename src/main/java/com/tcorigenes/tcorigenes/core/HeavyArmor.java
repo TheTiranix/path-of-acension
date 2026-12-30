@@ -25,7 +25,7 @@ public final class HeavyArmor {
             "minecraft:iron_", "minecraft:golden_", "minecraft:diamond_", "minecraft:netherite_",
             "aether:gravitite_", "aether:zanite_", "aether:valkyrie_", "aether:phoenix_", "aether:neptune_", "aether:obsidian_",
             "born_in_chaos_v1:dark_metal_armor_",
-            "testamentodelacarne:sapphire_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_",
+            "testamentodelacarne:sapphire_", "testamentodelacarne:ruby_", "valoria:cobalt_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_",
             "testamentodelacarne:diascite_", "testamentodelacarne:wrought_",
             "twilightforest:fiery_", "twilightforest:knightmetal_", "twilightforest:steeleaf_", "twilightforest:ironwood_", "twilightforest:phantom_",
             "iceandfire:dragonsteel_", "iceandfire:silver_metal_", "iceandfire:copper_metal_",

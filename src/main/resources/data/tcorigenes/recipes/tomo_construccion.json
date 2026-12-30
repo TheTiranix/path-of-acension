@@ -13,6 +13,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_construccion"
+    "item": "tcorigenes:tomo_construccion",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

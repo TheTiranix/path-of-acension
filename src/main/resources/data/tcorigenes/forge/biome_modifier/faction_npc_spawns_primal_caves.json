@@ -1,0 +1,18 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "alexscaves:primordial_caves",
+    "alexscaves:magnetic_caves",
+    "alexscaves:toxic_caves",
+    "alexscaves:forlorn_hollows",
+    "alexscaves:candy_cavity"
+  ],
+  "spawners": [
+    {
+      "type": "tcorigenes:faction_npc",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

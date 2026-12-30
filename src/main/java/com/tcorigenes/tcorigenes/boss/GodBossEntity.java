@@ -4,9 +4,21 @@ package com.tcorigenes.tcorigenes.boss;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.hell.MazoItem;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+
+import static java.util.Map.entry;
+
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -20,11 +32,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -34,11 +52,13 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -48,40 +68,63 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Los seis dioses como jefes (huevo de aparicion en el creativo): enormes (3 a 4 veces el jugador), vuelan, tienen barra de jefe y cada uno un
- * poder propio que usa cada pocos segundos: Pater lanza rayos, Deiros una lluvia de bolas de fuego, Meidris enreda con raices venenosas, Filis se
- * cura y marchita, Luna trae oscuridad y marchitamiento y Tempo se teletransporta y ciega. Deiros y Pater usan modelos de Blockbench con
- * animaciones (GeckoLib, ver GodGeoRenderer); los demas son de cubos (ver GodModelData).
+ * Los dioses como jefes (huevo de aparicion en el creativo): vuelan y tienen barra de jefe. Cada uno lleva su pelea, con etapas, en un GodFight, y usa modelos de Blockbench
+ * con animaciones (GeckoLib, ver GodGeoRenderer); en la ultima etapa son gigantes. Tempo todavia no: persigue, pega, se teletransporta al lado y ciega, y es de cubos
+ * (ver GodModelData).
  */
 public class GodBossEntity extends Monster implements GeoEntity {
-    private static final RawAnimation PATER_LEVITAR = RawAnimation.begin().thenLoop("animation.pater.levitar");
-    private static final RawAnimation PATER_VOLAR = RawAnimation.begin().thenLoop("animation.pater.volar");
-    private static final RawAnimation PATER_ATAQUE = RawAnimation.begin().thenPlay("animation.pater.ataque");
-    private static final RawAnimation DEIROS_IDLE = RawAnimation.begin().thenLoop("animation.deiros.idle");
-    private static final RawAnimation DEIROS_CERRAR_OJOS = RawAnimation.begin().thenPlayAndHold("animation.deiros.cerrar_ojos");
-    private static final RawAnimation DEIROS_ABRIR_OJOS = RawAnimation.begin().thenPlay("animation.deiros.abrir_ojos");
-    private static final RawAnimation DEIROS_ATAQUE = RawAnimation.begin().thenPlay("animation.deiros.ataque");
-
-    private static final RawAnimation NYTHROS_FLOTAR = RawAnimation.begin().thenLoop("animation.nythros.flotar");
-    private static final RawAnimation NYTHROS_ATAQUE = RawAnimation.begin().thenPlay("animation.nythros.ataque");
-    private static final RawAnimation NYTHROS_REVELAR = RawAnimation.begin().thenPlay("animation.nythros.revelar");
+    /** Lo que se ve de una pelea con etapas: cual va, la postura (una animacion del modelo de esa etapa) y hasta donde llega el rayo, desde los pies; cero si no hay. */
+    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> POSE = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Vector3f> BEAM = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.VECTOR3);
+    private static final String STAGE_KEY = "pa_etapa";
+    /** Los golpes de cada modelo: los dispara el servidor (play) y vuelve solo a la postura. */
+    private static final Map<String, String[]> ACTS = Map.ofEntries(
+            entry("deiros", new String[] {"tajo", "golpe", "garra", "orbe", "rugido"}), entry("deiros_final", new String[] {"rayo", "plumas", "espadazo", "grito"}),
+            entry("nythros", new String[] {"tajo", "lanzar", "golpe", "esfumar", "aparecer"}), entry("nythros_final", new String[] {"mirada", "latigazo", "devorar"}),
+            entry("pater", new String[] {"combo", "giro", "lluvia", "juicio"}), entry("pater_final", new String[] {"tijera", "lluvia", "supernova", "cometas"}),
+            entry("meidris", new String[] {"disparo", "lluvia", "raices", "golpe", "salto"}), entry("meidris_final", new String[] {"zarpazo", "raices", "flechazo", "hojas"}),
+            entry("luna", new String[] {"corte", "lanzar", "marea", "garras"}), entry("luna_final", new String[] {"zarpazo", "rayo", "lluvia", "medialunas"}),
+            entry("filis", new String[] {"palma", "lanzar", "manos", "curar"}), entry("filis_final", new String[] {"aplauso", "grito", "manos", "cardo", "ruedas"}));
+    private static final String FINAL = "_final";
+    /** La forma final de todos es absurdamente enorme: tantas veces el tamaño del modelo, unos 64 bloques de alto. */
+    private static final float GIANT = 4.0F;
+    /** Y se mueve a este ritmo: algo de ese tamaño a velocidad normal parece de juguete. */
+    private static final double PACE = 2.0 / 3.0;
+    private static final double SIGHT = 64.0, GIANT_SIGHT = 160.0;
+    /** Los que estan en algun mundo, del servidor o del cliente (ver addGiants). */
+    private static final List<GodBossEntity> PRESENT = new CopyOnWriteArrayList<>();
+    private static final Map<String, RawAnimation> POSES = new ConcurrentHashMap<>();
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent;
     private final String god;
     private int abilityCooldown = 100;
+    /** null en los que todavia no tienen pelea propia. Solo la usa el servidor. */
+    @Nullable
+    private final GodFight fight;
+    /** La muerte que no se discute (/kill): no la frenan las etapas. */
+    private boolean condemned;
 
     /** Dioses que se dibujan con GodGeoRenderer en vez del modelo de cubos. */
     public static boolean usesGeoModel(String god) {
-        return "deiros".equals(god) || "pater".equals(god) || "nythros".equals(god);
+        return !"tempo".equals(god);
     }
 
     public GodBossEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(type);
         this.god = key == null ? "pater" : key.getPath().replace("god_", "");
-        this.bossEvent = new ServerBossEvent(Component.translatable("entity.tcorigenes.god_" + this.god), colorOf(this.god),
-                BossEvent.BossBarOverlay.NOTCHED_10);
+        this.bossEvent = new ServerBossEvent(title(), colorOf(this.god), BossEvent.BossBarOverlay.NOTCHED_10);
+        this.fight = switch (this.god) {
+            case "deiros" -> new DeirosFight(this);
+            case "nythros" -> new NythrosFight(this);
+            case "pater" -> new PaterFight(this);
+            case "meidris" -> new MeidrisFight(this);
+            case "luna" -> new LunaFight(this);
+            case "filis" -> new FilisFight(this);
+            default -> null;
+        };
         this.moveControl = new FlyingMoveControl(this, 20, true);
         this.xpReward = 1000;
         this.setNoGravity(true);
@@ -103,6 +146,215 @@ public class GodBossEntity extends Monster implements GeoEntity {
         return this.god;
     }
 
+    // ------------------------------------------------------------------ las peleas con etapas
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(STAGE, 0);
+        this.entityData.define(POSE, "");
+        this.entityData.define(BEAM, new Vector3f());
+    }
+
+    public int stage() {
+        return this.entityData.get(STAGE);
+    }
+
+    void stage(int stage) {
+        this.entityData.set(STAGE, stage);
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(last() ? GIANT_SIGHT : SIGHT);
+        this.bossEvent.setName(title());
+    }
+
+    /** Cada etapa tiene su nombre; de ahi sabe la barra cual dibujar (GodBars). */
+    private Component title() {
+        return Component.translatable("entity.tcorigenes.god_" + this.god + (stage() == 0 ? "" : "." + stage()));
+    }
+
+    public String pose() {
+        return this.entityData.get(POSE);
+    }
+
+    void pose(String pose) {
+        this.entityData.set(POSE, pose);
+    }
+
+    void play(String act) {
+        triggerAnim("cuerpo", act);
+    }
+
+    public Vec3 beam() {
+        return new Vec3(this.entityData.get(BEAM));
+    }
+
+    void beam(Vec3 to) {
+        this.entityData.set(BEAM, to.toVector3f());
+    }
+
+    /** En la ultima etapa. */
+    public boolean last() {
+        return this.fight != null && stage() >= this.fight.ends().length;
+    }
+
+    /** Cuantas veces el tamaño de su modelo. */
+    public float size() {
+        return last() ? GIANT : 1.0F;
+    }
+
+    /**
+     * El juego busca entidades solo en las secciones de 16 bloques que toca la busqueda, por donde tienen los pies: a un gigante no lo encontraban ni la espada al
+     * costado ni la flecha a la cabeza. Agrega a lo encontrado los gigantes que tocan esa caja (GiantsMixin).
+     */
+    public static <T extends Entity> void addGiants(Level level, AABB box, EntityTypeTest<Entity, T> type, Predicate<? super T> filter, List<? super T> found) {
+        for (GodBossEntity god : PRESENT) {
+            if (god.last() && god.level() == level && god.getBoundingBox().intersects(box) && !found.contains(god)) {
+                T giant = type.tryCast(god);
+                if (giant != null && filter.test(giant)) {
+                    found.add(giant);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        PRESENT.add(this);
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        PRESENT.remove(this);
+    }
+
+    /** Desde esa altura ve a todos. */
+    @Override
+    public boolean hasLineOfSight(Entity other) {
+        return last() || super.hasLineOfSight(other);
+    }
+
+    /** El agua no le hace nada, y revisar los 50 mil bloques que ocupa, en cada tick, se nota. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        return !last() && super.updateInWaterStateAndDoFluidPushing();
+    }
+
+    /** El modelo que le toca: en la ultima etapa es otro. */
+    public String look() {
+        return last() ? this.god + FINAL : this.god;
+    }
+
+    boolean isFoe(LivingEntity other) {
+        return other == getTarget() || other instanceof Player player && !player.isCreative() && !player.isSpectator() || other instanceof Mob mob && mob.getTarget() == this;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STAGE.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return last() ? EntityDimensions.fixed(7.0F * GIANT, 16.0F * GIANT) : super.getDimensions(pose);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt(STAGE_KEY, stage());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        stage(tag.getInt(STAGE_KEY)); // antes que la vida: segun la etapa hasta donde puede bajar
+        super.readAdditionalSaveData(tag);
+    }
+
+    /** Un golpe no se puede saltear una etapa: la vida se frena donde empieza la siguiente. */
+    @Override
+    public void setHealth(float health) {
+        if (this.fight == null || this.condemned || level().isClientSide || health >= this.fight.floor()) {
+            super.setHealth(health);
+            return;
+        }
+        super.setHealth(Math.max(this.fight.floor(), 1.0F));
+        this.fight.advance();
+    }
+
+    @Override
+    public void kill() {
+        this.condemned = true;
+        super.kill();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (this.fight != null && !level().isClientSide && !isInvulnerableTo(source) && this.fight.dodges(source)) {
+            return false;
+        }
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && this.fight != null && source.getEntity() instanceof LivingEntity attacker) {
+            this.fight.hurtBy(attacker);
+        }
+        return hurt;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.fight != null) {
+            this.yBodyRot = this.yHeadRot = getYRot();
+        }
+        if (level().isClientSide && "nythros".equals(this.god) && isAlive()) {
+            for (int i = 0; i < (last() ? 30 : 3); i++) {
+                level().addParticle(ParticleTypes.PORTAL, getRandomX(1.4), getRandomY(), getRandomZ(1.4), (this.random.nextDouble() - 0.5) * 2.0, -this.random.nextDouble(), (this.random.nextDouble() - 0.5) * 2.0);
+            }
+        }
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (this.fight == null) {
+            super.travel(input);
+        }
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() { // con pelea propia, el cuerpo apunta a donde dice el servidor
+                if (GodBossEntity.this.fight == null) {
+                    super.clientTick();
+                }
+            }
+        };
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (this.fight != null && !level().isClientSide) {
+            if (this.fight.dying() > 20) {
+                pose("muerte");
+            }
+            beam(Vec3.ZERO);
+        }
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (this.fight == null) {
+            super.tickDeath();
+        } else if (++this.deathTime >= this.fight.dying() && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, EntityEvent.POOF);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
     public Deity deity() {
         return Deity.valueOf(this.god.toUpperCase(Locale.ROOT));
     }
@@ -110,25 +362,18 @@ public class GodBossEntity extends Monster implements GeoEntity {
     // ---- animaciones (solo los dioses con modelo de Blockbench)
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        switch (this.god) {
-            case "pater" -> {
-                controllers.add(new AnimationController<>(this, "cuerpo", 6, state -> state.setAndContinue(state.isMoving() ? PATER_VOLAR : PATER_LEVITAR)));
-                controllers.add(new AnimationController<>(this, "ataque", 0, state -> PlayState.STOP).triggerableAnim("ataque", PATER_ATAQUE));
-            }
-            case "deiros" -> {
-                controllers.add(new AnimationController<>(this, "cuerpo", 6, state -> state.setAndContinue(DEIROS_IDLE)));
-                // duerme con los ojos cerrados hasta que tiene a quien atacar
-                controllers.add(new AnimationController<>(this, "ojos", 0,
-                        state -> state.setAndContinue(this.isAggressive() ? DEIROS_ABRIR_OJOS : DEIROS_CERRAR_OJOS)));
-                controllers.add(new AnimationController<>(this, "ataque", 0, state -> PlayState.STOP).triggerableAnim("ataque", DEIROS_ATAQUE));
-            }
-            case "nythros" -> {
-                controllers.add(new AnimationController<>(this, "cuerpo", 6, state -> state.setAndContinue(NYTHROS_FLOTAR)));
-                controllers.add(new AnimationController<>(this, "ataque", 4, state -> PlayState.STOP).triggerableAnim("ataque", NYTHROS_ATAQUE).triggerableAnim("revelar", NYTHROS_REVELAR));
-            }
-            default -> {
+        if (this.fight == null) {
+            return;
+        }
+        AnimationController<GodBossEntity> body = new AnimationController<>(this, "cuerpo", 4, state -> pose().isEmpty() ? PlayState.STOP : state.setAndContinue(
+                POSES.computeIfAbsent("animation." + look() + "." + pose(), name -> RawAnimation.begin().thenPlay(name)))); // si se repite o se queda, lo dice cada animacion
+        body.setAnimationSpeedHandler(god -> god.last() ? PACE : 1.0);
+        for (String look : new String[] {this.god, this.god + FINAL}) {
+            for (String act : ACTS.get(look)) {
+                body.triggerableAnim(act, RawAnimation.begin().thenPlay("animation." + look + "." + act));
             }
         }
+        controllers.add(body);
     }
 
     @Override
@@ -139,7 +384,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
     /** Los modelos son mucho mas anchos que el hitbox: no dejar de dibujarlos cuando solo se ven las alas. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return this.getBoundingBox().inflate(8.0, 4.0, 8.0);
+        return beam().equals(Vec3.ZERO) ? this.getBoundingBox().inflate(8.0 * size(), 4.0 * size(), 8.0 * size()) : this.getBoundingBox().inflate(130.0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -147,7 +392,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 .add(Attributes.MAX_HEALTH, 5_000_000.0) // son dioses: millones de vida (AttributeFix sube el tope de vida)
                 .add(Attributes.ATTACK_DAMAGE, 500.0)
                 .add(Attributes.ARMOR, 30.0)
-                .add(Attributes.FOLLOW_RANGE, 64.0)
+                .add(Attributes.FOLLOW_RANGE, SIGHT)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FLYING_SPEED, 0.5);
@@ -182,7 +427,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return boss.getTarget() != null && boss.getTarget().isAlive();
+            return boss.fight == null && boss.getTarget() != null && boss.getTarget().isAlive();
         }
 
         /** Por defecto un objetivo corre un tick si y uno no, y en el tick que no corre el control de vuelo frena al dios. */
@@ -205,9 +450,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
             if (--attackDelay <= 0 && boss.distanceToSqr(target) <= (reach + 1.5) * (reach + 1.5)) {
                 attackDelay = 48;
                 boss.swing(InteractionHand.MAIN_HAND);
-                if (usesGeoModel(boss.god)) {
-                    boss.triggerAnim("ataque", "ataque");
-                }
                 boss.doHurtTarget(target);
             }
         }
@@ -227,7 +469,13 @@ public class GodBossEntity extends Monster implements GeoEntity {
         }
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         LivingEntity target = this.getTarget();
-        this.setAggressive(target != null); // se sincroniza al cliente: Deiros abre los ojos
+        this.setAggressive(target != null);
+        if (this.fight != null) {
+            if (isAlive()) { // muerto sigue teniendo ticks: le cambiaria la postura a mitad de su muerte
+                this.fight.tick((ServerLevel) level(), target);
+            }
+            return;
+        }
         if (target == null) {
             this.noPhysics = false;
             // sin blanco flota a poca altura del suelo
@@ -236,8 +484,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
             }
             return;
         }
-        // a Pater no lo frena una pared: si no, alcanza con esconderse detras de su trono
-        this.noPhysics = "pater".equals(this.god) && !this.hasLineOfSight(target);
         if (--this.abilityCooldown <= 0 && this.distanceToSqr(target) < 40.0 * 40.0) {
             this.abilityCooldown = 90 + this.random.nextInt(60);
             useAbility(target);
@@ -248,70 +494,13 @@ public class GodBossEntity extends Monster implements GeoEntity {
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
-        AABB near = this.getBoundingBox().inflate(24.0);
-        switch (this.god) {
-            case "pater" -> { // rayos del Creador sobre los jugadores cercanos
-                for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(40.0), p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
-                    for (int i = 0; i < 3; i++) {
-                        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
-                        if (bolt != null) {
-                            bolt.moveTo(player.getX() + (this.random.nextDouble() - 0.5) * 8, player.getY(), player.getZ() + (this.random.nextDouble() - 0.5) * 8);
-                            level.addFreshEntity(bolt);
-                        }
-                    }
-                }
-            }
-            case "deiros" -> { // lluvia de bolas de fuego
-                for (int i = 0; i < 6; i++) {
-                    Vec3 from = this.position().add((this.random.nextDouble() - 0.5) * 8, this.getBbHeight() * 0.7, (this.random.nextDouble() - 0.5) * 8);
-                    Vec3 dir = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(from);
-                    SmallFireball fireball = new SmallFireball(level, this, dir.x, dir.y, dir.z);
-                    fireball.setPos(from.x, from.y, from.z);
-                    level.addFreshEntity(fireball);
-                }
-            }
-            case "meidris" -> { // raices venenosas
-                for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(14.0), p -> p.isAlive() && !p.isCreative())) {
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3));
-                    player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
-                    level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, player.getX(), player.getY() + 0.5, player.getZ(), 30, 0.6, 0.5, 0.6, 0.02);
-                }
-            }
-            case "filis" -> { // se cura y marchita a quien tiene cerca
-                this.heal(this.getMaxHealth() * 0.04F);
-                level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + this.getBbHeight() * 0.7, this.getZ(), 16, 1.5, 1.5, 1.5, 0.02);
-                for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(16.0), p -> p.isAlive() && !p.isCreative())) {
-                    player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1));
-                    player.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 0));
-                }
-            }
-            case "luna" -> { // oscuridad y marchitamiento
-                for (Player player : level.getEntitiesOfClass(Player.class, near, p -> p.isAlive() && !p.isCreative())) {
-                    player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
-                    player.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-                    level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.5, 0.8, 0.5, 0.03);
-                }
-            }
-            case "nythros" -> { // abre las alas y muestra lo que no habia que saber: el frio entra, la vista se va
-                triggerAnim("ataque", "revelar");
-                for (Player player : level.getEntitiesOfClass(Player.class, near, p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
-                    player.setTicksFrozen(Math.max(player.getTicksFrozen(), player.getTicksRequiredToFreeze() + 160));
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2));
-                    player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0));
-                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.9, 0.4, 0.05);
-                    level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.0, player.getZ(), 30, 0.7, 0.9, 0.7, 0.02);
-                }
-            }
-            default -> { // Tempo: aparece al lado del blanco y lo ciega
-                if (MazoItem.sentenced(this)) {
-                    return;
-                }
-                Vec3 spot = target.position().add((this.random.nextDouble() - 0.5) * 12, 3.0, (this.random.nextDouble() - 0.5) * 12);
-                this.teleportTo(spot.x, spot.y, spot.z);
-                for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(10.0), p -> p.isAlive() && !p.isCreative())) {
-                    player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
-                }
-            }
+        if (MazoItem.sentenced(this)) {
+            return;
+        }
+        Vec3 spot = target.position().add((this.random.nextDouble() - 0.5) * 12, 3.0, (this.random.nextDouble() - 0.5) * 12);
+        this.teleportTo(spot.x, spot.y, spot.z);
+        for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(10.0), p -> p.isAlive() && !p.isCreative())) {
+            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
         }
         level.playSound(null, this.blockPosition(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 2.0F, 0.6F);
     }
@@ -352,7 +541,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
+        return this.fight != null && this.fight.changing() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
     }
 }

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.block;
 
+import net.minecraft.world.item.Rarity;
+import com.tcorigenes.tcorigenes.realm.ElectrifiedWaterBlock;
 import com.tcorigenes.tcorigenes.client.PrivateChestRenderer;
 import com.tcorigenes.tcorigenes.compat.LootrCompat;
 import com.tcorigenes.tcorigenes.compat.LootrPrivateChest;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
+import com.tcorigenes.tcorigenes.realm.PrimalPortal;
 import com.tcorigenes.tcorigenes.realm.RealmBlocks;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -34,6 +37,10 @@ public class ModBlocks {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "tcorigenes");
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "tcorigenes");
+
+    /** Sin objeto: la hace el Autómata en el mundo (core.AutomataBattery). */
+    public static final RegistryObject<Block> ELECTRIFIED_WATER = BLOCKS.register("electrified_water", () -> new ElectrifiedWaterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
+            .replaceable().noCollission().strength(100.0F).lightLevel(state -> 9).noLootTable().liquid()));
 
     public static final RegistryObject<Block> ALTAR_PATER = BLOCKS.register(
             "altar_pater", () -> new AltarBlock(Deity.PATER, altarProperties()));
@@ -80,6 +87,11 @@ public class ModBlocks {
                     consumer.accept(PrivateChestRenderer.ITEM);
                 }
             });
+    /** Donde se investiga lo que no se sabe hacer. */
+    public static final RegistryObject<Block> RESEARCH_TABLE = BLOCKS.register("research_table", () -> new ResearchTableBlock(BlockBehaviour.Properties.copy(Blocks.LECTERN).noOcclusion()));
+    public static final RegistryObject<Item> RESEARCH_TABLE_ITEM = ITEMS.register("research_table", () -> new BlockItem(RESEARCH_TABLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<ResearchTableBlockEntity>> RESEARCH_TABLE_ENTITY = BLOCK_ENTITIES.register("research_table", () -> BlockEntityType.Builder.of(ResearchTableBlockEntity::new, RESEARCH_TABLE.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
             "private_chest", () -> BlockEntityType.Builder.of(
                     LootrCompat.LOADED ? LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));
@@ -89,6 +101,21 @@ public class ModBlocks {
             () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE), UniformInt.of(3, 7)));
     public static final RegistryObject<Block> END_DARK_METAL_ORE = BLOCKS.register("end_dark_metal_ore",
             () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.END_STONE).strength(4.5F, 9.0F), UniformInt.of(2, 5)));
+    /** El rubi y el cobalto de Valoria, solo en su dimension (tools/gen_valoria_gear.py). */
+    public static final List<RegistryObject<Item>> VOID_ORES = new ArrayList<>();
+
+    static {
+        for (String ore : List.of("void_ruby_ore", "void_cobalt_ore")) {
+            RegistryObject<Block> block = BLOCKS.register(ore, () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE), UniformInt.of(3, 7)));
+            VOID_ORES.add(ITEMS.register(ore, () -> new BlockItem(block.get(), new Item.Properties())));
+        }
+    }
+
+    /** El cosmisium: un pedazo de cielo enterrado en el Infierno (hell.HellWastes). Suelta esquirlas. */
+    public static final RegistryObject<Block> COSMISIUM_ORE = BLOCKS.register("cosmisium_ore",
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE).lightLevel(state -> 5), UniformInt.of(5, 10)));
+    public static final RegistryObject<Item> COSMISIUM_ORE_ITEM = ITEMS.register("cosmisium_ore", () -> new BlockItem(COSMISIUM_ORE.get(), new Item.Properties().rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> DEEPSLATE_SAPPHIRE_ORE_ITEM = ITEMS.register("deepslate_sapphire_ore", () -> new BlockItem(DEEPSLATE_SAPPHIRE_ORE.get(), new Item.Properties()));
     public static final RegistryObject<Item> END_DARK_METAL_ORE_ITEM = ITEMS.register("end_dark_metal_ore", () -> new BlockItem(END_DARK_METAL_ORE.get(), new Item.Properties()));
 
@@ -114,6 +141,7 @@ public class ModBlocks {
 
     public static void register(IEventBus eventBus) {
         RealmBlocks.register();
+        PrimalPortal.register();
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
         BLOCK_ENTITIES.register(eventBus);

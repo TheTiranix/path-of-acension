@@ -117,6 +117,18 @@ description='''Sistema de razas propio de "La Caida de los Dioses": 8 origenes c
     ordering="AFTER"
     side="BOTH"
 [[dependencies.tcorigenes]]
+    modId="twilightforest"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.tcorigenes]]
+    modId="valoria"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.tcorigenes]]
     modId="geckolib"
     mandatory=true
     versionRange="[4.4,)"

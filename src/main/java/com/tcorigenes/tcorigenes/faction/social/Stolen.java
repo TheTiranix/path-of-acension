@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.social;
 
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import com.tcorigenes.tcorigenes.faction.realm.War;
 import com.tcorigenes.tcorigenes.block.PrivateChestBlockEntity;
 import com.tcorigenes.tcorigenes.compat.CuriosCompat;
 import com.tcorigenes.tcorigenes.core.Stealth;
@@ -32,6 +34,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
@@ -51,7 +54,11 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Stolen {
     public static final String MARK = "pa_robado";
+    /** En el objeto tirado: era de un habitante que murio. */
+    private static final String OWNED = "pa_de_un_muerto";
     private static final TagKey<Block> VALUABLE = TagKey.create(Registries.BLOCK, new ResourceLocation("tcorigenes", "valuables"));
+    /** Cultivos, fardos y demas comida que crece o se guarda en bloques. */
+    private static final TagKey<Block> FOOD = TagKey.create(Registries.BLOCK, new ResourceLocation("tcorigenes", "kingdom_food"));
     private static final int FAR = 100;
     /** Hasta donde un guardia alcanza a mirar lo que lleva alguien, y cuanto tarda en darse cuenta (de a medio segundo). */
     private static final double NEAR = 7.0;
@@ -99,10 +106,41 @@ public final class Stolen {
         }
     }
 
-    /** Arrancar oro, hierro o diamantes de una ciudad es robar, y lo que cae queda marcado. */
+    /** Lo que deja un habitante al morir era suyo: llevarselo es robarle al reino, salvo al que lo esta ayudando a defender una avanzada. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof FactionNpcEntity npc) {
+            event.getDrops().forEach(drop -> {
+                mark(drop.getItem(), npc.getKingdom());
+                drop.getPersistentData().putBoolean(OWNED, true);
+            });
+        }
+    }
+
+    /** Agarrar lo de un muerto es robar en el acto, si alguien lo ve. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onPickup(EntityItemPickupEvent event) {
+        ItemEntity drop = event.getItem();
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || !drop.getPersistentData().getBoolean(OWNED)) {
+            return;
+        }
+        drop.getPersistentData().remove(OWNED);
+        String owner = drop.getItem().hasTag() ? drop.getItem().getTag().getString(MARK) : "";
+        Kingdom kingdom = Kingdom.byId(owner);
+        if (kingdom == null) {
+            return;
+        }
+        if (War.isDefending(player, kingdom)) {
+            drop.getItem().removeTagKey(MARK);
+        } else {
+            Crimes.steal(player, kingdom);
+        }
+    }
+
+    /** Arrancar oro, hierro, diamantes, cultivos o fardos de una ciudad es robar, y lo que cae queda marcado. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative() || !event.getState().is(VALUABLE)) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative() || !event.getState().is(VALUABLE) && !event.getState().is(FOOD)) {
             return;
         }
         Kingdom kingdom = Repairs.owner(player.serverLevel(), event.getPos());

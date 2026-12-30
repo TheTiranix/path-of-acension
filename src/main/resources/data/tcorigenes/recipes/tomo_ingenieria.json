@@ -16,6 +16,9 @@
     }
   ],
   "result": {
-    "item": "tcorigenes:tomo_ingenieria"
+    "item": "tcorigenes:tomo_ingenieria",
+    "nbt": {
+      "tomo": 1
+    }
   }
 }

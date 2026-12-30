@@ -14,6 +14,7 @@
     "SolarisFullRoundAttackMixin",
     "SolarisSoulDashAttackMixin",
     "KingdomDecorationMixin",
+    "FoundersMixin",
     "KingdomBlocksMixin",
     "KingdomIntrudersMixin",
     "WardMixin",
@@ -52,6 +53,7 @@
     "LocateLandmarksMixin",
     "FaceBeforeHittingMixin",
     "RealmRainMixin",
+    "GiantsMixin",
     "FreeManaMixin",
     "ImpulsedAttackMixin",
     "KnownRecipeBookMixin",
@@ -63,9 +65,17 @@
     "SwingOnceMixin",
     "GasMaskWornMixin",
     "GasMaskItemMixin",
-    "ValoriaMannequinMixin"
+    "ValoriaMannequinMixin",
+    "NaturalSpawnerMixin",
+    "AlexsCavesOverworldMixin",
+    "PhoenixObsidianMixin",
+    "CarryOnMobsMixin",
+    "EldritchBlastMixin",
+    "SpellCooldownMixin"
   ],
   "client": [
+    "AutomataSkinMixin",
+    "NearGrassMixin",
     "CelestisynthParticleEngineMixin",
     "KjPlantFogMixin",
     "BackWeaponMixin",
@@ -88,6 +98,8 @@
     "DarkMetalTextureMixin",
     "RatHandMixin",
     "TirelessMixin",
+    "ServantTextureMixin",
+    "ServantGeoTextureMixin",
     "JeiOrderMixin",
     "BedCameraMixin",
     "ValoriaDamageTextMixin"

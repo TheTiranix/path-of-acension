@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.client.gui;
 
 import com.tcorigenes.tcorigenes.faction.Kingdom;
+import com.tcorigenes.tcorigenes.faction.client.NpcNames;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.social.Crime;
 import com.tcorigenes.tcorigenes.faction.social.Dialogue;
@@ -215,7 +216,7 @@ public class TalkScreen extends Screen {
     private void header(GuiGraphics g, FactionNpcEntity npc, int accent) {
         int x = left + PORTRAIT + 16;
         int end = left + w - 8;
-        g.drawString(font, npc.getName(), x, top + 7, GOLD);
+        g.drawString(font, NpcNames.plain(npc), x, top + 7, GOLD);
         Component people = Component.translatable("pa.pueblo." + npc.getPeople().name().toLowerCase(Locale.ROOT) + female(npc));
         small(g, Component.translatable("pa.habla.titulo_de", Dialogue.trade(npc), npc.getKingdom().getDisplayName(), people), x, top + 18, DIM);
         g.fill(x, top + 25, end, top + 26, dark(accent, 0.6F));

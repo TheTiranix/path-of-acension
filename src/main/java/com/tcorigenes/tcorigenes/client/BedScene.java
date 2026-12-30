@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.client.gui.components.EditBox;
+import com.tcorigenes.tcorigenes.ability.client.AbilityKeyBindings;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tcorigenes.tcorigenes.core.Bedtime;
 import com.tcorigenes.tcorigenes.networking.Networking;
-import com.tcorigenes.tcorigenes.networking.packet.BedMenusClosedPacket;
+import com.tcorigenes.tcorigenes.networking.packet.BedMenusPacket;
 import com.tcorigenes.tcorigenes.networking.packet.BedPacket.Act;
 import com.tcorigenes.tcorigenes.networking.packet.BedPacket;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
@@ -83,7 +85,7 @@ public final class BedScene {
             return;
         }
         if (packet.act() == Act.SKILLS) {
-            openSkills();
+            askSkills();
         } else if (packet.act() == Act.CANCEL) {
             SCENES.remove(packet.player());
         } else {
@@ -106,18 +108,30 @@ public final class BedScene {
     public static void afterSaving() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.isSleeping() && menus) {
-            mc.tell(BedScene::openSkills); // recien cuando termina de cerrarse la otra
+            mc.tell(BedScene::askSkills); // recien cuando termina de cerrarse la otra
         }
     }
 
-    private static void openSkills() {
+    /** El arbol no se abre solo: le avisa con que tecla, y sigue durmiendose. */
+    private static void askSkills() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.isSleeping()) {
             return;
         }
-        if (ClientSkillData.playerClass() == PlayerClass.NINGUNA) {
-            skillsClosed();
-        } else {
+        if (ClientSkillData.playerClass() != PlayerClass.NINGUNA) {
+            mc.gui.setOverlayMessage(Component.translatable("pa.arbol.tecla", AbilityKeyBindings.OPEN_ABILITY_TREE.getTranslatedKeyMessage()), false);
+        }
+        skillsClosed();
+    }
+
+    /** La tecla del arbol, acostado: con la pantalla de la cama abierta el juego no la escucha. Si esta escribiendo en el chat, es una letra. */
+    @SubscribeEvent
+    public static void onKey(ScreenEvent.KeyPressed.Pre event) {
+        if (event.getScreen() instanceof InBedChatScreen && AbilityKeyBindings.OPEN_ABILITY_TREE.matches(event.getKeyCode(), event.getScanCode()) && ClientSkillData.playerClass() != PlayerClass.NINGUNA
+                && event.getScreen().children().stream().noneMatch(part -> part instanceof EditBox box && !box.getValue().isEmpty())) {
+            event.setCanceled(true);
+            menus = true;
+            Networking.sendToServer(new BedMenusPacket(true));
             SkillTreeScreen.openInBed();
         }
     }
@@ -125,7 +139,7 @@ public final class BedScene {
     public static void skillsClosed() {
         if (menus) {
             menus = false;
-            Networking.sendToServer(new BedMenusClosedPacket());
+            Networking.sendToServer(new BedMenusPacket(false));
         }
     }
 
@@ -166,11 +180,11 @@ public final class BedScene {
         return new Vec3(right.getStepX(), 0, right.getStepZ()).scale(dot < 0 && !isLying(scene) ? -1 : 1);
     }
 
-    /** La cadera en el mundo. feet: donde esta parado de verdad. */
-    private static Vec3 hip(Scene scene, Body body, Vec3 feet) {
+    /** La cadera en el mundo. feet: donde esta parado de verdad; size: el alto de su raza (RaceRenderEvents.height). La cabeza cae en la almohada mida lo que mida. */
+    private static Vec3 hip(Scene scene, Body body, Vec3 feet, double size) {
         Vec3 head = new Vec3(scene.packet.head().getStepX(), 0, scene.packet.head().getStepZ());
-        Vec3 onBed = Vec3.atBottomCenterOf(scene.packet.bed()).add(0, MATTRESS + THICK, 0).subtract(head.scale(0.42)).add(side(scene, feet).scale(0.36 * body.side));
-        Vec3 up = isLying(scene) ? onBed.add(side(scene, feet).scale(0.55)).add(0, HIP - THICK - MATTRESS + 0.05, 0) : feet.add(0, HIP, 0);
+        Vec3 onBed = Vec3.atBottomCenterOf(scene.packet.bed()).add(0, MATTRESS + THICK * size, 0).subtract(head.scale(1.20 * size - 0.78)).add(side(scene, feet).scale(0.36 * body.side));
+        Vec3 up = isLying(scene) ? onBed.add(side(scene, feet).scale(0.55)).add(0, (HIP - THICK) * size - MATTRESS + 0.05, 0) : feet.add(0, HIP * size, 0);
         return onBed.lerp(up, body.stand);
     }
 
@@ -205,13 +219,14 @@ public final class BedScene {
         }
         Vec3 feet = player.getPosition(event.getPartialTick());
         Body body = body(scene, scene.time + event.getPartialTick());
-        Vec3 hip = hip(scene, body, feet).subtract(feet);
+        double size = RaceRenderEvents.height(player);
+        Vec3 hip = hip(scene, body, feet, size).subtract(feet);
         Vec3 head = new Vec3(scene.packet.head().getStepX(), 0, scene.packet.head().getStepZ());
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(hip.x, hip.y, hip.z);
         pose.mulPose(Axis.of(new Vector3f((float) head.z, 0, (float) -head.x)).rotationDegrees(body.lean));
-        pose.translate(0, -HIP, 0);
+        pose.translate(0, -HIP * size, 0);
         real = player.getPose();
         player.setPose(Pose.STANDING); // si no, el juego lo acuesta otra vez por su cuenta
         float yaw = yaw(scene, body, feet);
@@ -275,8 +290,8 @@ public final class BedScene {
         Vec3 feet = viewer.getPosition(partialTick);
         Body body = body(scene, scene.time + partialTick);
         Vec3 head = new Vec3(scene.packet.head().getStepX(), 0, scene.packet.head().getStepZ());
-        double lean = Math.toRadians(body.lean), neck = TORSO + 0.16;
-        Vec3 eye = hip(scene, body, feet).add(head.scale(Math.sin(lean) * neck)).add(0, Math.cos(lean) * neck + 0.05 * Math.sin(lean), 0);
+        double size = RaceRenderEvents.height((LocalPlayer) viewer), lean = Math.toRadians(body.lean), neck = (TORSO + 0.16) * size;
+        Vec3 eye = hip(scene, body, feet, size).add(head.scale(Math.sin(lean) * neck)).add(0, Math.cos(lean) * neck + 0.05 * Math.sin(lean), 0);
         return eye.lerp(viewer.getEyePosition(partialTick), body.stand * body.stand);
     }
 

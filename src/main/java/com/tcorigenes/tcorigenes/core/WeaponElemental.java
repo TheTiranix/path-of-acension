@@ -130,7 +130,7 @@ public final class WeaponElemental {
             applyGlove(attacker, event.getEntity(), spec);
         }
         if (direct == attacker || isShot(event)) {
-            applySetBonus(attacker, event.getEntity(), spec);
+            applySetBonus(attacker, event.getEntity(), spec, event.getAmount());
         }
         if (spec == null || (spec.ranged && !shot)) {
             return; // un arco solo cuenta por el impacto de su proyectil
@@ -149,7 +149,7 @@ public final class WeaponElemental {
                     slot = converted; // el Prisma Convertidor manda: el golpe se transforma en ese elemento
                 } else if (absorb != null) {
                     slot = absorb; // la habilidad de absorcion: el golpe entero pasa al elemento de la raza / el mayor
-                } else if (!slot.equals(active)) {
+                } else if (!slot.equals(active) && !ElementalRestriction.isSecond(attacker, slot)) {
                     event.setCanceled(true); // elemento que este jugador no puede usar: ese golpe no hace daño
                     return;
                 }
@@ -164,8 +164,8 @@ public final class WeaponElemental {
     }
 
     /** Set completo de Valkyrie, Phoenix, Neptune, arcane o black steel: daño elemental por golpe (sujeto a la restriccion de elemento). */
-    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec) {
-        List<WeaponBalance.Extra> extras = ArmorSetBonus.extras(attacker);
+    private static void applySetBonus(Player attacker, LivingEntity target, WeaponBalance.Spec weaponSpec, float hit) {
+        List<WeaponBalance.Extra> extras = ArmorSetBonus.extras(attacker, hit);
         if (extras.isEmpty()) {
             return;
         }
@@ -192,7 +192,7 @@ public final class WeaponElemental {
                 } else {
                     PendingElementalHits.queueNoEffect(target, attacker, absorb, extra.amount(), fireAt);
                 }
-            } else if (extra.element().equals(active)) {
+            } else if (extra.element().equals(active) || ElementalRestriction.isSecond(attacker, extra.element())) {
                 extra(target, attacker, extra.element(), extra.amount());
             } // cualquier otro elemento del equipo directamente no funciona (ver ElementalRestriction)
         }

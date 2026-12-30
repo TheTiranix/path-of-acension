@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.knowledge;
 
+import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
+import com.tcorigenes.tcorigenes.item.TomeItem;
 import com.tcorigenes.tcorigenes.item.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -31,11 +33,13 @@ public final class TomeLoot {
         if (path.contains("additional_") || city && (path.endsWith("kingdom_gem") || path.endsWith("kingdom_relic"))) {
             return; // se suman adentro de otras tablas: saldria dos veces
         }
-        LootPool.Builder pool = LootPool.lootPool().name("tcorigenes:tomos").when(LootItemRandomChanceCondition.randomChance(library ? 0.5F : city ? 0.22F : 0.14F));
+        LootPool.Builder pool = LootPool.lootPool().name("tcorigenes:tomos").when(LootItemRandomChanceCondition.randomChance(library ? 0.1F : city ? 0.044F : 0.028F));
         for (int i = 0; i < Tomes.IDS.size(); i++) {
             Tomes.Tome tome = Tomes.get(Tomes.IDS.get(i));
             if (tome != null) {
-                pool.add(LootItem.lootTableItem(ModItems.TOMES.get(i).get()).setWeight(WEIGHT[tome.nivel()]));
+                for (int volume = 1; volume <= Tomes.VOLUMES; volume++) {
+                    pool.add(LootItem.lootTableItem(ModItems.TOMES.get(i).get()).setWeight(WEIGHT[tome.nivel()]).apply(SetNbtFunction.setTag(TomeItem.volumeTag(volume))));
+                }
             }
         }
         event.getTable().addPool(pool.build());
