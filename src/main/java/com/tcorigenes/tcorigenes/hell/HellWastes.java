@@ -175,6 +175,34 @@ public final class HellWastes {
         }
     }
 
+    private static int[] landing;
+    private static int landingSeed;
+
+    /** Donde cae el que llega: en tierra firme del paramo, a entre 3000 y 5000 bloques de Deiros, siempre el mismo lugar en cada mundo. {x, z}. */
+    static int[] landing() {
+        if (landing == null || landingSeed != seed) {
+            landingSeed = seed;
+            landing = findLanding();
+        }
+        return landing;
+    }
+
+    private static int[] findLanding() {
+        for (int k = 0; k < 400; k++) {
+            int s = hash(k, seed + 204, 5);
+            double a = rand(s, 1) * Math.PI * 2, far = 3100 + 1800 * rand(s, 2), x = far * Math.cos(a), z = far * Math.sin(a);
+            boolean firm = true;
+            for (int q = 0; q < 9; q++) {
+                double px = x + 14 * (q % 3 - 1), pz = z + 14 * (q / 3 - 1), top = top(px, pz);
+                firm &= top > LAKE + 5 && top < 150 && zone(px, pz) != HellShape.Zone.FIRE && zone(px, pz) != HellShape.Zone.FLESH;
+            }
+            if (firm) {
+                return new int[] {(int) x, (int) z};
+            }
+        }
+        return new int[] {0, HellShape.FALL_Z};
+    }
+
     private static int floor(double x, double z) {
         return (int) Math.round(top(x, z));
     }
@@ -182,6 +210,7 @@ public final class HellWastes {
     /** Las obras que hay a unos reach bloques, y los lugares de los guardianes. */
     public static List<Sight> sights(int x, int z, int reach) {
         List<Sight> out = new ArrayList<>();
+        out.add(new Sight("hell_road", 0, HellShape.FALL_Z)); // de ahi sale el camino que lleva hasta Deiros
         for (int i = Math.floorDiv(x - reach, CELL); i <= Math.floorDiv(x + reach, CELL); i++) {
             for (int j = Math.floorDiv(z - reach, CELL); j <= Math.floorDiv(z + reach, CELL); j++) {
                 int s = hash(i, seed + 201, j);

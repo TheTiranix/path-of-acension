@@ -105,7 +105,8 @@ public final class HellGate {
         }
         HeavenGate.remember(player);
         player.stopRiding();
-        HeavenGate.plunge(player, hell, 0.5, HellShape.FALL_Z + 0.5);
+        int[] at = HellWastes.landing();
+        HeavenGate.plunge(player, hell, at[0] + 0.5, at[1] + 0.5);
         player.displayClientMessage(Component.translatable("tcorigenes.hell.fall"), true);
         return true;
     }

@@ -66,7 +66,7 @@ public final class HeavenIsles {
         Random rnd = new Random(hash(i, seed + 21, j) * 31L + 9);
         double x = (i + 0.5 + (rnd.nextDouble() - 0.5) * 0.5) * CELL, z = (j + 0.5 + (rnd.nextDouble() - 0.5) * 0.5) * CELL;
         double size = rnd.nextDouble(), radius = 24 + 40 * size * size + 8 * rnd.nextDouble();
-        if (rnd.nextDouble() > 0.84 || Math.hypot(x, z) - radius * 1.5 < FROM) {
+        if (rnd.nextDouble() > 0.84 || Math.hypot(x, z) - radius * 1.5 < FROM || torn(x, z) > 0) {
             return null;
         }
         int kind = rnd.nextInt(8);
@@ -87,6 +87,87 @@ public final class HeavenIsles {
             return null;
         }
         return new Isle((int) x, (int) z, radius, (int) clamp(altitude(x, z) + 70 * (rnd.nextDouble() - 0.5), 132, 270), rnd.nextInt(4) == 0 ? CRYSTAL : rnd.nextInt(3) == 0 ? GRAVES : MEADOW, rnd.nextInt() >>> 4);
+    }
+
+    // ---------------------------------------------------------------- la tierra rota
+
+    private static final short STONE = id("stone"), ORE = id("tcorigenes:cosmisium_ore");
+    private static final int LOW = 126, HIGH = 244;
+
+    /** El bioma donde el suelo se rompio: 1 bien adentro. Solo mas alla de las ruinas. */
+    static double torn(double x, double z) {
+        double n = noise(x / 520, z / 520, seed + 40) + 0.4 * noise(x / 210, z / 210, seed + 41);
+        return n < 0.30 ? 0 : clamp((n - 0.30) / 0.16, 0, 1) * clamp((Math.hypot(x, z) - FROM - 60) / 120, 0, 1);
+    }
+
+    /** Paredones, cornisas y arcos de roca, con pedazos sueltos y huecos que dan al vacio. */
+    private static boolean isRock(int x, int y, int z, double torn, double hole) {
+        double ledge = Math.floor(y / 7.0) * 7; // las cornisas
+        double n = noise(x / 41.0, z / 41.0 + y / 47.0, seed + 42) + 0.55 * noise(x / 19.0 + ledge / 23.0, z / 19.0, seed + 43) + 0.25 * noise(x / 8.0, z / 8.0 - y / 11.0, seed + 44);
+        double bias = y < 148 ? -(148 - y) / 20.0 : y < 178 ? 0.30 : 0.30 - (y - 178) / 62.0;
+        return n + bias - hole - 1.3 * (1 - torn) > 0.10;
+    }
+
+    private void broken() {
+        if (torn(c.x0 + 8, c.z0 + 8) <= 0 && torn(c.x0, c.z0) <= 0 && torn(c.x0 + 15, c.z0 + 15) <= 0) {
+            return;
+        }
+        for (int x = c.x0; x < c.x0 + 16; x++) {
+            for (int z = c.z0; z < c.z0 + 16; z++) {
+                double torn = torn(x, z), hole = 2.2 * clamp((noise(x / 64.0, z / 64.0, seed + 45) - 0.34) / 0.2, 0, 1);
+                int cover = 0;
+                for (int y = HIGH; torn > 0 && y >= LOW; y--) {
+                    if (!isRock(x, y, z, torn, hole)) {
+                        cover = 0;
+                        continue;
+                    }
+                    c.set(x, y, z, cover == 0 ? GRASS : cover < 4 ? DIRT : STONE);
+                    int n = hash(x, y, z) & 63;
+                    if (cover == 0 && n > 44 && y < HIGH) {
+                        c.set(x, y + 1, z, n > 60 ? FLOWERS[n % FLOWERS.length] : TUFT);
+                    }
+                    cover++;
+                }
+            }
+        }
+        int s = hash(c.x0, seed + 46, c.z0);
+        if ((s & 1023) < 430 && torn(c.x0 + 8, c.z0 + 8) > 0.5) { // cosmisium: un 60% menos que el diamante
+            int x = c.x0 + 2 + (s >>> 10 & 7), y = 134 + (s >>> 13 & 31), z = c.z0 + 2 + (s >>> 18 & 7);
+            for (int k = 0; k < 4; k++) {
+                if (c.get(x, y, z) == STONE) {
+                    c.set(x, y, z, ORE);
+                }
+                int way = s >>> 21 + 2 * k & 3;
+                x += way == 0 ? 1 : 0;
+                y += way == 1 ? 1 : 0;
+                z += way == 2 ? 1 : way == 3 ? -1 : 0;
+            }
+        }
+    }
+
+    private static int[] landing;
+    private static int landingSeed;
+
+    /** Donde aparece el que sube: una isla con prado, a entre 3000 y 5000 bloques de Pater, siempre la misma en cada mundo. {x, z}. */
+    static int[] landing() {
+        if (landing == null || landingSeed != seed) {
+            landingSeed = seed;
+            landing = findLanding();
+        }
+        return landing;
+    }
+
+    private static int[] findLanding() {
+        for (int k = 0; k < 400; k++) {
+            int s = hash(k, seed + 47, 5);
+            double a = (s & 4095) / 4096.0 * Math.PI * 2, far = 3150 + 1700 * ((s >>> 12 & 4095) / 4096.0);
+            Isle isle = isle((int) Math.floor(far * Math.cos(a) / CELL), (int) Math.floor(far * Math.sin(a) / CELL));
+            if (isle != null && isle.kind == MEADOW && isle.radius > 32 && torn(isle.x, isle.z) <= 0) {
+                double fall = (isle.seed & 1023) / 163.0; // del otro lado del arroyo
+                return new int[] {(int) (isle.x - 18 * Math.cos(fall)), (int) (isle.z - 18 * Math.sin(fall))};
+            }
+        }
+        return new int[] {0, HeavenShape.ARRIVAL_Z - 10};
     }
 
     /** Las islas con algo encima que hay a unos reach bloques. */
@@ -117,6 +198,7 @@ public final class HeavenIsles {
                 clouds(x, z);
             }
         }
+        broken();
         for (int i = Math.floorDiv(mx - 24, SMALL); i <= Math.floorDiv(mx + 24, SMALL); i++) {
             for (int j = Math.floorDiv(mz - 24, SMALL); j <= Math.floorDiv(mz + 24, SMALL); j++) {
                 Isle islet = islet(i, j);

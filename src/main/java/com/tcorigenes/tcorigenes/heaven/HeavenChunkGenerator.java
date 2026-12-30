@@ -55,13 +55,14 @@ public class HeavenChunkGenerator extends ChunkGenerator {
             RegistryOps.retrieveElement(biome("heaven_throne")),
             RegistryOps.retrieveElement(biome("heaven_gardens")),
             RegistryOps.retrieveElement(biome("heaven_ruins")),
-            RegistryOps.retrieveElement(biome("heaven"))
+            RegistryOps.retrieveElement(biome("heaven")),
+            RegistryOps.retrieveElement(biome("heaven_torn"))
     ).apply(instance, instance.stable(HeavenChunkGenerator::new)));
 
     private static final Map<Short, BlockState> STATES = new ConcurrentHashMap<>();
 
-    private HeavenChunkGenerator(Holder<Biome> throne, Holder<Biome> gardens, Holder<Biome> ruins, Holder<Biome> threshold) {
-        this(new Zones(List.of(throne, gardens, ruins, threshold)));
+    private HeavenChunkGenerator(Holder<Biome> throne, Holder<Biome> gardens, Holder<Biome> ruins, Holder<Biome> threshold, Holder<Biome> torn) {
+        this(new Zones(List.of(throne, gardens, ruins, threshold, torn)));
     }
 
     /** Para otra dimension dibujada igual (ver HellChunkGenerator). */

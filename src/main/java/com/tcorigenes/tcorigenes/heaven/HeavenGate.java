@@ -164,7 +164,10 @@ public final class HeavenGate {
             return false;
         }
         remember(player);
-        player.teleportTo(heaven, 0.5, HeavenShape.ARRIVAL_Y, HeavenShape.ARRIVAL_Z - 9.5, 180.0F, 0.0F);
+        int[] at = HeavenIsles.landing();
+        heaven.getChunk(at[0] >> 4, at[1] >> 4); // getHeight no carga el chunk
+        double toPater = Math.toDegrees(Math.atan2(at[0], -at[1])); // mirando hacia el trono
+        player.teleportTo(heaven, at[0] + 0.5, heaven.getHeight(Heightmap.Types.MOTION_BLOCKING, at[0], at[1]), at[1] + 0.5, (float) toPater, 0.0F);
         player.setDeltaMovement(0.0, 0.0, 0.0);
         player.fallDistance = 0.0F;
         heaven.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 1.0F, 0.6F);

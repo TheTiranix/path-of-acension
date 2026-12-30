@@ -1,0 +1,37 @@
+{
+  "temperature": 0.8,
+  "downfall": 0,
+  "has_precipitation": false,
+  "effects": {
+    "sky_color": 2756659,
+    "fog_color": 6764125,
+    "water_color": 8378098,
+    "water_fog_color": 3837872,
+    "grass_color": 9416324,
+    "foliage_color": 9414776,
+    "particle": {
+      "probability": 0.006,
+      "options": {
+        "type": "minecraft:white_ash"
+      }
+    },
+    "ambient_sound": "tcorigenes:heaven.loop",
+    "additions_sound": {
+      "sound": "tcorigenes:heaven.additions",
+      "tick_chance": 0.0012
+    }
+  },
+  "spawners": {
+    "monster": [],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

@@ -224,9 +224,10 @@ public final class HeavenEvents {
         if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
             return;
         }
+        int[] landing = HeavenIsles.landing();
         for (ServerPlayer player : level.players()) {
             HeavenShape.Zone zone = HeavenShape.zone(player.getBlockX(), player.getBlockZ());
-            boolean safe = player.distanceToSqr(0.0, player.getY(), HeavenShape.ARRIVAL_Z) < 50 * 50 || zone == HeavenShape.Zone.THRONE && awake;
+            boolean safe = Math.hypot(player.getX() - landing[0], player.getZ() - landing[1]) < 50.0 || player.distanceToSqr(0.0, player.getY(), HeavenShape.ARRIVAL_Z) < 50 * 50 || zone == HeavenShape.Zone.THRONE && awake;
             if (player.isSpectator() || safe) {
                 continue;
             }

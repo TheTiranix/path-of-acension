@@ -12,7 +12,7 @@ import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
  * Todo sale de la posicion (sin azar del mundo), asi que un chunk da siempre lo mismo sin importar el orden en que se genere.
  */
 public final class HeavenShape {
-    public enum Zone { THRONE, GARDENS, RUINS, THRESHOLD }
+    public enum Zone { THRONE, GARDENS, RUINS, THRESHOLD, TORN }
 
     static final int GROUND = 208;
     /** Piso del templo: dos anfiteatros por encima de la plaza. Mide 1140 bloques de lado a lado y la cupula termina a 204 del suelo. */
@@ -122,7 +122,7 @@ public final class HeavenShape {
 
     public static Zone zone(int x, int z) {
         double r = Math.hypot(x, z);
-        return r < THRONE_R + 15 ? Zone.THRONE : r < WALL_R ? Zone.GARDENS : r < RUINS_R ? Zone.RUINS : Zone.THRESHOLD;
+        return r < THRONE_R + 15 ? Zone.THRONE : r < WALL_R ? Zone.GARDENS : r < RUINS_R ? Zone.RUINS : HeavenIsles.torn(x, z) > 0.5 ? Zone.TORN : Zone.THRESHOLD;
     }
 
     /** Adentro de la muralla: la obra simetrica de Pater. */
@@ -1113,6 +1113,7 @@ public final class HeavenShape {
     public static List<Sight> sights(int x, int z, int reach) {
         List<Sight> out = new ArrayList<>();
         out.add(new Sight("heaven_throne", 0, 0));
+        out.add(new Sight("heaven_bridge", 0, ARRIVAL_Z)); // de ahi sale la calzada que lleva hasta Pater
         int end = END_R / CELL + 1;
         for (int i = Math.max(-end, Math.floorDiv(x - reach, CELL)); i <= Math.min(end, Math.floorDiv(x + reach, CELL)); i++) {
             for (int j = Math.max(-end, Math.floorDiv(z - reach, CELL)); j <= Math.min(end, Math.floorDiv(z + reach, CELL)); j++) {

@@ -32,7 +32,8 @@ final class HellLife {
             if (count(level, player, AlmaEntity.class) < (zone == HellShape.Zone.FIRE ? 6 : 18)) {
                 souls(level, player.blockPosition());
             }
-            boolean landing = Math.hypot(player.getX(), player.getZ() - HellShape.FALL_Z) < 45.0; // donde se cae, un respiro
+            int[] fell = HellWastes.landing();
+            boolean landing = Math.hypot(player.getX() - fell[0], player.getZ() - fell[1]) < 45.0; // donde se cae, un respiro
             if (peaceful || landing) {
                 continue;
             }
