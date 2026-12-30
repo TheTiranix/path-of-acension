@@ -25,7 +25,7 @@ public final class HellWastes {
     /** Hasta donde manda el cuerpo de Deiros y desde donde manda el paramo, medido desde el centro del cuerpo. */
     static final double FROM = 950, TO = 1230;
     private static final int LAKE = HellShape.LAKE;
-    private static final int CELL = 172, SCRUB = 38;
+    private static final int CELL = 172, SCRUB = 38, WOOD = 14;
 
     private static final short BONE = id("bone_block[axis=y]"), BASALT = id("basalt[axis=y]"), SMOOTH_BASALT = id("smooth_basalt"), BLACKSTONE = id("blackstone"), TUFF = id("tuff");
     private static final short SOUL = id("soul_soil"), MAGMA = id("magma_block"), LAVA = id("lava"), LIGHT = id("shroomlight"), WART = id("nether_wart_block"), RED = id("red_concrete");
@@ -146,11 +146,17 @@ public final class HellWastes {
             }
         }
         vein(h, mx, mz);
-        for (int i = Math.floorDiv(mx - 24, SCRUB); i <= Math.floorDiv(mx + 24, SCRUB); i++) {
-            for (int j = Math.floorDiv(mz - 24, SCRUB); j <= Math.floorDiv(mz + 24, SCRUB); j++) {
-                int s = hash(i, seed + 202, j);
-                int x = (int) ((i + 0.1 + 0.8 * rand(s, 1)) * SCRUB), z = (int) ((j + 0.1 + 0.8 * rand(s, 2)) * SCRUB);
-                if (wild(x, z) > 0.6 && Math.abs(x - mx) < 28 && Math.abs(z - mz) < 28) {
+        scatter(h, mx, mz, SCRUB, 202, false);
+        scatter(h, mx, mz, WOOD, 205, true); // el bosque va tupido
+    }
+
+    /** Lo que crece suelto, uno por cuadro de size bloques. */
+    private static void scatter(HellShape h, int mx, int mz, int size, int salt, boolean forest) {
+        for (int i = Math.floorDiv(mx - 24, size); i <= Math.floorDiv(mx + 24, size); i++) {
+            for (int j = Math.floorDiv(mz - 24, size); j <= Math.floorDiv(mz + 24, size); j++) {
+                int s = hash(i, seed + salt, j);
+                int x = (int) ((i + 0.1 + 0.8 * rand(s, 1)) * size), z = (int) ((j + 0.1 + 0.8 * rand(s, 2)) * size);
+                if (wild(x, z) > 0.6 && Math.abs(x - mx) < 28 && Math.abs(z - mz) < 28 && (zone(x, z) == HellShape.Zone.SOULS) == forest) {
                     scrub(h, x, z, s);
                 }
             }

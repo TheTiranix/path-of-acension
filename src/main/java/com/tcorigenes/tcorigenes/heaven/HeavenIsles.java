@@ -133,6 +133,9 @@ public final class HeavenIsles {
         int s = hash(c.x0, seed + 46, c.z0);
         if ((s & 1023) < 430 && torn(c.x0 + 8, c.z0 + 8) > 0.5) { // cosmisium: un 60% menos que el diamante
             int x = c.x0 + 2 + (s >>> 10 & 7), y = 134 + (s >>> 13 & 31), z = c.z0 + 2 + (s >>> 18 & 7);
+            for (int k = 0; k < 90 && c.get(x, y, z) != STONE; k++) { // hasta dar con roca: el terreno esta lleno de huecos
+                y = y > LOW ? y - 1 : HIGH - 40;
+            }
             for (int k = 0; k < 4; k++) {
                 if (c.get(x, y, z) == STONE) {
                     c.set(x, y, z, ORE);
