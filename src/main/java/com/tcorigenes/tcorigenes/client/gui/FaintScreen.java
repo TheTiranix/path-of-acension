@@ -1,16 +1,18 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.gui;
 
+import com.tcorigenes.tcorigenes.effect.ModEffects;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Desmayado de sueño: todo negro hasta que se despierte (ver core.SleepDebt). */
+/** Desmayado de sueño o de tanto tomar: todo negro hasta que se despierte (ver core.SleepDebt). */
 public class FaintScreen extends Screen {
     private int age;
 
     public FaintScreen() {
-        super(Component.translatable("pa.sleep.fainted"));
+        super(Component.translatable(Minecraft.getInstance().player != null && Minecraft.getInstance().player.hasEffect(ModEffects.DRUNK.get()) ? "pa.sleep.fainted_drunk" : "pa.sleep.fainted"));
     }
 
     @Override

@@ -14,6 +14,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
@@ -60,8 +61,8 @@ final class StatSources {
         double amount = modifier.getAmount();
         return (amount >= 0.0 ? "+" : "") + switch (modifier.getOperation()) {
             case ADDITION -> number(amount, percent);
-            case MULTIPLY_BASE -> percent(amount) + " (base)";
-            case MULTIPLY_TOTAL -> percent(amount) + " (total)";
+            case MULTIPLY_BASE -> percent(amount) + " " + I18n.get("pa.porcentual.sec");
+            case MULTIPLY_TOTAL -> percent(amount) + " " + I18n.get("pa.porcentual.prim");
         };
     }
 
@@ -74,6 +75,19 @@ final class StatSources {
             }
         }
         return sources;
+    }
+
+    /** Los tres pasos de la cuenta: la base con lo que suma puntos, los porcentuales secundarios sumados entre si, y los primarios, que se aplican uno sobre otro al final. */
+    static double[] steps(AttributeInstance instance) {
+        double flat = instance.getBaseValue(), second = 0.0, first = 1.0;
+        for (AttributeModifier modifier : instance.getModifiers()) {
+            switch (modifier.getOperation()) {
+                case ADDITION -> flat += modifier.getAmount();
+                case MULTIPLY_BASE -> second += modifier.getAmount();
+                case MULTIPLY_TOTAL -> first *= 1.0 + modifier.getAmount();
+            }
+        }
+        return new double[] {flat, second, first - 1.0};
     }
 
     private static Source origin(Player player, Attribute attribute, AttributeModifier modifier, String amount) {

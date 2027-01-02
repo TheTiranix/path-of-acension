@@ -8,7 +8,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -30,6 +32,9 @@ class ShootFromPostGoal extends Goal {
     private static final float SPEED = 2.4F;
     /** Mas cerca que esto, corre; y la distancia comoda para tirar. */
     private static final double CAUGHT = 5.0, LEAST = 9.0, MOST = 20.0;
+    /** Al que se le viene encima le clava la daga, si lleva una: desde cuan cerca, lo que tarda en bajar el brazo y lo que descansa. */
+    private static final double STAB = 3.0;
+    private static final int WINDUP = 8, RECOVER = 14;
     /** Cuanto se aparta de su puesto el de la torre. */
     private static final double POST = 2.6;
     private static final int TRIES = 12;
@@ -46,6 +51,8 @@ class ShootFromPostGoal extends Goal {
     private Vec3 way;
     private float hurry;
     private boolean seeking;
+    /** Ticks que faltan para que entre la puñalada; negativo, lo que lleva descansando. */
+    private int stab;
 
     ShootFromPostGoal(FactionNpcEntity archer) {
         this.archer = archer;
@@ -87,6 +94,9 @@ class ShootFromPostGoal extends Goal {
             return;
         }
         breath--;
+        if (stabs(target)) {
+            return;
+        }
         if (flee > 0) { // de espaldas y a la carrera: no tira
             if (--flee == 0 || archer.getNavigation().isDone()) {
                 flee = 0;
@@ -140,6 +150,34 @@ class ShootFromPostGoal extends Goal {
             shoot(target);
             rest = 15 + archer.getRandom().nextInt(20);
         }
+    }
+
+    /** La daga de la otra mano; true mientras da el golpe. */
+    private boolean stabs(LivingEntity target) {
+        ItemStack blade = archer.getOffhandItem();
+        double reach = STAB + target.getBbWidth() / 2.0;
+        stab--;
+        if (stab == 0 && archer.distanceToSqr(target) < reach * reach * 1.3) {
+            double harm = archer.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            for (AttributeModifier its : blade.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
+                harm += its.getOperation() == AttributeModifier.Operation.ADDITION ? its.getAmount() : 0.0;
+            }
+            target.hurt(archer.damageSources().mobAttack(archer), (float) harm);
+        }
+        if (stab > 0) {
+            archer.getLookControl().setLookAt(target, 60.0F, 60.0F);
+            return true;
+        }
+        if (stab > -RECOVER || blade.isEmpty() || blade.getItem() instanceof ShieldItem || archer.distanceToSqr(target) > reach * reach || !archer.getSensing().hasLineOfSight(target)) {
+            return false;
+        }
+        flee = 0;
+        way = null;
+        archer.getNavigation().stop();
+        archer.stopUsingItem();
+        archer.swing(InteractionHand.OFF_HAND, true);
+        stab = WINDUP;
+        return true;
     }
 
     private boolean isPosted() {

@@ -41,6 +41,7 @@ import org.jetbrains.annotations.Nullable;
 public final class PlayerStatsPanel {
     private static final int ROW_HEIGHT = 10, HEADER = 13, WIDTH = 196, SIDE = 186, GAP = 4, PAD = 5, ICON = 17, LINE = 9;
     private static final int BORDER = 0xFF7A1515, GOLD = 0xFFE8C84A, PALE = 0xFFC9BDBD, WHITE = 0xFFFFFFFF, GREEN = 0xFF7CE07C, RED = 0xFFF07070, AQUA = 0xFF8FE3F0, DIM = 0xFF9A8A8A;
+    private static final String[] STEPS = {"base", "secundario", "primario"};
     private static final float[] BLOWS = {10.0F, 100.0F, 1000.0F, 10000.0F};
     private static final Block[] MINED = {Blocks.STONE, Blocks.OAK_LOG, Blocks.DIRT, Blocks.HAY_BLOCK};
 
@@ -276,7 +277,7 @@ public final class PlayerStatsPanel {
         List<Cut> cuts = row.kind() == Kind.GUARD ? StatSources.cuts(player, row.isMagic()) : List.of();
         List<FormattedCharSequence> help = help(font, player, row, value, SIDE - PAD * 2);
         boolean stops = row.kind() == Kind.GUARD || row.kind() == Kind.TOUGH || row.kind() == Kind.PLATE;
-        int tall = PAD + 11 + LINE + 2 + (stops ? LINE + 2 : 0) + Math.max(1, sources.size()) * ICON + (row.kind() == Kind.GUARD ? LINE + 5 + Math.max(1, cuts.size()) * ICON : 0) + PAD;
+        int tall = PAD + 11 + LINE * STEPS.length + 2 + (stops ? LINE + 2 : 0) + Math.max(1, sources.size()) * ICON + (row.kind() == Kind.GUARD ? LINE + 5 + Math.max(1, cuts.size()) * ICON : 0) + PAD;
         int helpTall = help.isEmpty() ? 0 : PAD + 12 + help.size() * LINE + PAD;
         boolean apart = panelX + WIDTH + GAP * 2 + SIDE * 2 <= g.guiWidth();
         sideX = panelX + WIDTH + GAP + SIDE <= g.guiWidth() ? panelX + WIDTH + GAP : panelX - GAP - SIDE;
@@ -291,8 +292,15 @@ public final class PlayerStatsPanel {
             g.drawString(font, Component.translatable(row.kind() == Kind.GUARD ? "pa.stats.frena" : row.kind() == Kind.TOUGH ? "pa.stats.frena_perforado" : "pa.stats.frena_hasta", StatSources.percent(stops(row, value))), x, y, GREEN, false);
             y += LINE + 2;
         }
-        g.drawString(font, Component.translatable("pa.msg.389a80ba02", StatSources.number(instance.getBaseValue(), row.kind() == Kind.PERCENT)), x, y, DIM, false);
-        y += LINE + 2;
+        double[] steps = StatSources.steps(instance);
+        String explained = null;
+        for (int i = 0; i < STEPS.length; i++) { // la cuenta, paso por paso
+            String shown = i == 0 ? StatSources.number(steps[0], row.kind() == Kind.PERCENT) : (steps[i] < 0.0 ? "" : "+") + StatSources.percent(steps[i]);
+            g.drawString(font, Component.translatable("pa.stats.paso." + STEPS[i], shown), x, y, i == 0 || steps[i] == 0.0 ? DIM : steps[i] > 0.0 ? GREEN : RED, false);
+            explained = isInside(mouseX, mouseY, sideX, y - 1, SIDE, LINE) ? STEPS[i] : explained;
+            y += LINE;
+        }
+        y += 2;
         Source touched = null;
         for (Source source : sources) {
             touched = drawSource(g, font, source, x, y, mouseX, mouseY) ? source : touched;
@@ -324,7 +332,9 @@ public final class PlayerStatsPanel {
                 lineY += LINE;
             }
         }
-        if (touched != null && !touched.item().isEmpty()) {
+        if (explained != null) {
+            g.renderTooltip(font, font.split(Component.translatable("pa.stats.paso." + explained + ".ayuda"), 200), mouseX, mouseY);
+        } else if (touched != null && !touched.item().isEmpty()) {
             g.renderTooltip(font, touched.item(), mouseX, mouseY);
         } else if (touched != null && touched.effect() != null) {
             g.renderTooltip(font, touched.effect().getDisplayName(), mouseX, mouseY);

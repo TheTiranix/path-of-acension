@@ -125,15 +125,33 @@ public final class GuardGear {
     public static void giveOffhand(FactionNpcEntity guard) {
         int roll = Math.floorMod(guard.getUUID().hashCode() >>> 11, 100);
         String shield = guard.getKingdom() == Kingdom.DEIROS_2 && riches(guard) >= Riches.TOP ? "cataclysm:black_steel_targe" : "minecraft:shield";
-        if (roll < (guard.isArcher() ? 70 : 50)) {
+        if (roll < 50) {
             put(guard, EquipmentSlot.OFFHAND, shield, "minecraft:shield");
-        } else if (roll < 75 && !guard.isArcher()) {
+        } else if (guard.isArcher()) {
+            if (roll < 90) {
+                guard.setItemSlot(EquipmentSlot.OFFHAND, shortBlade(guard));
+            }
+        } else if (roll < 75) {
             guard.setItemSlot(EquipmentSlot.OFFHAND, guard.getMainHandItem().copy());
         }
         if (WeaponWeights.totalWeight(guard) > 100 || WeaponWeights.isTwoHanded(guard.getMainHandItem())) {
             guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         }
         guard.setDropChance(EquipmentSlot.OFFHAND, 0.0F);
+    }
+
+    /** Una daga, o si no hay una espada, del mismo metal que lleva puesto el arquero. */
+    private static ItemStack shortBlade(FactionNpcEntity guard) {
+        ResourceLocation chest = ForgeRegistries.ITEMS.getKey(guard.getItemBySlot(EquipmentSlot.CHEST).getItem());
+        String metal = chest == null ? "iron" : chest.getPath().replace("_chestplate", "").replace("armor_", "").replace("_metal", "");
+        for (String id : new String[] {"testamentodelacarne:" + metal + "_dagger", "basicweapons:" + metal + "_dagger", "iceandfire:" + metal + "_sword", "twilightforest:" + metal + "_sword", "mekanismtools:" + metal + "_sword",
+                "basicweapons:iron_dagger", "minecraft:iron_sword"}) {
+            ResourceLocation key = ResourceLocation.tryParse(id);
+            if (key != null && ForgeRegistries.ITEMS.containsKey(key)) {
+                return new ItemStack(ForgeRegistries.ITEMS.getValue(key));
+            }
+        }
+        return new ItemStack(Items.IRON_SWORD);
     }
 
     /** Un traje completo del reino con su arma, para un guardia o para un soporte de armadura. */

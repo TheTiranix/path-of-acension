@@ -34,7 +34,7 @@ public class ProfileScreen extends Screen {
     private static final int WIDTH = 330, HEIGHT = 222, MARGIN = 6, LEVELS = 8;
     private static final int GOLD = 0xFFE8C84A, INK = 0xFFE9DDC8, EDGE = 0xFF6E5526, DARK = 0xFF1A0F0C;
     /** El retrato del jugador a la izquierda; a la derecha, los niveles y los dioses de a tres. */
-    private static final int SIDE = 92, FACE = 96, CARD_W = 70, CARD_H = 66, GAP = 3, PORTRAIT = 42, TEXTURE = 256;
+    private static final int SIDE = 92, FACE = 96, CARD_W = 70, CARD_H = 66, GAP = 3, PORTRAIT = 42, TEXTURE = 256, CLOSE = 200;
     /** El color de cada nivel de la barra, del pasto al Cielo. */
     private static final int[] LEVEL_COLORS = {0xFF6FA34A, 0xFFC4512F, 0xFF3F8F78, 0xFFB9A6D8, 0xFF1F8C9E, 0xFF2FD3E0, 0xFFD98A3A, 0xFFF3E3A0};
 
@@ -201,6 +201,20 @@ public class ProfileScreen extends Screen {
         g.blit(texture, x, y, w, h, 0.0F, 0.0F, TEXTURE, Math.min(TEXTURE, TEXTURE * h / w), TEXTURE, TEXTURE); // en un lugar apaisado se muestra la parte de arriba
     }
 
+    /** La cara del dios, para una tarjeta apaisada. */
+    private void face(GuiGraphics g, Deity god, int x, int y, int w, int h) {
+        ResourceLocation texture = portrait(god);
+        minecraft.getTextureManager().getTexture(texture).setFilter(true, false);
+        int top = switch (god) {
+            case PATER -> 65;
+            case MEIDRIS -> 95;
+            case FILIS -> 50;
+            case DEIROS -> 28;
+            default -> 76;
+        };
+        g.blit(texture, x, y, w, h, (TEXTURE - CLOSE) / 2.0F, top, CLOSE, CLOSE * h / w, TEXTURE, TEXTURE);
+    }
+
     /** El jugador delante de su dios, y quien es. */
     private void renderSelf(GuiGraphics g, Player player, int x, int y, int mouseX, int mouseY) {
         Deity god = patron >= 0 && patron < Deity.values().length && Deity.values()[patron] != Deity.TEMPO ? Deity.values()[patron] : null;
@@ -289,7 +303,7 @@ public class ProfileScreen extends Screen {
             g.fill(cx, cy, cx + CARD_W, cy + CARD_H, 0xFF000000);
             g.fillGradient(cx + 1, cy + 1, cx + CARD_W - 1, cy + CARD_H - 1, shade(color, over ? 0.38F : 0.26F), 0xFF0D0809);
             g.renderOutline(cx, cy, CARD_W, CARD_H, mine ? GOLD : shade(color, over ? 1.0F : 0.55F));
-            picture(g, god, cx + 1, cy + 1, CARD_W - 2, PORTRAIT);
+            face(g, god, cx + 1, cy + 1, CARD_W - 2, PORTRAIT);
             g.fillGradient(cx + 1, cy + PORTRAIT - 11, cx + CARD_W - 1, cy + PORTRAIT + 1, 0x00000000, 0xE0000000);
             g.drawCenteredString(font, (mine ? "\u2605 " : "") + god.getDisplayName(), cx + CARD_W / 2, cy + PORTRAIT - 7, mine ? GOLD : color);
             int barX = cx + 4, barW = CARD_W - 8, barY = cy + PORTRAIT + 5, mid = barX + barW / 2;

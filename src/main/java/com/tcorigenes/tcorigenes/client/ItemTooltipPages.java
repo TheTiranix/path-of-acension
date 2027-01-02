@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.core.PercentTiers;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,6 +127,7 @@ public final class ItemTooltipPages {
         for (Component line : original) {
             stripAdvancedBase(line);
         }
+        AttributeOrder.sort(original);
         Component name = original.get(0);
         List<Component> stats = new ArrayList<>();
         List<Component> requirements = new ArrayList<>();
@@ -158,6 +160,7 @@ public final class ItemTooltipPages {
         List<Component> hidden = new ArrayList<>();
         if (!hasAttributeLines) {
             appendHiddenAttributes(event.getItemStack(), hidden);
+            AttributeOrder.sort(hidden);
             stats.addAll(hidden);
         }
         // Se pagina solo si la info pasa de MAX_LINES renglones; si entra en una pagina se muestra toda junta.
@@ -199,9 +202,9 @@ public final class ItemTooltipPages {
                 boolean percent = modifier.getOperation() != AttributeModifier.Operation.ADDITION;
                 double shown = percent ? amount * 100.0 : amount;
                 String sign = shown >= 0 ? "+" : "";
-                stats.add(Component.literal(" " + sign + FORMAT.format(shown) + (percent ? "%" : "") + " ")
+                stats.add(PercentTiers.mark(Component.literal(" " + sign + FORMAT.format(shown) + (percent ? "%" : "") + " ")
                         .append(Component.translatable(entry.getKey().getDescriptionId()))
-                        .withStyle(shown >= 0 ? ChatFormatting.BLUE : ChatFormatting.RED));
+                        .withStyle(shown >= 0 ? ChatFormatting.BLUE : ChatFormatting.RED), modifier.getOperation()));
             }
         }
     }

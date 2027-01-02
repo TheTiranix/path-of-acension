@@ -2998,5 +2998,18 @@
   "pa.perfil.patron": "Your patron god",
   "pa.perfil.vida": "Health: %s",
   "pa.perfil.proteccion": "Protection: %s",
-  "pa.perfil.dureza": "Toughness: %s"
+  "pa.perfil.dureza": "Toughness: %s",
+  "pa.porcentual.primario": "(primary)",
+  "pa.porcentual.secundario": "(secondary)",
+  "pa.porcentual.prim": "prim.",
+  "pa.porcentual.sec": "sec.",
+  "pa.stats.paso.base": "Base and flat: %s",
+  "pa.stats.paso.secundario": "Secondary %%: %s",
+  "pa.stats.paso.primario": "Primary %%: %s",
+  "pa.stats.paso.base.ayuda": "Step 1. What you have on your own plus everything that adds points: armor, weapons, gems, curios.",
+  "pa.stats.paso.secundario.ayuda": "Step 2. All the secondary percentages are added together (items, skill tree, status effects) and the sum is applied once to step 1. Two of +10%% give +20%%.",
+  "pa.stats.paso.primario.ayuda": "Step 3. Primary percentages go last and matter most: they multiply everything above, secondary percentages included. Race, class and a few abilities are primary.",
+  "pa.stat.set_less": "Full set: -%s%% %s damage taken",
+  "pa.jugo.comida": "Fills 1 drumstick of hunger",
+  "pa.sleep.fainted_drunk": "You passed out drunk..."
 }

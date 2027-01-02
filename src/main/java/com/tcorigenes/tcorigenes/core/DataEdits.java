@@ -42,6 +42,8 @@ public final class DataEdits {
             "shovel", List.of("  #  ", " ### ", "  X  ", "  X  "), "hoe", List.of(" ### ", "  X  ", "  X  ", "  X  "),
             "helmet", List.of(" ### ", "#   #", "#   #"), "chestplate", List.of("#   #", "## ##", " ### ", " ### "), "leggings", List.of(" ### ", "#   #", "#   #", "#   #"), "boots", List.of("#   #", "## ##"),
             "shield", List.of("-###-", "#-o-#", " ### ", "  -  ")));
+    /** Armas que llevan otra cosa en el medio: la receta entera. */
+    private static final Map<String, String> MIDDLE = Map.of("born_in_chaos_v1:great_dark_crusher_k", "testamentodelacarne:sapphire_sword", "born_in_chaos_v1:skull_crusher_k", "born_in_chaos_v1:diamond_termite_shard");
     private static final String CHAIN = """
             {"type":"testamentodelacarne:tier3_shaped","category":"equipment","pattern":["    R","   I ","  I  "," I   ","B    "],"key":{"R":{"item":"twilightforest:knightmetal_ring"},
             "I":{"tag":"forge:ingots/knightmetal"},"B":{"tag":"forge:storage_blocks/knightmetal"}},"result":{"item":"twilightforest:block_and_chain"}}""";
@@ -132,6 +134,16 @@ public final class DataEdits {
                 JsonArray rows = new JsonArray();
                 centered.forEach(rows::add);
                 json.getAsJsonObject().add("pattern", rows);
+                return json;
+            }
+            String middle = recipes ? MIDDLE.get(id.toString()) : null;
+            if (middle != null && json.isJsonObject() && json.getAsJsonObject().has("pattern")) {
+                JsonArray rows = new JsonArray();
+                List.of("a", "m", "b").forEach(rows::add);
+                JsonObject item = new JsonObject();
+                item.addProperty("item", middle);
+                json.getAsJsonObject().add("pattern", rows);
+                json.getAsJsonObject().getAsJsonObject("key").add("m", item);
                 return json;
             }
             if (id.getNamespace().equals("ars_nouveau") && id.getPath().startsWith("battlemage_")) {

@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
@@ -70,7 +71,7 @@ public final class KingdomEvents {
     private static final int OUTSKIRTS = 20;
     /** Los dragones vuelan: tampoco se quedan los que nacen por los alrededores. */
     private static final int SKIES = 96;
-    private static final Queue<Mob> ARRIVED = new ConcurrentLinkedQueue<>();
+    private static final Queue<Entity> ARRIVED = new ConcurrentLinkedQueue<>();
 
     private KingdomEvents() {
     }
@@ -94,14 +95,17 @@ public final class KingdomEvents {
     /** Nacio junto con el terreno (ver KingdomIntrudersMixin): eso no dispara ningun evento de aparicion. */
     public static void onTerrainBorn(Entity born) {
         born.getSelfAndPassengers().forEach(e -> {
-            if (e instanceof Mob mob && isIntruder(mob)) {
-                ARRIVED.add(mob);
+            if (e instanceof Mob mob && isIntruder(mob) || e instanceof HangingEntity) {
+                ARRIVED.add(e);
             }
         });
     }
 
     @SubscribeEvent
     public static void onArrival(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.loadedFromDisk() && event.getEntity() instanceof HangingEntity) {
+            ARRIVED.add(event.getEntity());
+        }
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof Mob mob && isIntruder(mob) && !mob.getPersistentData().getBoolean(SEEN)) {
             if (event.loadedFromDisk()) {
                 ARRIVED.add(mob); // buscar la ciudad carga chunks: despues, en el tick
@@ -113,8 +117,13 @@ public final class KingdomEvents {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        for (Mob mob = event.phase == TickEvent.Phase.END ? ARRIVED.poll() : null; mob != null; mob = ARRIVED.poll()) {
-            if (!mob.isRemoved() && mob.level() instanceof ServerLevel level) {
+        for (Entity one = event.phase == TickEvent.Phase.END ? ARRIVED.poll() : null; one != null; one = ARRIVED.poll()) {
+            if (one instanceof HangingEntity hanging && !one.isRemoved() && one.level() instanceof ServerLevel level) {
+                // el cuadro o el marco de una construccion de otro mod que quedo debajo de la ciudad: sin su pared flota
+                if (!hanging.survives() && KingdomPiece.isInCity(level, hanging.blockPosition(), OUTSKIRTS)) {
+                    hanging.discard();
+                }
+            } else if (one instanceof Mob mob && !mob.isRemoved() && mob.level() instanceof ServerLevel level) {
                 BlockPos at = mob.blockPosition();
                 if (isWild(mob) && (KingdomPiece.isInCity(level, at, OUTSKIRTS) || mob.getType().is(INTRUDERS) && Repairs.isNear(level, at, SKIES))) {
                     mob.discard();

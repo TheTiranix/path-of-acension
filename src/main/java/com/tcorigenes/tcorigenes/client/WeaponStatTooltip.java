@@ -107,6 +107,9 @@ public final class WeaponStatTooltip {
                 lines.add(statLine(spec.perProjectile ? "pa.stat.cycle_swirl" : spec.ranged ? "pa.stat.cycle_impacts" : "pa.stat.cycle_hits", sb.toString()));
             }
         }
+        if (stack.getItem() instanceof ArmorItem && id.toString().startsWith(SetSpellPower.OBSIDIAN)) {
+            lines.add(statLine("pa.stat.set_less", (int) Math.round(SetSpellPower.OBSIDIAN_RESIST * 100.0), Tr.s("Lunar")));
+        }
         // el bonus de set completo es solo de la armadura, no de las armas ni herramientas de la misma linea
         for (ArmorSetBonus.SetBonus bonus : ArmorSetBonus.SETS) {
             if (stack.getItem() instanceof ArmorItem && id.toString().startsWith(bonus.prefix())) {

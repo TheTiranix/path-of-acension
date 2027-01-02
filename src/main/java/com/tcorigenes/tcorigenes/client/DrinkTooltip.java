@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import com.tcorigenes.tcorigenes.core.Juices;
 import com.tcorigenes.tcorigenes.item.drink.Drink;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,10 @@ public final class DrinkTooltip {
 
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
+        if (Juices.isJuice(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("pa.jugo.comida").withStyle(ChatFormatting.GOLD));
+            return;
+        }
         Drink drink = Drink.of(event.getItemStack());
         if (drink == null) {
             return;

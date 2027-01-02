@@ -17,6 +17,9 @@ SKY = {
 for god, (top, low, halo, mote) in SKY.items():
     dice = random.Random(god)
     shot = Image.open(os.path.join(sys.argv[1], 'retrato_%s.png' % god)).convert('RGBA').resize((BIG, BIG), Image.LANCZOS)
+    if god == 'nythros':  # es casi negro: achicado no se ve nada
+        r, g, b, a = shot.split()
+        shot = Image.merge('RGBA', [c.point(lambda v: int(255 * (v / 255) ** 0.58)) for c in (r, g, b)] + [a])
     sky = Image.new('RGB', (BIG, BIG))
     pixels = sky.load()
     for y in range(BIG):

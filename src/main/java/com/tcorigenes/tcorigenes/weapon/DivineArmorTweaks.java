@@ -62,7 +62,7 @@ public final class DivineArmorTweaks {
             "iceandfire:dragonsteel_", "testamentodelacarne:ruby_", "valoria:cobalt_"};
     /** La obsidiana refinada de Mekanism: el set entero no se mueve con ningun golpe, pero camina, pega y tensa el arco un 10% mas lento. */
     private static final double[] OBSIDIAN_STANDS = {0.15, 0.40, 0.30, 0.15};
-    private static final double OBSIDIAN_WEIGHT = -0.025;
+    private static final double OBSIDIAN_WEIGHT = -0.025, OBSIDIAN_PLATING = 5.0;
     private static final UUID[] OBSIDIAN_IDS = {
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c1"),
             UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000c2"),
@@ -124,6 +124,7 @@ public final class DivineArmorTweaks {
             event.addModifier(Attributes.MOVEMENT_SPEED, new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.MULTIPLY_BASE));
             event.addModifier(Attributes.ATTACK_SPEED, new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.MULTIPLY_BASE));
             event.addModifier(ModAttributes.DRAW_SPEED.get(), new AttributeModifier(OBSIDIAN_IDS[piece], "Peso de la obsidiana", OBSIDIAN_WEIGHT, AttributeModifier.Operation.ADDITION));
+            event.addModifier(ModAttributes.PLATING.get(), new AttributeModifier(OBSIDIAN_IDS[piece], "Blindaje de obsidiana", OBSIDIAN_PLATING, AttributeModifier.Operation.ADDITION));
             return;
         }
         if (id != null && id.toString().startsWith("valoria:cobalt_")) {

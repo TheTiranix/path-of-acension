@@ -16,14 +16,15 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * Bonus de set completo al poder de hechizos de Iron's Spellbooks (pedido de alejandr0): el set Nightmare da +50% de poder lunar (la escuela
  * eldritch, la magia de la Luna) y el set Holy da +50% de poder de luz (la escuela holy).
- * El de rubi resiste un 10% de la magia y del daño elemental de fuego.
+ * El de rubi resiste un 10% de la magia y del daño elemental de fuego, y el de obsidiana refinada un 10% del daño lunar.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class SetSpellPower {
     private record Bonus(String prefix, String attribute, UUID id, double amount) {
     }
 
-    public static final double RUBY_RESIST = 0.10;
+    public static final double RUBY_RESIST = 0.10, OBSIDIAN_RESIST = 0.10;
+    public static final String OBSIDIAN = "mekanismtools:refined_obsidian_";
 
     private static final Bonus[] BONUSES = {
             new Bonus("born_in_chaos_v1:nightmare_mantleofthe_night_", "irons_spellbooks:eldritch_spell_power",
@@ -31,7 +32,8 @@ public final class SetSpellPower {
             new Bonus("testamentodelacarne:holy_", "irons_spellbooks:holy_spell_power",
                     UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a2"), 0.5),
             new Bonus("testamentodelacarne:ruby_", "irons_spellbooks:fire_magic_resist", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a3"), RUBY_RESIST),
-            new Bonus("testamentodelacarne:ruby_", "elementaldamage:resist_fire", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a4"), RUBY_RESIST)};
+            new Bonus("testamentodelacarne:ruby_", "elementaldamage:resist_fire", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a4"), RUBY_RESIST),
+            new Bonus(OBSIDIAN, "elementaldamage:resist_lunar", UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000a5"), OBSIDIAN_RESIST)};
 
     private SetSpellPower() {
     }

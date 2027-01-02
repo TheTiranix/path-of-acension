@@ -2255,5 +2255,18 @@
   "pa.perfil.patron": "Tu dios patrono",
   "pa.perfil.vida": "Vida: %s",
   "pa.perfil.proteccion": "Protección: %s",
-  "pa.perfil.dureza": "Dureza: %s"
+  "pa.perfil.dureza": "Dureza: %s",
+  "pa.porcentual.primario": "(primario)",
+  "pa.porcentual.secundario": "(secundario)",
+  "pa.porcentual.prim": "prim.",
+  "pa.porcentual.sec": "sec.",
+  "pa.stats.paso.base": "Base y puntos: %s",
+  "pa.stats.paso.secundario": "%% secundarios: %s",
+  "pa.stats.paso.primario": "%% primarios: %s",
+  "pa.stats.paso.base.ayuda": "Paso 1. Lo que tienes de por sí más todo lo que suma puntos: armaduras, armas, gemas, curios.",
+  "pa.stats.paso.secundario.ayuda": "Paso 2. Todos los porcentuales secundarios se suman entre sí (objetos, árbol de habilidades, efectos de estado) y esa suma se aplica una sola vez al paso 1. Dos de +10%% dan +20%%.",
+  "pa.stats.paso.primario.ayuda": "Paso 3. Los porcentuales primarios van al final y pesan más: multiplican todo lo de arriba, con los secundarios incluidos. Son los de la raza, la clase y algunas habilidades.",
+  "pa.stat.set_less": "Set completo: -%s%% de daño de %s recibido",
+  "pa.jugo.comida": "Llena 1 muslito de hambre",
+  "pa.sleep.fainted_drunk": "Te desmayaste de la borrachera..."
 }

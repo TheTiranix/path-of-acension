@@ -473,6 +473,8 @@ public final class WeaponBalance {
         w("born_in_chaos_v1:great_reaper_axe").dmg(14);
         w("born_in_chaos_v1:soulbane").dmg(350).el(FIRE, 100).el(LUNAR, 50);
         w("born_in_chaos_v1:sharpened_dark_metal_sword").dmg(10);
+        w("born_in_chaos_v1:darkwarblade").dex(100);
+        w("born_in_chaos_v1:skullbreaker_hammer").dmg(14);
 
         // ----------------------------------------------------------------- otros mods
         w("iceandfire:silver_sword").dmg(6);

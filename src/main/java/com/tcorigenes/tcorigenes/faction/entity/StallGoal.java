@@ -7,14 +7,22 @@ import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
-/** Cada tanto, de dia, un vecino con oficio va a atender un puesto del mercado que este libre; se queda un par de minutos y se va. Mientras esta ahi se le puede comprar (social.Market). */
+/**
+ * Cada tanto, de dia, un vecino con oficio va a atender un puesto del mercado que este libre; se queda un par de minutos y se va. Mientras esta ahi se le puede comprar (social.Market).
+ * Si el puesto queda lejos o el camino es muy enredado, aparece ahi mientras ningun jugador mira para ese lado ni para donde estaba.
+ */
 class StallGoal extends Goal {
-    private static final double SEEN = 48.0;
-    private static final int FAR = 24;
-    /** Lo que tarda como mucho en llegar. */
-    private static final int WALK = 400;
+    private static final double SEEN = 64.0;
+    /** Hasta donde va a buscar un puesto, y desde donde ya no va caminando. */
+    private static final int FAR = 72, NEAR = 24;
+    /** Cuanto camina antes de darse por perdido, y cuanto espera, como mucho, a que no lo miren. */
+    private static final int TRIES = 200, WAITS = 1600;
+    /** Lo que entra en la pantalla para cada lado, y algo mas. */
+    private static final double VIEW = 0.3;
 
     private final FactionNpcEntity npc;
     private BlockPos spot;
@@ -37,8 +45,29 @@ class StallGoal extends Goal {
         if (npc.job() != Job.CITIZEN || !npc.mind().isFree() || !npc.level().isDay() || npc.level().getNearestPlayer(npc, SEEN) == null || !Market.isTrader(npc)) {
             return false;
         }
-        spot = Market.stall((ServerLevel) npc.level(), npc.blockPosition(), FAR);
-        return spot != null && npc.level().getEntitiesOfClass(FactionNpcEntity.class, npc.getBoundingBox().inflate(FAR * 2.0, 8.0, FAR * 2.0), other -> other != npc && spot.equals(other.stall())).isEmpty();
+        spot = Market.freeStall((ServerLevel) npc.level(), npc, FAR);
+        return spot != null;
+    }
+
+    /** Algun jugador de por aca tiene ese lugar delante de los ojos. */
+    private boolean isSeen(Vec3 at) {
+        for (Player player : npc.level().players()) {
+            Vec3 to = at.add(0.0, 1.0, 0.0).subtract(player.getEyePosition());
+            if (!player.isSpectator() && to.lengthSqr() < SEEN * SEEN * 4.0 && (to.lengthSqr() < 16.0 || to.normalize().dot(player.getLookAngle()) > VIEW)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Aparece ahi, si nadie lo ve irse ni llegar. */
+    private boolean slip(Vec3 at) {
+        if (isSeen(npc.position()) || isSeen(at)) {
+            return false;
+        }
+        npc.getNavigation().stop();
+        npc.moveTo(at.x, at.y, at.z, npc.getYRot(), 0.0F);
+        return true;
     }
 
     @Override
@@ -46,12 +75,13 @@ class StallGoal extends Goal {
         left = 1500 + npc.getRandom().nextInt(2500);
         walked = 0;
         npc.attend(spot);
+        Market.take((ServerLevel) npc.level(), spot, npc);
         npc.useDoors(true);
     }
 
     @Override
     public boolean canContinueToUse() {
-        return npc.getTradingPlayer() != null || left > 0 && walked < WALK && npc.mind().isAtWork() && npc.level().isDay();
+        return npc.getTradingPlayer() != null || left > 0 && walked < WAITS && npc.mind().isAtWork() && npc.level().isDay();
     }
 
     @Override
@@ -59,7 +89,10 @@ class StallGoal extends Goal {
         npc.attend(null);
         npc.useDoors(false);
         npc.getNavigation().stop();
-        rest = 1200 + npc.getRandom().nextInt(3000);
+        if (npc.hasRestriction() && !npc.getRestrictCenter().closerToCenterThan(npc.position(), NEAR)) {
+            slip(Vec3.atBottomCenterOf(npc.getRestrictCenter())); // de vuelta a su casa
+        }
+        rest = 600 + npc.getRandom().nextInt(1800);
     }
 
     @Override
@@ -73,7 +106,14 @@ class StallGoal extends Goal {
                 npc.getLookControl().setLookAt(counter.getX() + 0.5, npc.getEyeY(), counter.getZ() + 0.5);
             }
         } else if ((walked += 2) % 20 == 2) {
-            npc.getNavigation().moveTo(at.x, at.y, at.z, 0.7);
+            boolean close = spot.closerToCenterThan(npc.position(), NEAR);
+            Path path = close ? npc.getNavigation().createPath(spot, 0) : null;
+            if ((path == null || !path.canReach() || walked > TRIES) && slip(at)) {
+                return;
+            }
+            if (path != null) {
+                npc.getNavigation().moveTo(path, 0.7);
+            }
         } else if (npc.getNavigation().isDone() && npc.distanceToSqr(at) < 4.0) {
             npc.getMoveControl().setWantedPosition(at.x, at.y, at.z, 0.6);
         }

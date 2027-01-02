@@ -7,10 +7,12 @@ import com.tcorigenes.tcorigenes.weapon.RemovedItems;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -82,11 +84,31 @@ public final class Market {
 
     // ------------------------------------------------------------------ los puestos
 
-    /** Donde se para el que atiende el puesto mas cercano, del lado de adentro del mostrador; null si no hay ninguno. Se los reconoce por el toldo de lana, el barril y el mostrador. */
+    /** El lugar de cada puesto, por su barril, para no volver a buscarlo cada vez; los de un barril que no es de un puesto van en null. */
+    private static final Map<ServerLevel, Map<BlockPos, Optional<BlockPos>>> STALLS = new WeakHashMap<>();
+    /** Quien atiende cada uno o va en camino. */
+    private static final Map<ServerLevel, Map<BlockPos, FactionNpcEntity>> TAKEN = new WeakHashMap<>();
+
+    /** Donde se para el que atiende el puesto libre mas cercano, del lado de adentro del mostrador; null si no hay ninguno. Se los reconoce por el toldo de lana, el barril y el mostrador. */
     @Nullable
-    public static BlockPos stall(ServerLevel level, BlockPos near, int range) {
-        return level.getPoiManager().getInRange(type -> type.is(PoiTypes.FISHERMAN), near, range, PoiManager.Occupancy.ANY).map(poi -> behind(level, poi.getPos()))
-                .filter(Objects::nonNull).min(Comparator.comparingDouble(near::distSqr)).orElse(null);
+    public static BlockPos freeStall(ServerLevel level, FactionNpcEntity npc, int range) {
+        Map<BlockPos, Optional<BlockPos>> known = STALLS.computeIfAbsent(level, its -> new HashMap<>());
+        Map<BlockPos, FactionNpcEntity> taken = TAKEN.computeIfAbsent(level, its -> new HashMap<>());
+        if (known.size() > 2000 || level.getGameTime() % 24000 < 20) { // se rompen y se arreglan: cada tanto se miran de nuevo
+            known.clear();
+        }
+        BlockPos near = npc.blockPosition();
+        return level.getPoiManager().getInRange(type -> type.is(PoiTypes.FISHERMAN), near, range, PoiManager.Occupancy.ANY)
+                .flatMap(poi -> known.computeIfAbsent(poi.getPos(), barrel -> Optional.ofNullable(behind(level, barrel))).stream())
+                .filter(spot -> !isTaken(taken.get(spot), spot, npc)).min(Comparator.comparingDouble(near::distSqr)).orElse(null);
+    }
+
+    public static void take(ServerLevel level, BlockPos spot, FactionNpcEntity npc) {
+        TAKEN.computeIfAbsent(level, its -> new HashMap<>()).put(spot, npc);
+    }
+
+    private static boolean isTaken(@Nullable FactionNpcEntity who, BlockPos spot, FactionNpcEntity npc) {
+        return who != null && who != npc && who.isAlive() && spot.equals(who.stall());
     }
 
     @Nullable

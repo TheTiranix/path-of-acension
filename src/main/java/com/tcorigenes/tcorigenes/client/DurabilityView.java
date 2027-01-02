@@ -51,7 +51,7 @@ public final class DurabilityView {
         if (!stack.isDamageableItem()) {
             return;
         }
-        event.getToolTip().removeIf(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("item.durability"));
+        event.getToolTip().removeIf(line -> line.getContents() instanceof TranslatableContents text && (text.getKey().equals("item.durability") || text.getKey().equals("tooltip.mekanismtools.hp")));
         event.getToolTip().add(Component.translatable("pa.stat.durability", stack.getMaxDamage() - stack.getDamageValue(), stack.getMaxDamage())
                 .withStyle(Style.EMPTY.withColor(shade(left(stack)) & 0xFFFFFF)));
     }
