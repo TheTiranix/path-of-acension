@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.tcorigenes.tcorigenes.compat.EmfCompat;
 import com.tcorigenes.tcorigenes.compat.GasMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -86,6 +87,7 @@ public final class ClothRenderers {
         register("leggings", Piece.LEGS);
         register("boots", Piece.FEET);
         registerGloves();
+        EmfCompat.register();
         Item mask = GasMask.item();
         if (mask != null) {
             CuriosRendererRegistry.register(mask, GasMaskRenderer::new);

@@ -75,10 +75,12 @@
     "CarryOnMobsMixin",
     "CarryOnChestMixin",
     "ValoriaDrinkMixin",
+    "BowGoalMixin",
     "EldritchBlastMixin",
     "SpellCooldownMixin"
   ],
   "client": [
+    "DecayingZombieMixin",
     "DreamMixin",
     "LostHeartsMixin",
     "ProTipsMixin",
