@@ -51,7 +51,11 @@ public final class ArcaneNames {
     public static String of(FactionNpcEntity npc) {
         Random random = new Random(npc.getUUID().getMostSignificantBits() * 31 ^ npc.getUUID().getLeastSignificantBits() ^ 0x4152434EL);
         String[][] sounds = SOUNDS[god(npc.getKingdom())];
-        return part(sounds, random) + "-" + part(sounds, random);
+        String first = part(sounds, random), second = part(sounds, random);
+        while (second.equals(first)) {
+            second = part(sounds, random);
+        }
+        return first + "-" + second;
     }
 
     private static String part(String[][] sounds, Random random) {
