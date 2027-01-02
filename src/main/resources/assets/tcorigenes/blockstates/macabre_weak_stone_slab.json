@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/macabre_weak_stone_slab"
+    },
+    "type=double": {
+      "model": "macabre:block/weak_stone"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/macabre_weak_stone_slab_top"
+    }
+  }
+}

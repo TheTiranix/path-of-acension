@@ -1,0 +1,8 @@
+{
+  "parent": "tcorigenes:block/ground_slab",
+  "textures": {
+    "top": "macabre:block/gum",
+    "side": "macabre:block/gummedstone",
+    "bottom": "macabre:block/hard_stone"
+  }
+}

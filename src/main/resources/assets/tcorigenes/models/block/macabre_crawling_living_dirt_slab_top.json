@@ -1,0 +1,8 @@
+{
+  "parent": "tcorigenes:block/ground_slab_top",
+  "textures": {
+    "top": "macabre:block/crawling_living_grass",
+    "side": "macabre:block/crawling_living_grass_side",
+    "bottom": "macabre:block/damp_dirt"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/macabre_lung_surface_slab"
+    },
+    "type=double": {
+      "model": "macabre:block/lung_surface"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/macabre_lung_surface_slab_top"
+    }
+  }
+}

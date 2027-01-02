@@ -75,6 +75,18 @@
     {
       "id": "tcorigenes:twilightforest_deadrock_slab",
       "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_hard_stone_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_weak_stone_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_solid_rock_slab",
+      "required": false
     }
   ]
 }

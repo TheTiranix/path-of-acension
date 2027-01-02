@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/macabre_crawling_dirt_slab"
+    },
+    "type=double": {
+      "model": "macabre:block/crawling_dirt"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/macabre_crawling_dirt_slab_top"
+    }
+  }
+}

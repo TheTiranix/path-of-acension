@@ -1,0 +1,9 @@
+{
+  "parent": "tcorigenes:block/grass_ground_slab_top",
+  "textures": {
+    "top": "valoria:block/void_grass_top",
+    "side": "valoria:block/void_grass_side",
+    "bottom": "valoria:block/void_spores",
+    "overlay": "valoria:block/void_grass_side_overlay"
+  }
+}

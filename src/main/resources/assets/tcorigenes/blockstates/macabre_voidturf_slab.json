@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/macabre_voidturf_slab"
+    },
+    "type=double": {
+      "model": "macabre:block/voidturf"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/macabre_voidturf_slab_top"
+    }
+  }
+}

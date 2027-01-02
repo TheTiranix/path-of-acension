@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/valoria_void_grass_slab"
+    },
+    "type=double": {
+      "model": "valoria:block/void_grass"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/valoria_void_grass_slab_top"
+    }
+  }
+}

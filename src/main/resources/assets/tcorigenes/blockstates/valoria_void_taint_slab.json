@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/valoria_void_taint_slab"
+    },
+    "type=double": {
+      "model": "valoria:block/void_veins"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/valoria_void_taint_slab_top"
+    }
+  }
+}

@@ -47,6 +47,46 @@
     {
       "id": "tcorigenes:aether_quicksoil_slab",
       "required": false
+    },
+    {
+      "id": "tcorigenes:valoria_void_grass_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:valoria_void_taint_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_living_dirt_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_crawling_dirt_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_crawling_living_dirt_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_voidturf_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_gums_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:macabre_lung_surface_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:immersive_weathering_silt_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:immersive_weathering_grassy_silt_slab",
+      "required": false
     }
   ]
 }
