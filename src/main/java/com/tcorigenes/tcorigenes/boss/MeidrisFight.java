@@ -169,7 +169,7 @@ final class MeidrisFight extends GodFight {
         }
         if (t < 12) {
             face(target.position(), 20.0F);
-            fly(floor(level, beside(target, 3.3)), 0.4);
+            fly(floor(level, beside(target, 3.0)), 0.9);
         }
         if (t == 15) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.9F);

@@ -198,11 +198,11 @@ final class FilisFight extends GodFight {
         if (t < 20) {
             face(target.position(), 8.0F);
         }
-        if (t == 22 + LAG) {
+        if (t == 25 + LAG) {
             sound(SoundEvents.GENERIC_EXPLODE, 6.0F, 0.6F);
             particles(level, ParticleTypes.EXPLOSION_EMITTER, point(0.0, 1.0, 4.6), 4, 3.0, 0.0);
         }
-        swing(level, "filis_final", "aplauso", t, 19, 24, 3.2, 1.1,
+        swing(level, "filis_final", "aplauso", t, 19, 32, 2.8, 1.1,
                 foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.0).add(0.0, 0.7, 0.0)));
         return t >= 61;
     }
