@@ -101,13 +101,14 @@ for base, (kind, under, known) in GROUNDS.items():
     write(f'data/{MOD}/loot_tables/blocks/{name}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'{MOD}:{name}', 'functions': [
         {'function': 'minecraft:set_count', 'count': 2, 'conditions': [{'condition': 'minecraft:block_state_property', 'block': f'{MOD}:{name}', 'properties': {'type': 'double'}}]},
         {'function': 'minecraft:explosion_decay'}]}]}]})
-    tools['pickaxe' if kind == 'stone' else 'shovel'].append(f'{MOD}:{name}')
-    slabs.append(f'{MOD}:{name}')
+    entry = f'{MOD}:{name}' if space in ('minecraft', MOD) else {'id': f'{MOD}:{name}', 'required': False}  # sin ese mod, la losa no existe
+    tools['pickaxe' if kind == 'stone' else 'shovel'].append(entry)
+    slabs.append(entry)
 write(f'data/{MOD}/surface_slabs.json', listed)
 for tag, values in (('mineable/shovel', tools['shovel']), ('mineable/pickaxe', tools['pickaxe']), ('slabs', slabs)):
     path = f'data/minecraft/tags/blocks/{tag}.json'
     old = json.load(open(os.path.join(RES, path), encoding='utf8')) if os.path.exists(os.path.join(RES, path)) else {'replace': False, 'values': []}
-    old['values'] = [v for v in old['values'] if not (isinstance(v, str) and v in slabs)] + values
+    old['values'] = [v for v in old['values'] if v not in slabs and (v if isinstance(v, str) else v['id']) not in slabs] + values
     write(path, old)
 write('data/minecraft/tags/items/slabs.json', {'replace': False, 'values': slabs})
 print(len(listed), 'suelos,', len(slabs), 'losas nuevas')

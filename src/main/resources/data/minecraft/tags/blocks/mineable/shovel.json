@@ -32,9 +32,21 @@
     "tcorigenes:bright_moon_dust_slab",
     "tcorigenes:abyssal_silt_slab",
     "tcorigenes:scrap_ground_slab",
-    "tcorigenes:aether_aether_grass_slab",
-    "tcorigenes:aether_enchanted_aether_grass_slab",
-    "tcorigenes:aether_aether_dirt_slab",
-    "tcorigenes:aether_quicksoil_slab"
+    {
+      "id": "tcorigenes:aether_aether_grass_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:aether_enchanted_aether_grass_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:aether_aether_dirt_slab",
+      "required": false
+    },
+    {
+      "id": "tcorigenes:aether_quicksoil_slab",
+      "required": false
+    }
   ]
 }

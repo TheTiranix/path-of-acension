@@ -72,6 +72,9 @@
     "tcorigenes:abyssal_stone_slab",
     "tcorigenes:barnacle_stone_slab",
     "tcorigenes:cracked_salt_slab",
-    "tcorigenes:twilightforest_deadrock_slab"
+    {
+      "id": "tcorigenes:twilightforest_deadrock_slab",
+      "required": false
+    }
   ]
 }

@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
@@ -49,7 +49,7 @@ public final class SurfaceSlabs {
 
     private static final Map<String, Ground> GROUNDS = load();
     public static final Map<String, RegistryObject<Block>> BLOCKS = new LinkedHashMap<>();
-    private static Map<Block, Step> steps;
+    private static volatile Map<Block, Step> steps; // lo arman los hilos que generan mundo
 
     private SurfaceSlabs() {
     }
@@ -66,7 +66,7 @@ public final class SurfaceSlabs {
 
     public static void register() {
         GROUNDS.forEach((base, ground) -> {
-            if (ground.slab.startsWith("tcorigenes:")) {
+            if (ground.slab.startsWith("tcorigenes:") && ModList.get().isLoaded(ResourceLocation.parse(base).getNamespace())) {
                 String name = ground.slab.substring("tcorigenes:".length());
                 RegistryObject<Block> slab = ModBlocks.BLOCKS.register(name, () -> new GroundSlab(ResourceLocation.parse(base), properties(ground.kind)));
                 ModBlocks.ITEMS.register(name, () -> new BlockItem(slab.get(), new Item.Properties()) {
@@ -166,7 +166,7 @@ public final class SurfaceSlabs {
         if (above.getBlock() instanceof DoublePlantBlock) {
             level.setBlock(at.set(x, y + 2, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        level.setBlock(at.set(x, y + 1, z), step.slab.setValue(SlabBlock.WATERLOGGED, water && above.getFluidState().is(FluidTags.WATER)), Block.UPDATE_CLIENTS);
+        level.setBlock(at.set(x, y + 1, z), step.slab.setValue(SlabBlock.WATERLOGGED, water), Block.UPDATE_CLIENTS);
         if (step.under != ground) {
             level.setBlock(at.set(x, y, z), step.under, Block.UPDATE_CLIENTS);
         }
