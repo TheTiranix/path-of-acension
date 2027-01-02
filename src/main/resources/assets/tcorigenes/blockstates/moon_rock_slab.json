@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/moon_rock_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/moon_rock"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/moon_rock_slab_top"
+    }
+  }
+}

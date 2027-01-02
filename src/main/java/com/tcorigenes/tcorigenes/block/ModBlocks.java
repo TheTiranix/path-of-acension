@@ -11,6 +11,7 @@ import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.realm.PrimalPortal;
 import com.tcorigenes.tcorigenes.realm.RealmBlocks;
+import com.tcorigenes.tcorigenes.world.SurfaceSlabs;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -147,6 +148,7 @@ public class ModBlocks {
     public static void register(IEventBus eventBus) {
         RealmBlocks.register();
         PrimalPortal.register();
+        SurfaceSlabs.register();
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
         BLOCK_ENTITIES.register(eventBus);

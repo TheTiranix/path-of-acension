@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/dust_soil_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/dust_soil"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/dust_soil_slab_top"
+    }
+  }
+}

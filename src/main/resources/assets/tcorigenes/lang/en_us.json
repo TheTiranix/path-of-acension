@@ -2867,5 +2867,6 @@
   "item.tcorigenes.meat_chunk.size3": "Large",
   "item.tcorigenes.meat_chunk.size4": "Giant",
   "item.tcorigenes.meat_chunk.use": "Hang it on a hook and fillet it with a butcher knife",
-  "block.tcorigenes.hooked_meat": "Hanging meat"
+  "block.tcorigenes.hooked_meat": "Hanging meat",
+  "block.tcorigenes.ground_slab": "%s Slab"
 }

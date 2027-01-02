@@ -2122,5 +2122,6 @@
   "item.tcorigenes.meat_chunk.size3": "Grande",
   "item.tcorigenes.meat_chunk.size4": "Gigante",
   "item.tcorigenes.meat_chunk.use": "Colgalo de un gancho y filetealo con un cuchillo de carnicero",
-  "block.tcorigenes.hooked_meat": "Carne colgada"
+  "block.tcorigenes.hooked_meat": "Carne colgada",
+  "block.tcorigenes.ground_slab": "Losa de %s"
 }

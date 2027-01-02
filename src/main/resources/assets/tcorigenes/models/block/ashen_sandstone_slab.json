@@ -1,0 +1,8 @@
+{
+  "parent": "tcorigenes:block/ground_slab",
+  "textures": {
+    "top": "tcorigenes:block/realm/ashen_sandstone_top",
+    "side": "tcorigenes:block/realm/ashen_sandstone",
+    "bottom": "tcorigenes:block/realm/ashen_sandstone_top"
+  }
+}

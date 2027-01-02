@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "top": "tcorigenes:block/realm/ashen_sand",
+    "side": "tcorigenes:block/realm/ashen_sand",
+    "bottom": "tcorigenes:block/realm/ashen_sand"
+  }
+}

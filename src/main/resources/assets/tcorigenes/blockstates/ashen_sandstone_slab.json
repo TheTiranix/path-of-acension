@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/ashen_sandstone_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/ashen_sandstone"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/ashen_sandstone_slab_top"
+    }
+  }
+}

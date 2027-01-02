@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/twilightforest_deadrock_slab"
+    },
+    "type=double": {
+      "model": "twilightforest:block/deadrock"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/twilightforest_deadrock_slab_top"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/cracked_salt_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/cracked_salt"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/cracked_salt_slab_top"
+    }
+  }
+}

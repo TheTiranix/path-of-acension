@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "top": "tcorigenes:block/realm/bright_moon_dust",
+    "side": "tcorigenes:block/realm/bright_moon_dust",
+    "bottom": "tcorigenes:block/realm/bright_moon_dust"
+  }
+}

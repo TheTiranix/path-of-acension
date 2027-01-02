@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/aether_aether_dirt_slab"
+    },
+    "type=double": {
+      "model": "aether:block/aether_dirt"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/aether_aether_dirt_slab_top"
+    }
+  }
+}

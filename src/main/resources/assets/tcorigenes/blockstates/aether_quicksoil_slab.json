@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/aether_quicksoil_slab"
+    },
+    "type=double": {
+      "model": "aether:block/quicksoil"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/aether_quicksoil_slab_top"
+    }
+  }
+}

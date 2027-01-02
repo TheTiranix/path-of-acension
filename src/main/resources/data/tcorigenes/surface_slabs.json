@@ -1,0 +1,253 @@
+{
+  "minecraft:grass_block": {
+    "kind": "grass",
+    "slab": "tcorigenes:grass_slab",
+    "under": "minecraft:dirt"
+  },
+  "minecraft:dirt": {
+    "kind": "dirt",
+    "slab": "tcorigenes:dirt_slab"
+  },
+  "minecraft:coarse_dirt": {
+    "kind": "dirt",
+    "slab": "tcorigenes:coarse_dirt_slab"
+  },
+  "minecraft:podzol": {
+    "kind": "dirt",
+    "slab": "tcorigenes:podzol_slab",
+    "under": "minecraft:dirt"
+  },
+  "minecraft:mycelium": {
+    "kind": "grass",
+    "slab": "tcorigenes:mycelium_slab",
+    "under": "minecraft:dirt"
+  },
+  "minecraft:mud": {
+    "kind": "dirt",
+    "slab": "tcorigenes:mud_slab"
+  },
+  "minecraft:moss_block": {
+    "kind": "grass",
+    "slab": "tcorigenes:moss_slab"
+  },
+  "minecraft:sand": {
+    "kind": "sand",
+    "slab": "tcorigenes:sand_slab"
+  },
+  "minecraft:red_sand": {
+    "kind": "sand",
+    "slab": "tcorigenes:red_sand_slab"
+  },
+  "minecraft:gravel": {
+    "kind": "gravel",
+    "slab": "tcorigenes:gravel_slab"
+  },
+  "minecraft:clay": {
+    "kind": "gravel",
+    "slab": "tcorigenes:clay_slab"
+  },
+  "minecraft:snow_block": {
+    "kind": "snow",
+    "slab": "tcorigenes:snow_slab"
+  },
+  "minecraft:stone": {
+    "kind": "stone",
+    "slab": "minecraft:stone_slab"
+  },
+  "minecraft:granite": {
+    "kind": "stone",
+    "slab": "minecraft:granite_slab"
+  },
+  "minecraft:diorite": {
+    "kind": "stone",
+    "slab": "minecraft:diorite_slab"
+  },
+  "minecraft:andesite": {
+    "kind": "stone",
+    "slab": "minecraft:andesite_slab"
+  },
+  "minecraft:deepslate": {
+    "kind": "stone",
+    "slab": "tcorigenes:deepslate_slab"
+  },
+  "minecraft:tuff": {
+    "kind": "stone",
+    "slab": "tcorigenes:tuff_slab"
+  },
+  "minecraft:terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:terracotta_slab"
+  },
+  "minecraft:orange_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:orange_terracotta_slab"
+  },
+  "minecraft:netherrack": {
+    "kind": "stone",
+    "slab": "tcorigenes:netherrack_slab"
+  },
+  "minecraft:crimson_nylium": {
+    "kind": "stone",
+    "slab": "tcorigenes:crimson_nylium_slab",
+    "under": "minecraft:netherrack"
+  },
+  "minecraft:warped_nylium": {
+    "kind": "stone",
+    "slab": "tcorigenes:warped_nylium_slab",
+    "under": "minecraft:netherrack"
+  },
+  "minecraft:soul_sand": {
+    "kind": "sand",
+    "slab": "tcorigenes:soul_sand_slab"
+  },
+  "minecraft:soul_soil": {
+    "kind": "dirt",
+    "slab": "tcorigenes:soul_soil_slab"
+  },
+  "minecraft:basalt": {
+    "kind": "stone",
+    "slab": "tcorigenes:basalt_slab"
+  },
+  "minecraft:blackstone": {
+    "kind": "stone",
+    "slab": "minecraft:blackstone_slab"
+  },
+  "minecraft:end_stone": {
+    "kind": "stone",
+    "slab": "tcorigenes:end_stone_slab"
+  },
+  "minecraft:red_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:red_terracotta_slab"
+  },
+  "minecraft:yellow_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:yellow_terracotta_slab"
+  },
+  "minecraft:white_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:white_terracotta_slab"
+  },
+  "minecraft:brown_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:brown_terracotta_slab"
+  },
+  "minecraft:light_gray_terracotta": {
+    "kind": "stone",
+    "slab": "tcorigenes:light_gray_terracotta_slab"
+  },
+  "minecraft:calcite": {
+    "kind": "stone",
+    "slab": "tcorigenes:calcite_slab"
+  },
+  "minecraft:smooth_basalt": {
+    "kind": "stone",
+    "slab": "tcorigenes:smooth_basalt_slab"
+  },
+  "minecraft:packed_ice": {
+    "kind": "stone",
+    "slab": "tcorigenes:packed_ice_slab"
+  },
+  "minecraft:nether_wart_block": {
+    "kind": "dirt",
+    "slab": "tcorigenes:nether_wart_slab"
+  },
+  "tcorigenes:dust_soil": {
+    "kind": "dirt",
+    "slab": "tcorigenes:dust_soil_slab"
+  },
+  "tcorigenes:dry_earth": {
+    "kind": "dirt",
+    "slab": "tcorigenes:dry_earth_slab"
+  },
+  "tcorigenes:oasis_turf": {
+    "kind": "grass",
+    "slab": "tcorigenes:oasis_turf_slab"
+  },
+  "tcorigenes:ashen_sand": {
+    "kind": "sand",
+    "slab": "tcorigenes:ashen_sand_slab"
+  },
+  "tcorigenes:ashen_sandstone": {
+    "kind": "stone",
+    "slab": "tcorigenes:ashen_sandstone_slab"
+  },
+  "tcorigenes:moon_dust": {
+    "kind": "sand",
+    "slab": "tcorigenes:moon_dust_slab"
+  },
+  "tcorigenes:bright_moon_dust": {
+    "kind": "sand",
+    "slab": "tcorigenes:bright_moon_dust_slab"
+  },
+  "tcorigenes:moon_rock": {
+    "kind": "stone",
+    "slab": "tcorigenes:moon_rock_slab"
+  },
+  "tcorigenes:moon_basalt": {
+    "kind": "stone",
+    "slab": "tcorigenes:moon_basalt_slab"
+  },
+  "tcorigenes:abyssal_silt": {
+    "kind": "sand",
+    "slab": "tcorigenes:abyssal_silt_slab"
+  },
+  "tcorigenes:abyssal_stone": {
+    "kind": "stone",
+    "slab": "tcorigenes:abyssal_stone_slab"
+  },
+  "tcorigenes:barnacle_stone": {
+    "kind": "stone",
+    "slab": "tcorigenes:barnacle_stone_slab"
+  },
+  "tcorigenes:cracked_salt": {
+    "kind": "stone",
+    "slab": "tcorigenes:cracked_salt_slab"
+  },
+  "tcorigenes:scrap_ground": {
+    "kind": "gravel",
+    "slab": "tcorigenes:scrap_ground_slab"
+  },
+  "aether:aether_grass_block": {
+    "kind": "grass",
+    "slab": "tcorigenes:aether_aether_grass_slab",
+    "under": "aether:aether_dirt"
+  },
+  "aether:enchanted_aether_grass_block": {
+    "kind": "grass",
+    "slab": "tcorigenes:aether_enchanted_aether_grass_slab",
+    "under": "aether:aether_dirt"
+  },
+  "aether:aether_dirt": {
+    "kind": "dirt",
+    "slab": "tcorigenes:aether_aether_dirt_slab"
+  },
+  "aether:quicksoil": {
+    "kind": "sand",
+    "slab": "tcorigenes:aether_quicksoil_slab"
+  },
+  "aether:holystone": {
+    "kind": "stone",
+    "slab": "aether:holystone_slab"
+  },
+  "aether:mossy_holystone": {
+    "kind": "stone",
+    "slab": "aether:mossy_holystone_slab"
+  },
+  "twilightforest:deadrock": {
+    "kind": "stone",
+    "slab": "tcorigenes:twilightforest_deadrock_slab"
+  },
+  "valoria:dunestone": {
+    "kind": "stone",
+    "slab": "valoria:dunestone_slab"
+  },
+  "valoria:limestone": {
+    "kind": "stone",
+    "slab": "valoria:limestone_slab"
+  },
+  "valoria:picrite": {
+    "kind": "stone",
+    "slab": "valoria:picrite_slab"
+  }
+}

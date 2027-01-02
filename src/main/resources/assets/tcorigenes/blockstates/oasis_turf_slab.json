@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/oasis_turf_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/oasis_turf"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/oasis_turf_slab_top"
+    }
+  }
+}

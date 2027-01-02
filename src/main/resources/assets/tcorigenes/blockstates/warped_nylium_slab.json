@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/warped_nylium_slab"
+    },
+    "type=double": {
+      "model": "minecraft:block/warped_nylium"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/warped_nylium_slab_top"
+    }
+  }
+}

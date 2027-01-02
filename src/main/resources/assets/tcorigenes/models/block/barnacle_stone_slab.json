@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "top": "tcorigenes:block/realm/barnacle_stone",
+    "side": "tcorigenes:block/realm/barnacle_stone",
+    "bottom": "tcorigenes:block/realm/barnacle_stone"
+  }
+}

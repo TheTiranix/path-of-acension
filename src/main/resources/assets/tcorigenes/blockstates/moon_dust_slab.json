@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/moon_dust_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/moon_dust"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/moon_dust_slab_top"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "top": "tcorigenes:block/realm/dust_soil",
+    "side": "tcorigenes:block/realm/dust_soil",
+    "bottom": "tcorigenes:block/realm/dust_soil"
+  }
+}

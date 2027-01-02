@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
+import com.tcorigenes.tcorigenes.world.SurfaceSlabs;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -232,6 +233,8 @@ public class HeavenChunkGenerator extends ChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         if (hasStructures()) {
             super.applyBiomeDecoration(level, chunk, structures);
+        } else {
+            SurfaceSlabs.smooth(level, chunk);
         }
     }
 

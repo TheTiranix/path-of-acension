@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/dry_earth_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/dry_earth"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/dry_earth_slab_top"
+    }
+  }
+}

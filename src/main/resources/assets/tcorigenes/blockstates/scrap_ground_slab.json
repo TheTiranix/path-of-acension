@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/scrap_ground_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/scrap_ground"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/scrap_ground_slab_top"
+    }
+  }
+}

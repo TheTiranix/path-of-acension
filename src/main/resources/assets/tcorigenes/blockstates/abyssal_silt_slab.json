@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/abyssal_silt_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/abyssal_silt"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/abyssal_silt_slab_top"
+    }
+  }
+}

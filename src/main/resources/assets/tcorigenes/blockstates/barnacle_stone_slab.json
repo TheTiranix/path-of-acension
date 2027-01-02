@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tcorigenes:block/barnacle_stone_slab"
+    },
+    "type=double": {
+      "model": "tcorigenes:block/barnacle_stone"
+    },
+    "type=top": {
+      "model": "tcorigenes:block/barnacle_stone_slab_top"
+    }
+  }
+}
