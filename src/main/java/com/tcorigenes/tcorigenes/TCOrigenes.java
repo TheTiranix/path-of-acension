@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes;
 
+import com.tcorigenes.tcorigenes.knowledge.RoomCondition;
 import java.util.stream.IntStream;
 import com.tcorigenes.tcorigenes.client.ResearchTableRenderer;
 import com.tcorigenes.tcorigenes.knowledge.Tomes;
@@ -111,6 +112,7 @@ public class TCOrigenes {
     public TCOrigenes() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.register(modEventBus);
+        RoomCondition.register(modEventBus);
         ModEffects.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModEntityTypes.register(modEventBus);

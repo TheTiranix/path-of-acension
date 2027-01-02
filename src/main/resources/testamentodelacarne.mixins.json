@@ -76,6 +76,7 @@
   ],
   "client": [
     "LostHeartsMixin",
+    "ProTipsMixin",
     "AutomataSkinMixin",
     "NearGrassMixin",
     "CelestisynthParticleEngineMixin",
