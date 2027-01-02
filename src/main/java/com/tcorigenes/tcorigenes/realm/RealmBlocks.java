@@ -78,9 +78,9 @@ public final class RealmBlocks {
         cube("brass_plating", MapColor.GOLD, 3.0F, SoundType.COPPER, 0);
         cube("gear_casing", MapColor.PODZOL, 3.0F, SoundType.COPPER, 0);
         cube("sooty_bricks", MapColor.TERRACOTTA_BROWN, 2.5F, SoundType.DEEPSLATE_BRICKS, 0);
-        cube("neon_cyan", MapColor.COLOR_CYAN, 1.0F, SoundType.GLASS, 8);
-        cube("neon_magenta", MapColor.COLOR_MAGENTA, 1.0F, SoundType.GLASS, 8);
-        cube("neon_amber", MapColor.COLOR_ORANGE, 1.0F, SoundType.GLASS, 11);
+        add("neon_cyan", p -> new NeonBlock(p, 0x3CF2FF), hard(MapColor.COLOR_CYAN, 1.0F, SoundType.GLASS, 8));
+        add("neon_magenta", p -> new NeonBlock(p, 0xFF3CC8), hard(MapColor.COLOR_MAGENTA, 1.0F, SoundType.GLASS, 8));
+        add("neon_amber", p -> new NeonBlock(p, 0xFFB030), hard(MapColor.COLOR_ORANGE, 1.0F, SoundType.GLASS, 11));
         cube("alloy_neon_cyan", MapColor.COLOR_CYAN, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon
         cube("alloy_neon_magenta", MapColor.COLOR_MAGENTA, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon
         cube("rusted_neon_amber", MapColor.COLOR_ORANGE, 4.0F, SoundType.NETHERITE_BLOCK, 6); // chapa con una linea de neon

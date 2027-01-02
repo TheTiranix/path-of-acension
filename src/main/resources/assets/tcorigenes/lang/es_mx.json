@@ -2087,5 +2087,9 @@
   "aether.pro_tips.line.tcorigenes.huir": "Correr a tiempo también es saber pelear.",
   "aether.pro_tips.line.tcorigenes.comida": "Lo que se pudre en el cofre no se come en el camino.",
   "aether.pro_tips.line.tcorigenes.dolor": "Si te duele la cabeza en un lugar, ese lugar no te quiere ahí.",
-  "aether.pro_tips.line.tcorigenes.compas": "Anotá de dónde saliste antes de cruzar cualquier portal."
+  "aether.pro_tips.line.tcorigenes.compas": "Anotá de dónde saliste antes de cruzar cualquier portal.",
+  "effect.tcorigenes.neon_intoxication": "Intoxicación de neón",
+  "pa.neon.pico": "Está cargado: hace falta un pico que lo aguante",
+  "death.attack.tcorigenes.neon": "A %1$s le explotó una mena de neón en la cara",
+  "death.attack.tcorigenes.neon.player": "A %1$s le explotó una mena de neón peleando contra %2$s"
 }

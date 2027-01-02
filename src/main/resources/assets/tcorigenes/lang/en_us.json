@@ -2832,5 +2832,9 @@
   "aether.pro_tips.line.tcorigenes.huir": "Running in time is also knowing how to fight.",
   "aether.pro_tips.line.tcorigenes.comida": "What rots in the chest will not feed you on the road.",
   "aether.pro_tips.line.tcorigenes.dolor": "If a place makes your head ache, it does not want you there.",
-  "aether.pro_tips.line.tcorigenes.compas": "Write down where you came from before crossing any portal."
+  "aether.pro_tips.line.tcorigenes.compas": "Write down where you came from before crossing any portal.",
+  "effect.tcorigenes.neon_intoxication": "Neon Intoxication",
+  "pa.neon.pico": "It is charged: you need a pickaxe that can take it",
+  "death.attack.tcorigenes.neon": "A neon vein blew up in %1$s's face",
+  "death.attack.tcorigenes.neon.player": "A neon vein blew up on %1$s while fighting %2$s"
 }

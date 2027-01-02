@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.effect;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.tcorigenes.tcorigenes.TCOrigenes;
 import com.tcorigenes.tcorigenes.compat.TanCompat;
@@ -61,6 +63,23 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> HYPOXIA = EFFECTS.register("hipoxia", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x6F8FC8) {
     }.addAttributeModifier(Attributes.ATTACK_DAMAGE, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000061", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL)
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, "5b1f1c30-0a52-4b1e-9d2a-7e1a00000062", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL));
+
+    /** Por dejar que el neon explote (realm.NeonMining): la carga queda en el cuerpo, saca un poco de vida cada tanto y los musculos no responden. */
+    public static final RegistryObject<MobEffect> NEON_INTOXICATION = EFFECTS.register("neon_intoxication", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x3CF2FF) {
+        @Override
+        public boolean isDurationEffectTick(int duration, int amplifier) {
+            return duration % 40 == 0;
+        }
+
+        @Override
+        public void applyEffectTick(LivingEntity entity, int amplifier) {
+            entity.hurt(entity.damageSources().magic(), 2.0F + amplifier);
+            if (entity.level() instanceof ServerLevel level) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY(0.5), entity.getZ(), 16, 0.3, 0.6, 0.3, 0.3);
+            }
+        }
+    }.addAttributeModifier(Attributes.MOVEMENT_SPEED, "5b1f1c30-0a52-4b1e-9d2a-7e1a000000c5", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL)
+            .addAttributeModifier(Attributes.ATTACK_SPEED, "5b1f1c30-0a52-4b1e-9d2a-7e1a000000c6", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL));
 
     /** Por mirar al sol de Ashen Realm (realm.AshenHazards). La mancha la dibuja client.SunGlare. */
     public static final RegistryObject<MobEffect> BURNT_SIGHT = EFFECTS.register("vista_quemada", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xFFB84A) {
