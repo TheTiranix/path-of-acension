@@ -43,6 +43,7 @@
     "DarkMetalArmorTickMixin",
     "CombatRulesMixin",
     "ApothicArmorMixin",
+    "InnerEntityMixin",
     "DarkMetalSwordUndeadMixin",
     "EntomophobiaPheromoneClientTickMixin",
     "GravititeSetNoAbilitiesMixin",
@@ -74,6 +75,7 @@
     "SpellCooldownMixin"
   ],
   "client": [
+    "LostHeartsMixin",
     "AutomataSkinMixin",
     "NearGrassMixin",
     "CelestisynthParticleEngineMixin",

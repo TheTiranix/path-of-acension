@@ -38,6 +38,7 @@ final class ScreenPass {
             event.registerShader(load(event, "sun_burn"), shader -> SunGlare.shader = shader);
             event.registerShader(load(event, "heat_haze"), shader -> HeatHaze.shader = shader);
             event.registerShader(load(event, "drowsy"), shader -> Drowsy.shader = shader);
+            event.registerShader(load(event, "madness"), shader -> Mad.shader = shader);
         }
 
         private static ShaderInstance load(RegisterShadersEvent event, String name) throws IOException {

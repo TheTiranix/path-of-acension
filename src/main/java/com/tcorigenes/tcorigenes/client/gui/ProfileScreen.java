@@ -86,6 +86,10 @@ public class ProfileScreen extends Screen {
                 HudConfig.toggle(HudConfig.HEALTH_TEXT);
                 button.setMessage(healthTextLabel());
             }).bounds(x + 20, y + 118, WIDTH - 40, 20).build());
+            addRenderableWidget(Button.builder(lostHeartsLabel(), button -> {
+                HudConfig.toggle(HudConfig.LOST_HEARTS);
+                button.setMessage(lostHeartsLabel());
+            }).bounds(x + 20, y + 146, WIDTH - 40, 20).build());
         }
     }
 
@@ -95,6 +99,10 @@ public class ProfileScreen extends Screen {
 
     private static Component customHudLabel() {
         return Component.translatable("tcorigenes.profile.opt.custom_hud", onOff(HudConfig.CUSTOM_HUD.get()));
+    }
+
+    private static Component lostHeartsLabel() {
+        return Component.translatable("tcorigenes.profile.opt.lost_hearts", onOff(HudConfig.LOST_HEARTS.get()));
     }
 
     private static Component healthTextLabel() {

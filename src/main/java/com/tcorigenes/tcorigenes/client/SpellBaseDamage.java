@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
+import net.minecraft.world.entity.player.Player;
+import com.tcorigenes.tcorigenes.compat.MagicBalance;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +43,25 @@ public final class SpellBaseDamage {
                 lines.add(real.withStyle(ChatFormatting.RED));
             }
         }
+        costs(spell, level, caster, lines);
         return lines;
+    }
+
+    /** Cuanto tarda y cuanto mana gasta: lo del hechizo y lo que le sale a quien lo mira. */
+    private static void costs(AbstractSpell spell, int level, @Nullable LivingEntity caster, List<MutableComponent> lines) {
+        int time = spell.getCastTime(level), mana = spell.getManaCost(level);
+        lines.add(Component.translatable("pa.hechizo.tiempo.base", seconds(time)).withStyle(ChatFormatting.GOLD));
+        if (caster != null) {
+            lines.add(Component.translatable("pa.hechizo.tiempo.efectivo", seconds(spell.getEffectiveCastTime(level, caster))).withStyle(ChatFormatting.YELLOW));
+        }
+        lines.add(Component.translatable("pa.hechizo.mana.base", mana).withStyle(ChatFormatting.BLUE));
+        if (caster instanceof Player player) {
+            lines.add(Component.translatable("pa.hechizo.mana.efectivo", Math.round(mana * MagicBalance.manaMultiplier(player))).withStyle(ChatFormatting.AQUA));
+        }
+    }
+
+    private static Component seconds(int ticks) {
+        return ticks <= 0 ? Component.translatable("pa.hechizo.tiempo.nada") : Component.literal(String.format(Locale.ROOT, "%.1f s", ticks / 20.0));
     }
 
     /** Lo que saca de verdad a un enemigo sin armadura ni resistencias: con el poder de hechizos de quien lo lanza y todo lo de SpellMath. null si no lastima. */

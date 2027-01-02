@@ -235,6 +235,16 @@ public class GodBossEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** Si hay un dios en su forma verdadera a menos de esa distancia (de su cuerpo, no de sus pies). */
+    public static boolean isTrueFormNear(Entity who, double distance) {
+        for (GodBossEntity god : PRESENT) {
+            if (god.last() && god.isAlive() && god.level() == who.level() && god.getBoundingBox().distanceToSqr(who.position()) < distance * distance) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();

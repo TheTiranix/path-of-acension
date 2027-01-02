@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking;
 
+import com.tcorigenes.tcorigenes.networking.packet.MadnessPacket;
 import com.tcorigenes.tcorigenes.networking.packet.BestiaryPacket;
 import com.tcorigenes.tcorigenes.networking.packet.SwingPacket;
 import com.tcorigenes.tcorigenes.networking.packet.ElectrifyPacket;
@@ -148,6 +149,7 @@ public class Networking {
         toClient(ServantPacket.class, ServantPacket::toBytes, ServantPacket::new, ServantPacket::handle);
         toClient(BatteryPacket.class, BatteryPacket::toBytes, BatteryPacket::new, BatteryPacket::handle);
         toServer(ElectrifyPacket.class, ElectrifyPacket::toBytes, ElectrifyPacket::new, ElectrifyPacket::handle);
+        toClient(MadnessPacket.class, MadnessPacket::toBytes, MadnessPacket::new, MadnessPacket::handle);
         toServer(SwingPacket.class, SwingPacket::toBytes, SwingPacket::new, SwingPacket::handle);
     }
 

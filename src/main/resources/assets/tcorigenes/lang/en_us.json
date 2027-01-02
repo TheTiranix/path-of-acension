@@ -2785,5 +2785,20 @@
   "item.tcorigenes.cosmisium": "Cosmisium",
   "biome.tcorigenes.hell_souls": "Forest of Souls",
   "biome.tcorigenes.heaven_torn": "Torn Land",
-  "entity.tcorigenes.god_prop": "A God's Work"
+  "entity.tcorigenes.god_prop": "A God's Work",
+  "pa.locura.1": "Something broke inside your head. Your body no longer obeys you.",
+  "pa.locura.2": "Your own hands turn against you.",
+  "pa.locura.3": "You are no longer the one holding the weapon.",
+  "pa.locura.boca": "You cannot swallow: your mouth will not obey",
+  "death.attack.tcorigenes.madness": "%1$s lost their mind",
+  "death.attack.tcorigenes.madness.player": "%1$s lost their mind while fighting %2$s",
+  "pa.debug.debug.magic": "infinite mana and no spell cooldowns (run again to turn off)",
+  "pa.debug.magic.on": "Infinite mana and no cooldowns: on",
+  "pa.debug.magic.off": "Infinite mana and no cooldowns: off",
+  "pa.hechizo.tiempo.base": "Base cast time: %s",
+  "pa.hechizo.tiempo.efectivo": "Effective cast time: %s",
+  "pa.hechizo.tiempo.nada": "instant",
+  "pa.hechizo.mana.base": "Base mana cost: %s",
+  "pa.hechizo.mana.efectivo": "Effective mana cost: %s",
+  "tcorigenes.profile.opt.lost_hearts": "Hearts when losing health: %s"
 }

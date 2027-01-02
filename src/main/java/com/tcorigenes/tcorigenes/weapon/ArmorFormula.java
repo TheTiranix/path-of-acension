@@ -16,4 +16,10 @@ public final class ArmorFormula {
         }
         return armor < 10.0F ? (float) Math.pow(0.6, armor / 10.0) : 6.0F / armor;
     }
+
+    /** El daño de un golpe que perfora: de armor solo cuenta left. La dureza frena lo que entro de mas por eso, con la misma formula que la armadura; para lo demas no sirve. */
+    public static float pierced(float damage, float armor, float left, float toughness) {
+        float whole = damage * taken(armor);
+        return whole + Math.max(0.0F, damage * taken(left) - whole) * taken(toughness);
+    }
 }

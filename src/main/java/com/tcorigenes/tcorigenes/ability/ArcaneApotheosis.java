@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability;
 
+import com.tcorigenes.tcorigenes.compat.DebugMagic;
 import com.tcorigenes.tcorigenes.effect.ModEffects;
 import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import java.util.HashMap;
@@ -108,7 +109,7 @@ public final class ArcaneApotheosis {
     /** Si ahora mismo lanza sin gastar mana. */
     public static boolean isFree(Player player) {
         Trance trance = TRANCES.get(player.getUUID());
-        return trance != null && trance.free;
+        return trance != null && trance.free || DebugMagic.isOn(player);
     }
 
     private static void setFree(ServerPlayer player, Trance trance, boolean free) {

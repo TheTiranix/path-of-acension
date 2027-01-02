@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
+import com.tcorigenes.tcorigenes.client.Mad;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tcorigenes.tcorigenes.client.Drowsy;
 import com.tcorigenes.tcorigenes.client.SunGlare;
@@ -18,5 +19,6 @@ public abstract class BurntSightMixin {
     private void testamentodelacarne$burntSight(float partialTick, long limit, PoseStack pose, CallbackInfo ci) {
         SunGlare.draw(partialTick);
         Drowsy.draw(partialTick);
+        Mad.draw(partialTick);
     }
 }

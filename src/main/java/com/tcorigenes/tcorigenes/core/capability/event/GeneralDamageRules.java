@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core.capability.event;
 
+import com.tcorigenes.tcorigenes.weapon.ArmorFormula;
 import com.tcorigenes.tcorigenes.weapon.AutomataMachineArmor;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.SpellElemental;
@@ -9,7 +10,6 @@ import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -126,10 +126,9 @@ public final class GeneralDamageRules {
         if (armor > 0.0F && !event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) {
             float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
             float damage = event.getAmount();
-            float normal = CombatRules.getDamageAfterAbsorb(damage, armor, toughness);
-            float ignoring = CombatRules.getDamageAfterAbsorb(damage, armor * (1.0F - DEMONIO_ARMOR_IGNORE), toughness);
+            float normal = damage * ArmorFormula.taken(armor);
             if (normal > 0.0F) {
-                event.setAmount(damage * (ignoring / normal));
+                event.setAmount(damage * ArmorFormula.pierced(damage, armor, armor * (1.0F - DEMONIO_ARMOR_IGNORE), toughness) / normal);
             }
         }
     }

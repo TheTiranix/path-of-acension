@@ -2040,5 +2040,20 @@
   "item.tcorigenes.cosmisium": "Cosmisium",
   "biome.tcorigenes.hell_souls": "Bosque de Almas",
   "biome.tcorigenes.heaven_torn": "Tierra Rota",
-  "entity.tcorigenes.god_prop": "Obra de un dios"
+  "entity.tcorigenes.god_prop": "Obra de un dios",
+  "pa.locura.1": "Algo se te rompió adentro de la cabeza. El cuerpo ya no te obedece.",
+  "pa.locura.2": "Tus propias manos se te vienen encima.",
+  "pa.locura.3": "Ya no sos vos el que sostiene el arma.",
+  "pa.locura.boca": "No te entra nada: la boca no te responde",
+  "death.attack.tcorigenes.madness": "%1$s perdió la razón",
+  "death.attack.tcorigenes.madness.player": "%1$s perdió la razón peleando contra %2$s",
+  "pa.debug.debug.magic": "maná infinito y hechizos sin espera (otra vez para apagarlo)",
+  "pa.debug.magic.on": "Maná infinito y sin espera: prendido",
+  "pa.debug.magic.off": "Maná infinito y sin espera: apagado",
+  "pa.hechizo.tiempo.base": "Tiempo de casteo base: %s",
+  "pa.hechizo.tiempo.efectivo": "Tiempo de casteo efectivo: %s",
+  "pa.hechizo.tiempo.nada": "instantáneo",
+  "pa.hechizo.mana.base": "Costo de maná base: %s",
+  "pa.hechizo.mana.efectivo": "Costo de maná efectivo: %s",
+  "tcorigenes.profile.opt.lost_hearts": "Corazones al perder vida: %s"
 }

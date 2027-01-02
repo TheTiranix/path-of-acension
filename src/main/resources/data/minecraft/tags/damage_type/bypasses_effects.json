@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "tcorigenes:hypoxia"
+    "tcorigenes:hypoxia",
+    "tcorigenes:madness"
   ]
 }

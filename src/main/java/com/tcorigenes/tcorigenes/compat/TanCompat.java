@@ -127,6 +127,18 @@ public final class TanCompat {
     }
 
     /** Deja la sed y la hidratacion siempre al maximo; la barra sigue existiendo pero nunca baja. */
+    /** La sed no puede pasar de ahi: devuelve cuanta tiene. */
+    public static int capThirst(Player player, int most) {
+        if (!isLoaded()) {
+            return most;
+        }
+        var thirst = ThirstHelper.getThirst(player);
+        if (thirst.getThirst() > most) {
+            thirst.setThirst(most);
+        }
+        return Math.min(most, thirst.getThirst());
+    }
+
     public static void fillThirst(Player player) {
         IThirst thirst = ThirstHelper.getThirst(player);
         if (thirst.getThirst() < 20) {
