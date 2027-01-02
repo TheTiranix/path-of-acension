@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.playerclass;
 
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
+import com.tcorigenes.tcorigenes.item.ModItems;
 import com.tcorigenes.tcorigenes.ability.capability.PlayerAbilityLoadoutProvider;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
@@ -32,6 +34,10 @@ public final class ClassSelection {
         player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                 .ifPresent(loadout -> loadout.setEquippedAbilityId(
                         classAbility != null && loadout.isUnlocked(classAbility) ? classAbility : null));
+        ItemStack names = new ItemStack(ModItems.COMPENDIUM.get());
+        if (EnderWarriorSize.raceOf(player) == Race.SIERVO_DE_LA_LUNA && !player.getInventory().contains(names)) {
+            player.getInventory().add(names); // la libreta donde anota los nombres arcanos
+        }
         if (selectedClass == PlayerClass.GUERRERO_ANIMA) {
             // Espada ligada al alma desde el principio (solo si todavia no la tiene). Demonio, Hereje y Angel
             // tienen su propia version (mismas estadisticas, otro aspecto).

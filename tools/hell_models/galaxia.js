@@ -13,5 +13,18 @@
     const hilo = Math.abs(((X * .7 + Math.sin(Y * .11 + n) * 5 + Y * .28) % 19 + 19) % 19 - 9.5), t = (o.hilos === undefined ? .5 : o.hilos); if (hilo < .55 && a > 1 - t) return [...R.brasa[a > .7 ? 5 : 4], 1]; if (hilo < 1.4 && a > 1.12 - t) return [...R.brasa[2], 1];
     const k = Math.max(0, Math.min(5, Math.floor(a * 5.6 - .7 + (o.claro || 0) + (y < 1 ? 1 : 0)))); return b > .62 ? [...R.nebula[Math.min(5, k + (b > .74 ? 1 : 0))], b > .72 ? 1 : 0] : [...R.cosmos[k], k > 3 ? 1 : 0];
   };
+  /* lo mismo con detalle: e pixeles por unidad. Nubes en varias escalas, filamentos, vetas oscuras, estrellas con destello y un canto de cristal */
+  const nube = (x, y, s) => suave(x, y, s) * .5 + suave(x * 2.1, y * 2.1, s + 1) * .26 + suave(x * 4.3, y * 4.3, s + 2) * .15 + suave(x * 8.7, y * 8.7, s + 3) * .09;
+  globalThis.galaxiaFina = (n, e, o = {}) => (x, y, w, h, f) => {
+    const R = T.paletas, u = x / e + n * 13.7, v = y / e + n * 7.3, tuerce = nube(u / 9, v / 9, 41) * 7, a = nube((u + tuerce) / 10, (v - tuerce) / 12, 3), b = nube((u - tuerce) / 11, (v + tuerce) / 9, 11), mezcla = (p, q, k) => p.map((c, i) => Math.round(c + (q[i] - c) * k));
+    const rampa = (P, k) => { const t = Math.max(0, Math.min(5.99, k)), i = Math.floor(t); return mezcla(P[i], P[i + 1], Math.round((t - i) * 3) / 3); }, hilo = 1 - Math.abs(nube((u + tuerce * .6) / 6.5, (v + tuerce * .6) / 8, 23) * 2 - 1) * 9, veta = nube(u / 5, v / 7, 31);
+    if (o.ribete && y >= h - o.ribete * e) return [...R.oro[y >= h - 1 ? 2 : 4], y >= h - 1 ? 0 : 1];
+    /* estrellas: un punto por celda, y de cada tantas una con cruz */
+    const C = 6, cx = Math.floor(x / C), cy = Math.floor(y / C), q = T.azar(cx + n * 31, cy, 21); if (q > .8) { const px = Math.floor(T.azar(cx, cy + n, 22) * C), py = Math.floor(T.azar(cx + n, cy, 24) * C), dx = Math.abs(x % C - px), dy = Math.abs(y % C - py), grande = q > .965; if (!dx && !dy) return [255, 255, 255, 1]; if (grande && (!dx && dy < 3 || !dy && dx < 3)) return [...R.cosmos[dx + dy > 1 ? 5 : 6], 1]; if (!grande && q > .93 && dx + dy === 1) return [...R.cosmos[4], 1]; }
+    const canto = Math.min(x, y, w - 1 - x, h - 1 - y), k = a * 7.4 - 1.6 + (o.claro || 0) + (f === 'up' ? .7 : f === 'down' ? -.8 : 0) - (veta < .36 ? (.36 - veta) * 9 : 0);
+    let c = rampa(R.cosmos, k); const d = Math.max(0, Math.min(1, (b - .545) * 5)); if (d > 0) c = mezcla(c, rampa(R.nebula, k * .8 + .3 + d * .5), d); let luz = d > .7 && k > 2.4 || k > 4 ? 1 : 0;
+    if (hilo > (o.hilos || .62)) { c = mezcla(c, hilo > .88 ? R.brasa[5] : R.nebula[5], hilo > .88 ? .85 : .5); luz = 1; }
+    if (canto < 1 && w > 8 && h > 8) return [...mezcla(c, y < h / 2 ? R.cosmos[6] : R.nebula[1], .55), luz]; if (canto < 2 && w > 8 && h > 8) return [...mezcla(c, R.cosmos[0], .45), 0]; return [...c, luz];
+  };
   globalThis.conPaleta = async (pal, f) => { const R = T.paletas, antes = {...R}; Object.assign(R, pal); try { return await f(R); } finally { Object.keys(pal).forEach(k => { if (!(k in antes)) delete R[k]; }); Object.assign(R, antes); } };
 })();
