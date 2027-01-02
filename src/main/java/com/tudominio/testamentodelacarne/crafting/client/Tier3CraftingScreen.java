@@ -36,7 +36,7 @@ public class Tier3CraftingScreen extends AbstractContainerScreen<Tier3CraftingMe
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        int color = this.wide ? 0xE8DCFF : 0x404040; // la celestial es oscura
+        int color = 0xE8DCFF; // las dos son oscuras
         graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, color, false);
         graphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, color, false);
     }

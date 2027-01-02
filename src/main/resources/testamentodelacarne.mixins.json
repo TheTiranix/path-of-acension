@@ -82,7 +82,12 @@
   ],
   "client": [
     "DecayingZombieMixin",
+    "JeiRecipesMixin",
+    "JeiTooltipIndexMixin",
     "JerBiomesMixin",
+    "LevelLoadingScreenMixin",
+    "SpellAnvilItemsMixin",
+    "WorldDataWaitMixin",
     "RecipeTabsMixin",
     "WorldOpenMixin",
     "DreamMixin",

@@ -39,6 +39,8 @@ public final class AnalyzeKey {
     private static Item asked;
     private static long askedAt;
     private static boolean able;
+    /** Mientras JEI anota descripciones para su buscador (LateTooltips). */
+    public static boolean quiet;
 
     private AnalyzeKey() {
     }
@@ -102,7 +104,7 @@ public final class AnalyzeKey {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTooltip(ItemTooltipEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getEntity() == null || mc.level == null || mc.screen == null || mc.screen instanceof ReceivingLevelScreen) {
+        if (event.getEntity() == null || mc.level == null || quiet || mc.screen == null || mc.screen instanceof ReceivingLevelScreen) {
             return; // sin una pantalla abierta la pide JEI, que al entrar al mundo anota la descripcion de todo: mirar las recetas de cada objeto le sumaba diez segundos
         }
         Item shown = event.getItemStack().getItem();

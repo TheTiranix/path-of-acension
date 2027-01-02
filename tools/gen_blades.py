@@ -215,13 +215,13 @@ FRAMES, EVERY = 12, 2
 def shining(im, look, since=0.0):
     """El brillo de la espada de dark metal: una franja clara que sube por la hoja, aca con el color de cada metal. Al final descansa."""
     w, h = im.size
-    out = Image.new('RGBA', (w, h * FRAMES))
+    out = Image.new('RGBA', (w, h * (FRAMES - 1)))
     src = im.load()
     solid = [(x, y) for y in range(h) for x in range(w) if src[x, y][3] > 200]
     low, high = max(since * im.width * 2, min(along(im, *p) for p in solid)), max(along(im, *p) for p in solid)
     solid = [p for p in solid if along(im, *p) >= low] # por el mango no pasa
     band = (high - low) * 0.16
-    for f in range(FRAMES):
+    for f in range(FRAMES - 1):   # el ultimo es igual al primero, que se repite para descansar
         frame = im.copy()
         px = frame.load()
         at = low - band + (high - low + 2 * band) * f / (FRAMES - 1)
@@ -240,6 +240,8 @@ def save(name, im, look, since=0.0):
     path = os.path.join(ITEMS, name + '.png')
     if since is None: # quieta
         im.save(path)
+        if os.path.exists(path + '.mcmeta'):
+            os.remove(path + '.mcmeta')
         return im
     shining(im, look, since).save(path)
     with open(path + '.mcmeta', 'w', encoding='utf-8') as f:
