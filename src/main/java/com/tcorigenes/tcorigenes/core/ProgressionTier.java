@@ -14,7 +14,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * Nivel de progresion del jugador (diseño de alejandr0), que por ahora usa la magia para saber que hechizos puede dominar:
- * 1 Overworld basico; 2 Nether o Aether; 3 Twilight Forest o Alex's Caves; 4 haber matado al Ender Dragon.
+ * 1 Overworld basico; 2 Nether o Aether; 3 Twilight Forest o Alex's Caves; 4 haber matado al Ender Dragon;
+ * 5 Tidal Ossuary; 6 Synthetic Wasteland; 7 la Luna o Ashen Realm; 8 el Cielo o el Infierno.
  * Se guarda como el maximo alcanzado (en los datos persistentes del jugador, que sobreviven a la muerte) y nunca baja.
  */
 @EventBusSubscriber(modid = "tcorigenes")
@@ -44,7 +45,11 @@ public final class ProgressionTier {
         String dimension = player.level().dimension().location().toString();
         switch (dimension) {
             case "minecraft:the_nether", "aether:the_aether" -> raise(player, 2);
-            case "twilightforest:twilight_forest" -> raise(player, 3);
+            case "twilightforest:twilight_forest", "tcorigenes:primal_caves" -> raise(player, 3);
+            case "tcorigenes:tidal_ossuary" -> raise(player, 5);
+            case "tcorigenes:synthetic_wasteland" -> raise(player, 6);
+            case "tcorigenes:luna", "tcorigenes:ashen_realm" -> raise(player, 7);
+            case "tcorigenes:heaven", "tcorigenes:hell" -> raise(player, 8);
             default -> {
             }
         }
