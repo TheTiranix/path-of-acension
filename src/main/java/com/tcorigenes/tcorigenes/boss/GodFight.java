@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import java.util.Set;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleOptions;
@@ -44,6 +46,14 @@ abstract class GodFight {
     /** Ticks hasta el proximo movimiento. */
     protected int rest = 40;
     private boolean changing;
+    /** Ticks entre que el servidor pide un golpe y que se lo ve empezar: la transicion de GeckoLib y el viaje hasta el cliente. */
+    protected static final int LAG = 5;
+    /** Lo cerca que tiene que pasar un arma para lastimar: su medio ancho y un poco mas; la de un gigante es mas ancha. */
+    protected static final double NEAR = 0.45, GIANT_NEAR = 1.8;
+    /** A los que ya les pego esta pasada del arma, y a los que ya alcanzo la onda de este movimiento. */
+    private final Set<LivingEntity> struck = new HashSet<>(), waved = new HashSet<>();
+    /** No le saca los ojos de encima; los movimientos en que no (invocar algo, esquivar) lo apagan con lookAway. */
+    private boolean staring = true;
     /** Ticks que le quedan atravesando paredes porque se trabo. */
     private int ghost;
 
@@ -62,7 +72,12 @@ abstract class GodFight {
 
     abstract Move choose(ServerLevel level, LivingEntity target);
 
+    /** La postura de cuando no hace nada: en paz, y en combate (con el arma lista). */
     abstract String idlePose();
+
+    protected final boolean fighting() {
+        return god.getTarget() != null;
+    }
 
     /** Cuantos ticks dura su muerte: la de la forma final es una animacion de seis segundos, al ritmo de un gigante. */
     final int dying() {
@@ -116,9 +131,17 @@ abstract class GodFight {
     protected final void begin(Move next) {
         move = next;
         time = 0;
+        staring = true;
+        waved.clear();
+    }
+
+    /** Este movimiento no lo hace mirando al otro. */
+    protected final void lookAway() {
+        staring = false;
     }
 
     final void tick(ServerLevel level, @Nullable LivingEntity target) {
+        god.watch(target == null || changing || move != null && !staring && !god.last() ? null : target, move == null);
         if (move != null && (target != null || changing)) {
             if (god.last() && god.tickCount % 3 == 0) {
                 return; // un gigante se mueve mas lento: dos de cada tres ticks, igual que sus animaciones (GodBossEntity.PACE)
@@ -165,6 +188,55 @@ abstract class GodFight {
     protected final List<LivingEntity> foes(ServerLevel level, Vec3 at, double radius) {
         return level.getEntitiesOfClass(LivingEntity.class, god.getBoundingBox().minmax(new AABB(at, at)).inflate(radius),
                 e -> e != god && god.isFoe(e) && e.getBoundingBox().getCenter().distanceTo(at) < radius);
+    }
+
+    /**
+     * Una pasada de las armas entre dos ticks de su animacion: lastima una vez al que alguna toca, o al que le pasa a menos de near bloques. t son los ticks del movimiento,
+     * que tiene que haber pedido la animacion en el cero.
+     */
+    protected final void swing(ServerLevel level, String weapon, String act, int t, int from, int to, double near, double part, Consumer<LivingEntity> touch) {
+        int now = t - LAG;
+        if (now == from) {
+            struck.clear();
+        }
+        if (now < from || now > to) {
+            return;
+        }
+        float[][] path = Blades.path(weapon, act);
+        float[] before = path[Math.min(Math.max(now - 1, 0), path.length - 1)], after = path[Math.min(now, path.length - 1)];
+        for (int blade = 0; blade < after.length; blade += Blades.STRIDE) {
+            for (int step = 1; step <= 4; step++) { // entre un tick y otro la punta recorre varios bloques
+                Vec3 hilt = edge(before, after, blade, step / 4.0), tip = edge(before, after, blade + 3, step / 4.0);
+                for (LivingEntity foe : level.getEntitiesOfClass(LivingEntity.class, new AABB(hilt, tip).inflate(near + 1.0), e -> e != god && god.isFoe(e) && !struck.contains(e))) {
+                    AABB body = foe.getBoundingBox().inflate(near);
+                    if (body.contains(hilt) || body.clip(hilt, tip).isPresent()) {
+                        struck.add(foe);
+                        if (hit(foe, part)) {
+                            touch.accept(foe);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private Vec3 edge(float[] before, float[] after, int at, double part) {
+        return point(Mth.lerp(part, before[at], after[at]), Mth.lerp(part, before[at + 1], after[at + 1]), Mth.lerp(part, before[at + 2], after[at + 2]));
+    }
+
+    /** true la primera vez que este movimiento alcanza a ese. */
+    protected final boolean once(LivingEntity foe) {
+        return waved.add(foe);
+    }
+
+    /** El borde de una onda que corre a ras del piso: lastima una vez a cada uno cuando le llega, si no la salta. */
+    protected final void wave(ServerLevel level, Vec3 center, double radius, double part, Consumer<LivingEntity> touch) {
+        for (LivingEntity foe : foes(level, center, radius + 2.0)) {
+            double away = foe.position().subtract(center).horizontalDistance();
+            if (Math.abs(away - radius) < 1.0 && Math.abs(foe.getY() - center.y) < 1.2 && once(foe) && hit(foe, part)) {
+                touch.accept(foe);
+            }
+        }
     }
 
     protected static void push(LivingEntity target, Vec3 speed) {

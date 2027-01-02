@@ -92,33 +92,40 @@ final class FilisFight extends GodFight {
 
     // ------------------------------------------------------------------ el redentor
 
-    /** La palma: el golpe sigue de largo hecho una onda. */
+    /** La palma: el golpe sigue de largo hecho una onda de luz, y lastima cuando llega. */
     private boolean palm(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("palma");
         }
-        if (t < 8) {
+        if (t < 14) {
             face(target.position(), 18.0F);
+            fly(floor(level, beside(target, 3.5)), 0.25);
         }
-        if (t == 9) {
+        swing(level, "filis", "palma", t, 11, 15, 0.7, 0.8, foe -> {
+            once(foe);
+            push(foe, forward().scale(1.7).add(0.0, 0.4, 0.0));
+        });
+        int since = t - 13 - LAG;
+        if (since == 0) {
             sound(SoundEvents.TOTEM_USE, 2.0F, 1.6F);
-            Vec3 forward = forward();
-            for (int i = 1; i <= 4; i++) {
-                particles(level, ParticleTypes.GLOW, point(0.0, 5.0, 2.0 + i * 1.6), 14, 0.3 + i * 0.25, 0.05);
-            }
-            for (LivingEntity foe : foes(level, point(0.0, 3.0, 4.0), 9.0)) {
-                Vec3 to = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (to.length() < 9.0 && (to.length() < 2.0 || forward.dot(to.normalize()) > 0.6) && hit(foe, 0.8)) {
-                    push(foe, forward.scale(1.7).add(0.0, 0.4, 0.0));
+        }
+        if (since >= 0 && since < 7) {
+            double far = 4.0 + since * 1.1, wide = 0.6 + since * 0.22;
+            Vec3 front = point(0.0, 1.4, far);
+            particles(level, ParticleTypes.GLOW, front, 26, wide, 0.05);
+            for (LivingEntity foe : foes(level, front, wide + 1.0)) {
+                if (once(foe) && hit(foe, 0.5)) {
+                    push(foe, forward().scale(1.4).add(0.0, 0.4, 0.0));
                 }
             }
         }
-        return t >= 20;
+        return t >= 39;
     }
 
     /** Junta las ruedas arriba y se cura; a los que tiene cerca los marchita. Un golpe fuerte no lo corta, alejarse si evita el resto. */
     private boolean mend(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("curar");
             sound(SoundEvents.BEACON_ACTIVATE, 4.0F, 1.2F);
         }
@@ -159,6 +166,7 @@ final class FilisFight extends GodFight {
     private boolean grasp(ServerLevel level, LivingEntity target, int t) {
         boolean last = god.last();
         if (t == 0) {
+            lookAway();
             god.play("manos");
             sound(SoundEvents.SCULK_SHRIEKER_SHRIEK, 3.0F, 1.6F);
         }
@@ -181,26 +189,22 @@ final class FilisFight extends GodFight {
 
     // ------------------------------------------------------------------ los muchos
 
-    /** Las dos manos sueltas se juntan adelante. */
+    /** Las dos manos sueltas se juntan adelante, a la altura del piso. */
     private boolean clap(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("aplauso");
             sound(SoundEvents.WARDEN_AGITATED, 6.0F, 0.5F);
         }
-        if (t < 16) {
+        if (t < 20) {
             face(target.position(), 8.0F);
         }
-        if (t == 20) {
+        if (t == 22 + LAG) {
             sound(SoundEvents.GENERIC_EXPLODE, 6.0F, 0.6F);
-            Vec3 at = point(0.0, 3.0, 5.5);
-            particles(level, ParticleTypes.EXPLOSION_EMITTER, at, 4, 3.0, 0.0);
-            for (LivingEntity foe : foes(level, at, 20.0)) {
-                if (hit(foe, 1.1)) {
-                    push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.0).add(0.0, 0.7, 0.0));
-                }
-            }
+            particles(level, ParticleTypes.EXPLOSION_EMITTER, point(0.0, 1.0, 4.6), 4, 3.0, 0.0);
         }
-        return t >= 48;
+        swing(level, "filis_final", "aplauso", t, 19, 24, 3.2, 1.1,
+                foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.0).add(0.0, 0.7, 0.0)));
+        return t >= 61;
     }
 
     /** Todas las bocas gritan. */

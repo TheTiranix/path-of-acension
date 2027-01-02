@@ -107,6 +107,7 @@ final class LunaFight extends GodFight {
     private boolean moonfall(ServerLevel level, LivingEntity target, int t) {
         boolean last = god.last();
         if (t == 0) {
+            lookAway();
             god.play(last ? "lluvia" : "marea");
             sound(SoundEvents.BEACON_POWER_SELECT, 6.0F, 0.5F);
         }
@@ -121,66 +122,61 @@ final class LunaFight extends GodFight {
         return t >= 60;
     }
 
-    /** Las medialunas se abren y cortan alrededor. */
+    /** Las medialunas suben, bajan de golpe a ras del piso y cortan alrededor. */
     private boolean whirl(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("corte");
+            sound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 4.0F, 1.2F);
         }
-        if (t >= 9 && t < 18 && t % 3 == 0) {
+        if (t < 36) {
+            fly(floor(level, beside(target, 3.6)), 0.35);
+        }
+        if (t >= 14 + LAG && t < 31 + LAG && t % 4 == 0) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 1.4F);
-            for (LivingEntity foe : foes(level, god.position(), 9.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 7.0 && hit(foe, 0.35)) {
-                    push(foe, away.normalize().scale(0.8).add(0.0, 0.3, 0.0));
-                }
-            }
         }
-        return t >= 28;
+        for (int from = 14; from < 31; from += 6) {
+            swing(level, "luna", "corte", t, from, from + 5, 0.7, 0.35,
+                    foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(0.8).add(0.0, 0.3, 0.0)));
+        }
+        return t >= 47;
     }
 
-    /** Las manos de hueso y los tentaculos: dos zarpazos que marchitan. */
+    /** Se dobla entera y tira un zarpazo con cada mano de hueso; marchitan. */
     private boolean hands(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("garras");
         }
-        if (t < 13) {
+        if (t < 13 || t > 20 && t < 25) {
             face(target.position(), 20.0F);
-            if (god.distanceTo(target) > 3.5) {
-                fly(god.position().add(forward().scale(0.4)), 0.4);
-            }
+            fly(floor(level, beside(target, 2.9)), 0.4);
         }
-        if (t == 8 || t == 13) {
+        if (t == 15 || t == 27) {
             sound(SoundEvents.PHANTOM_BITE, 3.0F, 0.6F);
-            for (LivingEntity foe : foes(level, point(0.0, 3.0, 2.0), 7.0)) {
-                Vec3 to = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (to.length() < 6.0 && (to.length() < 2.0 || forward().dot(to.normalize()) > 0.2) && hit(foe, 0.5)) {
-                    foe.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
-                }
-            }
         }
-        return t >= 24;
+        for (int from = 9; from <= 21; from += 12) {
+            swing(level, "luna_garras", "garras", t, from, from + 6, 0.6, 0.5, foe -> foe.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1)));
+        }
+        return t >= 45;
     }
 
     // ------------------------------------------------------------------ el coloso
 
-    /** Un brazo y despues el otro. */
+    /** Se dobla y barre el piso con un brazo, y despues con el otro. */
     private boolean claws(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("zarpazo");
         }
-        if (t < 26) {
+        if (t < 20 || t > 34 && t < 44) {
             face(target.position(), 6.0F);
         }
-        if (t == 15 || t == 29) {
+        if (t == 24 || t == 48) {
             sound(SoundEvents.WARDEN_ATTACK_IMPACT, 6.0F, 0.5F);
-            for (LivingEntity foe : foes(level, god.position(), 32.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 26.0 && (away.length() < 14.0 || forward().dot(away.normalize()) > 0.0) && hit(foe, 0.7)) {
-                    push(foe, away.normalize().scale(1.8).add(0.0, 0.5, 0.0));
-                }
-            }
         }
-        return t >= 48;
+        for (int from = 17; from <= 41; from += 24) {
+            swing(level, "luna_final", "zarpazo", t, from, from + 8, GIANT_NEAR, 0.7,
+                    foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(1.8).add(0.0, 0.5, 0.0)));
+        }
+        return t >= 72;
     }
 
     private boolean moonbeam(ServerLevel level, LivingEntity target, int t) {

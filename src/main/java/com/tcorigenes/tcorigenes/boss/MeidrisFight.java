@@ -123,6 +123,7 @@ final class MeidrisFight extends GodFight {
     /** Tira para arriba y al rato llueven. */
     private boolean rain(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("lluvia");
         }
         if (t == 20) {
@@ -145,6 +146,7 @@ final class MeidrisFight extends GodFight {
     /** La mano en el piso: una fila de raices va hasta el otro, y lo que queda cerca se enreda. */
     private boolean roots(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("raices");
             sound(SoundEvents.ROOTED_DIRT_BREAK, 4.0F, 0.5F);
         }
@@ -160,28 +162,26 @@ final class MeidrisFight extends GodFight {
         return t >= 38;
     }
 
+    /** Revolea el arco como una guadaña. */
     private boolean sweep(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("golpe");
         }
-        if (t < 7) {
+        if (t < 12) {
             face(target.position(), 20.0F);
+            fly(floor(level, beside(target, 3.3)), 0.4);
         }
-        if (t == 8) {
-            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.8F);
-            for (LivingEntity foe : foes(level, point(0.0, 3.0, 2.0), 7.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 6.5 && hit(foe, 0.6)) {
-                    push(foe, away.normalize().scale(1.4).add(0.0, 0.4, 0.0));
-                }
-            }
+        if (t == 15) {
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.9F);
         }
-        return t >= 18;
+        swing(level, "meidris", "golpe", t, 10, 16, NEAR, 0.6, foe -> push(foe, forward().scale(1.2).add(0.0, 0.35, 0.0)));
+        return t >= 34;
     }
 
     /** Salta para atras y contesta en el aire. */
     private boolean leap(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("salto");
             sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2.0F, 0.8F);
         }
@@ -196,23 +196,20 @@ final class MeidrisFight extends GodFight {
 
     // ------------------------------------------------------------------ el arbol
 
+    /** Se inclina entero y barre el piso con la garra. */
     private boolean claw(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("zarpazo");
         }
-        if (t < 12) {
-            face(target.position(), 10.0F);
+        if (t < 19) {
+            face(target.position(), 8.0F);
         }
-        if (t == 15) {
+        if (t == 24) {
             sound(SoundEvents.WARDEN_ATTACK_IMPACT, 5.0F, 0.5F);
-            for (LivingEntity foe : foes(level, god.position(), 32.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 26.0 && (away.length() < 14.0 || forward().dot(away.normalize()) > 0.0) && hit(foe, 1.0)) {
-                    push(foe, away.normalize().scale(2.4).add(0.0, 0.5, 0.0));
-                }
-            }
         }
-        return t >= 38;
+        swing(level, "meidris_final", "zarpazo", t, 17, 25, GIANT_NEAR, 1.0,
+                foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.4).add(0.0, 0.5, 0.0)));
+        return t >= 55;
     }
 
     /** Las dos garras contra el piso: anillos de raices, cada uno mas afuera. */

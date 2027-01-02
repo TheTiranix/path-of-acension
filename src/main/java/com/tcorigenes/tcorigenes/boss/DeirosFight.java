@@ -21,6 +21,9 @@ final class DeirosFight extends GodFight {
     private static final Vec3 HAND = new Vec3(1.5, 6.0, 5.4);
     /** El centro del ojo, arriba de sus pies. */
     static final double IRIS = 10.75;
+    /** A cuanto se para para el espadon y para la garra, y cuantos ticks dura cada pasada del duelo. */
+    private static final double REACH = 4.2, CLAW = 3.2;
+    private static final int PASS = 18;
 
     @Nullable
     private GodProp orb;
@@ -30,6 +33,8 @@ final class DeirosFight extends GodFight {
     private int nextOrb = 160;
     /** Hasta que tick cuenta el ultimo golpe que recibio como defensa en el duelo. */
     private int parried;
+    /** La pasada del duelo que le cortaron. */
+    private int blocked = -1;
     private Vec3 aim = Vec3.ZERO;
 
     DeirosFight(GodBossEntity god) {
@@ -38,7 +43,7 @@ final class DeirosFight extends GodFight {
 
     @Override
     String idlePose() {
-        return god.last() ? "flotar" : "parado";
+        return god.last() ? "flotar" : fighting() ? "guardia" : "parado";
     }
 
     @Override
@@ -113,7 +118,7 @@ final class DeirosFight extends GodFight {
     void approach(ServerLevel level, LivingEntity target) {
         passWalls(target);
         face(target.position(), 14.0F);
-        Vec3 spot = beside(target, 4.2);
+        Vec3 spot = beside(target, REACH);
         double left = god.position().distanceTo(spot);
         if (god.last()) {
             god.pose(left > 12.0 ? "volar" : "flotar");
@@ -124,7 +129,7 @@ final class DeirosFight extends GodFight {
         if (left > 1.0) {
             fly(spot, (flying ? 0.75 : left > 6.0 ? 0.4 : 0.26) * (god.stage() == 1 ? 1.15 : 1.0));
         }
-        god.pose(left <= 1.0 ? "parado" : flying ? "volar" : left > 6.0 ? "correr" : "caminar");
+        god.pose(left <= 1.0 ? "guardia" : flying ? "volar" : left > 6.0 ? "correr" : "caminar");
         if (orb != null && orb.isRemoved()) {
             orb = null; // se apago sin que agarrara a nadie
         }
@@ -165,80 +170,73 @@ final class DeirosFight extends GodFight {
         if (t == 0) {
             god.play("tajo");
         }
-        if (t < 9) {
+        if (t < 13) {
             face(target.position(), 12.0F);
+            fly(beside(target, REACH), 0.25);
         }
-        if (t == 9) {
+        if (t == 17) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.4F);
         }
-        if (t == 11) {
-            strike(level, target, 7.5, 70.0, 1.0);
+        swing(level, "deiros", "tajo", t, 12, 18, NEAR, 1.0, foe -> catches(foe, target));
+        return t >= 42;
+    }
+
+    /** Con el orbe en el cielo, el golpe que le acierta a su presa la agarra. */
+    private void catches(LivingEntity foe, LivingEntity target) {
+        if (foe == target) {
+            seize(foe);
         }
-        return t >= 26;
     }
 
     private boolean claw(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("garra");
         }
-        if (t < 8) {
+        if (t < 13) {
             face(target.position(), 16.0F);
-            fly(god.position().add(forward().scale(0.3)), 0.3);
+            fly(beside(target, CLAW), 0.35);
         }
-        if (t == 9) {
+        if (t == 16) {
             sound(SoundEvents.WARDEN_ATTACK_IMPACT, 2.0F, 0.8F);
         }
-        if (t == 10) {
-            strike(level, target, 6.5, 50.0, 0.7);
-        }
-        return t >= 18;
+        swing(level, "deiros_garra", "garra", t, 11, 18, 0.7, 0.7, foe -> catches(foe, target));
+        return t >= 34;
     }
 
-    /** El espadon de arriba abajo: parte el piso y la onda quema alrededor. */
+    /** El espadon de arriba abajo: parte el piso, y la onda de fuego alcanza a los que no la saltan. */
     private boolean slam(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("golpe");
         }
-        if (t < 13) {
+        if (t < 20) {
             face(target.position(), 8.0F);
+            fly(beside(target, REACH), 0.2);
         }
-        if (t == 16) {
-            Vec3 at = point(-1.2, 0.3, 6.0);
+        swing(level, "deiros", "golpe", t, 17, 22, NEAR, 1.2, foe -> {
+            foe.setSecondsOnFire(5);
+            catches(foe, target);
+        });
+        int since = t - 20 - LAG;
+        Vec3 at = floor(level, point(-0.4, 0.2, 4.6));
+        if (since == 0) {
             sound(SoundEvents.GENERIC_EXPLODE, 3.0F, 0.6F);
             particles(level, ParticleTypes.EXPLOSION, at, 6, 1.4, 0.0);
-            for (LivingEntity foe : foes(level, at, 6.0)) {
-                foe.setSecondsOnFire(5);
-                if (hit(foe, 1.2) && foe == target) {
-                    seize(foe);
-                }
-            }
         }
-        if (t > 16 && t < 28) {
-            double radius = (t - 15) * 0.9;
-            Vec3 at = point(-1.2, 0.2, 6.0);
+        if (since > 0 && since < 13) {
+            double radius = since * 0.9;
             for (int i = 0; i < 24; i++) {
                 double a = Math.PI * i / 12.0;
                 level.sendParticles(ParticleTypes.FLAME, at.x + Math.cos(a) * radius, at.y, at.z + Math.sin(a) * radius, 1, 0.1, 0.1, 0.1, 0.03);
             }
+            wave(level, at, radius, 0.4, foe -> foe.setSecondsOnFire(5));
         }
-        return t >= 34;
-    }
-
-    /** Pega a los que tiene adelante. */
-    private void strike(ServerLevel level, LivingEntity target, double reach, double angle, double part) {
-        Vec3 forward = forward();
-        for (LivingEntity foe : foes(level, point(0.0, 3.0, 2.0), reach + 1.5)) {
-            Vec3 to = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-            boolean front = to.length() < 2.0 || forward.dot(to.normalize()) > Math.cos(Math.toRadians(angle));
-            if (to.length() < reach && front && hit(foe, part) && foe == target) {
-                seize(foe);
-            }
-        }
+        return t >= 50;
     }
 
     /** Brasas de hellbringsteno, de lejos. */
     private boolean embers(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("rugido");
             sound(SoundEvents.RAVAGER_ROAR, 4.0F, 0.6F);
         }
@@ -255,14 +253,15 @@ final class DeirosFight extends GodFight {
     /** Las dos cabezas escupen fuego. */
     private boolean breathe(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            god.play("aliento");
             sound(SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.8F);
         }
         face(target.position(), 3.0F);
-        if (t < 14) {
-            return false;
+        if (t < 15 + LAG || t > 57 + LAG) {
+            return t >= 74;
         }
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 mouth = point(side * 0.9, 9.0, 1.2);
+            Vec3 mouth = point(side * 0.9, 8.2, 2.6);
             Vec3 way = target.getBoundingBox().getCenter().subtract(mouth).normalize();
             Vec3 turned = forward().scale(way.horizontalDistance()).add(0.0, way.y, 0.0);
             for (int i = 0; i < 5; i++) {
@@ -281,13 +280,14 @@ final class DeirosFight extends GodFight {
                 }
             }
         }
-        return t >= 62;
+        return false;
     }
 
     // ------------------------------------------------------------------ el orbe, el agarre y la pelea en el aire
 
     private boolean raiseOrb(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("orbe");
             sound(SoundEvents.BLAZE_AMBIENT, 4.0F, 0.4F);
         }
@@ -370,34 +370,34 @@ final class DeirosFight extends GodFight {
         return false;
     }
 
-    /** Cuerpo a cuerpo, volando: lo cruza y le pega, sin sostenerlo. El otro cae y se mueve como quiera, y el lo sigue hasta el piso. Un golpe a tiempo le corta el suyo. */
+    /** Cuerpo a cuerpo, volando: lo cruza una y otra vez, sin sostenerlo. El otro cae y se mueve como quiera, y el lo sigue hasta el piso. Un golpe a tiempo le corta el suyo. */
     private boolean duel(ServerLevel level, LivingEntity target, int t) {
-        god.pose("rafaga");
+        god.pose("volar");
         god.noPhysics = true;
         target.fallDistance = 0.0F; // lo tiro el: la caida no lo mata
-        if (!playing(target) || t >= 156) {
+        if (!playing(target) || t >= PASS * 8) {
             return true;
         }
-        int beat = t % 13;
-        Vec3 chest = target.position().add(0.0, target.onGround() ? 0.0 : -4.6, 0.0);
+        int beat = t % PASS;
         if (beat == 0) {
             double a = random.nextDouble() * Math.PI * 2.0;
             aim = new Vec3(Math.cos(a), 0.0, Math.sin(a));
+            god.play("pasada");
             sound(SoundEvents.PHANTOM_SWOOP, 3.0F, 0.6F);
         }
         face(target.position(), 60.0F);
-        fly(chest.add(aim.scale(4.0)), beat < 8 ? 2.4 : 0.5);
+        fly(target.position().add(aim.scale(REACH)), beat < 13 ? 2.4 : 0.6);
         particles(level, ParticleTypes.FLAME, god.getBoundingBox().getCenter(), 6, 1.2, 0.02);
-        if (beat == 9) {
-            if (god.tickCount < parried) { // se le adelanto
-                sound(SoundEvents.SHIELD_BLOCK, 3.0F, 0.6F);
-                particles(level, ParticleTypes.CRIT, target.getEyePosition(), 30, 0.6, 0.4);
-            } else if (god.position().distanceTo(target.position()) < 11.0) {
-                hit(target, 0.25);
+        if (beat == 13 && god.tickCount < parried) { // se le adelanto: esta pasada no pega
+            sound(SoundEvents.SHIELD_BLOCK, 3.0F, 0.6F);
+            particles(level, ParticleTypes.CRIT, target.getEyePosition(), 30, 0.6, 0.4);
+            blocked = t / PASS;
+        }
+        if (blocked != t / PASS) {
+            swing(level, "deiros", "pasada", beat, 8, 12, NEAR, 0.25, foe -> {
                 sound(SoundEvents.PLAYER_ATTACK_STRONG, 3.0F, 0.5F);
-                particles(level, ParticleTypes.SWEEP_ATTACK, target.getBoundingBox().getCenter(), 3, 0.6, 0.0);
-                push(target, target.getDeltaMovement().add(aim.scale(-0.5)));
-            }
+                push(foe, foe.getDeltaMovement().add(aim.scale(-0.5)));
+            });
         }
         return false;
     }
@@ -448,24 +448,22 @@ final class DeirosFight extends GodFight {
         return t >= 52;
     }
 
-    /** Las alas de abajo se abren y revolean el espadon. */
+    /** Baja, y el espadon pasa a ras del piso: de un lado al otro, y vuelve. */
     private boolean sweep(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("espadazo");
         }
-        if (t < 14) {
-            face(target.position(), 10.0F);
+        if (t < 20) {
+            face(target.position(), 8.0F);
         }
-        if (t == 18 || t == 26) {
+        if (t == 22 || t == 37) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 5.0F, 0.3F);
-            for (LivingEntity foe : foes(level, god.position(), 30.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 24.0 && hit(foe, 0.8)) {
-                    push(foe, away.normalize().scale(2.0).add(0.0, 0.5, 0.0));
-                }
-            }
         }
-        return t >= 48;
+        for (int from = 16; from <= 32; from += 16) {
+            swing(level, "deiros_final", "espadazo", t, from, from + 7, GIANT_NEAR, 0.8,
+                    foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.0).add(0.0, 0.5, 0.0)));
+        }
+        return t >= 65;
     }
 
     private boolean scream(ServerLevel level, LivingEntity target, int t) {

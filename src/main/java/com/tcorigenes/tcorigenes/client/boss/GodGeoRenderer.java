@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client.boss;
 
+import software.bernie.geckolib.core.animation.AnimationState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -52,6 +53,12 @@ public class GodGeoRenderer extends GeoEntityRenderer<GodBossEntity> {
         @Override
         public ResourceLocation getAnimationResource(GodBossEntity god) {
             return ResourceLocation.fromNamespaceAndPath("tcorigenes", "animations/god_" + god.look() + ".animation.json");
+        }
+
+        @Override
+        public void setCustomAnimations(GodBossEntity god, long id, AnimationState<GodBossEntity> state) {
+            super.setCustomAnimations(god, id, state);
+            Gaze.apply(god, getAnimationProcessor(), state.getPartialTick());
         }
 
         /** Deiros se va volviendo una amalgama de negro, rojo, violeta y naranja, con los ojos cada vez mas rojos; a Meidris la piel se le hace corteza. */

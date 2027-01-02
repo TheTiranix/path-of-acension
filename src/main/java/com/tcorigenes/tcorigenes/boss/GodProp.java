@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import java.util.HashSet;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class GodProp extends Projectile implements GeoEntity {
     static final String ORBE = "orbe", BRASA = "brasa", PLUMA = "pluma", OJO = "ojo", ESPADA = "espada_luz", COMETA = "cometa", FLECHA = "flecha", HOJA = "hoja", RAIZ = "raiz",
-            MEDIALUNA = "medialuna", LUNA = "luna_menor", RUEDA = "rueda", ESPINA = "espina", MANO = "mano";
+            MEDIALUNA = "medialuna", LUNA = "luna_menor", RUEDA = "rueda", ESPINA = "espina", MANO = "mano", ESPADA_PATER = "espada_pater";
 
     /** Cuanto dobla por tick el que busca a alguien, hasta que velocidad llega, a cuanto alcanza al explotar, que estela deja y que le hace al que toca. */
     private record Kind(double turn, double pace, double blast, ParticleOptions trail, Consumer<LivingEntity> touch) {
@@ -61,7 +62,7 @@ public class GodProp extends Projectile implements GeoEntity {
             entry(RAIZ, new Kind(0.0, 0.0, 1.5, ParticleTypes.COMPOSTER, POISON)),
             entry(MEDIALUNA, new Kind(0.12, 1.2, 1.8, ParticleTypes.END_ROD, NOTHING)), entry(LUNA, new Kind(0.0, 1.8, 3.2, ParticleTypes.END_ROD, DARK)),
             entry(RUEDA, new Kind(0.1, 1.1, 2.2, ParticleTypes.GLOW, NOTHING)), entry(ESPINA, new Kind(0.06, 1.6, 1.3, ParticleTypes.GLOW, WITHER)),
-            entry(MANO, new Kind(0.0, 0.0, 1.6, ParticleTypes.GLOW, HOLD)));
+            entry(MANO, new Kind(0.0, 0.0, 1.6, ParticleTypes.GLOW, HOLD)), entry(ESPADA_PATER, new Kind(0.0, 1.9, 0.9, ParticleTypes.END_ROD, NOTHING)));
     /** Los que brotan del piso: avisan, salen de golpe y se vuelven a meter. */
     private static final Set<String> SPROUTS = Set.of(RAIZ, MANO);
     private static final int WARNING = 13, SPROUT = 40;
@@ -77,6 +78,10 @@ public class GodProp extends Projectile implements GeoEntity {
     private int life = FLIGHT;
     @Nullable
     private LivingEntity prey;
+    /** Cuantos ticks va para adelante lo que despues vuelve a la mano de su dueño; y a los que ya corto en este viaje. */
+    private static final int OUTWARD = 20;
+    private boolean returning;
+    private final Set<LivingEntity> cut = new HashSet<>();
 
     public GodProp(EntityType<? extends GodProp> type, Level level) {
         super(type, level);
@@ -105,6 +110,48 @@ public class GodProp extends Projectile implements GeoEntity {
         prop.prey = prey;
         prop.setDeltaMovement(speed);
         level.addFreshEntity(prop);
+    }
+
+    /** Algo que va, corta a los que cruza y vuelve solo a su dueño: desaparece cuando lo agarra. */
+    static GodProp hurl(ServerLevel level, LivingEntity owner, String kind, Vec3 from, Vec3 speed, float damage) {
+        GodProp prop = make(level, owner, kind, from);
+        prop.damage = damage;
+        prop.setDeltaMovement(speed);
+        level.addFreshEntity(prop);
+        return prop;
+    }
+
+    public boolean comesBack() {
+        return ESPADA_PATER.equals(kind());
+    }
+
+    private void roundTrip(ServerLevel level, Vec3 speed) {
+        Vec3 hand = getOwner().position().add(0.0, getOwner().getBbHeight() * 0.65, 0.0), way = hand.subtract(position());
+        if (!returning && (tickCount > OUTWARD || level.clip(new ClipContext(position(), position().add(speed), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS)) {
+            returning = true;
+            cut.clear();
+            level.playSound(null, blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 3.0F, 0.5F);
+        }
+        if (returning) {
+            double pace = Math.min(traits().pace(), speed.length() + 0.1);
+            if (way.length() <= pace + 1.0) {
+                discard();
+                return;
+            }
+            speed = way.normalize().scale(pace);
+            setDeltaMovement(speed);
+            hasImpulse = true;
+        }
+        setPos(position().add(speed));
+        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.6, 0.4, 1.6).expandTowards(speed.scale(-1.0)),
+                e -> getOwner() instanceof GodBossEntity god && e != god && god.isFoe(e) && !cut.contains(e))) { // gira: corta a lo ancho de la hoja
+            cut.add(near);
+            near.invulnerableTime = 0;
+            near.hurt(damageSources().mobProjectile(this, (LivingEntity) getOwner()), damage);
+        }
+        if (tickCount % 4 == 0) {
+            level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.6F);
+        }
     }
 
     /** Algo que brota del piso en ese lugar: al que siga ahi cuando sale lo lastima y lo levanta. */
@@ -170,6 +217,10 @@ public class GodProp extends Projectile implements GeoEntity {
         }
         if (tickCount > life || getOwner() == null || !getOwner().isAlive()) {
             discard();
+            return;
+        }
+        if (comesBack()) {
+            roundTrip(level, speed);
             return;
         }
         if (speed.lengthSqr() < 1.0E-4) {

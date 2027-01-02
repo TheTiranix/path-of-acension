@@ -19,6 +19,8 @@ import net.minecraft.world.phys.Vec3;
 final class NythrosFight extends GodFight {
     /** Entre una esquivada y la siguiente. */
     private static final int DODGE = 50;
+    /** A cuanto se para: el largo de su espada. */
+    private static final double REACH = 4.3;
     private int dodged;
     /** Con que ataca apenas aparece, y donde. */
     private Move after = this::slash;
@@ -104,7 +106,7 @@ final class NythrosFight extends GodFight {
     }
 
     private void blink(LivingEntity target, Move then) {
-        double reach = god.last() ? STAND : 4.0;
+        double reach = god.last() ? STAND : REACH;
         Vec3 behind = target.position().subtract(Vec3.directionFromRotation(0.0F, target.getYRot()).scale(reach));
         spot = god.last() || god.level().noCollision(god, god.getDimensions(god.getPose()).makeBoundingBox(behind).deflate(0.4)) ? behind : target.position().add(0.0, 0.5, 0.0);
         after = then;
@@ -142,7 +144,7 @@ final class NythrosFight extends GodFight {
     void approach(ServerLevel level, LivingEntity target) {
         passWalls(target);
         face(target.position(), 16.0F);
-        Vec3 to = beside(target, 5.0).add(0.0, 0.4, 0.0);
+        Vec3 to = beside(target, REACH).add(0.0, 0.4, 0.0);
         double left = god.position().distanceTo(to);
         god.pose(left > 3.0 ? "volar" : idlePose());
         fly(to, god.last() ? 0.55 : 0.32);
@@ -173,6 +175,7 @@ final class NythrosFight extends GodFight {
 
     // ------------------------------------------------------------------ la sombra
 
+    /** Sacude la espada para arriba, la lleva atras y corta. */
     private boolean slash(ServerLevel level, LivingEntity target, int t) {
         if (god.last()) {
             return lash(level, target, t);
@@ -180,51 +183,45 @@ final class NythrosFight extends GodFight {
         if (t == 0) {
             god.play("tajo");
         }
-        if (t < 7) {
+        if (t < 16) {
             face(target.position(), 25.0F);
+            fly(beside(target, REACH), 0.25);
         }
-        if (t == 8) {
+        if (t == 7) {
+            sound(SoundEvents.ARMOR_EQUIP_CHAIN, 2.0F, 0.6F);
+        }
+        if (t == 20) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.7F);
-            strike(level, 7.0, 0.7);
         }
-        return t >= 17;
+        swing(level, "nythros", "tajo", t, 15, 21, NEAR, 0.7, foe -> {
+        });
+        return t >= 36;
     }
 
-    private void strike(ServerLevel level, double reach, double part) {
-        Vec3 forward = forward();
-        for (LivingEntity foe : foes(level, point(0.0, 3.0, 2.0), reach + 1.5)) {
-            Vec3 to = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-            if (to.length() < reach && (to.length() < 2.0 || forward.dot(to.normalize()) > 0.3)) {
-                hit(foe, part);
-            }
-        }
-    }
-
-    /** El baston contra el piso: una onda de ender alrededor. */
+    /** El baston contra el piso: una onda de ender que levanta a los que alcanza. */
     private boolean slam(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("golpe");
         }
-        if (t >= 12 && t < 22) {
-            double radius = (t - 11) * 0.9;
+        int since = t - 15 - LAG;
+        if (since == 0) {
+            sound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 4.0F, 0.6F);
+        }
+        if (since >= 0 && since < 12) {
+            double radius = 1.0 + since * 0.9;
             for (int i = 0; i < 28; i++) {
                 double a = Math.PI * i / 14.0;
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, god.getX() + Math.cos(a) * radius, god.getY() + 0.3, god.getZ() + Math.sin(a) * radius, 2, 0.1, 0.2, 0.1, 0.02);
             }
+            wave(level, god.position(), radius, 0.9, foe -> push(foe, new Vec3(0.0, 0.7, 0.0)));
         }
-        if (t == 13) {
-            sound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 4.0F, 0.6F);
-            for (LivingEntity foe : foes(level, point(0.0, 1.0, 0.0), 9.0)) {
-                hit(foe, 0.9);
-                push(foe, new Vec3(0.0, 0.7, 0.0));
-            }
-        }
-        return t >= 30;
+        return t >= 38;
     }
 
     /** La perla del baston larga ojos que persiguen; con los suyos abiertos, el doble. */
     private boolean release(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("lanzar");
             sound(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 3.0F, 0.6F);
         }
@@ -259,24 +256,20 @@ final class NythrosFight extends GodFight {
         return t >= 60;
     }
 
-    /** El baston y la espada cruzados, de lado a lado. */
+    /** Baja todo el cuerpo y cruza la espada y el baston a ras del piso. */
     private boolean lash(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("latigazo");
         }
-        if (t < 12) {
-            face(target.position(), 14.0F);
+        if (t < 20) {
+            face(target.position(), 12.0F);
         }
-        if (t == 14) {
+        if (t == 24) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 5.0F, 0.3F);
-            for (LivingEntity foe : foes(level, god.position(), 30.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 24.0 && hit(foe, 1.0)) {
-                    push(foe, away.normalize().scale(2.2).add(0.0, 0.5, 0.0));
-                }
-            }
         }
-        return t >= 38;
+        swing(level, "nythros_final", "latigazo", t, 17, 26, GIANT_NEAR, 1.0,
+                foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.2).add(0.0, 0.5, 0.0)));
+        return t >= 57;
     }
 
     /** Arrastra a todos hacia adentro y despues los escupe. */

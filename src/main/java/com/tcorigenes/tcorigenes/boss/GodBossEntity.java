@@ -79,6 +79,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> POSE = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Vector3f> BEAM = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.VECTOR3);
+    /** A quien tiene los ojos clavados: su id; en negativo, sin agacharse. Cero, a nadie. */
+    private static final EntityDataAccessor<Integer> WATCHED = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.INT);
     private static final String STAGE_KEY = "pa_etapa";
     /** La vida de cada barra. */
     private static final Map<String, double[]> BARS = Map.of("pater", new double[] {130.0E6, 150.0E6, 200.0E6}, "deiros", new double[] {130.0E6, 150.0E6, 200.0E6},
@@ -88,9 +90,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private static final double CEILING = 1.0E9;
     /** Los golpes de cada modelo: los dispara el servidor (play) y vuelve solo a la postura. */
     private static final Map<String, String[]> ACTS = Map.ofEntries(
-            entry("deiros", new String[] {"tajo", "golpe", "garra", "orbe", "rugido"}), entry("deiros_final", new String[] {"rayo", "plumas", "espadazo", "grito"}),
+            entry("deiros", new String[] {"tajo", "golpe", "garra", "orbe", "rugido", "aliento", "pasada"}), entry("deiros_final", new String[] {"rayo", "plumas", "espadazo", "grito"}),
             entry("nythros", new String[] {"tajo", "lanzar", "golpe", "esfumar", "aparecer"}), entry("nythros_final", new String[] {"mirada", "latigazo", "devorar"}),
-            entry("pater", new String[] {"combo", "giro", "lluvia", "juicio"}), entry("pater_final", new String[] {"tijera", "lluvia", "supernova", "cometas"}),
+            entry("pater", new String[] {"combo", "giro", "lluvia", "juicio", "aplastar", "arrojar", "atrapar"}), entry("pater_final", new String[] {"tijera", "lluvia", "supernova", "cometas"}),
             entry("meidris", new String[] {"disparo", "lluvia", "raices", "golpe", "salto"}), entry("meidris_final", new String[] {"zarpazo", "raices", "flechazo", "hojas"}),
             entry("luna", new String[] {"corte", "lanzar", "marea", "garras"}), entry("luna_final", new String[] {"zarpazo", "rayo", "lluvia", "medialunas"}),
             entry("filis", new String[] {"palma", "lanzar", "manos", "curar"}), entry("filis_final", new String[] {"aplauso", "grito", "manos", "cardo", "ruedas"}));
@@ -113,6 +115,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private final GodFight fight;
     /** La muerte que no se discute (/kill): no la frenan las etapas. */
     private boolean condemned;
+    /** Solo en el cliente: cuanto lleva girada la mirada hacia abajo y al costado, cuanto esta agachado, y cuando se calculo (ver client.boss.Gaze). */
+    public final float[] gaze = new float[4];
 
     /** Dioses que se dibujan con GodGeoRenderer en vez del modelo de cubos. */
     public static boolean usesGeoModel(String god) {
@@ -171,6 +175,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.entityData.define(STAGE, 0);
         this.entityData.define(POSE, "");
         this.entityData.define(BEAM, new Vector3f());
+        this.entityData.define(WATCHED, 0);
     }
 
     public int stage() {
@@ -208,6 +213,21 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     void beam(Vec3 to) {
         this.entityData.set(BEAM, to.toVector3f());
+    }
+
+    void watch(@Nullable LivingEntity who, boolean bows) {
+        this.entityData.set(WATCHED, who == null ? 0 : bows ? who.getId() : -who.getId());
+    }
+
+    @Nullable
+    public Entity watched() {
+        int id = this.entityData.get(WATCHED);
+        return id == 0 ? null : level().getEntity(Math.abs(id));
+    }
+
+    /** Se agacha para verlo de cerca: no cuando esta pegando. */
+    public boolean bows() {
+        return this.entityData.get(WATCHED) > 0;
     }
 
     /** En la ultima etapa. */

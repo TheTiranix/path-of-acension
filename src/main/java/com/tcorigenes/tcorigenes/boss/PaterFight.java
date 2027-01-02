@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +16,14 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pater. Dos espadas, los rayos de siempre y, con la mano derecha en alto, una lluvia de espadas de luz. Al final el cuerpo se le abre en una maraña de galaxias con muchos brazos. */
 final class PaterFight extends GodFight {
+    /** A cuanto se para: el largo de su espada menos un palmo. */
+    private static final double REACH = 3.9;
+    /** Donde tiene la mano al soltar la espada: a la izquierda, arriba y adelante. */
+    private static final Vec3 HAND = new Vec3(-0.6, 6.4, 3.4);
+    /** La espada que tiro y todavia no volvio, y en que tick la agarro. */
+    @Nullable
+    private GodProp sword;
+    private int caught;
 
     PaterFight(GodBossEntity god) {
         super(god);
@@ -20,7 +31,7 @@ final class PaterFight extends GodFight {
 
     @Override
     String idlePose() {
-        return god.last() ? "flotar" : "parado";
+        return god.last() ? "flotar" : fighting() ? "guardia" : "parado";
     }
 
     @Override
@@ -53,7 +64,7 @@ final class PaterFight extends GodFight {
     void approach(ServerLevel level, LivingEntity target) {
         passWalls(target);
         face(target.position(), 14.0F);
-        Vec3 to = beside(target, 4.6).add(0.0, 0.3, 0.0);
+        Vec3 to = beside(target, REACH).add(0.0, 0.1, 0.0);
         double left = god.position().distanceTo(to);
         god.pose(left > 4.0 ? "volar" : idlePose());
         fly(to, (left > 14.0 ? 0.8 : 0.34) * (god.last() ? 1.5 : 1.0));
@@ -69,61 +80,112 @@ final class PaterFight extends GodFight {
         }
         rest = god.stage() == 1 ? 34 : 46;
         if (distance > 9.0) {
-            return roll < 4 ? this::swords : roll < 7 ? this::bolts : this::whirl;
+            return roll < 3 ? this::hurl : roll < 6 ? this::swords : roll < 8 ? this::bolts : this::crush;
         }
-        return roll < 6 ? this::combo : roll < 8 ? this::whirl : roll < 9 ? this::swords : this::bolts;
+        return roll < 4 ? this::combo : roll < 6 ? this::crush : roll < 8 ? this::whirl : roll < 9 ? this::hurl : this::bolts;
     }
 
     // ------------------------------------------------------------------ las espadas
 
-    /** Derecha, izquierda y las dos juntas. */
+    /** Derecha, izquierda y las dos cruzadas de arriba abajo. */
     private boolean combo(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("combo");
         }
-        if (t < 24) {
-            face(target.position(), 14.0F);
-            if (god.distanceTo(target) > 4.0) {
-                fly(god.position().add(forward().scale(0.25)), 0.25);
-            }
+        if (t < 11 || t > 24 && t < 27 || t > 32 && t < 42) { // entre corte y corte lo sigue; mientras baja la hoja, no
+            face(target.position(), 12.0F);
+            fly(beside(target, REACH), 0.3);
         }
-        if (t == 7 || t == 15 || t == 25) {
-            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, t == 25 ? 0.5F : 0.8F);
-            Vec3 forward = forward();
-            for (LivingEntity foe : foes(level, point(0.0, 3.0, 2.0), 8.0)) {
-                Vec3 to = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (to.length() < 7.0 && (to.length() < 2.0 || forward.dot(to.normalize()) > 0.4)) {
-                    hit(foe, t == 25 ? 1.0 : 0.5);
-                }
-            }
+        if (t == 14 || t == 27 || t == 43) {
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, t == 43 ? 0.5F : 0.8F);
         }
-        return t >= 38;
+        swing(level, "pater", "combo", t, 10, 16, NEAR, 0.5, foe -> {
+        });
+        swing(level, "pater", "combo", t, 23, 29, NEAR, 0.5, foe -> {
+        });
+        swing(level, "pater", "combo", t, 39, 46, NEAR, 1.0, foe -> {
+        });
+        return t >= 60;
     }
 
-    /** Girando con las dos espadas abiertas. */
+    /** Girando con las dos espadas abiertas: tres vueltas. */
     private boolean whirl(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("giro");
         }
-        if (t >= 5 && t < 21) {
-            fly(target.position().add(0.0, 0.3, 0.0), 0.85);
-            level.sendParticles(ParticleTypes.END_ROD, god.getX(), god.getY(0.5), god.getZ(), 6, 3.0, 0.4, 3.0, 0.05);
-            if (t % 4 == 1) {
+        if (t < 34) {
+            fly(beside(target, REACH), t < 14 ? 0.3 : 0.6);
+        }
+        if (t >= 16 && t < 34) {
+            level.sendParticles(ParticleTypes.END_ROD, god.getX(), god.getY(0.2), god.getZ(), 6, 3.0, 0.4, 3.0, 0.05);
+            if (t % 6 == 4) {
                 sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 1.0F);
-                for (LivingEntity foe : foes(level, point(0.0, 3.0, 0.0), 6.5)) {
-                    if (foe.position().subtract(god.position()).horizontalDistance() < 5.5) {
-                        hit(foe, 0.35);
-                    }
-                }
             }
         }
-        return t >= 28;
+        for (int turn = 12; turn < 30; turn += 6) {
+            swing(level, "pater", "giro", t, turn, turn + 5, NEAR, 0.35, foe -> {
+            });
+        }
+        return t >= 43;
+    }
+
+    /** Junta las manos en el puño, salta y le cae encima con todo el peso atras de la hoja. */
+    private boolean crush(ServerLevel level, LivingEntity target, int t) {
+        if (t == 0) {
+            god.play("aplastar");
+            sound(SoundEvents.BEACON_POWER_SELECT, 4.0F, 0.7F);
+        }
+        if (t < 28) {
+            face(target.position(), 16.0F);
+            fly(beside(target, REACH), t < 15 ? 0.2 : 1.1);
+        }
+        if (t == 15) {
+            sound(SoundEvents.PHANTOM_FLAP, 4.0F, 0.5F);
+        }
+        swing(level, "pater", "aplastar", t, 24, 30, NEAR, 1.4, foe -> {
+            foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 3));
+            push(foe, new Vec3(0.0, -0.8, 0.0));
+        });
+        if (t == 27 + LAG) {
+            Vec3 at = floor(level, point(0.0, 0.0, REACH));
+            sound(SoundEvents.GENERIC_EXPLODE, 4.0F, 0.6F);
+            sound(SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
+            particles(level, ParticleTypes.EXPLOSION, at, 5, 1.0, 0.0);
+            particles(level, ParticleTypes.END_ROD, at, 80, 0.6, 0.35);
+        }
+        return t >= 58;
+    }
+
+    /** Le tira la espada de la mano derecha; va, vuelve sola y la agarra en el aire. */
+    private boolean hurl(ServerLevel level, LivingEntity target, int t) {
+        if (t == 0) {
+            god.play("arrojar");
+            caught = 0;
+        }
+        if (caught == 0) {
+            face(target.position(), 10.0F);
+        }
+        if (t == 13 + LAG) {
+            god.pose("esperar");
+            Vec3 from = point(HAND.x, HAND.y, HAND.z), to = target.getBoundingBox().getCenter().add(target.getDeltaMovement().multiply(6.0, 0.0, 6.0));
+            sword = GodProp.hurl(level, god, GodProp.ESPADA_PATER, from, to.subtract(from).normalize().scale(1.5), damage(0.8));
+            sound(SoundEvents.TRIDENT_THROW, 4.0F, 0.5F);
+        }
+        if (caught == 0 && t > 13 + LAG && (sword == null || sword.isRemoved())) {
+            caught = t;
+            sword = null;
+            god.play("atrapar");
+            god.pose(idlePose());
+            sound(SoundEvents.TRIDENT_RETURN, 4.0F, 0.6F);
+        }
+        return caught > 0 && t >= caught + 20;
     }
 
     /** Levanta la mano derecha y llueven espadas de luz, cada vez mas cerca. */
     private boolean swords(ServerLevel level, LivingEntity target, int t) {
         int until = god.last() ? 84 : 68;
         if (t == 0) {
+            lookAway();
             god.play("lluvia");
             sound(SoundEvents.BEACON_POWER_SELECT, 6.0F, 1.6F);
         }
@@ -143,10 +205,11 @@ final class PaterFight extends GodFight {
     /** Los rayos del Creador sobre todos los que pelean con el. */
     private boolean bolts(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
+            lookAway();
             god.play("juicio");
             sound(SoundEvents.TRIDENT_THUNDER, 4.0F, 1.4F);
         }
-        if (t == 12 || t == 20 || t == 28) {
+        if (t == 18 || t == 26 || t == 34) {
             for (LivingEntity foe : foes(level, god.position(), 40.0)) {
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                 if (bolt != null) {
@@ -155,28 +218,24 @@ final class PaterFight extends GodFight {
                 }
             }
         }
-        return t >= 40;
+        return t >= 48;
     }
 
     // ------------------------------------------------------------------ la maraña de galaxias
 
+    /** Abre las dos espadas, baja y las cierra a ras del piso. */
     private boolean scissors(ServerLevel level, LivingEntity target, int t) {
         if (t == 0) {
             god.play("tijera");
         }
-        if (t < 14) {
-            face(target.position(), 12.0F);
+        if (t < 20) {
+            face(target.position(), 8.0F);
         }
-        if (t == 16) {
+        if (t == 22) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 6.0F, 0.3F);
-            for (LivingEntity foe : foes(level, god.position(), 32.0)) {
-                Vec3 away = foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0);
-                if (away.length() < 26.0 && (away.length() < 14.0 || forward().dot(away.normalize()) > 0.1) && hit(foe, 1.1)) {
-                    push(foe, away.normalize().scale(2.2).add(0.0, 0.5, 0.0));
-                }
-            }
         }
-        return t >= 44;
+        swing(level, "pater_final", "tijera", t, 16, 25, GIANT_NEAR, 1.1, foe -> push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(2.2).add(0.0, 0.5, 0.0)));
+        return t >= 53;
     }
 
     /** Cada mano tira una estrella que busca. */

@@ -53,7 +53,8 @@ public class GodPropRenderer extends GeoEntityRenderer<GodProp> {
         } else {
             pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(way.x, way.z)) + 180.0F));
             pose.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()))));
-            pose.scale(1.5F * prop.size(), 1.5F * prop.size(), 1.5F * prop.size());
+            float size = prop.comesBack() ? 1.0F : 1.5F * prop.size(); // la espada de Pater es la misma que tenia en la mano
+            pose.scale(size, size, size);
             pose.translate(0.0, -MIDDLE, 0.0);
             pose.mulPose(Axis.YP.rotationDegrees(180.0F)); // GeckoLib gira media vuelta a todo lo que dibuja
         }
