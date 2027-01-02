@@ -92,6 +92,11 @@ public class ModBlocks {
     public static final RegistryObject<Item> RESEARCH_TABLE_ITEM = ITEMS.register("research_table", () -> new BlockItem(RESEARCH_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<ResearchTableBlockEntity>> RESEARCH_TABLE_ENTITY = BLOCK_ENTITIES.register("research_table", () -> BlockEntityType.Builder.of(ResearchTableBlockEntity::new, RESEARCH_TABLE.get()).build(null));
 
+    /** El gancho de carnicero con un trozo de carne colgado: no hay objeto, se pone colgando uno (item.MeatChunkItem). */
+    public static final RegistryObject<Block> HOOKED_MEAT = BLOCKS.register("hooked_meat",
+            () -> new HookedMeatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0F, 10.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<BlockEntityType<HookedMeatBlockEntity>> HOOKED_MEAT_ENTITY = BLOCK_ENTITIES.register("hooked_meat", () -> BlockEntityType.Builder.of(HookedMeatBlockEntity::new, HOOKED_MEAT.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<PrivateChestBlockEntity>> PRIVATE_CHEST_ENTITY = BLOCK_ENTITIES.register(
             "private_chest", () -> BlockEntityType.Builder.of(
                     LootrCompat.LOADED ? LootrPrivateChest::new : PrivateChestBlockEntity::new, PRIVATE_CHEST.get()).build(null));

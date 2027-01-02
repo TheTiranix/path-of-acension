@@ -2113,5 +2113,14 @@
   "pa.habla.arcano_manana.2": "Hoy no. En serio.",
   "pa.habla.arcano_si.0": "Cuando nací, en el ritual, los dioses me llamaron %s. No se lo digas a nadie.",
   "pa.habla.arcano_si.1": "Está bien. Confío en vos: %s. Ese soy, de verdad.",
-  "pa.habla.arcano_si.2": "Acercate… %s. Nunca lo había dicho en voz alta."
+  "pa.habla.arcano_si.2": "Acercate… %s. Nunca lo había dicho en voz alta.",
+  "item.tcorigenes.meat_chunk": "Trozo entero de carne",
+  "item.tcorigenes.meat_chunk.of": "Trozo entero de carne de %s",
+  "item.tcorigenes.meat_chunk.size0": "Diminuto",
+  "item.tcorigenes.meat_chunk.size1": "Pequeño",
+  "item.tcorigenes.meat_chunk.size2": "Mediano",
+  "item.tcorigenes.meat_chunk.size3": "Grande",
+  "item.tcorigenes.meat_chunk.size4": "Gigante",
+  "item.tcorigenes.meat_chunk.use": "Colgalo de un gancho y filetealo con un cuchillo de carnicero",
+  "block.tcorigenes.hooked_meat": "Carne colgada"
 }

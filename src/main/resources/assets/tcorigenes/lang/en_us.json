@@ -2858,5 +2858,14 @@
   "pa.habla.arcano_manana.2": "Not today. Really.",
   "pa.habla.arcano_si.0": "When I was born, in the ritual, the gods called me %s. Tell no one.",
   "pa.habla.arcano_si.1": "All right. I trust you: %s. That is who I truly am.",
-  "pa.habla.arcano_si.2": "Come closer… %s. I had never said it out loud."
+  "pa.habla.arcano_si.2": "Come closer… %s. I had never said it out loud.",
+  "item.tcorigenes.meat_chunk": "Whole chunk of meat",
+  "item.tcorigenes.meat_chunk.of": "Whole chunk of %s meat",
+  "item.tcorigenes.meat_chunk.size0": "Tiny",
+  "item.tcorigenes.meat_chunk.size1": "Small",
+  "item.tcorigenes.meat_chunk.size2": "Medium",
+  "item.tcorigenes.meat_chunk.size3": "Large",
+  "item.tcorigenes.meat_chunk.size4": "Giant",
+  "item.tcorigenes.meat_chunk.use": "Hang it on a hook and fillet it with a butcher knife",
+  "block.tcorigenes.hooked_meat": "Hanging meat"
 }

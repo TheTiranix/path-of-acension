@@ -1,46 +1,44 @@
-# 0.5.3
+# 0.6.0
 
 ## Dioses
-- **Los seis dioses, rehechos:** Deiros, Nythros, Pater, Meidris, Luna y Filis tienen modelo, etapas, ataques, barra de vida y muerte nuevos. En su forma final son cuatro veces más grandes.
-- **Cielo:** arcángeles nuevos y el mapa redibujado. El Cielo de un mundo viejo queda guardado aparte.
+- **Tres barras de vida:** hay que vaciarlas una por una, y con cada una cambian de etapa. Pater y Deiros: 130, 150 y 200 millones; Meidris, Filis y Luna: 130, 130 y 160; Nythros: 110, 110 y 130.
+- **Ya no reviven.** Los arcángeles tampoco, y si te peleás con uno el otro también te ataca.
+- **Los golpes lastiman cuando el arma te toca**, una vez por pasada, y cada ataque se ve venir.
+- **Te miran:** en su forma humana giran la cabeza y se agachan para verte; en la verdadera, todos sus ojos te siguen siempre.
+- Con una pelea empezada tienen la espada en alto. Nythros la levanta cada vez que va a cortar.
+- **Pater** te aplasta con la espada y también te la lanza y la vuelve a atraer. Él y Filis atacan menos seguido.
+- **Deiros** ya no te sostiene en el aire: te persigue hasta el piso, y tiene la boca tapada.
+- Retocados: ojos y estrellas de la forma final de Pater, espalda de Luna, cara y pelo de Meidris, cabezas de la forma final de Filis, postura de Deiros y brazos de todos al moverse.
+- Estar cerca de la forma final de un dios te deja la cordura en cero.
 
-## Razas
-- **Autómata:** batería en lugar de hambre, sed y stamina (carbón o algo mejor, o F sobre el agua para electrificarla), piel gris con engranajes de neón, arranca con aire y electricidad, y su habilidad electrocuta.
-- **Rata humana:** trepa y se arrastra más rápido, cae mejor, anda encorvada, chilla, y los carnívoros grandes la cazan.
-- **Siervo de la Luna** y **guerrero de ender:** bonus nocturno a hechizos y proyectiles, y esquive de flechas con teletransporte.
+## Cordura en cero
+- No aparece más el enemigo: es tu cuerpo el que deja de responder. Temblás, ves distorsionado, das pasos en falso, atacás sin querer y no podés comer ni beber. A los 5 minutos te golpeás, y a los 10 no sobrevivís.
 
-## Saber
-- **Mesa de investigación:** para aprender lo que tiene materiales que no conocés. La tecla de investigar pide conocer todos, o más de dos.
-- **Tomos:** cada uno se dividió en cinco y aparecen un 80% menos.
-- **Mobs desconocidos:** se ven con un «?» hasta que les pegues, los toques o te maten. `/debug allmobs` los muestra todos.
+## Siervo de la Luna
+- **Nombres arcanos:** la relación con un vecino ahora va de -100 a 1000, y pasados los 500 puede confiarte el suyo. Anotalo en el **compendio de nombres arcanos** y tu habilidad lo vuelve tu siervo.
+- **Marca de siervo:** la otra forma. Marcalo con la habilidad y dale vos el último golpe.
+- Se empieza con dos siervos.
 
-## Habilidades y pelea
-- El árbol se guarda al momento, pero **los cambios valen después de dormir**. En la cama se abre solo con H, y el perfil está adentro.
-- Sin ser Ritualista Arcano, el único hechizo es el de tu arma.
-- **Desviar proyectiles** pegándoles a tiempo. El golpe impulsado pega un 100% más, frena más y descansa 10 segundos.
-- El corte de aire volvió a funcionar y se ve.
-
-## Reinos
-- **Mundos nuevos:** cuatro ciudades de reinos distintos se fundan alrededor de donde empezás.
-- **Arcanes:** la moneda de los reinos (bronce, plata, oro, diamante y cosmisium). Los vecinos atienden puestos del mercado y compran y venden.
-- **Reputación** hasta 10000, separada del favor de los dioses. Un delito solo cuenta si se enteran tres o más en menos de un minuto. Agarrar cultivos, fardos o lo de un guardia muerto es robar.
-- Las monturas ajenas se pueden amansar con buen pulso, pero es robo. Los jinetes se bajan a caminar y vuelven a subir para pelear.
-- Rezan en el templo, se calientan en las fogatas y leen si pasan cerca. El albañil vuelve a conectar los muros.
-- Mejor botín en los cofres privados, y mucho mejor equipo y botín en las ciudades del End.
-- Ya no se avisa si un cofre tiene alarma: para eso está el **detector de alarmas**.
+## Carne y piezas
+- **Trozos enteros de carne:** los animales sin cuerpo propio, como los dinosaurios, sueltan trozos con su nombre, más cuanto más grandes son. Se cuelgan del gancho y al filetearlos dan carne y lo que soltaba el animal.
+- **Piezas de las armas de Celestisynth:** rehechas en 3D, del tamaño real del arma y con espiga para agarrarlas.
 
 ## Mundo
-- **Synthetic Wasteland:** ciudades industriales abandonadas, chapas con líneas de neón y materiales de las cuevas magnéticas.
-- **Tidal Ossuary:** el Fondo Encendido, un bioma donde todo brilla; en el resto brilla una de cada diez plantas. Islas suspendidas en el agua.
-- **Cielo:** se llega a entre 3000 y 5000 bloques de Pater. Bioma nuevo: la Tierra Rota, paredones y pedazos de suelo flotando.
-- **Infierno:** se cae a esa misma distancia de Deiros. Bioma nuevo: el Bosque de Almas. `/locate` encuentra la calzada de Pater (`heaven_bridge`) y el camino a Deiros (`hell_road`).
-- **Cosmisium:** está bajo tierra en esos dos biomas. Suelta esquirlas, y con cuatro se arma la gema.
-- **Ents:** uno de cada 25 árboles medianos de bosques y taigas es un ent. Hay huevos de aparición para todas las criaturas del mod.
-- **Primal Caves:** solo aparece algún guardia, y en tierra firme. El Twilight Crystal sale en el bosque oscuro.
-- El rubí ya no sale en el overworld y el Void Dragon ya no aparece.
+- **Neón de la Synthetic Wasteland:** se mina tocando siete puntos de luz con el pico. Si le errás, explota y te intoxica.
+- **Cosmisium:** azul y violeta, brilla y suelta partículas. Gema nueva.
+- **Tierra Rota:** el doble de alta y 25 veces más extensa.
+- **Tidal Ossuary:** la nebulosa del cielo se mueve.
+- **Libros de recetas:** aparecen según la habitación, y tres veces más en las que son bibliotecas.
 
-## Listas
-- **Orden de armadura:** solapa con los sets completos. Las armas de proyectiles muestran el daño por impacto y lo que tardan en tensarse.
+## Combate y magia
+- **Dureza de la armadura:** ahora solo reduce el daño extra que te entra por la perforación de armadura.
+- Los hechizos dicen tiempo de lanzamiento y costo de maná, base y efectivo.
+- `/debug magic`: maná infinito y sin descanso entre hechizos.
+
+## Varios
+- Solo se puede levantar a los mobs domesticados.
+- Opción para sacar los corazones que salen al recibir daño.
+- Consejos de la pantalla de carga al día y sin spoilers.
 
 ## Instalación
-Reemplazá `pathofascension-0.1.0.jar` en `mods/`. Copiá tu mundo antes. Si venís de la 0.4.147 o de una anterior, un mundo que abras con esta versión ya no abre con esas.
+Reemplazá `pathofascension-0.1.0.jar` en `mods/` y copiá tu mundo antes.

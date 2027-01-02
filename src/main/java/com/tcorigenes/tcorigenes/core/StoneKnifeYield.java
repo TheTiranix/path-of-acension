@@ -28,10 +28,14 @@ public final class StoneKnifeYield {
     private StoneKnifeYield() {
     }
 
+    public static boolean isStone(ItemStack knife) {
+        return KNIFE.equals(ForgeRegistries.ITEMS.getKey(knife.getItem()));
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
-        if (!player.level().isClientSide() && KNIFE.equals(ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem()))) {
+        if (!player.level().isClientSide() && isStone(player.getMainHandItem())) {
             CUTS.put(player.getUUID(), player.level().getGameTime());
         }
     }

@@ -8,6 +8,8 @@
     "TimeStopEntityTickProcedureMixin"
   ],
   "mixins": [
+    "MeatChunkDropsMixin",
+    "ButcherBodiesMixin",
     "CSArmorItemMixin",
     "CelestialCraftingTableMixin",
     "SolarisAttackMixin",
