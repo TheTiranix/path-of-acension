@@ -1,0 +1,28 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "valoria"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "valoria:wine_bottle"
+    },
+    {
+      "item": "tcorigenes:wine_glass"
+    },
+    {
+      "item": "tcorigenes:wine_glass"
+    },
+    {
+      "item": "tcorigenes:wine_glass"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:red_wine_glass",
+    "count": 3
+  }
+}

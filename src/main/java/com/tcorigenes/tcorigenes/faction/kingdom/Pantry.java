@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.kingdom;
 
+import com.tcorigenes.tcorigenes.item.drink.Drinks;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -45,6 +46,9 @@ final class Pantry {
         }
         for (int i = random.nextInt(3); i > 0; i--) {
             put(barrel, random, JUNK, 4);
+        }
+        if (random.nextFloat() < Math.min(0.05F, share * 0.12F)) {
+            barrel.setItem(random.nextInt(barrel.getContainerSize()), Drinks.any(random));
         }
     }
 

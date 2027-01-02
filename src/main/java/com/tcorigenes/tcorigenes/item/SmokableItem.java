@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.item;
 
 import com.tcorigenes.tcorigenes.compat.SanityCompat;
+import com.tcorigenes.tcorigenes.core.Smoking;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.networking.packet.TirePacket;
 import java.util.List;
@@ -64,6 +65,9 @@ public final class SmokableItem extends Item {
                 }
             } else if (user instanceof ServerPlayer player) {
                 SanityCompat.add(player, CALM);
+                if (pipe) {
+                    Smoking.puff(player);
+                }
                 for (int i = 0; i < TIRED; i++) {
                     Networking.sendToPlayer(player, new TirePacket());
                 }
@@ -100,6 +104,7 @@ public final class SmokableItem extends Item {
         lines.add(Component.translatable("pa.fumar.aire").withStyle(ChatFormatting.GRAY));
         if (pipe) {
             lines.add(Component.translatable("pa.fumar.pipa").withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(Component.translatable("pa.fumar.humo").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

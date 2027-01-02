@@ -74,6 +74,7 @@
     "PhoenixObsidianMixin",
     "CarryOnMobsMixin",
     "CarryOnChestMixin",
+    "ValoriaDrinkMixin",
     "EldritchBlastMixin",
     "SpellCooldownMixin"
   ],

@@ -61,6 +61,8 @@ public class ModItems {
     public static final RegistryObject<Item> WEAK_BRANCH = ITEMS.register("weak_branch", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> STRONG_BRANCH = ITEMS.register("strong_branch", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> DRIED_HERB = ITEMS.register("dried_herb", () -> new Item(new Item.Properties()));
+    /** De la planta rara de los pantanos, las selvas y los bosques viejos (block.ModBlocks.HALLUCINOGENIC_PLANT). */
+    public static final RegistryObject<Item> HALLUCINOGENIC_HERB = ITEMS.register("hallucinogenic_herb", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> COSMISIUM_SHARD = ITEMS.register("cosmisium_shard", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> COSMISIUM = ITEMS.register("cosmisium", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
     /** Las monedas, de la que menos vale a la que mas (ver Arcan). */

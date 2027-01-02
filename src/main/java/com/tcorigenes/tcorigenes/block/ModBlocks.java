@@ -17,11 +17,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -76,6 +78,11 @@ public class ModBlocks {
             "player_respawn_block", () -> new PlayerRespawnBlock(altarProperties()));
     public static final RegistryObject<Item> PLAYER_RESPAWN_BLOCK_ITEM = ITEMS.register(
             "player_respawn_block", () -> new BlockItem(PLAYER_RESPAWN_BLOCK.get(), new Item.Properties()));
+
+    /** La planta de la hierba alucinogena: rara, y solo en algunos biomas (data/tcorigenes/worldgen). */
+    public static final RegistryObject<Block> HALLUCINOGENIC_PLANT = BLOCKS.register("hallucinogenic_plant",
+            () -> new FlowerBlock(() -> MobEffects.CONFUSION, 8, BlockBehaviour.Properties.copy(Blocks.DANDELION).lightLevel(state -> 3)));
+    public static final RegistryObject<Item> HALLUCINOGENIC_PLANT_ITEM = ITEMS.register("hallucinogenic_plant", () -> new BlockItem(HALLUCINOGENIC_PLANT.get(), new Item.Properties()));
 
     /** Cofre de los reinos: abrirlo es robar (ver faction.social.Crimes). */
     public static final RegistryObject<Block> PRIVATE_CHEST = BLOCKS.register(

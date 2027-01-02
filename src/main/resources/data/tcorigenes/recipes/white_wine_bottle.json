@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "valoria"
+    }
+  ],
+  "type": "valoria:keg_brewery",
+  "time": 1200,
+  "ingredients": [
+    {
+      "item": "minecraft:glow_berries"
+    },
+    {
+      "item": "valoria:bottle"
+    }
+  ],
+  "output": {
+    "count": 1,
+    "item": "tcorigenes:white_wine_bottle"
+  }
+}

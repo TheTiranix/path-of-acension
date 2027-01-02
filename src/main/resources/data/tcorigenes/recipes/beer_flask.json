@@ -1,0 +1,25 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "valoria"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "tcorigenes:flask"
+    },
+    {
+      "item": "valoria:beer_cup"
+    },
+    {
+      "item": "valoria:beer_cup"
+    }
+  ],
+  "result": {
+    "item": "tcorigenes:beer_flask",
+    "count": 1
+  }
+}

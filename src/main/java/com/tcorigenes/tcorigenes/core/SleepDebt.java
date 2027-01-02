@@ -91,7 +91,9 @@ public final class SleepDebt {
         if (isFainted(player)) {
             if (!player.isSleeping()) { // lo desperto un golpe
                 FAINTED.remove(player.getUUID());
-                setAwake(player, GRACE + DayClock.DAY * (FAINTS + 1) - SECOND_WIND);
+                if (STAGES.getOrDefault(player.getUUID(), 0) == FAINTS) { // y no un borracho
+                    setAwake(player, GRACE + DayClock.DAY * (FAINTS + 1) - SECOND_WIND);
+                }
             } else if (player.level().getGameTime() >= FAINTED.get(player.getUUID())) {
                 player.stopSleepInBed(false, true);
             }
@@ -118,7 +120,9 @@ public final class SleepDebt {
             player.level().playSound(null, player, ModSounds.YAWN.get(), SoundSource.PLAYERS, 0.7F, 0.95F + player.getRandom().nextFloat() * 0.12F);
         }
         if (stage == FAINTS) {
-            faint(player);
+            if (collapse(player, FAINT_TICKS) && player.level().isNight()) {
+                player.serverLevel().updateSleepingPlayerList(); // cuenta como cualquiera que duerme: pasa la noche
+            }
         }
     }
 
@@ -134,19 +138,18 @@ public final class SleepDebt {
     }
 
     /** Cae donde esta, si esta parado en algo firme; si no, lo vuelve a intentar al segundo. */
-    private static void faint(ServerPlayer player) {
+    static boolean collapse(ServerPlayer player, int ticks) {
         if (player.isPassenger()) {
             player.stopRiding();
         } else if (player.onGround() && !player.isInWater() && !player.isInLava() && !player.isSleeping()) {
             player.closeContainer();
             Vec3 at = player.position();
-            FAINTED.put(player.getUUID(), player.level().getGameTime() + FAINT_TICKS);
+            FAINTED.put(player.getUUID(), player.level().getGameTime() + ticks);
             player.startSleeping(player.blockPosition());
             player.setPos(at); // startSleeping lo sube a la altura de un colchon
-            if (player.level().isNight()) {
-                player.serverLevel().updateSleepingPlayerList(); // cuenta como cualquiera que duerme: pasa la noche
-            }
+            return true;
         }
+        return false;
     }
 
     @SubscribeEvent

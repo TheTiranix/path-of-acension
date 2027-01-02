@@ -1,0 +1,8 @@
+{
+  "parent": "valoria:block/wine_bottle_four",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "1": "tcorigenes:block/white_wine_bottle",
+    "particle": "tcorigenes:block/white_wine_bottle"
+  }
+}

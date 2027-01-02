@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#tcorigenes:has_hallucinogenic_plant",
+  "features": "tcorigenes:hallucinogenic_plant",
+  "step": "vegetal_decoration"
+}

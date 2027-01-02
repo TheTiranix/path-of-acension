@@ -65,6 +65,7 @@ import com.tcorigenes.tcorigenes.hell.MalebrancheEntity;
 import com.tcorigenes.tcorigenes.hell.MinosEntity;
 import com.tcorigenes.tcorigenes.hell.ModSounds;
 import com.tcorigenes.tcorigenes.item.ModItems;
+import com.tcorigenes.tcorigenes.item.drink.Drinks;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import com.tcorigenes.tcorigenes.realm.RealmBlocks;
 import com.tcorigenes.tcorigenes.realm.RealmChunkGenerator;
@@ -111,6 +112,7 @@ public class TCOrigenes {
 
     public TCOrigenes() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        Drinks.register();
         ModItems.register(modEventBus);
         RoomCondition.register(modEventBus);
         ModEffects.register(modEventBus);
@@ -223,6 +225,7 @@ public class TCOrigenes {
         event.enqueueWork(() -> {
             brew(Items.PRISMARINE_CRYSTALS, ModEffects.AQUATIC_ENZYME_POTION.get());
             brew(Items.CACTUS, ModEffects.NO_THIRST_POTION.get());
+            brew(Items.AMETHYST_SHARD, ModEffects.SERENITY_POTION.get());
         });
     }
 
@@ -240,6 +243,13 @@ public class TCOrigenes {
             event.accept(ModItems.DRIED_HERB);
             event.accept(ModItems.CIGAR);
             event.accept(ModItems.PIPE);
+            event.accept(ModItems.HALLUCINOGENIC_HERB);
+            event.accept(ModBlocks.HALLUCINOGENIC_PLANT_ITEM);
+            event.accept(Drinks.WHITE_WINE_ITEM);
+            event.accept(Drinks.WINE_GLASS);
+            Drinks.GLASSES.forEach(event::accept);
+            event.accept(Drinks.EMPTY_FLASK);
+            Drinks.FLASKS.values().forEach(event::accept);
             event.accept(ModItems.IMPROVISED_AXE);
             event.accept(ModItems.ORBE_DE_ORIGENES);
             RealmBlocks.ITEMS.forEach(item -> event.accept(item));

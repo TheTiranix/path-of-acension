@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.client;
 
 import com.tcorigenes.tcorigenes.client.gui.FaintScreen;
+import com.tcorigenes.tcorigenes.core.Drunkenness;
 import com.tcorigenes.tcorigenes.core.SleepDebt;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -124,11 +125,15 @@ public final class Drowsy {
     @SubscribeEvent
     public static void onMove(MovementInputUpdateEvent event) {
         Input input = event.getInput();
-        if (stage < BROKEN) {
+        int lag = Math.max(stage < BROKEN ? 0 : LAG, Drunk.lag());
+        if (lag == 0) {
             LATE.clear();
         } else {
             LATE.addLast(new Held(input.forwardImpulse, input.leftImpulse, input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown));
-            Held then = LATE.size() > LAG ? LATE.removeFirst() : new Held(0.0F, 0.0F, false, false, false, false, false, false);
+            Held then = LATE.size() > lag ? LATE.removeFirst() : new Held(0.0F, 0.0F, false, false, false, false, false, false);
+            while (LATE.size() > lag) {
+                LATE.removeFirst(); // se le esta pasando: el atraso se achica
+            }
             set(input, then.forward, then.left);
             input.up = then.up;
             input.down = then.down;
@@ -137,7 +142,7 @@ public final class Drowsy {
             input.jumping = then.jump;
             input.shiftKeyDown = then.sneak;
         }
-        if (stage < BLURRED) {
+        if (stage < BLURRED && Drunk.sway() == 0.0F) {
             return;
         }
         if (isOut()) {
@@ -150,7 +155,7 @@ public final class Drowsy {
                 input.up = input.down = input.left = input.right = false;
             }
         } else if (input.forwardImpulse != 0.0F || input.leftImpulse != 0.0F) { // no camina derecho
-            float off = Mth.sin(clock * 0.045F) * Mth.sin(clock * 0.017F + 1.0F) * (stage >= BROKEN ? 0.50F : 0.30F), cos = Mth.cos(off), sin = Mth.sin(off);
+            float off = Mth.sin(clock * 0.045F) * Mth.sin(clock * 0.017F + 1.0F) * Math.max(stage >= BROKEN ? 0.50F : stage >= BLURRED ? 0.30F : 0.0F, Drunk.sway()), cos = Mth.cos(off), sin = Mth.sin(off);
             set(input, input.forwardImpulse * cos - input.leftImpulse * sin, input.leftImpulse * cos + input.forwardImpulse * sin);
         }
     }
@@ -164,7 +169,7 @@ public final class Drowsy {
     @SubscribeEvent
     public static void onScreen(ScreenEvent.Opening event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (event.getNewScreen() instanceof InBedChatScreen && player != null && stage == SleepDebt.FAINTS
+        if (event.getNewScreen() instanceof InBedChatScreen && player != null && (stage == SleepDebt.FAINTS || Drunk.level() >= Drunkenness.FAINTS)
                 && player.getSleepingPos().filter(pos -> !player.level().getBlockState(pos).is(BlockTags.BEDS)).isPresent()) {
             event.setNewScreen(new FaintScreen());
         }
@@ -172,7 +177,7 @@ public final class Drowsy {
 
     /** Encima del mundo y debajo de la interfaz (ver BurntSightMixin). */
     public static void draw(float partialTick) {
-        float shut = Mth.lerp(partialTick, wereLids, lids), blurred = Mth.lerp(partialTick, wereBlur, blur);
+        float shut = Mth.lerp(partialTick, wereLids, lids), blurred = Math.max(Mth.lerp(partialTick, wereBlur, blur), Drunk.blur(partialTick));
         if (shader == null || shut < 0.01F && blurred < 0.01F) {
             return;
         }
