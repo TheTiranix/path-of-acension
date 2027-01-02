@@ -148,13 +148,13 @@ public final class Outposts {
         }
         // donde no hay un enemigo del otro lado vienen los Herejes, que no reconocen a ningun reino; y a ellos los corre el que tengan mas a mano
         rival = rival != null ? rival : owner != Kingdom.HEREJE ? Kingdom.HEREJE : random.nextBoolean() ? Kingdom.PATER_1 : Kingdom.DEIROS_1;
-        Integer floor = floor(x, z);
+        Integer floor = floor(level, x, z);
         return floor == null ? null : new Outpost(new BlockPos(x, floor, z), owner, rival, seed);
     }
 
     /** Altura del lugar si es parejo y seco. */
     @Nullable
-    private Integer floor(int x, int z) {
+    static Integer floor(ServerLevel level, int x, int z) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState state = level.getChunkSource().randomState();
         int[] heights = new int[9];

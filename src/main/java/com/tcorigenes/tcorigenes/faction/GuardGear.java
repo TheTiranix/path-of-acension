@@ -125,7 +125,7 @@ public final class GuardGear {
     public static void giveOffhand(FactionNpcEntity guard) {
         int roll = Math.floorMod(guard.getUUID().hashCode() >>> 11, 100);
         String shield = guard.getKingdom() == Kingdom.DEIROS_2 && riches(guard) >= Riches.TOP ? "cataclysm:black_steel_targe" : "minecraft:shield";
-        if (roll < (guard.isArcher() ? 35 : 50)) {
+        if (roll < (guard.isArcher() ? 70 : 50)) {
             put(guard, EquipmentSlot.OFFHAND, shield, "minecraft:shield");
         } else if (roll < 75 && !guard.isArcher()) {
             guard.setItemSlot(EquipmentSlot.OFFHAND, guard.getMainHandItem().copy());

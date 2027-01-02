@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -39,6 +40,19 @@ public final class Territory extends SavedData {
     /** Las avanzadas que ya se pusieron al dia con el plano de hoy (KingdomPiece.mend). */
     private final Set<Long> mended = new HashSet<>();
 
+    /** Cuando le llego el ultimo soldado nuevo a cada una (realm.Garrison). */
+    private final Map<Long, Long> mustered = new HashMap<>();
+
+    public static long mustered(ServerLevel level, Outposts.Outpost outpost) {
+        return of(level).mustered.getOrDefault(outpost.center().asLong(), 0L);
+    }
+
+    public static void muster(ServerLevel level, Outposts.Outpost outpost, long when) {
+        Territory all = of(level);
+        all.mustered.put(outpost.center().asLong(), when);
+        all.setDirty();
+    }
+
     private static Territory of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(tag -> {
             Territory out = new Territory();
@@ -50,6 +64,10 @@ public final class Territory extends SavedData {
             }
             for (long pos : tag.getLongArray("Mended")) {
                 out.mended.add(pos);
+            }
+            long[] mustered = tag.getLongArray("Mustered");
+            for (int i = 0; i + 1 < mustered.length; i += 2) {
+                out.mustered.put(mustered[i], mustered[i + 1]);
             }
             return out;
         }, Territory::new, NAME);
@@ -66,6 +84,7 @@ public final class Territory extends SavedData {
         });
         tag.put("Taken", list);
         tag.putLongArray("Mended", List.copyOf(mended));
+        tag.putLongArray("Mustered", mustered.entrySet().stream().flatMap(one -> Stream.of(one.getKey(), one.getValue())).toList());
         return tag;
     }
 
@@ -123,7 +142,7 @@ public final class Territory extends SavedData {
     /** Una sola vez por avanzada, cuando ya esta cargada. */
     public static void mend(ServerLevel level, Outposts.Outpost outpost) {
         Territory all = of(level);
-        if (all.mended.add(outpost.center().asLong())) {
+        if (all.mended.add(~outpost.center().asLong())) { // el signo cambiado: la segunda vuelta de arreglos
             all.setDirty();
             KingdomPiece.mend(level, outpost, holder(level, outpost));
         }

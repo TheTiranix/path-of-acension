@@ -123,11 +123,15 @@ class ShootFromPostGoal extends Goal {
                 archer.getMoveControl().setWantedPosition(way.x, way.y, way.z, hurry);
             }
         }
+        if (archer.isCovering()) { // le viene una flecha: primero se tapa (Reflexes)
+            return;
+        }
         boolean covered = archer.isUsingItem() && archer.getUsedItemHand() == InteractionHand.OFF_HAND;
         if (!archer.isUsingItem() || covered) {
             if (--rest <= 0 && sees) {
                 archer.stopUsingItem();
                 archer.startUsingItem(InteractionHand.MAIN_HAND);
+                archer.playSound(SoundEvents.CROSSBOW_LOADING_START, 0.9F, 1.3F); // se lo oye tensar
             } else if (rest > 6 && !covered && archer.getOffhandItem().getItem() instanceof ShieldItem) {
                 archer.startUsingItem(InteractionHand.OFF_HAND); // entre tiro y tiro se cubre
             }
@@ -139,7 +143,7 @@ class ShootFromPostGoal extends Goal {
     }
 
     private boolean isPosted() {
-        return archer.hasRestriction() && !archer.isSoldier();
+        return archer.hasRestriction() && (!archer.isSoldier() || archer.isLookout());
     }
 
     /** Un paso para el costado, o hacia atras o adelante si esta muy cerca o muy lejos: de varios lugares, el que tenga mejor tiro. */

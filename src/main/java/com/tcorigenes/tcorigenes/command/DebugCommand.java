@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.command;
 
+import com.tcorigenes.tcorigenes.faction.realm.War;
 import com.tcorigenes.tcorigenes.compat.DebugMagic;
 import com.tcorigenes.tcorigenes.knowledge.Bestiary;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -33,7 +34,8 @@ public final class DebugCommand {
         LiteralArgumentBuilder<CommandSourceStack> debug = Commands.literal("debug").requires(s -> s.hasPermission(2)).executes(c -> list(c.getSource()))
                 .then(Commands.literal("allrecipes").executes(c -> allRecipes(c.getSource())))
                 .then(Commands.literal("allmobs").executes(c -> allMobs(c.getSource())))
-                .then(Commands.literal("magic").executes(c -> magic(c.getSource())));
+                .then(Commands.literal("magic").executes(c -> magic(c.getSource())))
+                .then(Commands.literal("attack").executes(c -> attack(c.getSource())));
         for (String name : COMMANDS) {
             CommandNode<CommandSourceStack> real = event.getDispatcher().getRoot().getChild(name);
             if (real != null) {
@@ -55,12 +57,23 @@ public final class DebugCommand {
         send(source, "debug allrecipes");
         send(source, "debug allmobs");
         send(source, "debug magic");
-        return COMMANDS.size() + 3;
+        send(source, "debug attack");
+        return COMMANDS.size() + 4;
     }
 
     private static void send(CommandSourceStack source, String command) {
         source.sendSuccess(() -> Component.literal("/" + command).withStyle(style -> style.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/" + command + " ")))
                 .append(Component.literal("  ").append(Component.translatable("pa.debug." + command.replace(' ', '.'))).withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(null))), false);
+    }
+
+    private static int attack(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        String result = War.attackHere(player);
+        source.sendSuccess(() -> Component.translatable("pa.debug.attack." + result), true);
+        return result.equals("on") ? 1 : 0;
     }
 
     private static int magic(CommandSourceStack source) {

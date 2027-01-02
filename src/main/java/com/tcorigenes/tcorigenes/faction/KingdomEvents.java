@@ -6,6 +6,7 @@ import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
+import com.tcorigenes.tcorigenes.faction.social.Serfs;
 import java.util.EnumSet;
 import java.util.Queue;
 import java.util.Set;
@@ -24,8 +25,10 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -73,7 +76,12 @@ public final class KingdomEvents {
     }
 
     private static boolean isIntruder(Mob mob) {
-        return mob instanceof Enemy || mob.getType().is(INTRUDERS);
+        return mob instanceof Enemy || mob.getType().is(INTRUDERS) || isVillager(mob);
+    }
+
+    /** Los de una aldea comun que quedo debajo de la ciudad: el reino le paso por encima a las casas y la gente quedaba suelta por las calles. Con el que ya comercio alguien, no se toca. */
+    private static boolean isVillager(Mob mob) {
+        return mob instanceof Villager villager ? villager.getVillagerXp() == 0 && !Serfs.isSerf(villager) : mob instanceof IronGolem golem && !golem.isPlayerCreated();
     }
 
     /** De nadie: ni domado, ni con nombre, ni atado, ni montura de un vecino. */

@@ -56,18 +56,20 @@ import org.jetbrains.annotations.Nullable;
 public final class War {
     private static final int EVERY = 20;
     private static final int SIGHT = 110;
+    private static final int HERE = 48;
     private static final int GONE = 170;
     private static final double INSIDE = 24.0;
     /** Mas cerca que esto del centro ya entro, y a esta otra distancia salen a recibirlo. */
     private static final double STORMED = 17.0;
     private static final double ALARM = 34.0;
+    /** Hasta donde tiran los que estan arriba de una torre o del adarve. */
+    private static final double SHOT = 52.0;
     /** Segundos sin que caiga nadie: pasados estos, los que quedan dejan su lugar y van a buscar a los del otro lado (FactionNpcEntity.hunt). */
     private static final int QUIET = 25;
     /** Desde donde se entera de la batalla uno que anda de paso, y la chance de que ayude a los de su dios y a los de su mismo reino. */
     private static final double HEARS = 72.0;
     private static final float HELPS = 0.60F;
     private static final float HELPS_OWN = 0.80F;
-    private static final int GARRISON = 15;
     private static final int TROOP = 24;
     private static final int FIRST = 700;
     private static final int REST = 26000;
@@ -118,6 +120,7 @@ public final class War {
             return;
         }
         long now = level.getGameTime();
+        Set<BlockPos> tended = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) {
                 continue;
@@ -125,6 +128,9 @@ public final class War {
             for (Outpost outpost : Outposts.near(level, player.getBlockX(), player.getBlockZ(), SIGHT, false)) {
                 if (isStanding(level, outpost)) {
                     Territory.mend(level, outpost);
+                    if (tended.add(outpost.center()) && !BATTLES.containsKey(outpost.center())) {
+                        Garrison.tick(level, outpost);
+                    }
                 }
                 long next = NEXT.computeIfAbsent(outpost.center(), pos -> now + FIRST + level.random.nextInt(FIRST * 3));
                 if (now >= next && BATTLES.isEmpty() && isStanding(level, outpost)) {
@@ -149,9 +155,18 @@ public final class War {
         BATTLES.clear();
         NEXT.clear();
         PATROLS.clear();
+        Garrison.clear();
     }
 
     // ------------------------------------------------------------------ el ataque
+
+    /** Lanza un ataque a la avanzada donde esta parado (/debug attack). El texto dice que paso. */
+    public static String attackHere(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Outpost here = Outposts.near(level, player.getBlockX(), player.getBlockZ(), HERE, true).stream().filter(one -> isStanding(level, one))
+                .min(Comparator.comparingDouble(one -> one.center().distToCenterSqr(player.position()))).orElse(null);
+        return here == null ? "none" : BATTLES.containsKey(here.center()) ? "already" : attack(level, here) ? "on" : "far";
+    }
 
     public static boolean attack(ServerLevel level, Outpost outpost) {
         Kingdom holder = Territory.holder(level, outpost);
@@ -164,7 +179,7 @@ public final class War {
         }
         Battle battle = new Battle(level, outpost, holder, foe);
         List<FactionNpcEntity> defenders = soldiers(level, outpost.center(), holder, INSIDE + 8.0);
-        defenders.forEach(n -> battle.garrison.add(n.getUUID()));
+        defenders.stream().filter(n -> n.job() != Job.HEALER).forEach(n -> battle.garrison.add(n.getUUID())); // los medicos curan: con ellos solos no se defiende nada
         int count = Math.max(6, Math.min(TROOP, defenders.size() - 3 + random.nextInt(7)));
         List<BlockPos> gates = KingdomPiece.gates(outpost);
         for (int i = 0; i < count; i++) {
@@ -204,7 +219,7 @@ public final class War {
 
     /** De donde llega la tropa: del lado de su tierra si se sabe, a unos cincuenta bloques. */
     @Nullable
-    private static BlockPos approach(ServerLevel level, BlockPos center, Kingdom foe) {
+    static BlockPos approach(ServerLevel level, BlockPos center, Kingdom foe) {
         double toward = level.random.nextDouble() * Math.PI * 2;
         for (int far = 60; far <= 340; far += 70) {
             boolean found = false;
@@ -241,7 +256,7 @@ public final class War {
 
     /** Un soldado nuevo cerca de ese lugar, o null si no hay donde pararlo. */
     @Nullable
-    private static FactionNpcEntity enlist(ServerLevel level, Kingdom kingdom, Job job, BlockPos near, int spread, boolean mounted) {
+    static FactionNpcEntity enlist(ServerLevel level, Kingdom kingdom, Job job, BlockPos near, int spread, boolean mounted) {
         RandomSource random = level.random;
         for (int i = 0; i < 12; i++) {
             BlockPos at = ground(level, near.getX() + random.nextInt(spread * 2 + 1) - spread, near.getZ() + random.nextInt(spread * 2 + 1) - spread);
@@ -324,7 +339,11 @@ public final class War {
         List<FactionNpcEntity> close = troops.stream().filter(n -> n.distanceToSqr(center.getCenter()) < ALARM * ALARM).toList();
         for (FactionNpcEntity one : defenders) { // al que ya entro lo atacan; a los que vienen los esperan en el porton por donde van a pasar
             one.fightAt(center, gates, false);
-            FactionNpcEntity foe = one.getTarget() == null && (hunt || !one.isArcher()) ? nearest(one, hunt ? troops : close) : null;
+            FactionNpcEntity foe = one.getTarget() != null ? null : hunt || !one.isArcher() ? nearest(one, hunt ? troops : close) : nearest(one, troops.stream().filter(n -> n.distanceTo(one) < SHOT && one.hasLineOfSight(n)).toList());
+            if (foe != null && one.isArcher() && !hunt) { // desde su puesto, al que tenga a tiro
+                one.setTarget(foe);
+                continue;
+            }
             if (foe == null) {
                 one.guard(null);
             } else if (hunt || one.isInFort(foe)) {
@@ -401,15 +420,10 @@ public final class War {
             Territory.take(level, battle.outpost, winner);
             KingdomPiece.raiseFlag(level, battle.outpost, winner);
         }
-        for (FactionNpcEntity one : left) {
-            one.setHome(center);
+        if (taken) { // los que la defendieron vuelven cada uno a su puesto
+            left.forEach(one -> one.setHome(center));
         }
-        for (int i = left.size(); i < GARRISON; i++) { // llegan los que se quedan a cuidarla
-            FactionNpcEntity one = enlist(level, winner, i % 5 == 4 ? Job.ARCHER : Job.GUARD, center, 12, false);
-            if (one != null) {
-                one.setHome(center);
-            }
-        }
+        Garrison.aftermath(level, battle.outpost);
         level.playSound(null, center, taken ? SoundEvents.RAID_HORN.value() : SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 48.0F, taken ? 0.7F : 1.0F);
         for (ServerPlayer player : watching) {
             player.sendSystemMessage(Component.translatable(taken ? "pa.guerra.tomada" : "pa.guerra.defendida", winner.getDisplayName(), loser.getDisplayName())

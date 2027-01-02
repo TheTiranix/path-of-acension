@@ -154,7 +154,7 @@ public final class Borders {
         BlockPos at = new BlockPos(x, y, z);
         BlockState under = level.getBlockState(at.below());
         if (!under.isSolidRender(level, at.below()) || !under.getFluidState().isEmpty() || !level.getBlockState(at).getFluidState().isEmpty()
-                || !Atlas.near(level.getLevel(), x, z, 24, true).isEmpty() || !Outposts.near(level.getLevel(), x, z, 24, true).isEmpty()) {
+                || !Atlas.near(level.getLevel(), x, z, 24, true).isEmpty() || !Outposts.near(level.getLevel(), x, z, 24, true).isEmpty() || !Hamlets.near(level.getLevel(), x, z, 28).isEmpty()) {
             return;
         }
         BlockState wall = Blocks.COBBLESTONE_WALL.defaultBlockState();

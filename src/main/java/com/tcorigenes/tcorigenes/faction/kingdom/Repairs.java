@@ -231,6 +231,7 @@ public final class Repairs extends SavedData {
         Atlas.forget(event.getLevel());
         Founders.forget(event.getLevel());
         Outposts.forget(event.getLevel());
+        Hamlets.forget(event.getLevel());
     }
 
     @SubscribeEvent

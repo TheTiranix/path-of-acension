@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 class CoverGoal extends Goal {
     private static final float CHANCE = 0.08F;
     private static final int REST = 700, WAIT = 45, MOST = 150;
+    /** El arquero se cubre a veces; el mago, seguido y sin esperar a que le tiren, pero sale enseguida a lanzar. */
+    private static final float ARCHER = 0.3F, MAGE = 0.6F;
     private static final int REACH = 6, STEPS = 11;
     private final FactionNpcEntity npc;
     private int next;
@@ -29,12 +32,13 @@ class CoverGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        LivingEntity shooter = npc.shooter();
-        if (shooter == null || npc.tickCount < next || npc.isArcher() || npc.isPassenger() || !npc.onGround() || npc.distanceToSqr(shooter) < 49.0) {
+        boolean mage = npc.job() == Job.MAGE;
+        LivingEntity shooter = npc.shooter() == null && mage ? npc.getTarget() : npc.shooter();
+        if (shooter == null || npc.tickCount < next || npc.isLookout() || npc.isPassenger() || !npc.onGround() || npc.distanceToSqr(shooter) < 49.0) {
             return false;
         }
         next = npc.tickCount + 60; // una sola tirada por cada andanada
-        if (npc.getRandom().nextFloat() >= CHANCE) {
+        if (npc.getRandom().nextFloat() >= (mage ? MAGE : npc.isArcher() ? ARCHER : CHANCE)) {
             return false;
         }
         path = shelter(shooter);
@@ -65,7 +69,7 @@ class CoverGoal extends Goal {
     public void start() {
         time = 0;
         hidden = 0;
-        wait = WAIT + npc.getRandom().nextInt(WAIT);
+        wait = (WAIT + npc.getRandom().nextInt(WAIT)) / (npc.job() == Job.MAGE ? 2 : 1);
         npc.getNavigation().moveTo(path, 1.3);
     }
 
@@ -77,7 +81,8 @@ class CoverGoal extends Goal {
 
     @Override
     public void stop() {
-        next = npc.tickCount + REST + npc.getRandom().nextInt(REST);
+        int rest = npc.job() == Job.MAGE ? REST / 6 : npc.isArcher() ? REST / 2 : REST;
+        next = npc.tickCount + rest + npc.getRandom().nextInt(rest);
         npc.getNavigation().stop();
     }
 

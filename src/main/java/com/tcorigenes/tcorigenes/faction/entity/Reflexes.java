@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.faction.entity;
 
+import com.tcorigenes.tcorigenes.faction.kingdom.Blueprint.Job;
 import com.tcorigenes.tcorigenes.faction.Talent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,7 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,7 +38,7 @@ final class Reflexes {
         dodge--;
         broken--;
         cover--;
-        if (npc.isGuard() && !npc.isArcher() && broken <= 0 && (npc.isSoldier() || npc.getTarget() != null) && (npc.tickCount + npc.getId()) % 3 == 0) {
+        if (npc.isGuard() && broken <= 0 && (npc.isSoldier() || npc.getTarget() != null) && (npc.tickCount + npc.getId()) % 3 == 0) {
             cover();
         }
         if (cover > 0) { // tapandose de una flecha: sigue corriendo, pero con la cara y el escudo hacia ella
@@ -66,7 +67,7 @@ final class Reflexes {
 
     /** De las flechas que le vienen de frente ve algo mas de la mitad, con tiempo de levantar el escudo (tarda cinco ticks en servir). */
     private void cover() {
-        for (AbstractArrow arrow : npc.level().getEntitiesOfClass(AbstractArrow.class, npc.getBoundingBox().inflate(22.0, 14.0, 22.0))) {
+        for (Projectile arrow : npc.level().getEntitiesOfClass(Projectile.class, npc.getBoundingBox().inflate(22.0, 14.0, 22.0))) {
             Vec3 way = arrow.getDeltaMovement();
             Vec3 to = npc.getEyePosition().subtract(arrow.position());
             if (way.lengthSqr() < 0.5 || way.normalize().dot(to.normalize()) < 0.96 || arrow.getOwner() != null && npc.isAlliedTo(arrow.getOwner())) {
@@ -79,10 +80,19 @@ final class Reflexes {
             if (npc.getOffhandItem().getItem() instanceof ShieldItem && Math.floorMod(arrow.getUUID().hashCode() ^ npc.getId() * 31, 100) < SEES) {
                 from = (float) Math.toDegrees(Math.atan2(way.x, -way.z)); // hacia de donde viene
                 cover = 5 + (int) (to.length() / way.length());
+                if (npc.isUsingItem() && npc.getUsedItemHand() == InteractionHand.MAIN_HAND) {
+                    npc.stopUsingItem(); // suelta el arco a medio tensar
+                }
                 if (!npc.isUsingItem()) {
                     npc.startUsingItem(InteractionHand.OFF_HAND);
                     guard = cover;
                 }
+                return;
+            }
+            // sin escudo se corre: el mago casi siempre, el arquero de vez en cuando
+            if (dodge <= 0 && npc.onGround() && !npc.isPassenger() && to.length() < way.length() * 9.0 && arrow.getOwner() instanceof LivingEntity owner
+                    && Math.floorMod(arrow.getUUID().hashCode() ^ npc.getId() * 17, 100) < (npc.job() == Job.MAGE ? 75 : npc.isArcher() ? 35 : 0)) {
+                sidestep(owner);
                 return;
             }
         }
@@ -91,6 +101,10 @@ final class Reflexes {
     /** El que le esta tirando flechas ahora mismo, o null. */
     LivingEntity shooter() {
         return shooter != null && shooter.isAlive() && npc.tickCount - shotAt < 12 ? shooter : null;
+    }
+
+    boolean isCovering() {
+        return cover > 0;
     }
 
     private void shield(LivingEntity target, boolean raised) {

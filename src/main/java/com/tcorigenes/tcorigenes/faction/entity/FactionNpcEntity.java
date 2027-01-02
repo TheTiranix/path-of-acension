@@ -87,6 +87,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -170,6 +171,12 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
     private List<BlockPos> gates = List.of();
     @Nullable
     private BlockPos fort;
+    /** Ticks que lleva en una escalera de mano sin subir ni bajar, y a que altura. */
+    private static final int HANGING = 50;
+    private int hanging;
+    private BlockPos lookedAt;
+    private boolean lookout;
+    private double hungAt;
     @Nullable
     private BlockPos post;
     /** La batalla se trabo: va por el que quede, este donde este (ver War). */
@@ -557,6 +564,22 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
         return roams;
     }
 
+    /** Su puesto esta en alto, en una torre o en el adarve: mientras la pelea no se trabe no baja de ahi. */
+    boolean isLookout() {
+        if (!hasRestriction() || hunting || orders != null) {
+            return false;
+        }
+        BlockPos home = getRestrictCenter();
+        if (!home.equals(lookedAt)) {
+            lookedAt = home;
+            lookout = false;
+            for (int down = 2; down <= 3; down++) {
+                lookout |= level().getBlockState(home.below(down)).getCollisionShape(level(), home.below(down)).isEmpty();
+            }
+        }
+        return lookout;
+    }
+
     /** El porton que va a cuidar mientras no tenga con quien pelear, o null. */
     public void guard(@Nullable BlockPos gate) {
         post = gate;
@@ -752,15 +775,34 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
 
     /** En una escalera de mano la altura la manda el proximo paso del camino: el de vanilla no sube si no se choca con algo. */
     private void climb() {
-        Path path = getNavigation().getPath();
-        if (path == null || path.isDone() || !onClimbable()) {
+        if (!onClimbable() || onGround()) {
+            hanging = 0;
+            hungAt = getY();
             return;
         }
-        double up = path.getNextNode().y - getY();
-        if (Math.abs(up) > 0.1) {
-            setDeltaMovement(getDeltaMovement().x, up > 0.0 ? 0.2 : -0.15, getDeltaMovement().z);
-            fallDistance = 0.0F;
+        CityNavigation navigation = (CityNavigation) getNavigation();
+        if (Math.abs(getY() - hungAt) > 1.0) {
+            hungAt = getY();
+            hanging = 0;
+        } else if (++hanging > HANGING && !isSleeping()) { // ni sube ni baja: que no se quede ahi
+            hanging = 0;
+            navigation.letGo();
         }
+        Path path = navigation.getPath();
+        fallDistance = 0.0F;
+        if (path == null || path.isDone()) {
+            if (navigation.isLettingGo()) {
+                setDeltaMovement(0.0, -0.15, 0.0);
+                setJumping(false);
+                getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+            }
+            return;
+        }
+        Node next = path.getNextNode();
+        // para salir de la escalera hay que pasar apenas el borde del piso, y sostenerse mientras camina hacia el costado
+        boolean aside = next.x != getBlockX() || next.z != getBlockZ();
+        double up = next.y + (aside ? 0.12 : 0.0) - getY();
+        setDeltaMovement(getDeltaMovement().x, up > 0.05 ? Math.min(0.2, up + 0.08) : up < -0.1 ? -0.15 : aside ? 0.08 : getDeltaMovement().y, getDeltaMovement().z);
     }
 
     @Override
@@ -978,6 +1020,10 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
     @Nullable
     LivingEntity shooter() {
         return reflexes.shooter();
+    }
+
+    boolean isCovering() {
+        return reflexes.isCovering();
     }
 
     // ------------------------------------------------------------------ los chicos

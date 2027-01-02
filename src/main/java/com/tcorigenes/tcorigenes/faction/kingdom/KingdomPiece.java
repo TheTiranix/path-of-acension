@@ -14,9 +14,11 @@ import com.tcorigenes.tcorigenes.faction.ModStructurePieceTypes;
 import com.tcorigenes.tcorigenes.faction.Mounts;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
+import com.tcorigenes.tcorigenes.faction.social.Serfs;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.SoftReference;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -40,6 +42,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
@@ -49,6 +53,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
@@ -91,6 +96,8 @@ public class KingdomPiece extends StructurePiece {
     /** El numero de parte de una avanzada (ver Outposts), y la franja de terreno que se acomoda alrededor. */
     private static final int OUTPOST = 5;
     private static final int OUTPOST_EDGE = 8;
+    /** El de una aldea sometida (ver Hamlets). */
+    private static final int HAMLET = 6;
     /** Techo de la caverna del Nether: por encima esta la roca madre. */
     private static final int CAVE_TOP = 112;
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -144,7 +151,12 @@ public class KingdomPiece extends StructurePiece {
     }
 
     private KingdomPiece(Outposts.Outpost outpost, LevelHeightAccessor heights) {
-        super(ModStructurePieceTypes.KINGDOM, 0, new BoundingBox(outpost.center()).inflatedBy(OutpostPlan.RADIUS + OUTPOST_EDGE));
+        this(outpost, heights, OUTPOST);
+    }
+
+    /** Una avanzada o una aldea sometida. */
+    private KingdomPiece(Outposts.Outpost outpost, LevelHeightAccessor heights, int part) {
+        super(ModStructurePieceTypes.KINGDOM, 0, new BoundingBox(outpost.center()).inflatedBy((part == OUTPOST ? OutpostPlan.RADIUS : HamletPlan.RADIUS) + OUTPOST_EDGE));
         this.boundingBox = new BoundingBox(boundingBox.minX(), heights.getMinBuildHeight(), boundingBox.minZ(), boundingBox.maxX(), heights.getMaxBuildHeight() - 1, boundingBox.maxZ());
         this.kingdom = outpost.owner().id();
         this.size = 0;
@@ -152,7 +164,7 @@ public class KingdomPiece extends StructurePiece {
         this.mode = KingdomStructure.Mode.GROUND;
         this.center = outpost.center();
         this.quarters = 0;
-        this.part = OUTPOST;
+        this.part = part;
         this.hub = center;
     }
 
@@ -199,7 +211,7 @@ public class KingdomPiece extends StructurePiece {
         }
     }
 
-    /** A las avanzadas de antes se les corren las camas, que atravesaban la lona, y se les suman las ballestas de las torres. */
+    /** A las avanzadas de antes se les corren las camas, que atravesaban la lona, se les suman las ballestas de las torres y se les bajan las barandas que no dejaban tirar. */
     public static void mend(ServerLevel level, Outposts.Outpost outpost, Kingdom holder) {
         if (!level.getBlockState(outpost.center().above(OutpostPlan.MAST)).is(BlockTags.FENCES)) {
             return; // de las que tenian otro plano
@@ -215,12 +227,49 @@ public class KingdomPiece extends StructurePiece {
                     BlockState now = level.getBlockState(at);
                     BlockState wanted = id > Blueprint.NATURAL ? plan.states[id] : Blocks.AIR.defaultBlockState();
                     boolean bed = (now.is(BlockTags.BEDS) || wanted.is(BlockTags.BEDS)) && now != wanted;
-                    if (bed || wanted.getBlock() instanceof HeavyCrossbowBlock && now.isAir()) {
+                    boolean rail = (y == 5 || y == 8) && now.is(BlockTags.FENCES) && !wanted.is(BlockTags.FENCES);
+                    if (bed || rail || wanted.getBlock() instanceof HeavyCrossbowBlock && now.isAir()) {
                         put(level, at, wanted.is(BlockTags.WOOL) && plan.bp.name(id).startsWith(own) ? parse(color(holder) + "_wool") : wanted);
                     }
                 }
             }
         }
+    }
+
+    /** Lo que le falta a una avanzada para estar como en su plano, de abajo hacia arriba. Los cofres y demas muebles con algo adentro no se reponen. */
+    public static List<Map.Entry<BlockPos, BlockState>> broken(ServerLevel level, Outposts.Outpost outpost, Kingdom holder) {
+        List<Map.Entry<BlockPos, BlockState>> out = new ArrayList<>();
+        if (!level.getBlockState(outpost.center().above(OutpostPlan.MAST)).is(BlockTags.FENCES) && !level.getBlockState(outpost.center().above()).is(BlockTags.LOGS)) {
+            return out; // de las que tenian otro plano
+        }
+        KingdomPiece piece = new KingdomPiece(outpost, level);
+        Plan plan = piece.plan(piece.biome(level));
+        String own = color(outpost.owner()) + "_", now = color(holder) + "_";
+        for (int y = 0; y <= plan.bp.maxY; y++) {
+            for (int x = -plan.bp.radius; x <= plan.bp.radius; x++) {
+                for (int z = -plan.bp.radius; z <= plan.bp.radius; z++) {
+                    short id = plan.bp.get(x, y, z);
+                    BlockPos at = outpost.center().offset(x, y, z);
+                    if (id < Blueprint.NATURAL || !level.getBlockState(at).canBeReplaced()) {
+                        continue;
+                    }
+                    BlockState wanted = id == Blueprint.NATURAL ? piece.soil() : plan.states[id];
+                    String name = id == Blueprint.NATURAL ? "" : plan.bp.name(id);
+                    if (name.startsWith(own) && !name.contains("_bed")) {
+                        wanted = parse(now + name.substring(own.length()));
+                    }
+                    if (!wanted.isAir() && !wanted.canBeReplaced() && !(wanted.getBlock() instanceof EntityBlock && !wanted.is(BlockTags.BANNERS) && !wanted.is(BlockTags.BEDS) && !wanted.is(BlockTags.CAMPFIRES))) {
+                        out.add(Map.entry(at, wanted));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Los puestos de una avanzada: donde va cada uno y de que. */
+    public static List<Map.Entry<BlockPos, Blueprint.Job>> posts(Outposts.Outpost outpost) {
+        return OutpostPlan.build(outpost.owner().id(), outpost.seed()).people.stream().map(s -> Map.entry(outpost.center().offset(s.x(), s.y(), s.z()), s.job())).toList();
     }
 
     private static BoundingBox box(KingdomPiece city, int part) {
@@ -314,6 +363,10 @@ public class KingdomPiece extends StructurePiece {
 
     int size() {
         return size;
+    }
+
+    boolean isGround() {
+        return mode == KingdomStructure.Mode.GROUND;
     }
 
     /** El de la ciudad entera. */
@@ -445,7 +498,7 @@ public class KingdomPiece extends StructurePiece {
 
     private Plan make(String biome) {
         Town town = town();
-        Blueprint bp = part == 0 ? Cities.build(kingdom, size, seed) : part == OUTPOST ? OutpostPlan.build(kingdom, seed) : Cities.buildSuburb(kingdom, size, seed, part, town);
+        Blueprint bp = part == 0 ? Cities.build(kingdom, size, seed) : part == OUTPOST ? OutpostPlan.build(kingdom, seed) : part == HAMLET ? HamletPlan.build(kingdom, seed) : Cities.buildSuburb(kingdom, size, seed, part, town);
         BlockState[] states = new BlockState[bp.paletteSize()];
         int cut = biome.lastIndexOf(RICH);
         String changes = Regional.changes(kingdom, biome.substring(0, cut));
@@ -622,6 +675,12 @@ public class KingdomPiece extends StructurePiece {
                 post.build(level, box, RandomSource.create(outpost.seed() ^ chunk.toLong()));
             }
         }
+        for (Outposts.Outpost hamlet : Hamlets.near(level.getLevel(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), (HamletPlan.RADIUS + OUTPOST_EDGE) * 2)) {
+            KingdomPiece piece = new KingdomPiece(hamlet, level, HAMLET);
+            if (piece.getBoundingBox().intersects(box)) {
+                piece.build(level, box, RandomSource.create(hamlet.seed() ^ chunk.toLong()));
+            }
+        }
         Borders.mark(level, chunk);
     }
 
@@ -634,7 +693,7 @@ public class KingdomPiece extends StructurePiece {
                 int dx = x - center.getX();
                 int dz = z - center.getZ();
                 int edge = plan.edge(dx, dz);
-                if (edge > (part == OUTPOST ? OUTPOST_EDGE : EDGE)) {
+                if (edge > (part >= OUTPOST ? OUTPOST_EDGE : EDGE)) {
                     continue;
                 }
                 if (x < box.minX() || x > box.maxX() || z < box.minZ() || z > box.maxZ()) {
@@ -907,7 +966,7 @@ public class KingdomPiece extends StructurePiece {
     // ------------------------------------------------------------------ gente
 
     private void people(WorldGenLevel level, Plan plan, BoundingBox box, RandomSource random) {
-        if (part == OUTPOST) {
+        if (part >= OUTPOST) {
             people(level, plan, plan.bp.people, Integer.MAX_VALUE, box, random);
             return;
         }
@@ -952,7 +1011,7 @@ public class KingdomPiece extends StructurePiece {
     /** Uno de cada cinco de los que estan en la calle anda montado. */
     @Nullable
     private Mob mount(WorldGenLevel level, Blueprint bp, Blueprint.Spot spot, RandomSource random) {
-        if (part == OUTPOST || spot.job() != Blueprint.Job.CITIZEN && spot.job() != Blueprint.Job.GUARD || random.nextInt(5) != 0) {
+        if (part >= OUTPOST || spot.job() != Blueprint.Job.CITIZEN && spot.job() != Blueprint.Job.GUARD || random.nextInt(5) != 0) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {
@@ -963,6 +1022,18 @@ public class KingdomPiece extends StructurePiece {
             }
         }
         return Mounts.create(level.getLevel(), Kingdom.byId(kingdom), spot.guard(), random);
+    }
+
+    private void serf(WorldGenLevel level, BlockPos at, RandomSource random) {
+        Villager serf = EntityType.VILLAGER.create(level.getLevel());
+        if (serf != null) {
+            serf.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+            serf.setVillagerData(serf.getVillagerData().setType(VillagerType.byBiome(level.getBiome(at))));
+            serf.setBaby(random.nextInt(6) == 0);
+            serf.setPersistenceRequired();
+            Serfs.bind(serf, kingdom);
+            level.addFreshEntity(serf);
+        }
     }
 
     private void people(WorldGenLevel level, Plan plan, List<Blueprint.Spot> spots, int most, BoundingBox box, RandomSource random) {
@@ -976,10 +1047,14 @@ public class KingdomPiece extends StructurePiece {
             if (!box.isInside(at)) {
                 continue;
             }
+            if (part == HAMLET && spot.job() == Blueprint.Job.CITIZEN) {
+                serf(level, at, random);
+                continue;
+            }
             FactionNpcEntity npc = ModEntityTypes.FACTION_NPC.get().create(level.getLevel());
             if (npc != null) {
                 npc.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F); // antes de vestirlo: el equipo depende de donde esta
-                npc.settle(Kingdom.byId(kingdom), spot.job(), random, part != OUTPOST && spot.job() == Blueprint.Job.CITIZEN && random.nextFloat() < FactionNpcEntity.CHILDREN);
+                npc.settle(Kingdom.byId(kingdom), spot.job(), random, part < OUTPOST && spot.job() == Blueprint.Job.CITIZEN && random.nextFloat() < FactionNpcEntity.CHILDREN);
                 if (spot.archer()) {
                     npc.arm();
                 }

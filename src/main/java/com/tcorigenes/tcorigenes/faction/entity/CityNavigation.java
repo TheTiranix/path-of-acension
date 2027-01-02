@@ -5,6 +5,8 @@ import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Como la de vanilla, mas lo que hace falta en una ciudad: sube y baja por escaleras de mano, abre portones y tapas (y los cierra al pasar) y, para
@@ -38,6 +41,8 @@ class CityNavigation extends GroundPathNavigation {
     private static final int HOPELESS = 15;
     private final Map<BlockPos, Integer> opened = new HashMap<>();
     private int over;
+    /** Hasta cuando no sube por escaleras de mano: se quedo colgado de una. Sin valor inicial: el buscador de caminos se arma antes que estos campos. */
+    private int grounded;
 
     CityNavigation(FactionNpcEntity npc, Level level) {
         super(npc, level);
@@ -45,9 +50,35 @@ class CityNavigation extends GroundPathNavigation {
 
     @Override
     protected PathFinder createPathFinder(int most) {
-        nodeEvaluator = new Climber();
+        nodeEvaluator = new Climber(() -> mob.tickCount < grounded);
         nodeEvaluator.setCanPassDoors(true);
         return new PathFinder(nodeEvaluator, most);
+    }
+
+    /** Suelta la escalera de mano y por un rato busca otro camino. */
+    void letGo() {
+        grounded = mob.tickCount + 200;
+        stop();
+    }
+
+    boolean isLettingGo() {
+        return mob.tickCount < grounded;
+    }
+
+    /** Un camino que no llega, o que termina justo en una escalera, lo dejaba colgado en el hueco: se corta donde todavia pisa. */
+    @Nullable
+    @Override
+    protected Path createPath(Set<BlockPos> targets, int range, boolean above, int accuracy, float reach) {
+        Path path = super.createPath(targets, range, above, accuracy, reach);
+        while (path != null && path.getNodeCount() > 0 && isHanging(path.getEndNode())) {
+            path.truncateNodes(path.getNodeCount() - 1);
+        }
+        return path == null || path.getNodeCount() == 0 ? null : path;
+    }
+
+    private boolean isHanging(Node node) {
+        BlockPos at = node.asBlockPos();
+        return level.getBlockState(at).is(BlockTags.CLIMBABLE) && level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty() || level.getBlockState(at).isAir() && level.getBlockState(at.below()).is(BlockTags.CLIMBABLE);
     }
 
     @Override
@@ -121,6 +152,11 @@ class CityNavigation extends GroundPathNavigation {
     /** Suma a los vecinos de cada celda la de arriba y la de abajo de una escalera de mano, y toma un porton cerrado como una puerta. */
     private static class Climber extends WalkNodeEvaluator {
         private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        private final BooleanSupplier grounded;
+
+        private Climber(BooleanSupplier grounded) {
+            this.grounded = grounded;
+        }
 
         /** Un gigante tambien busca camino por las puertas: se agacha, o las rompe. */
         @Override
@@ -138,7 +174,7 @@ class CityNavigation extends GroundPathNavigation {
         public int getNeighbors(Node[] out, Node from) {
             int n = super.getNeighbors(out, from);
             if (n < out.length - 2) {
-                n = add(out, n, isLadder(from.x, from.y, from.z) ? free(from.x, from.y + 1, from.z) : null);
+                n = add(out, n, !grounded.getAsBoolean() && isLadder(from.x, from.y, from.z) ? free(from.x, from.y + 1, from.z) : null);
                 n = add(out, n, isLadder(from.x, from.y - 1, from.z) ? free(from.x, from.y - 1, from.z) : null);
             }
             return n;

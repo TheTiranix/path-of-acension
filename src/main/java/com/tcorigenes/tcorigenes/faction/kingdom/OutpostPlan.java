@@ -14,7 +14,7 @@ final class OutpostPlan {
     private static final String CROSSBOW = "tcorigenes:heavy_crossbow_wood[facing=south]";
 
     /** wall: el cerco; post: postes; cloth: el color del reino. */
-    private record Look(String wall, boolean stone, String post, String planks, String fence, String wood, String street, String cloth, String light) {
+    record Look(String wall, boolean stone, String post, String planks, String fence, String wood, String street, String cloth, String light) {
     }
 
     private OutpostPlan() {
@@ -25,7 +25,7 @@ final class OutpostPlan {
         return look(kingdom).cloth;
     }
 
-    private static Look look(String kingdom) {
+    static Look look(String kingdom) {
         return switch (kingdom) {
             case "pater_1" -> new Look("stone_bricks*4|cobblestone*2|cracked_stone_bricks", true, "spruce_log[axis=y]", "spruce_planks", "spruce_fence", "spruce", "cobblestone*3|gravel*2", "blue", "lantern[hanging=true]");
             case "pater_2" -> new Look("smooth_quartz*3|calcite*2", true, "quartz_pillar[axis=y]", "birch_planks", "birch_fence", "birch", "calcite*2|polished_diorite*2", "light_blue", "lantern[hanging=true]");
@@ -122,9 +122,6 @@ final class OutpostPlan {
                 double angle = Math.toDegrees(Math.atan2(z, x));
                 if (d <= WALL + 0.45 && d > WALL - 0.55) {
                     k.box(x, 1, z, x, tall ? 5 : 4, z, s.wall);
-                    if (s.stone && !tall) {
-                        k.b(x, 5, z, s.fence);
-                    }
                 } else if (d <= WALL - 0.55 && d > WALL - 2.4 && Math.abs(x) > 3) { // adarve
                     k.b(x, 3, z, s.planks);
                     if (d <= WALL - 1.6 && Math.floorMod((int) Math.round(angle), 24) < 5) {
@@ -206,12 +203,12 @@ final class OutpostPlan {
         k.b(5, MAST - 2, 0, "air");
     }
 
-    /** Cuatro postes con riostras, un piso a siete bloques con baranda, techo y escalera de mano. */
-    private static void tower(Kit k, Look s) {
+    /** Cuatro postes con riostras, un piso a siete bloques con un borde bajo, techo y escalera de mano. */
+    static void tower(Kit k, Look s) {
         k.box(-2, 0, -2, 2, 0, 2, s.planks);
         k.posts(-2, -2, 2, 2, 1, 11, s.post);
         k.box(-3, 7, -3, 3, 7, 3, s.planks);
-        k.walls(-3, 8, -3, 3, 8, 3, s.fence);
+        k.walls(-3, 8, -3, 3, 8, 3, s.wood + "_slab[type=bottom]"); // con una cerca no se ve el suelo de abajo, ni pasan las flechas
         k.posts(-2, -2, 2, 2, 7, 11, s.post);
         for (int side : new int[] {-1, 1}) { // riostras y ménsulas
             for (int a : new int[] {-1, 1}) {
@@ -291,7 +288,7 @@ final class OutpostPlan {
     }
 
     /** Carpa de lona a dos aguas para dos soldados. */
-    private static void tent(Kit k, Look s) {
+    static void tent(Kit k, Look s) {
         k.box(-2, 0, -2, 2, 0, 3, s.planks);
         for (int z = -2; z <= 3; z++) {
             for (int side : new int[] {-1, 1}) {

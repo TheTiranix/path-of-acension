@@ -24,6 +24,7 @@ class CastGoal extends Goal {
     private static final float BURST = 9.0F;
     private static final int FUSE = 26;
     private static final double RADIUS = 2.4;
+    private static final double CLOSE = 10.0;
     private final FactionNpcEntity mage;
     private int rest = 20;
     private int charge;
@@ -87,15 +88,19 @@ class CastGoal extends Goal {
         if (mage.tickCount % 10 != 0) {
             return;
         }
-        if (far < 6.0) {
-            Vec3 away = DefaultRandomPos.getPosAway(mage, 9, 4, target.position());
-            if (away != null) {
-                mage.getNavigation().moveTo(away.x, away.y, away.z, 1.15);
+        if (far < CLOSE) { // no deja que se le acerquen: recula tirando
+            Vec3 away = DefaultRandomPos.getPosAway(mage, 12, 5, target.position());
+            if (away != null && away.distanceToSqr(target.position()) > far * far) {
+                mage.getNavigation().moveTo(away.x, away.y, away.z, far < 6.0 ? 1.35 : 1.15);
             }
-        } else if (far > 17.0 || !sees) {
+        } else if (far > 19.0 || !sees) {
             mage.getNavigation().moveTo(target, 1.0);
-        } else if (far > 8.0) {
-            mage.getNavigation().stop();
+        } else if (mage.tickCount % 30 == 0 || mage.getNavigation().isDone()) { // a distancia no se queda quieto: se corre de costado
+            double turn = Math.atan2(mage.getZ() - target.getZ(), mage.getX() - target.getX()) + (mage.getRandom().nextBoolean() ? 0.35 : -0.35);
+            Vec3 to = Footing.floor(mage, target.getX() + Math.cos(turn) * 13.0, mage.getY(), target.getZ() + Math.sin(turn) * 13.0, 1.5, 2.5);
+            if (to != null) {
+                mage.getNavigation().moveTo(to.x, to.y, to.z, 0.95);
+            }
         }
     }
 
