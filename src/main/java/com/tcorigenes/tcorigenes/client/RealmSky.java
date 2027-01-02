@@ -223,7 +223,11 @@ public final class RealmSky extends DimensionSpecialEffects {
         } else {
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RiftSky.cube(pose.last().pose(), sky, 100.0F);
+            if (kind == Kind.TIDAL_OSSUARY) {
+                nebula(pose, time);
+            } else {
+                RiftSky.cube(pose.last().pose(), sky, 100.0F);
+            }
             switch (kind) {
                 case TIDAL_OSSUARY -> watcher(pose, time);
                 case SYNTHETIC_WASTELAND -> storm(pose, time);
@@ -243,6 +247,27 @@ public final class RealmSky extends DimensionSpecialEffects {
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /** Las nubes derivan muy de a poco y otras dos capas de las mismas, para lados distintos, aparecen y se apagan encima: se revuelven sin que se note donde. */
+    private void nebula(PoseStack pose, float time) {
+        layer(pose, time * 0.0045F, 0.0F, 1.0F, 1.0F, false);
+        layer(pose, 130.0F - time * 0.011F, 7.0F, 99.0F / 100.0F, 0.20F + 0.13F * Mth.sin(time * 0.0061F), true);
+        layer(pose, 245.0F + time * 0.016F, -9.0F, 98.0F / 100.0F, 0.15F + 0.13F * Mth.sin(time * 0.0083F + 2.0F), true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private void layer(PoseStack pose, float turn, float tilt, float size, float alpha, boolean add) {
+        if (add) {
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        }
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(turn));
+        pose.mulPose(Axis.XP.rotationDegrees(tilt));
+        RiftSky.cube(pose.last().pose(), sky, 100.0F * size);
+        pose.popPose();
     }
 
     /** Algo que se despierta detras de las nubes, mira un rato y se vuelve a dormir. Cada vez en otro lado. */

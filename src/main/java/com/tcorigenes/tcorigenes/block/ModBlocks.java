@@ -113,7 +113,7 @@ public class ModBlocks {
 
     /** El cosmisium: un pedazo de cielo enterrado en el Infierno (hell.HellWastes). Suelta esquirlas. */
     public static final RegistryObject<Block> COSMISIUM_ORE = BLOCKS.register("cosmisium_ore",
-            () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE).lightLevel(state -> 5), UniformInt.of(5, 10)));
+            () -> new CosmisiumOreBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE).lightLevel(state -> 7), UniformInt.of(5, 10)));
     public static final RegistryObject<Item> COSMISIUM_ORE_ITEM = ITEMS.register("cosmisium_ore", () -> new BlockItem(COSMISIUM_ORE.get(), new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> DEEPSLATE_SAPPHIRE_ORE_ITEM = ITEMS.register("deepslate_sapphire_ore", () -> new BlockItem(DEEPSLATE_SAPPHIRE_ORE.get(), new Item.Properties()));

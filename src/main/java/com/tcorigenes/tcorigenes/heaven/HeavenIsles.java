@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.heaven;
 
+import net.minecraft.util.Mth;
 import java.util.List;
 import java.util.Random;
 import static com.tcorigenes.tcorigenes.heaven.HeavenCanvas.id;
@@ -92,20 +93,17 @@ public final class HeavenIsles {
     // ---------------------------------------------------------------- la tierra rota
 
     private static final short STONE = id("stone"), ORE = id("tcorigenes:cosmisium_ore");
-    private static final int LOW = 126, HIGH = 244;
+    private static final int LOW = 114, HIGH = 350;
 
     /** El bioma donde el suelo se rompio: 1 bien adentro. Solo mas alla de las ruinas. */
     static double torn(double x, double z) {
-        double n = noise(x / 520, z / 520, seed + 40) + 0.4 * noise(x / 210, z / 210, seed + 41);
+        double n = noise(x / 2600, z / 2600, seed + 40) + 0.4 * noise(x / 1050, z / 1050, seed + 41);
         return n < 0.30 ? 0 : clamp((n - 0.30) / 0.16, 0, 1) * clamp((Math.hypot(x, z) - FROM - 60) / 120, 0, 1);
     }
 
     /** Paredones, cornisas y arcos de roca, con pedazos sueltos y huecos que dan al vacio. */
-    private static boolean isRock(int x, int y, int z, double torn, double hole) {
-        double ledge = Math.floor(y / 7.0) * 7; // las cornisas
-        double n = noise(x / 41.0, z / 41.0 + y / 47.0, seed + 42) + 0.55 * noise(x / 19.0 + ledge / 23.0, z / 19.0, seed + 43) + 0.25 * noise(x / 8.0, z / 8.0 - y / 11.0, seed + 44);
-        double bias = y < 148 ? -(148 - y) / 20.0 : y < 178 ? 0.30 : 0.30 - (y - 178) / 62.0;
-        return n + bias - hole - 1.3 * (1 - torn) > 0.10;
+    private static double rock(int x, int y, int z) {
+        return noise(x / 41.0, z / 41.0 + y / 47.0, seed + 42) + 0.25 * noise(x / 8.0, z / 8.0 - y / 11.0, seed + 44);
     }
 
     private void broken() {
@@ -116,8 +114,17 @@ public final class HeavenIsles {
             for (int z = c.z0; z < c.z0 + 16; z++) {
                 double torn = torn(x, z), hole = 2.2 * clamp((noise(x / 64.0, z / 64.0, seed + 45) - 0.34) / 0.2, 0, 1);
                 int cover = 0;
+                double above = 0, below = torn > 0 ? rock(x, HIGH + 2, z) : 0, shelf = 0;
                 for (int y = HIGH; torn > 0 && y >= LOW; y--) {
-                    if (!isRock(x, y, z, torn, hole)) {
+                    if (y == HIGH || Math.floorMod(y, 4) == 3) { // el ruido, cada cuatro bloques; en el medio se promedia
+                        above = below;
+                        below = rock(x, y - 3, z);
+                    }
+                    if (y == HIGH || Math.floorMod(y, 7) == 6) { // las cornisas
+                        shelf = 0.55 * noise(x / 19.0 + Math.floorDiv(y, 7) * 7 / 23.0, z / 19.0, seed + 43);
+                    }
+                    double bias = y < 158 ? -(158 - y) / 40.0 : y < 218 ? 0.30 : 0.30 - (y - 218) / 124.0;
+                    if (Mth.lerp((3 - Math.floorMod(y, 4)) / 4.0, above, below) + shelf + bias - hole - 1.3 * (1 - torn) <= 0.10) {
                         cover = 0;
                         continue;
                     }
@@ -132,9 +139,9 @@ public final class HeavenIsles {
         }
         int s = hash(c.x0, seed + 46, c.z0);
         if ((s & 1023) < 430 && torn(c.x0 + 8, c.z0 + 8) > 0.5) { // cosmisium: un 60% menos que el diamante
-            int x = c.x0 + 2 + (s >>> 10 & 7), y = 134 + (s >>> 13 & 31), z = c.z0 + 2 + (s >>> 18 & 7);
-            for (int k = 0; k < 90 && c.get(x, y, z) != STONE; k++) { // hasta dar con roca: el terreno esta lleno de huecos
-                y = y > LOW ? y - 1 : HIGH - 40;
+            int x = c.x0 + 2 + (s >>> 10 & 7), y = LOW + 20 + (s >>> 13 & 127), z = c.z0 + 2 + (s >>> 18 & 7);
+            for (int k = 0; k < HIGH - LOW && c.get(x, y, z) != STONE; k++) { // hasta dar con roca: el terreno esta lleno de huecos
+                y = y > LOW ? y - 1 : HIGH - 60;
             }
             for (int k = 0; k < 4; k++) {
                 if (c.get(x, y, z) == STONE) {
