@@ -51,7 +51,7 @@ public final class GuardGear {
     private static final List<Suit> COMMON = List.of(suit("iceandfire:armor_copper_metal_%s", "iceandfire:copper_sword", "iceandfire:copper_axe", "vtaw_mw:iron_halberd"),
             suit("iceandfire:armor_silver_metal_%s", "iceandfire:silver_sword", "iceandfire:silver_axe", "basicweapons:iron_spear"));
     private static final List<Suit> FINE = List.of(suit("mekanismtools:osmium_%s", "mekanismtools:osmium_sword", "mekanismtools:osmium_axe", "vtaw_mw:diamond_halberd"),
-            suit("aether:obsidian_%s", "minecraft:diamond_sword", "vtaw_mw:diamond_battleaxe", "basicweapons:diamond_spear"),
+            suit("mekanismtools:refined_obsidian_%s", "mekanismtools:refined_obsidian_sword", "mekanismtools:refined_obsidian_axe", "basicweapons:diamond_spear"),
             suit("mekanismtools:refined_glowstone_%s", "mekanismtools:refined_glowstone_sword", "mekanismtools:refined_glowstone_axe", "basicweapons:diamond_glaive"));
 
     private GuardGear() {

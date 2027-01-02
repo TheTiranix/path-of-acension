@@ -2,6 +2,8 @@
 package com.tcorigenes.tcorigenes.playerclass;
 
 import com.tcorigenes.tcorigenes.attributes.OriginBonuses;
+import com.tcorigenes.tcorigenes.core.Race;
+import com.tcorigenes.tcorigenes.core.capability.event.EnderWarriorSize;
 import com.tcorigenes.tcorigenes.progression.SkillTreeManager;
 import com.tudominio.elementaldamage.ModAttributes;
 import java.util.ArrayList;
@@ -25,11 +27,15 @@ public class ClassAttributeManager {
     private static final UUID ARMOR_ID = UUID.fromString("c1a55000-0002-4002-8002-000000000002");
     private static final UUID ATTACK_DAMAGE_ID = UUID.fromString("c1a55000-0003-4003-8003-000000000003");
     private static final UUID ATTACK_SPEED_ID = UUID.fromString("c1a55000-0004-4004-8004-000000000004");
-    private static final UUID CRIT_CHANCE_ID = UUID.fromString("c1a55000-0005-4005-8005-000000000005");
     private static final UUID CRIT_DAMAGE_ID = UUID.fromString("c1a55000-0006-4006-8006-000000000006");
     private static final UUID BOW_DAMAGE_ID = UUID.fromString("c1a55000-0007-4007-8007-000000000007");
     private static final UUID SPEED_ID = UUID.fromString("c1a55000-0008-4008-8008-000000000008");
     private static final UUID STEALTH_ID = UUID.fromString("c1a55000-0009-4009-8009-000000000009");
+
+    /** Cuanto daño fisico pierde un ritualista sin Matrimonio de Carne. */
+    public static float ritualistWeakness(Race race) {
+        return race == Race.RATA ? 0.20F : 0.10F;
+    }
 
     public static void updateAttributes(Player player, PlayerClass playerClass) {
         AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
@@ -37,7 +43,6 @@ public class ClassAttributeManager {
         AttributeInstance attackDamage = player.getAttribute(Attributes.ATTACK_DAMAGE);
         AttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        AttributeInstance critChance = player.getAttribute(ModAttributes.CRIT_CHANCE.get());
         AttributeInstance critDamage = player.getAttribute(ModAttributes.CRIT_DAMAGE.get());
         AttributeInstance bowDamage = player.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
         AttributeInstance stealth = player.getAttribute(ModAttributes.STEALTH.get());
@@ -47,7 +52,6 @@ public class ClassAttributeManager {
         OriginBonuses.remove(attackDamage, ATTACK_DAMAGE_ID);
         OriginBonuses.remove(attackSpeed, ATTACK_SPEED_ID);
         OriginBonuses.remove(speed, SPEED_ID);
-        OriginBonuses.remove(critChance, CRIT_CHANCE_ID);
         OriginBonuses.remove(critDamage, CRIT_DAMAGE_ID);
         OriginBonuses.remove(bowDamage, BOW_DAMAGE_ID);
         OriginBonuses.remove(stealth, STEALTH_ID);
@@ -57,24 +61,23 @@ public class ClassAttributeManager {
 
         switch (playerClass) {
             case RITUALISTA_ARCANO -> {
-                // -10% daño fisico, -20% vida, hasta que se consagre el Matrimonio de Carne (VinculoDeCarneItem).
+                // -10% daño fisico, -20% vida (la rata, al reves: ya tiene poca vida), hasta que se consagre el Matrimonio de Carne (VinculoDeCarneItem).
                 // El limite de fuerza de 50 (y la penalidad post-matrimonio si lo supera) necesita un
                 // sistema de "fuerza de arma" que todavia no existe: pendiente, igual que los hechizos.
                 if (!player.getPersistentData().getBoolean("matrimonio_consagrado")) {
-                    add(player, toApply, attackDamage, ATTACK_DAMAGE_ID, "Ritualista Damage", -0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                    add(player, toApply, health, HEALTH_ID, "Ritualista Health", -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
+                    Race race = EnderWarriorSize.raceOf(player);
+                    add(player, toApply, attackDamage, ATTACK_DAMAGE_ID, "Ritualista Damage", -ritualistWeakness(race), AttributeModifier.Operation.MULTIPLY_TOTAL);
+                    add(player, toApply, health, HEALTH_ID, "Ritualista Health", race == Race.RATA ? -0.10 : -0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 }
             }
             case BERSERKER -> {
                 // +25% daño cuerpo a cuerpo, +15% critico (el modo "Furia Berserker" activo es la habilidad).
                 add(player, toApply, attackDamage, ATTACK_DAMAGE_ID, "Berserker Damage", 0.25, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                // "10% menos de chance de no hacer critico" (solo melee): ver ElementalDamageEvents#critFailFactor.
                 add(player, toApply, critDamage, CRIT_DAMAGE_ID, "Berserker Crit Damage", 0.15, AttributeModifier.Operation.ADDITION);
             }
             case GUERRERO_ANIMA -> {
-                // +5% velocidad de ataque, +15% critico, +5% daño, +10% vida. (Espada unica/evolucion: pendiente.)
+                // +10% velocidad de ataque, +10% daño, +10% vida. (Espada unica/evolucion: pendiente.)
                 add(player, toApply, attackSpeed, ATTACK_SPEED_ID, "Guerrero Anima Attack Speed", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                // "10% menos de chance de no hacer critico": ver ElementalDamageEvents#critFailFactor.
                 add(player, toApply, attackDamage, ATTACK_DAMAGE_ID, "Guerrero Anima Damage", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
                 add(player, toApply, health, HEALTH_ID, "Guerrero Anima Health", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
             }
@@ -83,8 +86,8 @@ public class ClassAttributeManager {
                 add(player, toApply, health, HEALTH_ID, "Escudero Health", 0.20, AttributeModifier.Operation.MULTIPLY_TOTAL);
             }
             case ARQUERO -> {
-                // Arco/ballesta: +100% daño (el +50% critico y +50% daño critico, al ser SOLO con
-                // arco/ballesta, se calculan en ElementalDamageEvents leyendo si el golpe es flecha,
+                // Arco/ballesta: +100% daño (el +50% daño critico, al ser SOLO con
+                // arco/ballesta, se calcula en ElementalDamageEvents leyendo si el golpe es flecha,
                 // no como atributo plano que afectaria tambien al cuerpo a cuerpo). +10% velocidad.
                 // La fuerza ilimitada (y penalidad si excede 50): pendiente, mismo sistema que Ritualista.
                 // BOW_DAMAGE_MULT es un multiplicador propio (no un % sobre un stat vanilla), se deja ADDITION.

@@ -3,7 +3,6 @@ package com.tcorigenes.tcorigenes.faction;
 
 import com.tcorigenes.tcorigenes.ability.racial.RacialAbilities;
 import com.tcorigenes.tcorigenes.core.Race;
-import com.tcorigenes.tcorigenes.core.capability.event.GeneralDamageRules;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.faction.kingdom.KingdomPiece;
 import com.tcorigenes.tcorigenes.faction.kingdom.Repairs;
@@ -162,14 +161,11 @@ public final class KingdomEvents {
         }
     }
 
-    /** El gigante rocoso recibe 5% menos de todo y el demonio ignora parte de la armadura, igual que los jugadores de esas razas. */
+    /** El gigante rocoso recibe 5% menos de todo, igual que los jugadores de esa raza. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.STONE_GIANT) {
             event.setAmount(event.getAmount() * 0.95F);
-        }
-        if (event.getSource().getEntity() instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.DEMONIO) {
-            GeneralDamageRules.pierceArmor(event);
         }
     }
 

@@ -16,6 +16,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -54,6 +55,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * El ent. Mientras duerme no se ve: es un arbol de verdad, con sus bloques, y lo unico raro son unas particulas al pie. Cuando le quieren sacar un bloque
@@ -63,8 +65,10 @@ public final class EntEntity extends Monster {
     /** Lo que tarda en despertarse, en levantar el brazo y bajarlo, y en caer al morir. */
     public static final int WAKE = 70, SWING = 22, FALL = 34;
     private static final int HIT_AT = 13;
-    private static final int MOST_LOGS = 14, MOST_LEAVES = 260;
+    /** Los manglares son mucho mas grandes que un abedul. */
+    private static final int MOST_LOGS = 14, MOST_LEAVES = 260, BIG_LOGS = 60, BIG_LEAVES = 700, REACH = 3, BIG_REACH = 6;
     private static final byte SWINGS = 60;
+    private static final DustParticleOptions BROWN = new DustParticleOptions(new Vector3f(0.47F, 0.27F, 0.10F), 1.7F);
 
     /** El arbol: "p" los bloques distintos y "b" de a cuatro numeros (x, y, z y cual), desde el pie. Vacio mientras duerme. */
     private static final EntityDataAccessor<CompoundTag> TREE = SynchedEntityData.defineId(EntEntity.class, EntityDataSerializers.COMPOUND_TAG);
@@ -142,6 +146,8 @@ public final class EntEntity extends Monster {
         Set<BlockPos> seen = new HashSet<>(Set.of(foot));
         Deque<BlockPos> next = new ArrayDeque<>(List.of(foot));
         int logs = 0, leaves = 0;
+        boolean big = level.getBlockState(foot).is(Blocks.MANGROVE_LOG);
+        int reach = big ? BIG_REACH : REACH;
         while (!next.isEmpty()) {
             BlockPos at = next.poll();
             BlockState state = level.getBlockState(at);
@@ -150,12 +156,12 @@ public final class EntEntity extends Monster {
                 continue;
             }
             tree.add(at);
-            if (log ? ++logs > MOST_LOGS : ++leaves > MOST_LEAVES) {
+            if (log ? ++logs > (big ? BIG_LOGS : MOST_LOGS) : ++leaves > (big ? BIG_LEAVES : MOST_LEAVES)) {
                 return null;
             }
             for (Direction side : Direction.values()) {
                 BlockPos beside = at.relative(side);
-                boolean close = Math.abs(beside.getX() - foot.getX()) <= 3 && Math.abs(beside.getZ() - foot.getZ()) <= 3 && beside.getY() >= foot.getY();
+                boolean close = Math.abs(beside.getX() - foot.getX()) <= reach && Math.abs(beside.getZ() - foot.getZ()) <= reach && beside.getY() >= foot.getY();
                 if (close && seen.add(beside) && (log || !level.getBlockState(beside).is(BlockTags.LOGS))) { // de una hoja no se pasa al tronco del arbol de al lado
                     next.add(beside);
                 }
@@ -234,10 +240,7 @@ public final class EntEntity extends Monster {
         super.tick();
         if (isAsleep()) {
             if (level().isClientSide()) {
-                if (random.nextInt(5) == 0) { // la unica pista
-                    double a = random.nextDouble() * Math.PI * 2;
-                    level().addParticle(random.nextInt(3) == 0 ? ParticleTypes.MYCELIUM : ParticleTypes.ASH, getX() + 0.75 * Math.cos(a), getY() + 0.05 + 0.25 * random.nextDouble(), getZ() + 0.75 * Math.sin(a), 0.0, 0.01, 0.0);
-                }
+                shed();
             } else if (tickCount % 40 == 0 && !level().getBlockState(blockPosition()).is(BlockTags.LOGS)) {
                 discard(); // el arbol ya no esta
             }
@@ -252,6 +255,16 @@ public final class EntEntity extends Monster {
         }
         if (swing == HIT_AT && !level().isClientSide()) {
             slam();
+        }
+    }
+
+    /** La pista de que hay uno durmiendo: de las hojas le cae polvo marron. */
+    private void shed() {
+        for (int i = 0; i < 4; i++) {
+            BlockPos leaf = blockPosition().offset(random.nextInt(9) - 4, 2 + random.nextInt(12), random.nextInt(9) - 4);
+            if (level().getBlockState(leaf).is(BlockTags.LEAVES)) {
+                level().addParticle(BROWN, leaf.getX() + random.nextDouble(), leaf.getY() - 0.05 - random.nextDouble() * 0.4, leaf.getZ() + random.nextDouble(), 0.0, -0.05, 0.0);
+            }
         }
     }
 

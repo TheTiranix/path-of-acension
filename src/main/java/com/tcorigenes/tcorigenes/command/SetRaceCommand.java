@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.command;
 
+import com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager;
+import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.tcorigenes.tcorigenes.attributes.RaceAttributeManager;
@@ -35,6 +37,7 @@ public class SetRaceCommand {
                                         player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).ifPresent(race -> {
                                             race.setRace(selectedRace);
                                             RaceAttributeManager.updateAttributes(player, selectedRace);
+                                            player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).ifPresent(data -> ClassAttributeManager.updateAttributes(player, data.getPlayerClass())); // la del ritualista depende de la raza
                                             RaceSync.broadcast(player, selectedRace);
                                             RaceSkillGrant.grant(player, selectedRace);
                                             RaceItemGrant.grant(player, selectedRace);

@@ -49,7 +49,6 @@ public class RaceAttributeManager {
     private static final UUID LUCK_MODIFIER_ID = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
     private static final UUID KNOCKBACK_MODIFIER_ID = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2");
     private static final UUID REACH_MODIFIER_ID = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3");
-    private static final UUID CRIT_CHANCE_MODIFIER_ID = UUID.fromString("99999999-9999-4999-8999-999999999999");
     private static final UUID RESIST_EARTH_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1");
     private static final UUID RESIST_AIR_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2");
     private static final UUID SPELL_POWER_MODIFIER_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3");
@@ -73,7 +72,6 @@ public class RaceAttributeManager {
         AttributeInstance resistAir = player.getAttribute(ModAttributes.RESIST_AIR.get());
         AttributeInstance spellPower = player.getAttribute(ForgeRegistries.ATTRIBUTES.getValue(
                 ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "spell_power")));
-        AttributeInstance critChance = player.getAttribute(ModAttributes.CRIT_CHANCE.get());
         AttributeInstance luck = player.getAttribute(Attributes.LUCK);
         AttributeInstance drawSpeed = player.getAttribute(ModAttributes.DRAW_SPEED.get());
         AttributeInstance knockbackResistance = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
@@ -99,7 +97,6 @@ public class RaceAttributeManager {
         OriginBonuses.remove(resistEarth, RESIST_EARTH_MODIFIER_ID);
         OriginBonuses.remove(resistAir, RESIST_AIR_MODIFIER_ID);
         OriginBonuses.remove(spellPower, SPELL_POWER_MODIFIER_ID);
-        OriginBonuses.remove(critChance, CRIT_CHANCE_MODIFIER_ID);
         OriginBonuses.remove(luck, LUCK_MODIFIER_ID);
         OriginBonuses.remove(drawSpeed, DRAW_SPEED_MODIFIER_ID);
         OriginBonuses.remove(knockbackResistance, KNOCKBACK_MODIFIER_ID);
@@ -204,11 +201,10 @@ public class RaceAttributeManager {
             }
             case MALNACIDO -> {
                 if (player.getPersistentData().getBoolean("malnacido_purificado")) {
-                    // Anillo de Purificacion usado: se van los debuffs, +15% daño, +50% chance de
-                    // critico, Regen II permanente (la Regen se re-aplica como MobEffectInstance en
+                    // Anillo de Purificacion usado: se van los debuffs, +15% daño,
+                    // Regen II permanente (la Regen se re-aplica como MobEffectInstance en
                     // login/respawn, ver ModEvents).
                     add(player, toApply, attackDamage, ATTACK_DAMAGE_MODIFIER_ID, "Malnacido Purificado Damage", 0.15, AttributeModifier.Operation.MULTIPLY_TOTAL);
-                    // "50% menos de chance de no hacer critico": ver ElementalDamageEvents#critFailFactor.
                 } else {
                     // -20% velocidad de ataque (manos deformes), -15% velocidad, -35% chance de acertar
                     // (ver ModEvents#onAttackEntity), +10% vida, inmune a veneno/daño instantaneo/wither

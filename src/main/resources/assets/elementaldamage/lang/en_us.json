@@ -13,7 +13,6 @@
   "attribute.name.elementaldamage.resist_ender": "Ender Resistance",
   "attribute.name.elementaldamage.resist_earth": "Earth Resistance",
   "attribute.name.elementaldamage.resist_air": "Air Resistance",
-  "attribute.name.elementaldamage.crit_chance": "Crit Chance",
   "attribute.name.elementaldamage.crit_damage": "Crit Damage",
   "attribute.name.elementaldamage.bow_damage_mult": "Bow Damage Multiplier",
   "attribute.name.elementaldamage.draw_speed": "Draw Speed",
@@ -28,5 +27,10 @@
   "attribute.name.elementaldamage.stealth": "Stealth",
   "attribute.name.elementaldamage.magic_protection": "Magic Protection",
   "attribute.name.elementaldamage.physical_protection": "Physical Protection",
-  "attribute.name.elementaldamage.one_spell": "Can cast a single spell: the first one used"
+  "attribute.name.elementaldamage.one_spell": "Can cast a single spell: the first one used",
+  "attribute.name.elementaldamage.magic_toughness": "Magic Toughness",
+  "attribute.name.elementaldamage.physical_toughness": "Physical Toughness",
+  "attribute.name.elementaldamage.plating": "Plating",
+  "attribute.name.elementaldamage.magic_plating": "Magic Plating",
+  "attribute.name.elementaldamage.physical_plating": "Physical Plating"
 }

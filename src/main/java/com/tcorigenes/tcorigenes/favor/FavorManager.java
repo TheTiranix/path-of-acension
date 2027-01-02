@@ -7,6 +7,7 @@ import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.favor.network.FavorSyncPacket;
 import com.tcorigenes.tcorigenes.networking.Networking;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -16,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Punto unico para tocar favor: aplica los dos modificadores de raza conocidos (Hereje nunca
  * pasa de 0 con NINGUN dios, Devoto gana un 80% mas rapido del panteon creador real -Pater,
- * Meidris, Filis- pero NO de Luna -ente paralelo- ni de Deiros -angel caido, opuesto a Pater-
- * ni de Tempo -secreto-). Todavia no hay otras fuentes de favor fuera de /favor, los altares
+ * Meidris, Filis- pero NO de Luna -ente paralelo- ni de Deiros -angel caido,
+ * opuesto a Pater-). Todavia no hay otras fuentes de favor fuera de /favor, los altares
  * (ver AltarBlock) y las 3 acciones automaticas (ver FavorEvents).
  */
 public final class FavorManager {
@@ -59,15 +60,15 @@ public final class FavorManager {
     private static final float OPPOSITE_LOSS = 0.5F;
     public static final Set<Deity> REBEL_CAMP = Set.of(Deity.DEIROS, Deity.LUNA, Deity.NYTHROS);
 
-    /** El dios opuesto: si ganas favor de uno, baja el del otro. */
+    /** El dios opuesto: si ganas favor de uno, baja el del otro. Filis no tiene. */
+    @Nullable
     public static Deity opposite(Deity deity) {
         return switch (deity) {
             case PATER -> Deity.DEIROS;
             case DEIROS -> Deity.PATER;
             case MEIDRIS -> Deity.LUNA;
             case LUNA -> Deity.MEIDRIS;
-            case FILIS -> Deity.TEMPO;
-            case TEMPO -> Deity.FILIS;
+            case FILIS, TEMPO -> null;
             case NYTHROS -> Deity.PATER; // el que mando olvidar lo que Nythros guarda
         };
     }
@@ -107,8 +108,8 @@ public final class FavorManager {
             }
             sync(player, data);
         });
-        player.sendSystemMessage(Component.translatable("tcorigenes.favor.patron", deity.getDisplayName(),
-                opposite.getDisplayName()).withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage((opposite == null ? Component.translatable("tcorigenes.favor.patron_solo", deity.getDisplayName())
+                : Component.translatable("tcorigenes.favor.patron", deity.getDisplayName(), opposite.getDisplayName())).withStyle(ChatFormatting.GOLD));
     }
 
     /** Favor ganado en un altar (ofrenda o plegaria): si todavia no hay patron, ese dios pasa a serlo. */
@@ -144,7 +145,9 @@ public final class FavorManager {
             addFavorRaw(player, deity, delta);
         }
         if (amount > 0 && patron != null && deity == patron) {
-            addFavorRaw(player, opposite(deity), -Math.max(1, Math.round(amount * OPPOSITE_LOSS)));
+            if (opposite(deity) != null) {
+                addFavorRaw(player, opposite(deity), -Math.max(1, Math.round(amount * OPPOSITE_LOSS)));
+            }
         } else if (patron == null && amount > 0 && deity != Deity.TEMPO && getFavor(player, deity) >= PATRON_THRESHOLD
                 && getFavorRace(player) != Race.HEREJE) {
             setPatron(player, deity);

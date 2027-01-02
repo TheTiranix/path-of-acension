@@ -338,10 +338,7 @@ public class SkillTreeScreen extends Screen {
             confirmButton.visible = false;
             cancelButton.visible = false;
             super.render(g, mouseX, mouseY, partialTick);
-            List<Component> emptyStatTip = PlayerStatsPanel.render(g, this.font, mouseX, mouseY, 8, 50);
-            if (emptyStatTip != null) {
-                g.renderComponentTooltip(this.font, emptyStatTip, mouseX, mouseY);
-            }
+            PlayerStatsPanel.render(g, this.font, mouseX, mouseY, 8, 50);
             return;
         }
 
@@ -412,11 +409,9 @@ public class SkillTreeScreen extends Screen {
 
         SkillNode hovered = hoveredNode(mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
-        List<Component> statTip = PlayerStatsPanel.render(g, this.font, mouseX, mouseY, 8, 50);
-        if (hovered != null) {
+        PlayerStatsPanel.render(g, this.font, mouseX, mouseY, 8, 50);
+        if (hovered != null && !PlayerStatsPanel.isOver(mouseX, mouseY)) {
             g.renderComponentTooltip(this.font, tooltipFor(hovered), mouseX, mouseY);
-        } else if (statTip != null) {
-            g.renderComponentTooltip(this.font, statTip, mouseX, mouseY);
         }
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
@@ -506,9 +501,9 @@ public class SkillTreeScreen extends Screen {
             lines.add(Component.translatable("pa.msg.3effbd9ca1").withStyle(ChatFormatting.GREEN));
             lines.add(Component.translatable("pa.msg.15474e4c4d").withStyle(ChatFormatting.GREEN));
         } else if (node.attribute() != null) {
-            // la prob. de critico, el esquive y las resistencias son fracciones (0.01 = 1%): se muestran como porcentaje
+            // el daño critico, el esquive y las resistencias son fracciones (0.01 = 1%): se muestran como porcentaje
             var attr = node.attribute().get();
-            boolean fraction = attr == ModAttributes.CRIT_CHANCE.get()
+            boolean fraction = attr == ModAttributes.CRIT_DAMAGE.get()
                     || attr == ModAttributes.DODGE_CHANCE.get()
                     || attr == ModAttributes.RESIST_LIGHT.get()
                     || attr == ModAttributes.RESIST_FIRE.get()

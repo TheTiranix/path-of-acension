@@ -277,7 +277,6 @@ public class TCOrigenes {
             event.accept(ModBlocks.ALTAR_LUNA_ITEM);
             event.accept(ModBlocks.ALTAR_MEIDRIS_ITEM);
             event.accept(ModBlocks.ALTAR_DEIROS_ITEM);
-            event.accept(ModBlocks.ALTAR_TEMPO_ITEM);
             event.accept(ModBlocks.PLAYER_RESPAWN_BLOCK_ITEM);
             event.accept(ModBlocks.PRIVATE_CHEST_ITEM);
             ModBlocks.HEAVY_CROSSBOW_ITEMS.forEach(event::accept);

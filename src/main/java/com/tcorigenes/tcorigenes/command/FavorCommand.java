@@ -21,7 +21,7 @@ public class FavorCommand {
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .then(Commands.argument("deity", StringArgumentType.word())
                                                 .suggests((context, builder) -> {
-                                                    for (Deity deity : Deity.values()) {
+                                                    for (Deity deity : Deity.KNOWN) {
                                                         builder.suggest(deity.name().toLowerCase());
                                                     }
                                                     return builder.buildFuture();
@@ -41,7 +41,7 @@ public class FavorCommand {
                                         .executes(context -> {
                                             ServerPlayer target = EntityArgument.getPlayer(context, "target");
                                             StringBuilder message = new StringBuilder(target.getName().getString() + ": ");
-                                            for (Deity deity : Deity.values()) {
+                                            for (Deity deity : Deity.KNOWN) {
                                                 message.append(deity.getDisplayName()).append("=").append(FavorManager.getFavor(target, deity)).append("  ");
                                             }
                                             context.getSource().sendSuccess(() -> Component.literal(message.toString()), false);

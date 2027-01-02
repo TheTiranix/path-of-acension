@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.elementaldamage;
 
+import java.util.List;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
@@ -56,10 +57,7 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> ELEMENT_ABSORB = ATTRIBUTES.register(
             "element_absorb", () -> new RangedAttribute("attribute.name.elementaldamage.element_absorb", 0.0, 0.0, 1.0).setSyncable(true));
 
-
-    public static final RegistryObject<Attribute> CRIT_CHANCE = ATTRIBUTES.register(
-            "crit_chance", () -> new RangedAttribute("attribute.name.elementaldamage.crit_chance", 0.0, 0.0, 1.0).setSyncable(true));
-
+    /** Por cuanto multiplica un golpe critico: los del juego base (cayendo), el golpe impulsado y la flecha con el arco tensado del todo. */
     public static final RegistryObject<Attribute> CRIT_DAMAGE = ATTRIBUTES.register(
             "crit_damage", () -> new RangedAttribute("attribute.name.elementaldamage.crit_damage", 1.5, 1.0, 10.0).setSyncable(true));
 
@@ -74,19 +72,33 @@ public class ModAttributes {
     public static final RegistryObject<Attribute> STEALTH = ATTRIBUTES.register(
             "stealth", () -> new RangedAttribute("attribute.name.elementaldamage.stealth", 0.0, 0.0, 1000.0).setSyncable(true));
 
-    /** Lo que queda de un golpe despues de la armadura lo vuelven a bajar estas dos con la misma cuenta: una el de magia y la otra el resto (ver MagicProtection). */
+    /** Las defensas ademas de la proteccion y la dureza del juego base: que hace cada una y en que orden esta en weapon.Defense. */
     public static final RegistryObject<Attribute> MAGIC_PROTECTION = ATTRIBUTES.register(
             "magic_protection", () -> new RangedAttribute("attribute.name.elementaldamage.magic_protection", 0.0, 0.0, 100000.0).setSyncable(true));
 
     public static final RegistryObject<Attribute> PHYSICAL_PROTECTION = ATTRIBUTES.register(
             "physical_protection", () -> new RangedAttribute("attribute.name.elementaldamage.physical_protection", 0.0, 0.0, 100000.0).setSyncable(true));
 
+    public static final RegistryObject<Attribute> MAGIC_TOUGHNESS = ATTRIBUTES.register(
+            "magic_toughness", () -> new RangedAttribute("attribute.name.elementaldamage.magic_toughness", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    public static final RegistryObject<Attribute> PHYSICAL_TOUGHNESS = ATTRIBUTES.register(
+            "physical_toughness", () -> new RangedAttribute("attribute.name.elementaldamage.physical_toughness", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    public static final RegistryObject<Attribute> PLATING = ATTRIBUTES.register(
+            "plating", () -> new RangedAttribute("attribute.name.elementaldamage.plating", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    public static final RegistryObject<Attribute> MAGIC_PLATING = ATTRIBUTES.register(
+            "magic_plating", () -> new RangedAttribute("attribute.name.elementaldamage.magic_plating", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    public static final RegistryObject<Attribute> PHYSICAL_PLATING = ATTRIBUTES.register(
+            "physical_plating", () -> new RangedAttribute("attribute.name.elementaldamage.physical_plating", 0.0, 0.0, 100000.0).setSyncable(true));
+
+    private static final List<RegistryObject<Attribute>> DEFENSES = List.of(MAGIC_PROTECTION, PHYSICAL_PROTECTION, MAGIC_TOUGHNESS, PHYSICAL_TOUGHNESS, PLATING, MAGIC_PLATING, PHYSICAL_PLATING);
+
     /** Hay que asignarle estos atributos nuevos a Player, si no Forge los ignora en esa entidad. */
     public static void addToPlayer(EntityAttributeModificationEvent event) {
-        event.getTypes().forEach(type -> {
-            event.add(type, MAGIC_PROTECTION.get());
-            event.add(type, PHYSICAL_PROTECTION.get());
-        });
+        event.getTypes().forEach(type -> DEFENSES.forEach(defense -> event.add(type, defense.get())));
         if (!event.getTypes().contains(EntityType.PLAYER)) {
             return;
         }
@@ -102,7 +114,6 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, RESIST_ELECTRIC.get());
         event.add(EntityType.PLAYER, LUNAR_SPELL_POWER.get());
         event.add(EntityType.PLAYER, ELEMENT_ABSORB.get());
-        event.add(EntityType.PLAYER, CRIT_CHANCE.get());
         event.add(EntityType.PLAYER, CRIT_DAMAGE.get());
         event.add(EntityType.PLAYER, BOW_DAMAGE_MULT.get());
         event.add(EntityType.PLAYER, DRAW_SPEED.get());

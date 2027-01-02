@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import com.tcorigenes.tcorigenes.ability.AutomataOverload;
 import com.tcorigenes.tcorigenes.compat.EndersoulGlove;
 import com.tcorigenes.tcorigenes.weapon.ArmorSetBonus;
 import com.tcorigenes.tcorigenes.weapon.WeaponBalance;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -55,6 +57,27 @@ public final class WeaponElemental {
     public static float flatExtraTotal(ResourceLocation itemId) {
         WeaponBalance.Spec spec = WeaponBalance.spec(itemId);
         return spec == null ? 0.0F : spec.extrasTotal();
+    }
+
+    /** Cuanto daño de aire haria un golpe con lo que tiene en la mano: el del arma, si le funciona ese elemento, y el de su raza. */
+    public static float airDamage(Player player) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(player.getMainHandItem().getItem());
+        WeaponBalance.Spec spec = id == null ? null : WeaponBalance.spec(id);
+        float blow = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), air = 0.0F;
+        boolean active = ModDamageTypes.AIR.equals(ElementalRestriction.activeElement(player, spec));
+        ResourceKey<DamageType> converted = ElementalRestriction.converterElement(player);
+        if (ElementalRestriction.raceElement(player) == ModDamageTypes.AIR) {
+            air += blow * 0.10F * AutomataOverload.elementMultiplier(player);
+        }
+        if (spec != null && !spec.ranged) {
+            for (WeaponBalance.Extra extra : spec.extras) {
+                air += converted != null ? ModDamageTypes.AIR.equals(converted) ? extra.amount() : 0.0F : active && ModDamageTypes.AIR.equals(extra.element()) ? extra.amount() : 0.0F;
+            }
+            if (spec.cycle != null && spec.cycle.stream().anyMatch(ModDamageTypes.AIR::equals) && (active || ModDamageTypes.AIR.equals(converted))) {
+                air += blow / spec.cycle.size();
+            }
+        }
+        return air;
     }
 
     private static final String FIRED_WITH = "pa_fired_with";

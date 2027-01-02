@@ -158,12 +158,6 @@ TOPICS = [
         (3, ('Someone must have gone down.', 'Alguien habrá bajado.'), ('Many. The ocean remembers all of their faces.', 'Muchos. El océano se acuerda de las caras de todos.')),
         (-2, ('Better left there.', 'Mejor que quede ahí.'), ('That is what they said about us.', 'Lo mismo dijeron de nosotros.')),
     ]),
-    ('el_elegido', 'nythros_2', ('Tempo bends the hours so that someone arrives where they have to arrive. We do not know if that person will want to.',
-                                 'Tempo dobla las horas para que alguien llegue a donde tiene que llegar. Lo que no sabemos es si va a querer.'), [
-        (4, ('And if that person says no?', '¿Y si dice que no?'), ('Then the balance tips anyway. That is what freedom is for.', 'Entonces la balanza se tuerce igual. Para eso está la libertad.')),
-        (2, ('Are you looking at me?', '¿Me {estás|estás} mirando a mí?'), ('The three eyes, yes.', 'Con los tres ojos, sí.')),
-        (-3, ('I do not believe in chosen ones.', 'No creo en los elegidos.'), ('That was written too.', 'Eso también estaba escrito.')),
-    ]),
     ('eclipse', 'luna', ('The moon blinked last night. Only once. Did you see it?',
                          'Anoche la luna parpadeó. Una sola vez. ¿Lo viste?'), [
         (4, ('Yes. I thought I was the only one.', 'Sí. Pensé que era cosa mía.'), ('It never is. When she looks at two, those two meet.', 'Nunca lo es. Cuando mira a dos, esos dos se encuentran.')),

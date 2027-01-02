@@ -12,7 +12,6 @@ import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.RacialElemental;
 import com.tcorigenes.tcorigenes.core.WeakPointManager;
 import com.tcorigenes.tcorigenes.core.WeaponElemental;
-import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
@@ -30,7 +29,6 @@ import java.util.function.Supplier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -44,13 +42,15 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * Maneja los 10 elementos: esquive/critico/resistencia base (como antes) mas el efecto propio
+ * Maneja los 10 elementos: esquive, daño critico y resistencias mas el efecto propio
  * de cada uno. Fuego/lunar/natural se resuelven con mecanicas vanilla (fuego, wither, veneno
  * escalonado) leyendo el daño de ESE golpe. Hielo y ender aplican un debuff (velocidad / armadura)
  * que hay que ir re-calculando con el tiempo (ver ElementalStackManager). Agua acumula stack y
@@ -75,7 +75,7 @@ public class ElementalDamageEvents {
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         // LivingEntity.hurt() corre tambien del lado cliente (para la animacion/knockback local): sin este
-        // corte, el esquive y el critico tiraban SU PROPIO random ahi (client y server por separado), y podian
+        // corte, el esquive tiraba SU PROPIO random ahi (client y server por separado), y podian
         // no coincidir con el resultado real del servidor. Todo esto tiene que ser autoridad del servidor.
         if (event.getEntity().level().isClientSide()) {
             return;
@@ -102,8 +102,8 @@ public class ElementalDamageEvents {
         }
         float baseDamage = event.getAmount();
 
-        if (attacker instanceof Player playerAttacker) {
-            applyCritical(event, playerAttacker, isArrow);
+        if (isArrow && attacker instanceof Player shooter) {
+            applyShot(event, shooter);
         }
         if (elementKey != null) {
             applyTypeBonus(event, target, elementKey);
@@ -164,35 +164,22 @@ public class ElementalDamageEvents {
         return entity instanceof Player player ? EnderWarriorSize.isEnderWarrior(player) : entity instanceof FactionNpcEntity npc && NpcRaces.of(npc) == Race.ENDER_WARRIOR;
     }
 
-    /** Critico del atacante: chance propia (la vulnerabilidad ender ahora es reduccion de armadura, no critico). */
-    private static void applyCritical(LivingHurtEvent event, Player playerAttacker, boolean isArrow) {
-        var critChanceInstance = playerAttacker.getAttribute(ModAttributes.CRIT_CHANCE.get());
-        double baseCritChance = critChanceInstance != null ? critChanceInstance.getValue() : 0.0;
-
-        // Arquero: +50% chance de critico y +50% daño critico, pero SOLO con arco/ballesta
-        // (por eso no es un atributo plano: afectaria tambien al cuerpo a cuerpo).
-        boolean archerBowBonus = isArrow && playerAttacker.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
-                .map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
-        double archerCritChanceBonus = archerBowBonus ? 0.50 : 0.0;
-        double archerCritDamageBonus = archerBowBonus ? 0.50 : 0.0;
-
-        boolean meleeHit = event.getSource().is(DamageTypes.PLAYER_ATTACK);
-        // Chance aditiva (atributo + bono del Arquero con arco) y luego "menos chance de NO critico":
-        // cada fuente multiplica la chance de fallar, asi 10% menos de fallo con 0% base da 10%, y con
-        // 40% base da 46%. Berserker (solo melee), Guerrero Anima y Malnacido purificado (ver critFailFactor).
-        double critChance = Math.min(1.0, Math.max(0.0, baseCritChance + archerCritChanceBonus));
-        critChance = 1.0 - (1.0 - critChance) * critFailFactor(playerAttacker, meleeHit);
-        if (playerAttacker.getRandom().nextDouble() < critChance) {
-            var critDamageInstance = playerAttacker.getAttribute(ModAttributes.CRIT_DAMAGE.get());
-            double multiplier = (critDamageInstance != null ? critDamageInstance.getValue() : 1.5) + archerCritDamageBonus;
-            event.setAmount((float) (event.getAmount() * multiplier));
+    /** El critico del juego base, el del golpe impulsado incluido, multiplica por el atributo: no hay criticos al azar. */
+    @SubscribeEvent
+    public static void onCritical(CriticalHitEvent event) {
+        if (event.getResult() == Event.Result.ALLOW || event.getResult() == Event.Result.DEFAULT && event.isVanillaCritical()) {
+            event.setDamageModifier(Math.max(event.getDamageModifier(), (float) event.getEntity().getAttributeValue(ModAttributes.CRIT_DAMAGE.get())));
         }
-        if (isArrow) {
-            var bowMultInstance = playerAttacker.getAttribute(ModAttributes.BOW_DAMAGE_MULT.get());
-            if (bowMultInstance != null) {
-                event.setAmount((float) (event.getAmount() * bowMultInstance.getValue()));
-            }
+    }
+
+    /** Lo que multiplican los proyectiles: el arco, y el daño critico si iba con la cuerda tensada del todo (el arquero, +50%). Lo que ya trae de base no se cuenta de nuevo. */
+    private static void applyShot(LivingHurtEvent event, Player shooter) {
+        double multiplier = shooter.getAttributeValue(ModAttributes.BOW_DAMAGE_MULT.get());
+        if (((AbstractArrow) event.getSource().getDirectEntity()).isCritArrow()) {
+            boolean archer = shooter.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(data -> data.getPlayerClass() == PlayerClass.ARQUERO).orElse(false);
+            multiplier *= (shooter.getAttributeValue(ModAttributes.CRIT_DAMAGE.get()) + (archer ? 0.5 : 0.0)) / ModAttributes.CRIT_DAMAGE.get().getDefaultValue();
         }
+        event.setAmount((float) (event.getAmount() * multiplier));
     }
 
     /** Bonus de daño fijo contra el "tipo" de enemigo, segun el elemento que pega. */
@@ -231,23 +218,6 @@ public class ElementalDamageEvents {
                 event.setAmount((float) (event.getAmount() * (1.0 - resistInstance.getValue())));
             }
         }
-    }
-
-    /** Multiplicador de la chance de NO hacer critico segun raza/clase (1.0 = sin cambio, 0.5 = la mitad de fallos). */
-    private static double critFailFactor(Player player, boolean meleeHit) {
-        double factor = 1.0;
-        PlayerClass cls = player.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY)
-                .map(data -> data.getPlayerClass()).orElse(PlayerClass.NINGUNA);
-        if ((cls == PlayerClass.BERSERKER && meleeHit) || cls == PlayerClass.GUERRERO_ANIMA) {
-            factor *= 0.90;
-        }
-        boolean purifiedMalnacido = player.getPersistentData().getBoolean("malnacido_purificado")
-                && player.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY)
-                        .map(info -> info.getRace() == Race.MALNACIDO).orElse(false);
-        if (purifiedMalnacido) {
-            factor *= 0.50;
-        }
-        return factor;
     }
 
     /** Efecto propio de cada elemento, en escala CONTINUA sobre el daño BASE (antes de

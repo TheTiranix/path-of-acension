@@ -28,7 +28,7 @@ public enum Kingdom {
     MEIDRIS_2(Faction.MEIDRIS, Side.NONE, 18, 6, 70, 0, 6),
     /** Sin dios: sus guardias atacan a la gente de cualquier otro reino. */
     HEREJE(null, Side.HERETIC, 60, 10, 10, 10, 10),
-    /** La gente de Tempo anda suelta: todavia no tiene ciudad. */
+    /** Sin gente: queda por los mundos ya empezados. */
     TEMPO(Faction.TEMPO, Side.NONE, 100, 0, 0, 0, 0),
     /** Los dos de Nythros llevan la misma gente que los dos de Deiros. */
     NYTHROS_1(Faction.NYTHROS, Side.REBEL, 70, 0, 0, 18, 12),

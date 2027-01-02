@@ -57,7 +57,7 @@ public final class Introductions {
 
     /** Como lo llama ese jugador. */
     static Component nameFor(ServerPlayer player, FactionNpcEntity npc) {
-        return npc.mind().of(player.getUUID()).named ? npc.getName() : Component.translatable("pa.nombre.numero", npc.getNumber());
+        return npc.mind().of(player.getUUID()).named ? npc.getName() : Component.translatable("pa.nombre.numero", Dialogue.trade(npc), npc.getNumber());
     }
 
     @SubscribeEvent

@@ -6,9 +6,6 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
@@ -51,9 +48,6 @@ public final class RatRules {
     private RatRules() {
     }
 
-    private static final UUID CRAWL_ID = UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a000000b1");
-    /** Arrastrandose va cuatro veces mas rapido que cualquiera: la tecla llega hasta caminar normal (client.RatSteps) y esto pone el resto. */
-    private static final double CRAWL = 0.20;
     private static final float FALL = 0.6F;
     /** Los que cazan y no son chicos: para ellos es una presa. */
     private static final TagKey<EntityType<?>> HUNTERS = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("tcorigenes", "hunts_rats"));
@@ -67,12 +61,9 @@ public final class RatRules {
             return;
         }
         if (!isRat(player)) {
-            if (BEFORE.remove(player.getUUID()) != null) {
-                crawl(player, false);
-            }
+            BEFORE.remove(player.getUUID());
             return;
         }
-        crawl(player, player.isVisuallyCrawling());
         if (player.isSprinting() && player.getRandom().nextInt(160) == 0) {
             squeak(player);
         }
@@ -93,16 +84,6 @@ public final class RatRules {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         BEFORE.remove(event.getEntity().getUUID());
         SQUEAKED.remove(event.getEntity().getUUID());
-    }
-
-    private static void crawl(ServerPlayer player, boolean on) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && on != (speed.getModifier(CRAWL_ID) != null)) {
-            speed.removeModifier(CRAWL_ID);
-            if (on) {
-                speed.addTransientModifier(new AttributeModifier(CRAWL_ID, "Rata arrastrandose", CRAWL, AttributeModifier.Operation.MULTIPLY_TOTAL));
-            }
-        }
     }
 
     /** Un chillidito suelto, sin cansar. */

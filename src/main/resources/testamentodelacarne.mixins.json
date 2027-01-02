@@ -73,10 +73,12 @@
     "AlexsCavesOverworldMixin",
     "PhoenixObsidianMixin",
     "CarryOnMobsMixin",
+    "CarryOnChestMixin",
     "EldritchBlastMixin",
     "SpellCooldownMixin"
   ],
   "client": [
+    "DreamMixin",
     "LostHeartsMixin",
     "ProTipsMixin",
     "AutomataSkinMixin",

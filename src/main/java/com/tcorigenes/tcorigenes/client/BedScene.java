@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -75,6 +76,9 @@ public final class BedScene {
     private static final Map<Integer, Scene> SCENES = new HashMap<>();
     /** Las pantallas de la noche: todavia no llegaron, estan abiertas o ya se cerraron. */
     private static boolean menus;
+    /** Esta noche no sueña nada, y no aparece ningun texto. */
+    private static boolean dreamless;
+    private static final float DREAMLESS = 0.4F;
 
     private BedScene() {
     }
@@ -92,6 +96,7 @@ public final class BedScene {
             SCENES.put(packet.player(), new Scene(packet));
             if (mc.player != null && packet.player() == mc.player.getId()) {
                 menus = packet.act() == Act.LIE_DOWN;
+                dreamless = menus && mc.player.getRandom().nextFloat() < DREAMLESS;
                 if (packet.act() != Act.LIE_DOWN) {
                     mc.player.setYRot(packet.head().getOpposite().toYRot());
                     mc.player.setXRot(0.0F);
@@ -102,6 +107,11 @@ public final class BedScene {
                 }
             }
         }
+    }
+
+    /** Ya puede empezar a soñar (Ethereal Dreamscape): termino de acostarse, no le queda ninguna pantalla abierta y no le toco una noche sin sueños. Lo llama DreamMixin. */
+    public static boolean dreams(Player player) {
+        return player.isSleeping() && !menus && !dreamless && mine() == null;
     }
 
     /** Se cerro la pantalla de guardado. */

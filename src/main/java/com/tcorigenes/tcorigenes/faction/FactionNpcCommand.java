@@ -42,7 +42,7 @@ public final class FactionNpcCommand {
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> kingdom() {
         return Commands.argument("reino", StringArgumentType.word())
-                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Kingdom.values()).map(Kingdom::id), builder));
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Kingdom.values()).filter(kingdom -> kingdom != Kingdom.TEMPO).map(Kingdom::id), builder));
     }
 
     private static int spawn(CommandContext<CommandSourceStack> ctx, boolean guard) {

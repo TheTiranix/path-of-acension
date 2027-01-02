@@ -10,55 +10,74 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * Golpear justo cuando llega un proyectil lo devuelve para donde se esta mirando, y pasa a ser del que lo devolvio. Vale durante unos pocos ticks desde que se aprieta el
- * ataque; apretar sin parar no sirve, porque entre un intento y otro hay que esperar.
+ * Golpear cuando llega un proyectil lo devuelve para donde se esta mirando, y pasa a ser del que lo devolvio. Vale durante lo que dura el golpe, desde que se aprieta o, con el boton mantenido, desde
+ * que sale cada uno (client.ImpulseKey). Una flecha cruza el largo de un brazo en un tick: la que llega a tocar al jugador en ese rato tambien cuenta.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Deflect {
-    private static final int WINDOW = 5, PAUSE = 13;
-    private static final double REACH = 3.6, FACING = 0.45;
+    private static final int WINDOW = 9, PAUSE = 11;
+    private static final double REACH = 4.5, FACING = 0.25;
     private static final Map<UUID, Integer> SWUNG = new HashMap<>();
 
     private Deflect() {
     }
 
-    /** Apreto el ataque (SwingPacket). */
+    /** Dio un golpe (SwingPacket). */
     public static void swing(ServerPlayer player) {
         if (player.isAlive() && !player.isSpectator() && player.tickCount - SWUNG.getOrDefault(player.getUUID(), -PAUSE) >= PAUSE) {
             SWUNG.put(player.getUUID(), player.tickCount);
         }
     }
 
+    private static boolean isSwinging(ServerPlayer player) {
+        int since = player.tickCount - SWUNG.getOrDefault(player.getUUID(), -PAUSE);
+        return since >= 0 && since <= WINDOW;
+    }
+
+    /** Ajeno, y viene de adelante. */
+    private static boolean catches(ServerPlayer player, Entity what) {
+        if (!(what instanceof Projectile shot) || !shot.isAlive() || shot.getOwner() == player || shot instanceof GodProp || shot.getDeltaMovement().lengthSqr() < 0.01) {
+            return false;
+        }
+        Vec3 way = shot.getDeltaMovement(), to = shot.getBoundingBox().getCenter().subtract(player.getEyePosition());
+        return way.dot(to) < 0.0 && way.normalize().reverse().dot(player.getLookAngle()) > FACING;
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent event) {
-        if (SWUNG.isEmpty() || event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+        if (SWUNG.isEmpty() || event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !isSwinging(player)) {
             return;
         }
-        int since = player.tickCount - SWUNG.getOrDefault(player.getUUID(), -PAUSE);
-        if (since < 0 || since > WINDOW) {
-            return;
-        }
-        Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
-        for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(REACH), one -> one.isAlive() && one.getOwner() != player && !(one instanceof GodProp))) {
-            Vec3 way = shot.getDeltaMovement(), to = shot.getBoundingBox().getCenter().subtract(eye);
-            // viene para aca, y esta adelante: en el proximo tick puede haber recorrido varios bloques
-            if (way.lengthSqr() > 0.01 && way.dot(to) < 0.0 && to.normalize().dot(look) > FACING) {
-                send(player, shot, look.scale(Math.max(0.8, way.length())));
-            }
+        for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(REACH), one -> catches(player, one))) {
+            send(player, shot);
         }
     }
 
-    private static void send(ServerPlayer player, Projectile shot, Vec3 way) {
+    /** Antes que nadie: le estaba por pegar. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onImpact(ProjectileImpactEvent event) {
+        if (!SWUNG.isEmpty() && event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ServerPlayer player && isSwinging(player) && catches(player, event.getProjectile())) {
+            event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+            send(player, event.getProjectile());
+        }
+    }
+
+    private static void send(ServerPlayer player, Projectile shot) {
+        Vec3 way = player.getLookAngle().scale(Math.max(0.8, shot.getDeltaMovement().length()));
         shot.setOwner(player);
         shot.setDeltaMovement(way);
         if (shot instanceof AbstractHurtingProjectile ball) { // estas aceleran solas para donde iban

@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
-/** Como se mueve la rata humana: agachada pierde un 40% de velocidad y no un 70%, arrastrandose casi no pierde (lo que falta, en RatRules) y trepa un 50% mas rapido. */
+/** Como se mueve la rata humana: agachada pierde un 40% de velocidad y no un 70%, y trepa un 50% mas rapido. */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class RatSteps {
     private static final float SNEAK = 0.6F;
@@ -25,14 +25,14 @@ public final class RatSteps {
     /** Ultimo: para cuando llega, el juego ya achico las teclas al 30%. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onInput(MovementInputUpdateEvent event) {
-        if (!(event.getEntity() instanceof LocalPlayer player) || !player.isMovingSlowly() || player.isUsingItem() || !RatRules.isRat(player)) {
+        if (!(event.getEntity() instanceof LocalPlayer player) || !player.isMovingSlowly() || player.isVisuallyCrawling() || player.isUsingItem() || !RatRules.isRat(player)) {
             return;
         }
         Input input = event.getInput();
-        float pushed = Math.max(Math.abs(input.forwardImpulse), Math.abs(input.leftImpulse)), wanted = player.isVisuallyCrawling() ? 1.0F : SNEAK;
-        if (pushed > 0.0F && pushed < wanted) {
-            input.forwardImpulse *= wanted / pushed;
-            input.leftImpulse *= wanted / pushed;
+        float pushed = Math.max(Math.abs(input.forwardImpulse), Math.abs(input.leftImpulse));
+        if (pushed > 0.0F && pushed < SNEAK) {
+            input.forwardImpulse *= SNEAK / pushed;
+            input.leftImpulse *= SNEAK / pushed;
         }
     }
 

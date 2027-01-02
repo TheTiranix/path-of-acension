@@ -42,6 +42,8 @@ public final class RemovedItems {
             IDS.add(ResourceLocation.fromNamespaceAndPath("aether", "obsidian_" + piece)); // salia de mojar la phoenix (ver PhoenixObsidianMixin)
         }
         IDS.add(ResourceLocation.parse("panascraftrpgmod:void_dragon_spawn_egg")); // esa bestia no va mas (RareMobSpawnLimiter)
+        IDS.add(ResourceLocation.parse("tcorigenes:altar_tempo"));
+        IDS.add(ResourceLocation.parse("tcorigenes:god_tempo_spawn_egg"));
         IDS.add(ResourceLocation.parse("born_in_chaos_v1:dark_upgrade")); // la plantilla de herreria de dark metal: ya no mejora nada
         for (String material : materials) {
             INSTEAD.put(ResourceLocation.fromNamespaceAndPath("valoria", material + "_katana"), ResourceLocation.fromNamespaceAndPath("vtaw_mw", material + "_katana"));

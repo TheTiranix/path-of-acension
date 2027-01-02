@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
  * Que ítem ofrendar en el altar de cada dios y cuanto favor da. Ítems tematicos razonables
  * segun el lore (Pater=orden/muerte-purga, Filis=redencion/curacion, Luna=oculto/magia oscura,
  * provisorio hasta confirmar). Facil de ajustar despues, y todavia faltan altares de
- * Meidris/Deiros/Tempo.
+ * Meidris/Deiros.
  */
 public final class AltarOfferings {
     private static final Map<Deity, Map<Item, Integer>> OFFERINGS = new EnumMap<>(Deity.class);
@@ -62,13 +62,6 @@ public final class AltarOfferings {
                 Items.ECHO_SHARD, 8,
                 Items.ENDER_EYE, 3,
                 Items.ENCHANTED_BOOK, 6));
-
-        OFFERINGS.put(Deity.TEMPO, Map.of(
-                Items.ENDER_PEARL, 2,
-                Items.ENDER_EYE, 3,
-                Items.CHORUS_FRUIT, 1,
-                Items.DRAGON_BREATH, 8,
-                Items.CLOCK, 3));
     }
 
     private AltarOfferings() {

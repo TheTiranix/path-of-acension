@@ -226,15 +226,6 @@
    ]
   },
   {
-   "id": "el_elegido",
-   "quien": "nythros_2",
-   "efecto": [
-    4,
-    2,
-    -3
-   ]
-  },
-  {
    "id": "eclipse",
    "quien": "luna",
    "efecto": [

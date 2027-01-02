@@ -37,7 +37,7 @@ public final class OriginBonuses {
                 Attributes.ATTACK_SPEED, ForgeMod.ENTITY_REACH.get());
     }
 
-    private static UUID idOf(Attribute attribute) {
+    public static UUID idOf(Attribute attribute) {
         return UUID.nameUUIDFromBytes(("tcorigenes:origin:" + ForgeRegistries.ATTRIBUTES.getKey(attribute))
                 .getBytes(StandardCharsets.UTF_8));
     }

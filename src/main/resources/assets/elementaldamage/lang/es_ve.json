@@ -13,7 +13,6 @@
   "attribute.name.elementaldamage.resist_ender": "Resistencia Ender",
   "attribute.name.elementaldamage.resist_earth": "Resistencia a la Tierra",
   "attribute.name.elementaldamage.resist_air": "Resistencia al Aire",
-  "attribute.name.elementaldamage.crit_chance": "Probabilidad de Crítico",
   "attribute.name.elementaldamage.crit_damage": "Daño Crítico",
   "attribute.name.elementaldamage.bow_damage_mult": "Multiplicador de Daño con Arco",
   "attribute.name.elementaldamage.draw_speed": "Velocidad de Carga",
@@ -28,5 +27,10 @@
   "attribute.name.elementaldamage.stealth": "Sigilo",
   "attribute.name.elementaldamage.magic_protection": "Protección mágica",
   "attribute.name.elementaldamage.physical_protection": "Protección física",
-  "attribute.name.elementaldamage.one_spell": "Puede lanzar un solo hechizo: el primero que use"
+  "attribute.name.elementaldamage.one_spell": "Puede lanzar un solo hechizo: el primero que use",
+  "attribute.name.elementaldamage.magic_toughness": "Dureza mágica",
+  "attribute.name.elementaldamage.physical_toughness": "Dureza física",
+  "attribute.name.elementaldamage.plating": "Blindaje",
+  "attribute.name.elementaldamage.magic_plating": "Blindaje mágico",
+  "attribute.name.elementaldamage.physical_plating": "Blindaje físico"
 }

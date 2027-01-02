@@ -38,6 +38,7 @@ public final class ImpulseKey {
     /** Hasta que tick del jugador la F no vuelve a tocar el agua. */
     private static int waterPause;
     private static boolean wasHitting;
+    private static float lastCharge;
 
     private ImpulseKey() {
     }
@@ -48,11 +49,14 @@ public final class ImpulseKey {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (event.phase == TickEvent.Phase.START && player != null) {
+            // cada golpe, tambien los que salen con el boton mantenido: cuando sale, la carga del arma vuelve a cero
             boolean hitting = mc.screen == null && mc.options.keyAttack.isDown();
-            if (hitting && !wasHitting) {
-                Networking.sendToServer(new SwingPacket()); // capaz que desvia un proyectil
+            float charge = player.getAttackStrengthScale(0.0F);
+            if (hitting && (!wasHitting || charge < lastCharge - 0.2F)) {
+                Networking.sendToServer(new SwingPacket(charge < lastCharge - 0.2F || lastCharge >= 1.0F));
             }
             wasHitting = hitting;
+            lastCharge = charge;
         }
         if (event.phase != TickEvent.Phase.START || player == null || !AbilityKeyBindings.IMPULSED_STRIKE.isDown() || mc.screen != null || player.isSpectator() || player.isUsingItem()
                 || player.isPassenger() || player.getAttackStrengthScale(0.0F) < 1.0F || ImpulsedStrike.isStriking(player) || !ImpulsedStrike.isReady(player)) {
@@ -70,7 +74,7 @@ public final class ImpulseKey {
         ImpulsedStrike.start(player);
         Effort.impulse();
         Networking.sendToServer(new ImpulsedStrikePacket());
-        Networking.sendToServer(new SwingPacket());
+        Networking.sendToServer(new SwingPacket(true));
         KeyMapping.click(mc.options.keyAttack.getKey());
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(player.onGround() ? GROUND : AIR);
         player.push(ahead.x, player.onGround() ? HOP : 0.0, ahead.z);

@@ -10,9 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
@@ -41,8 +39,8 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  *   consagrar el Matrimonio de Carne (ver VinculoDeCarneItem.consecrate).
  * - Deiros (angel caido, rebeldia): matar mobs, hacer explotar cosas.
  * - Filis (hija de Meidris): explorar lugares nuevos, lootear cofres.
- * - Luna (hija de Deiros) y Tempo (apatico, controla el End) no fueron redefinidos en ese
- *   pedido, asi que sus mecanicas provisorias anteriores se mantienen sin cambios.
+ * - Luna (hija de Deiros) no fue redefinida en ese
+ *   pedido, asi que su mecanica provisoria anterior se mantiene sin cambios.
  * Pendiente (requieren sistemas que todavia no existen en el pack): "magia blanca" de Meidris
  * y "quests de aldea" de Filis.
  * Los montos siguen siendo un punto de partida razonable, no vinieron especificados exactos.
@@ -55,8 +53,6 @@ public class FavorEvents {
     private static final int DEIROS_FAVOR_PER_GOLEM_KILL = 15;
     private static final int DEIROS_FAVOR_PER_MOB_KILL = 2;
     private static final int DEIROS_FAVOR_PER_EXPLOSION = 4;
-    private static final int TEMPO_FAVOR_PER_ENDERMAN_KILL = 2;
-    private static final int TEMPO_FAVOR_PER_DRAGON_KILL = 100;
     private static final int NYTHROS_FAVOR_PER_ADVANCEMENT = 1;
     private static final int PATER_FAVOR_PER_CRAFT = 1;
     private static final int PATER_FAVOR_PER_BLOCK_PLACED = 1;
@@ -138,14 +134,6 @@ public class FavorEvents {
             killer.displayClientMessage(Component.translatable("pa.msg.89717f52e8", DEIROS_FAVOR_PER_GOLEM_KILL), true);
         } else if (event.getEntity() instanceof Monster) {
             FavorManager.addFavor(killer, Deity.DEIROS, DEIROS_FAVOR_PER_MOB_KILL);
-        }
-
-        if (event.getEntity() instanceof EnderMan) {
-            FavorManager.addFavor(killer, Deity.TEMPO, TEMPO_FAVOR_PER_ENDERMAN_KILL);
-            killer.displayClientMessage(Component.translatable("pa.msg.c12ce2f607", TEMPO_FAVOR_PER_ENDERMAN_KILL), true);
-        } else if (event.getEntity() instanceof EnderDragon) {
-            FavorManager.addFavor(killer, Deity.TEMPO, TEMPO_FAVOR_PER_DRAGON_KILL);
-            killer.displayClientMessage(Component.translatable("pa.msg.e0baa33c02", TEMPO_FAVOR_PER_DRAGON_KILL), true);
         }
     }
 

@@ -66,15 +66,8 @@ public enum Faction {
             Biomes.NETHER_WASTES, Biomes.CRIMSON_FOREST, Biomes.WARPED_FOREST,
             Biomes.SOUL_SAND_VALLEY, Biomes.BASALT_DELTAS),
 
-    // Ciclos/tiempo: cherry grove vanilla (floracion efimera) + lagos/arroyos y la meseta final
-    // del Twilight Forest (fin de un ciclo) + cuevas primordiales de Alex's Caves (tiempo
-    // ancestral).
-    TEMPO("Tempo",
-            Biomes.CHERRY_GROVE,
-            key("twilightforest", "lake"),
-            key("twilightforest", "stream"),
-            key("twilightforest", "final_plateau"),
-            key("alexscaves", "primordial_caves")),
+    // Ya no tiene gente ni biomas: queda por los mundos ya empezados.
+    TEMPO("Tthempo"),
 
     // Conocimiento oculto: el hielo, donde nada se borra, y el End.
     NYTHROS("Nythros",

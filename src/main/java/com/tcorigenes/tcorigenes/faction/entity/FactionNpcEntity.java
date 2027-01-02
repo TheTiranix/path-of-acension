@@ -131,7 +131,7 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
     /** El centinela, alrededor de su cofre. */
     private static final int ROUND_RANGE = 12;
     /** Version del equipo: 1 trae escudos y segundas armas. */
-    private static final int GEAR = 2;
+    private static final int GEAR = 3;
 
     /** Nombres al azar (pedido de alejandr0: sin relacion con la faccion, y con dos guiños puntuales adentro). Los de mujer terminan en a. */
     private static final List<String> CAMEOS = List.of("Roberto Carlos", "Marley", "Felipe Pettinato");
@@ -670,7 +670,7 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.entityData.set(NUMBER, tag.getInt("Number"));
-        Kingdom kingdom = Kingdom.byId(tag.getString("Kingdom"));
+        Kingdom kingdom = Kingdom.byId(tag.getString("Kingdom").equals("tempo") ? "pater_1" : tag.getString("Kingdom")); // ese ya no tiene gente
         if (kingdom == null) {
             // guardado de antes de los reinos: solo tenia la faccion y el nombre
             kingdom = Kingdom.of(Faction.byOrdinalSafe(tag.getInt("Faction")));

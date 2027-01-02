@@ -1,19 +1,16 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core.capability.event;
 
-import com.tcorigenes.tcorigenes.weapon.ArmorFormula;
 import com.tcorigenes.tcorigenes.weapon.AutomataMachineArmor;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.SpellElemental;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
+import com.tcorigenes.tcorigenes.playerclass.ClassAttributeManager;
 import com.tcorigenes.tcorigenes.playerclass.PlayerClass;
 import com.tcorigenes.tcorigenes.playerclass.capability.PlayerClassProvider;
 import com.tudominio.elementaldamage.ModDamageTypes;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -27,14 +24,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * El cuerpo a cuerpo del jugador ya recibe esos bonos por el atributo de daño de ataque
  * (RaceAttributeManager / ModEvents), asi que aca se aplican solo al daño que NO es un golpe
  * cuerpo a cuerpo (flechas, hechizos, daño elemental), para no contarlos dos veces.
- * - Demonio: +5% en general; ignora un 7% de la armadura de la victima en TODO ataque.
+ * - Demonio: +5% en general (lo que ignora de la armadura esta en weapon.Defense).
  * - Siervo de la Luna (expuesto a la luna): +10% en general.
  * - Malnacido: maldito -> proyectiles y magia 35% mas debiles; purificado -> +15% en general.
- * - Ritualista sin matrimonio: -10% de daño fisico (las flechas; el melee va por atributo).
+ * - Ritualista sin matrimonio: -10% de daño fisico (las flechas; el melee va por atributo); -20% si es rata, que aparte ya hace 20% menos.
  */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class GeneralDamageRules {
-    private static final float DEMONIO_ARMOR_IGNORE = 0.07F;
 
     private GeneralDamageRules() {
     }
@@ -74,10 +70,6 @@ public final class GeneralDamageRules {
         if (multiplier != 1.0F) {
             event.setAmount(event.getAmount() * multiplier);
         }
-
-        if (race == Race.DEMONIO) {
-            pierceArmor(event);
-        }
     }
 
     /** Lo que suman y restan la raza y la clase a un golpe. moonCounted: el bono de la luna ya vino en el golpe. */
@@ -105,9 +97,10 @@ public final class GeneralDamageRules {
                 && (projectile || magic)) {
             multiplier *= 0.65F;
         }
-        if (cls == PlayerClass.RITUALISTA_ARCANO && !attacker.getPersistentData().getBoolean("matrimonio_consagrado")
-                && projectile && !elemental && !magic) {
-            multiplier *= 0.90F;
+        if (projectile && !elemental && !magic) {
+            float rat = race == Race.RATA ? 0.20F : 0.0F;
+            float ritualist = cls == PlayerClass.RITUALISTA_ARCANO && !attacker.getPersistentData().getBoolean("matrimonio_consagrado") ? ClassAttributeManager.ritualistWeakness(race) : 0.0F;
+            multiplier *= 1.0F - rat - ritualist; // se suman, como en el cuerpo a cuerpo (OriginBonuses)
         }
         return multiplier;
     }
@@ -117,19 +110,5 @@ public final class GeneralDamageRules {
         Race race = caster.getCapability(PlayerRaceProvider.PLAYER_RACE_CAPABILITY).map(info -> info.getRace()).orElse(Race.HUMANO);
         PlayerClass cls = caster.getCapability(PlayerClassProvider.PLAYER_CLASS_CAPABILITY).map(d -> d.getPlayerClass()).orElse(PlayerClass.NINGUNA);
         return multiplier(caster, race, cls, false, true, false, true, true);
-    }
-
-    /** Demonio: sube el golpe lo justo para que un 7% de la armadura de la victima no cuente. */
-    public static void pierceArmor(LivingHurtEvent event) {
-        LivingEntity target = event.getEntity();
-        float armor = (float) target.getArmorValue();
-        if (armor > 0.0F && !event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) {
-            float toughness = (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-            float damage = event.getAmount();
-            float normal = damage * ArmorFormula.taken(armor);
-            if (normal > 0.0F) {
-                event.setAmount(damage * ArmorFormula.pierced(damage, armor, armor * (1.0F - DEMONIO_ARMOR_IGNORE), toughness) / normal);
-            }
-        }
     }
 }

@@ -73,7 +73,7 @@ public final class SkillTreeManager {
 
     private static final Fixed[] ALL_RACE_BONUSES;
     private static final Fixed PACT_BLOOD = new Fixed("pacto_sangre", SkillTreeManager::lifeSteal, Operation.ADDITION, 0.15);
-    private static final Fixed PACT_STEEL = new Fixed("pacto_acero", () -> ModAttributes.CRIT_CHANCE.get(), Operation.ADDITION, 0.10);
+    private static final Fixed PACT_STEEL = new Fixed("pacto_acero", () -> ModAttributes.CRIT_DAMAGE.get(), Operation.ADDITION, 0.20);
 
     static {
         Race[] races = Race.values();

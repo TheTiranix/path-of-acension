@@ -229,12 +229,11 @@ public final class HudOverrides {
             // todas las barras y el rombo van en el mismo evento: el rombo se dibuja ultimo y tapa los extremos de los marcos
             g.drawManaged(() -> drawBars(g, player, width, height, riding));
             g.drawManaged(() -> drawLabels(g));
-            gui.leftHeight = ROW1 + 8; // lo que se apila encima (proteccion) va sobre la fila alta
+            // arriba de la fila alta, y aca y no en la capa de la armadura: otro mod (Tridot) la cancela y los numeros desaparecian
+            g.drawManaged(() -> drawArmor(g, player, width / 2 - CENTER_GAP - FRAME_W, height - ROW1 - 8));
+            gui.leftHeight = ROW1 + 18;
         } else if (id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id())) {
-            event.setCanceled(true);
-            int top = height - gui.leftHeight;
-            g.drawManaged(() -> drawArmor(g, player, width / 2 - CENTER_GAP - FRAME_W, top));
-            gui.leftHeight += 10;
+            event.setCanceled(true); // ya esta dibujada
         } else if (id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())) {
             event.setCanceled(true); // ya la dibujo drawBars
             if (TanCompat.isLoaded()) {
@@ -416,6 +415,11 @@ public final class HudOverrides {
     }
 
     // ------------------------------------------------------------------ proteccion
+    /** El escudito de la proteccion o el de la dureza, para usarlo tambien en las listas de armaduras. */
+    public static void defenseIcon(GuiGraphics g, int x, int y, boolean toughness) {
+        g.blit(ICONS, x, y, toughness ? 10 : 0, 0, 9, 9, 32, 16);
+    }
+
     private static void drawArmor(GuiGraphics g, LocalPlayer player, int x, int y) {
         double armorValue = player.getArmorValue();
         double toughnessValue = player.getAttributeValue(Attributes.ARMOR_TOUGHNESS);

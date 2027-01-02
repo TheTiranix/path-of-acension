@@ -33,8 +33,8 @@ public final class LightArmorSets {
     /** Espacios de nombres de armaduras que no son de aventura / magia (trajes de proteccion, buceo, etc.). */
     private static final Set<String> EXCLUDED_NAMESPACES = Set.of("create", "mekanism", "mekanismtools");
 
-    /** Un set: nombre legible, sus piezas (null si el set no tiene esa pieza) y la proteccion total. */
-    public record ArmorSet(String name, ItemStack[] pieces, float total) {
+    /** Un set: nombre legible, sus piezas (null si el set no tiene esa pieza) y la proteccion y la dureza totales. */
+    public record ArmorSet(String name, ItemStack[] pieces, float total, float toughness) {
     }
 
     private static List<ArmorSet> cache, complete;
@@ -136,18 +136,19 @@ public final class LightArmorSets {
         for (var entry : sets.entrySet()) {
             ItemStack[] pieces = entry.getValue();
             int count = 0;
-            float total = 0.0F;
+            float total = 0.0F, toughness = 0.0F;
             for (int i = 0; i < 4; i++) {
                 if (pieces[i] != null) {
                     count++;
                     try {
                         total += ItemStatRanking.sumModifiers(pieces[i], SLOTS[i], Attributes.ARMOR);
+                        toughness += ItemStatRanking.sumModifiers(pieces[i], SLOTS[i], Attributes.ARMOR_TOUGHNESS);
                     } catch (Exception ignored) {
                     }
                 }
             }
             if (count >= (light ? 2 : 4) && total > 0.0F) {
-                result.add(new ArmorSet(prettify(entry.getKey()), pieces, total));
+                result.add(new ArmorSet(prettify(entry.getKey()), pieces, total, toughness));
             }
         }
         result.sort(Comparator.comparingDouble(ArmorSet::total));

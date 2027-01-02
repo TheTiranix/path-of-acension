@@ -169,13 +169,12 @@ public final class SkillTree {
         Supplier<Attribute> tough = () -> Attributes.ARMOR_TOUGHNESS;
         Supplier<Attribute> knock = () -> Attributes.KNOCKBACK_RESISTANCE;
         Supplier<Attribute> speed = () -> Attributes.MOVEMENT_SPEED;
-        Supplier<Attribute> crit = () -> ModAttributes.CRIT_CHANCE.get();
         Supplier<Attribute> critDmg = () -> ModAttributes.CRIT_DAMAGE.get();
         Supplier<Attribute> bow = () -> ModAttributes.BOW_DAMAGE_MULT.get();
 
         branch(PlayerClass.BERSERKER, "berserker",
                 perk("Sed de Sangre", () -> Items.IRON_AXE, dmg, PCT, 0.02),
-                new Stat[]{stat(dmg, PCT, 0.01), stat(atkSpeed, PCT, 0.01), stat(crit, ADD, 0.01)},
+                new Stat[]{stat(dmg, PCT, 0.01), stat(atkSpeed, PCT, 0.01), stat(critDmg, ADD, 0.02)},
                 new Named[]{
                         n("Filo Sediento", () -> Items.IRON_SWORD), n("Golpes Veloces", () -> Items.SUGAR),
                         n("Golpe Certero", () -> Items.BLAZE_POWDER), n("Furia Creciente", () -> Items.GOLDEN_AXE),
@@ -211,7 +210,7 @@ public final class SkillTree {
 
         branch(PlayerClass.ARQUERO, "arquero",
                 perk("Paso Ligero", () -> Items.FEATHER, speed, PCT, 0.02),
-                new Stat[]{stat(atkSpeed, PCT, 0.01), stat(crit, ADD, 0.01), stat(bow, ADD, 0.02)},
+                new Stat[]{stat(atkSpeed, PCT, 0.01), stat(critDmg, ADD, 0.02), stat(bow, ADD, 0.02)},
                 new Named[]{
                         n("Pulso Firme", () -> Items.BOW), n("Punteria", () -> Items.SPECTRAL_ARROW),
                         n("Tiro Potente", () -> Items.ARROW), n("Cuerda Tensa", () -> Items.STRING),
@@ -247,7 +246,7 @@ public final class SkillTree {
 
         branch(PlayerClass.RITUALISTA_ARCANO, "ritualista",
                 perk("Pacto de Vida", () -> Items.REDSTONE, hp, PCT, 0.03),
-                new Stat[]{stat(dmg, PCT, 0.01), stat(crit, ADD, 0.01), stat(critDmg, ADD, 0.02)},
+                new Stat[]{stat(dmg, PCT, 0.01), stat(atkSpeed, PCT, 0.01), stat(critDmg, ADD, 0.02)},
                 new Named[]{
                         n("Poder Prohibido", () -> Items.BLAZE_POWDER), n("Mirada Arcana", () -> Items.ENDER_EYE),
                         n("Ritual Oscuro", () -> Items.WITHER_ROSE), n("Sigilo Ritual", () -> Items.AMETHYST_SHARD),

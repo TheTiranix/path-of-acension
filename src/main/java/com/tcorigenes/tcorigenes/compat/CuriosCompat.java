@@ -2,13 +2,17 @@
 package com.tcorigenes.tcorigenes.compat;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotContext;
 
 /** Unico lugar que toca la API de Curios (asi el resto del mod no la carga si no esta). */
 public final class CuriosCompat {
@@ -23,6 +27,21 @@ public final class CuriosCompat {
                     into.add(handler.getEquippedCurios().getStackInSlot(i));
                 }
             });
+        }
+    }
+
+    /** Los modificadores de un atributo que trae cada cosa puesta. */
+    public static void modifiers(LivingEntity entity, Attribute attribute, BiConsumer<ItemStack, AttributeModifier> into) {
+        if (ModList.get().isLoaded("curios")) {
+            CuriosApi.getCuriosInventory(entity).ifPresent(handler -> handler.getCurios().forEach((id, stacks) -> {
+                for (int i = 0; i < stacks.getStacks().getSlots(); i++) {
+                    ItemStack stack = stacks.getStacks().getStackInSlot(i);
+                    if (!stack.isEmpty()) {
+                        SlotContext slot = new SlotContext(id, entity, i, false, true);
+                        CuriosApi.getAttributeModifiers(slot, CuriosApi.getSlotUuid(slot), stack).get(attribute).forEach(its -> into.accept(stack, its));
+                    }
+                }
+            }));
         }
     }
 

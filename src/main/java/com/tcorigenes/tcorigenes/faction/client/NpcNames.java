@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.faction.client;
 
 import com.tcorigenes.tcorigenes.faction.Kingdom;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
+import com.tcorigenes.tcorigenes.faction.social.Dialogue;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
@@ -33,13 +34,13 @@ public final class NpcNames {
     }
 
     public static Component plain(FactionNpcEntity npc) {
-        return KNOWN.contains(npc.getId()) ? npc.getName() : Component.translatable("pa.nombre.numero", npc.getNumber());
+        return KNOWN.contains(npc.getId()) ? npc.getName() : Component.translatable("pa.nombre.numero", Dialogue.trade(npc), npc.getNumber());
     }
 
     public static Component of(FactionNpcEntity npc) {
         Kingdom kingdom = npc.getKingdom();
         int color = kingdom.faction == null ? HERETIC : kingdom.isRebel() ? REBEL : CREATOR;
-        MutableComponent name = Component.empty().append(plain(npc)).append(" (").append(kingdom.faction == null ? Component.translatable("pa.nombre.sin_dios") : Component.literal(kingdom.faction.getDisplayName())).append(")");
+        MutableComponent name = Component.empty().append(plain(npc)).append(" (").append(kingdom.faction == null ? Component.translatable("pa.nombre.sin_dios") : Component.translatable("pa.nombre.reino", kingdom.getDisplayName(), kingdom.faction.getDisplayName())).append(")");
         return name.withStyle(style -> style.withColor(color));
     }
 

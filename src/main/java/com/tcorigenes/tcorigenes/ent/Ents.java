@@ -8,10 +8,15 @@ import net.minecraft.tags.BiomeTags;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.level.ChunkPos;
@@ -31,11 +36,16 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 /** En que arboles hay un ent dormido, y que los despierta. */
 @EventBusSubscriber(modid = "tcorigenes")
 public final class Ents {
-    /** Uno de cada 25 arboles medianos: se mira uno de cada tres pedazos de mapa nuevos, y ahi son tres de cada 25. */
-    private static final int CHUNKS = 3;
-    private static final float TREES = CHUNKS / 25.0F;
-    private static final int PER_SECOND = 12, WAITING = 400;
+    /** Uno de cada tantos abedules y manglares, sin importar el bioma. Lo decide su lugar y no el azar: asi vale tambien para los mapas ya hechos, y el mismo arbol da siempre lo mismo. */
+    private static final int ONE_IN = 15;
+    private static final int PER_SECOND = 30, WAITING = 1500;
     private static final Deque<ChunkPos> NEW = new ArrayDeque<>();
+
+    /** El tronco que esta hachando cada jugador, y desde cuando. */
+    private record Chop(BlockPos pos, long since) {
+    }
+
+    private static final Map<UUID, Chop> CHOPPING = new HashMap<>();
 
     private Ents() {
     }
@@ -44,7 +54,7 @@ public final class Ents {
 
     @SubscribeEvent
     public static void onChunk(ChunkEvent.Load event) {
-        if (event.isNewChunk() && event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && level.random.nextInt(CHUNKS) == 0) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             synchronized (NEW) {
                 NEW.add(event.getChunk().getPos());
             }
@@ -76,23 +86,30 @@ public final class Ents {
         }
     }
 
-    /** Solo en bosques y taigas. */
-    private static boolean isHome(ServerLevel level, BlockPos pos) {
-        var biome = level.getBiome(pos);
-        return biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA);
+    private static boolean isHome(BlockState log) {
+        return log.is(BlockTags.BIRCH_LOGS) || log.is(BlockTags.MANGROVE_LOGS);
+    }
+
+    private static boolean isChosen(ServerLevel level, BlockPos foot) {
+        return Math.floorMod(Mth.murmurHash3Mixer(Long.hashCode(foot.asLong() ^ level.getSeed())), ONE_IN) == 0;
+    }
+
+    private static boolean isGround(BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUDDY_MANGROVE_ROOTS);
     }
 
     private static void settle(ServerLevel level, ChunkPos chunk) {
         for (int column = 0; column < 256; column++) {
             BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, chunk.getBlockAt(column & 15, 0, column >> 4)).below();
-            if (!level.getBlockState(at).is(BlockTags.LOGS)) {
+            if (!isHome(level.getBlockState(at))) {
                 continue;
             }
             while (level.getBlockState(at).is(BlockTags.LOGS)) {
                 at = at.below();
             }
-            if (level.getBlockState(at).is(BlockTags.DIRT) && level.random.nextFloat() < TREES && isHome(level, at)) {
-                sleep(level, at.above());
+            BlockPos foot = at.above();
+            if (isGround(level.getBlockState(at)) && isChosen(level, foot) && level.getEntitiesOfClass(EntEntity.class, new AABB(foot).inflate(1.0)).isEmpty()) {
+                sleep(level, foot);
             }
         }
     }
@@ -137,6 +154,35 @@ public final class Ents {
         }
     }
 
+    /** Apenas le aparece la primera grieta: no hace falta terminar de romperlo. */
+    @SubscribeEvent
+    public static void onHit(PlayerInteractEvent.LeftClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && isHome(player.level().getBlockState(event.getPos()))) {
+            CHOPPING.put(player.getUUID(), new Chop(event.getPos().immutable(), player.level().getGameTime()));
+        } else {
+            CHOPPING.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChop(TickEvent.PlayerTickEvent event) {
+        if (CHOPPING.isEmpty() || event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        Chop chop = CHOPPING.get(player.getUUID());
+        if (chop == null) {
+            return;
+        }
+        BlockState log = player.level().getBlockState(chop.pos);
+        if (log.getDestroyProgress(player, player.level(), chop.pos) * (player.level().getGameTime() - chop.since + 1) >= 0.1F) {
+            CHOPPING.remove(player.getUUID());
+            wake(player.serverLevel(), chop.pos, log, player);
+        }
+    }
+
     /** Descortezarlo tambien lo despierta. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onStrip(PlayerInteractEvent.RightClickBlock event) {
@@ -150,7 +196,7 @@ public final class Ents {
         if (!state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES)) {
             return false;
         }
-        for (EntEntity ent : level.getEntitiesOfClass(EntEntity.class, new AABB(pos).inflate(4.0, 12.0, 4.0), EntEntity::isAsleep)) {
+        for (EntEntity ent : level.getEntitiesOfClass(EntEntity.class, new AABB(pos).inflate(7.0, 16.0, 7.0), EntEntity::isAsleep)) {
             List<BlockPos> tree = EntEntity.treeAt(level, ent.blockPosition());
             if (tree != null && tree.contains(pos)) {
                 ent.wake(culprit);
@@ -165,5 +211,6 @@ public final class Ents {
         synchronized (NEW) {
             NEW.clear();
         }
+        CHOPPING.clear();
     }
 }

@@ -155,7 +155,7 @@ public final class OriginInfo {
                 l.add(minus(Tr.s("-35% de probabilidad de acertar los golpes.")));
                 l.add(minus(Tr.s("-35% de daño con proyectiles y con magia.")));
                 l.add(minus(Tr.s("Las facciones lo odian y su favor nunca supera 0.")));
-                l.add(note(Tr.s("El Anillo de Purificación rompe la maldición: sin penalizaciones, +15% de daño, críticos mucho más fiables y Regeneración II permanente.")));
+                l.add(note(Tr.s("El Anillo de Purificación rompe la maldición: sin penalizaciones, +15% de daño y Regeneración II permanente.")));
             }
             case STONE_GIANT -> {
                 l.add(plus(Tr.s("+20% de vida.")));
@@ -219,12 +219,11 @@ public final class OriginInfo {
             }
             case BERSERKER -> {
                 l.add(plus(Tr.s("+25% de daño cuerpo a cuerpo.")));
-                l.add(plus(Tr.s("+15% de daño crítico y 10% menos de probabilidad de no hacer crítico.")));
+                l.add(plus(Tr.s("+15% de daño crítico.")));
                 l.add(note(Tr.s("Habilidad (G): Furia. Durante 20 s pierdes 3% de tu vida máxima cada segundo (5 veces) a cambio de +50% de daño y +20% de daño crítico. Recarga: 3 min.")));
             }
             case GUERRERO_ANIMA -> {
                 l.add(plus(Tr.s("+10% de velocidad de ataque, +10% de daño y +10% de vida.")));
-                l.add(plus(Tr.s("10% menos de probabilidad de no hacer crítico.")));
                 l.add(plus(Tr.s("Su espada ánima evoluciona con él.")));
                 l.add(minus(Tr.s("Solo puede usar su espada ánima: ningún otro arma, arco ni ballesta.")));
                 l.add(note(Tr.s("Habilidad (G): Espíritu Ánima. Golpe de energía a los enemigos cercanos y +Velocidad II durante 15 s. Recarga: 4 min.")));
@@ -236,7 +235,7 @@ public final class OriginInfo {
             }
             case ARQUERO -> {
                 l.add(plus(Tr.s("+100% de daño con arco y ballesta.")));
-                l.add(plus(Tr.s("+50% de probabilidad y de daño crítico, solo con proyectiles.")));
+                l.add(plus(Tr.s("+50% de daño crítico, solo con proyectiles.")));
                 l.add(plus(Tr.s("+10% de velocidad de movimiento.")));
                 l.add(plus(Tr.s("Pulso firme: la prueba de habilidad al robar le resulta más fácil.")));
                 l.add(plus(Tr.s("+20 de sigilo: lo ven desde 20% menos lejos y a veces la alarma ni se entera.")));

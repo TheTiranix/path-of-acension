@@ -1,16 +1,22 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import com.tcorigenes.tcorigenes.faction.entity.FactionNpcEntity;
 import com.tudominio.elementaldamage.ElementalDamageSource;
 import com.tudominio.elementaldamage.ModDamageTypes;
 import com.tudominio.elementaldamage.PendingElementalHits;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySelector;
@@ -29,13 +35,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
- * El efecto del daño elemental de aire: un corte que sale de la punta del arma, va derecho a donde apunta el que pego, atraviesa a todos los que encuentra y
- * lo frenan los bloques. Hace 2 de daño por cada 10 de daño de aire (nunca menos de 1) y no empuja a nadie.
+ * La rafaga de viento, el efecto del daño elemental de aire: un corte que sale de la punta del arma, va derecho (sin caida) a donde apunta el que pego, atraviesa a todos los que encuentra y
+ * lo frenan los bloques. Sale con cada golpe de un arma que haga daño de aire, aunque no toque a nadie. Hace 2 de daño por cada 10 de daño de aire (nunca menos de 1) y no empuja a nadie.
  */
 public class AirSlashEntity extends Projectile {
     private static final float SHARE = 0.2F, LEAST = 1.0F;
     private static final double SPEED = 1.15;
-    private static final int LIFE = 18;
+    private static final int LIFE = 24;
     /** Mas lejos que esto el golpe fue de un proyectil: el corte sigue de largo desde el que lo recibio. */
     private static final double MELEE = 7.0;
     private static final double AIM = 40.0;
@@ -50,21 +56,51 @@ public class AirSlashEntity extends Projectile {
         super(type, level);
     }
 
+    /** Lo que tarda el arma en llegar adelante desde que empieza el golpe, y cuanto despues el daño de ese mismo golpe ya no hace otro corte. */
+    private static final int UPSWING = 4, SAME_BLOW = 20;
+    private static final Map<UUID, Long> SWINGS = new HashMap<>();
+
+    /** Cuanto hace del ultimo que salio con un golpe; si el reloj fue para atras, es otro mundo. */
+    private static long since(Player player) {
+        long since = player.level().getGameTime() - SWINGS.getOrDefault(player.getUUID(), -1000L);
+        return since < 0 ? 1000L : since;
+    }
+
+    /** Un jugador dio un golpe con el arma cargada, le pegue a alguien o no. */
+    public static void swing(ServerPlayer player) {
+        float air = WeaponElemental.airDamage(player);
+        if (air > 0.0F && player.isAlive() && !player.isSpectator() && since(player) > UPSWING) {
+            SWINGS.put(player.getUUID(), player.level().getGameTime());
+            player.server.tell(new TickTask(player.server.getTickCount() + UPSWING, () -> {
+                if (player.isAlive()) {
+                    throwFrom(player, null, player.getLookAngle(), Math.max(LEAST, air * SHARE));
+                }
+            }));
+        }
+    }
+
     /** Un golpe de aire de attacker a target. Los que caen en el mismo tick (un barrido) hacen un solo corte, el del golpe mas fuerte. */
     public static void slash(LivingEntity attacker, LivingEntity target, float airDamage) {
         Level level = attacker.level();
+        if (attacker instanceof ServerPlayer player && player.distanceTo(target) < MELEE && since(player) < SAME_BLOW) {
+            return; // ya salio con el golpe
+        }
         float damage = Math.max(LEAST, airDamage * SHARE);
         List<AirSlashEntity> same = level.getEntitiesOfClass(AirSlashEntity.class, attacker.getBoundingBox().inflate(4.0), s -> s.getOwner() == attacker && s.tickCount == 0);
         if (!same.isEmpty()) {
             same.get(0).damage = Math.max(same.get(0).damage, damage);
             return;
         }
+        throwFrom(attacker, target, attacker instanceof Player ? attacker.getLookAngle() : target.getBoundingBox().getCenter().subtract(attacker.getEyePosition()).normalize(), damage);
+    }
+
+    private static void throwFrom(LivingEntity attacker, @Nullable LivingEntity target, Vec3 look, float damage) {
+        Level level = attacker.level();
         Vec3 eye = attacker.getEyePosition();
-        Vec3 look = attacker instanceof Player ? attacker.getLookAngle() : target.getBoundingBox().getCenter().subtract(eye).normalize();
         Vec3 aim = level.clip(new ClipContext(eye, eye.add(look.scale(AIM)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, attacker)).getLocation();
         Vec3 from;
         Vec3 way;
-        if (attacker.distanceTo(target) < MELEE) {
+        if (target == null || attacker.distanceTo(target) < MELEE) {
             Vec3 side = look.cross(new Vec3(0.0, 1.0, 0.0));
             from = eye.add(side.scale(0.3)).add(look.scale(1.1)).add(0.0, -0.3, 0.0);
             way = aim.distanceToSqr(eye) > 9.0 ? aim.subtract(from) : look; // apuntando a algo pegado, torcia para el costado

@@ -11,7 +11,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -45,6 +48,18 @@ public class AlarmDetectorItem extends Item {
             scan(thief, (ServerLevel) level, stack, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+
+    /** Antes que el bloque: con el detector en la mano un cofre se revisa, no se abre. */
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        if (context.getPlayer() == null || !(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof Container)) {
+            return InteractionResult.PASS;
+        }
+        if (context.getPlayer() instanceof ServerPlayer thief && !thief.getCooldowns().isOnCooldown(this)) {
+            scan(thief, thief.serverLevel(), stack, context.getHand());
+        }
+        return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
     }
 
     private static void scan(ServerPlayer player, ServerLevel level, ItemStack stack, InteractionHand hand) {
