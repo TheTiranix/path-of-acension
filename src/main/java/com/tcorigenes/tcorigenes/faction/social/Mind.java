@@ -73,7 +73,13 @@ public final class Mind {
         int giftToday;
         /** Le dijo como se llama. */
         boolean named;
+        /** Le dijo su nombre arcano (ArcaneNames), y que dia le pregunto por ultima vez. */
+        boolean arcane;
+        long arcaneDay = -1;
     }
+
+    /** El vinculo va de -100 a esto. */
+    private static final int MOST = 1000;
 
     /** Ese jugador ya sabe su nombre. */
     boolean hasTold(Player player) {
@@ -128,7 +134,7 @@ public final class Mind {
 
     void addBond(Player player, int amount) {
         Memory memory = of(player.getUUID());
-        memory.bond = Mth.clamp(memory.bond + amount, -100, 100);
+        memory.bond = Mth.clamp(memory.bond + amount, -100, MOST);
         if (memory.bond >= 0 && memory.told && memory.crime != Crime.MURDER) {
             memory.crime = null; // perdonado
         }
@@ -313,7 +319,7 @@ public final class Mind {
         memory.crime = memory.crime == null || crime.compareTo(memory.crime) > 0 ? crime : memory.crime;
         memory.when = now();
         memory.told = false;
-        memory.bond = Mth.clamp(memory.bond + crime.bond, -100, 100);
+        memory.bond = Mth.clamp(memory.bond + crime.bond, -100, MOST);
         Reputation.learned(player, npc, crime, memory.when);
         surprised = now();
         culprit = player.getUUID();
@@ -328,7 +334,7 @@ public final class Mind {
             memory.crime = memory.crime == null || crime.compareTo(memory.crime) > 0 ? crime : memory.crime;
             memory.when = when;
             memory.told = true;
-            memory.bond = Mth.clamp(memory.bond + crime.bond / 2, -100, 100);
+            memory.bond = Mth.clamp(memory.bond + crime.bond / 2, -100, MOST);
             if (npc.level().getPlayerByUUID(player) instanceof ServerPlayer culprit) {
                 Reputation.learned(culprit, npc, crime, when);
             }
@@ -568,6 +574,8 @@ public final class Mind {
             tag.putInt("Favor", m.favor);
             tag.putLong("FavorDay", m.favorDay);
             tag.putBoolean("Named", m.named);
+            tag.putBoolean("Arcane", m.arcane);
+            tag.putLong("ArcaneDay", m.arcaneDay);
             tag.putLong("FavorDone", m.favorDone);
             tag.putInt("Favors", m.favors);
             tag.putLong("TreatDay", m.treatDay);
@@ -617,6 +625,8 @@ public final class Mind {
                 m.favor = tag.getInt("Favor");
                 m.favorDay = tag.getLong("FavorDay");
                 m.named = tag.getBoolean("Named");
+                m.arcane = tag.getBoolean("Arcane");
+                m.arcaneDay = tag.contains("ArcaneDay") ? tag.getLong("ArcaneDay") : -1;
                 m.favorDone = tag.getLong("FavorDone");
                 m.favors = tag.getInt("Favors");
                 m.treatDay = tag.getLong("TreatDay");

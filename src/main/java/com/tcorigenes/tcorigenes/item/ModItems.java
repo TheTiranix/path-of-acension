@@ -66,6 +66,7 @@ public class ModItems {
     /** Las monedas, de la que menos vale a la que mas (ver Arcan). */
     public static final List<RegistryObject<Item>> ARCANS = Arcan.METALS.stream().map(metal -> ITEMS.register("arcan_" + metal, () -> new Item(new Item.Properties().rarity(metal.equals("cosmisium") ? Rarity.EPIC : metal.equals("diamond") ? Rarity.RARE : Rarity.COMMON)))).toList();
     /** Dice si un cofre privado o un soporte de armadura tiene alarma. */
+    public static final RegistryObject<Item> COMPENDIUM = ITEMS.register("compendium", CompendiumItem::new);
     public static final RegistryObject<Item> ALARM_DETECTOR = ITEMS.register("alarm_detector", AlarmDetectorItem::new);
     public static final RegistryObject<Item> CIGAR = ITEMS.register("cigar", () -> new SmokableItem(new Item.Properties().stacksTo(16), false));
     public static final RegistryObject<Item> PIPE = ITEMS.register("pipe", () -> new SmokableItem(new Item.Properties().durability(64), true));

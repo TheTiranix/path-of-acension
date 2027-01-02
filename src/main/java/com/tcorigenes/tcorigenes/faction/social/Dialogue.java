@@ -259,6 +259,9 @@ public final class Dialogue {
                         free || Arcan.purse(player) >= CURE_PRICE, this::heal));
             }
             add(Kind.JOKE, "broma", this::jokes);
+            if (memory.bond >= ArcaneNames.ASKS && FavorManager.getFavorRace(player) == Race.SIERVO_DE_LA_LUNA) {
+                add(Kind.ASK, "arcano", this::arcane);
+            }
         }
         ItemStack held = player.getMainHandItem();
         if (!held.isEmpty()) {
@@ -565,6 +568,30 @@ public final class Dialogue {
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1));
         player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.9F, 1.1F);
         root(line("curado"));
+    }
+
+    /** Solo si confia lo suficiente, y aun asi lo piensa: una vez por dia, con mas suerte cuanto mas lo quiere. */
+    private void arcane() {
+        if (!memory.arcane) {
+            if (memory.arcaneDay == day()) {
+                root(line("arcano_manana"));
+                return;
+            }
+            memory.arcaneDay = day();
+            int over = memory.bond - ArcaneNames.trust(npc);
+            if (over < 0) {
+                root(line("arcano_no"));
+                return;
+            }
+            if (npc.getRandom().nextFloat() > 0.3F + over / 600.0F) {
+                root(line("arcano_duda"));
+                return;
+            }
+            memory.arcane = true;
+        }
+        ArcaneNames.hear(player, npc);
+        root(line("arcano_si", Component.literal(ArcaneNames.of(npc)).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)));
+        player.displayClientMessage(Component.translatable("pa.compendio.recordar").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     private void trade() {

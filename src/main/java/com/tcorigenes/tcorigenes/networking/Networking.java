@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.networking;
 
+import com.tcorigenes.tcorigenes.networking.packet.CompendiumPacket;
 import com.tcorigenes.tcorigenes.networking.packet.NeonStrikePacket;
 import com.tcorigenes.tcorigenes.networking.packet.NeonPointPacket;
 import com.tcorigenes.tcorigenes.networking.packet.MadnessPacket;
@@ -154,6 +155,7 @@ public class Networking {
         toClient(MadnessPacket.class, MadnessPacket::toBytes, MadnessPacket::new, MadnessPacket::handle);
         toClient(NeonPointPacket.class, NeonPointPacket::toBytes, NeonPointPacket::new, NeonPointPacket::handle);
         toServer(NeonStrikePacket.class, NeonStrikePacket::toBytes, NeonStrikePacket::new, NeonStrikePacket::handle);
+        toClient(CompendiumPacket.class, CompendiumPacket::toBytes, CompendiumPacket::new, CompendiumPacket::handle);
         toServer(SwingPacket.class, SwingPacket::toBytes, SwingPacket::new, SwingPacket::handle);
     }
 

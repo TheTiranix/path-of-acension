@@ -99,7 +99,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class FactionNpcEntity extends PathfinderMob implements Merchant {
     /** En que pasa el rato (ver PastimeGoal). */
-    public enum Pastime { NONE, PRAY, WARM, READ }
+    public enum Pastime { NONE, PRAY, WARM, READ, HORROR }
 
     private static final EntityDataAccessor<Integer> KINGDOM =
             SynchedEntityData.defineId(FactionNpcEntity.class, EntityDataSerializers.INT);
@@ -490,7 +490,7 @@ public class FactionNpcEntity extends PathfinderMob implements Merchant {
         return Pastime.values()[Math.floorMod(this.entityData.get(PASTIME), Pastime.values().length)];
     }
 
-    void pass(Pastime pastime) {
+    public void pass(Pastime pastime) {
         this.entityData.set(PASTIME, pastime.ordinal());
     }
 

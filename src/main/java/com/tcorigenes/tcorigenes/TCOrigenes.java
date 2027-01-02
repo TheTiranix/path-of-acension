@@ -247,6 +247,7 @@ public class TCOrigenes {
             event.accept(ModBlocks.COSMISIUM_ORE_ITEM);
             event.accept(ModItems.COSMISIUM_SHARD);
             event.accept(ModItems.COSMISIUM);
+            event.accept(ModItems.COMPENDIUM);
             event.accept(ModItems.ALARM_DETECTOR);
             event.accept(ModBlocks.RESEARCH_TABLE_ITEM);
             event.accept(ModItems.RAW_BLACK_STEEL);

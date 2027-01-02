@@ -222,8 +222,8 @@ public class TalkScreen extends Screen {
         g.fill(x, top + 25, end, top + 26, dark(accent, 0.6F));
 
         int bx = end - 62;
-        bar(g, bx, top + 7, "pa.habla.vinculo", talk.bond(), 0xFFC23447, talk.friendAt());
-        bar(g, bx, top + 16, "pa.habla.fama", talk.reputation(), 0xFFC79A3B, 0);
+        bar(g, bx, top + 7, "pa.habla.vinculo", talk.bond(), 0xFFC23447, talk.friendAt(), 1000);
+        bar(g, bx, top + 16, "pa.habla.fama", talk.reputation(), 0xFFC79A3B, 0, 100);
 
         // el estado, chico, al pie del retrato
         int foot = top + H - 26;
@@ -260,17 +260,18 @@ public class TalkScreen extends Screen {
     }
 
     /** De -100 a 100 con el cero en el medio; mark señala desde donde acepta acompañar. */
-    private void bar(GuiGraphics g, int x, int y, String key, int value, int color, int mark) {
+    private void bar(GuiGraphics g, int x, int y, String key, int value, int color, int mark, int most) {
         Component name = Component.translatable(key, value);
         small(g, name, x - 4 - Math.round(font.width(name) * 0.75F), y, DIM);
         int bw = 60;
         g.fill(x - 1, y, x + bw + 1, y + 6, 0xFF3A2420);
-        int zero = x + bw / 2;
-        int end = zero + value * bw / 200;
+        int zero = most > 100 ? x + bw / 6 : x + bw / 2; // el vinculo sube mucho mas de lo que baja
+        int end = value < 0 ? zero + value * (zero - x) / 100 : zero + value * (x + bw - zero) / most;
         g.fill(Math.min(zero, end), y + 1, Math.max(zero, end), y + 5, value < 0 ? 0xFF6B6B78 : color);
         g.fill(zero, y, zero + 1, y + 6, 0xFF8C7A6E);
         if (mark > 0) {
-            g.fill(zero + mark * bw / 200, y, zero + mark * bw / 200 + 1, y + 6, GOLD);
+            int at = zero + mark * (x + bw - zero) / most;
+            g.fill(at, y, at + 1, y + 6, GOLD);
         }
     }
 

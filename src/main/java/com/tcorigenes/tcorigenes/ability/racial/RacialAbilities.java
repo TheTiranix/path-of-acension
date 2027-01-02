@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.ability.racial;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraft.stats.Stats;
+import com.tcorigenes.tcorigenes.faction.social.ArcaneNames;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.compat.MobScaling;
@@ -110,7 +114,7 @@ public final class RacialAbilities {
     private static final double SLAM_RADIUS = 6.0;
     private static final int SLOW_TICKS = 20 * 3;
     private static final double GIANT_REACH = 4.5;
-    private static final String SERVANT_KEY = "tc_servant_owner";
+    private static final String SERVANT_KEY = "tc_servant_owner", MARK_KEY = "tc_servant_mark", MARK_DEATHS = "tc_servant_mark_deaths";
     private static final UUID SERVANT_WEAKNESS = UUID.fromString("5b1f1c30-0a52-4b1e-9d2a-7e1a00000093");
     private static final String HELD_KEY = "tc_giant_block";
 
@@ -330,7 +334,7 @@ public final class RacialAbilities {
     }
 
     private static int servantLimit(Player player) {
-        return 1 + level(player) / 10;
+        return 2 + level(player) / 10;
     }
 
     private static boolean corrupt(ServerPlayer player) {
@@ -362,7 +366,11 @@ public final class RacialAbilities {
             say(player, "limit", servantLimit(player));
             return false;
         }
+        if (!(mob instanceof FactionNpcEntity npc && ArcaneNames.isWritten(player, npc.getUUID()))) { // sin su nombre arcano solo lo puede marcar
+            return mark(player, mob);
+        }
         mob.setNoAi(true);
+        horror(mob, true);
         GRABS.put(player.getUUID(), new Grab(mob.getUUID()));
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.PLAYERS, 0.6F, 1.5F);
         return true;
@@ -372,7 +380,99 @@ public final class RacialAbilities {
         GRABS.remove(player.getUUID());
         if (mob != null) {
             mob.setNoAi(false);
+            horror(mob, false);
         }
+    }
+
+    // la marca: el que la lleva, si el que se la puso le da el ultimo golpe, no muere. Se va si el que la puso muere.
+
+    private static boolean mark(ServerPlayer player, Mob mob) {
+        CompoundTag data = mob.getPersistentData();
+        if (isMarkedBy(mob, player)) {
+            say(player, "marked_already");
+            return false;
+        }
+        data.putString(MARK_KEY, player.getUUID().toString());
+        data.putInt(MARK_DEATHS, deaths(player));
+        player.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY(0.6), mob.getZ(), 24, 0.4, 0.6, 0.4, 0.05);
+        player.level().playSound(null, mob.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.2F, 0.6F);
+        say(player, "marked", mob.getName());
+        return true;
+    }
+
+    private static int deaths(ServerPlayer player) {
+        return player.getStats().getValue(Stats.CUSTOM.get(Stats.DEATHS));
+    }
+
+    private static boolean isMarkedBy(Mob mob, ServerPlayer player) {
+        CompoundTag data = mob.getPersistentData();
+        return data.getString(MARK_KEY).equals(player.getUUID().toString()) && data.getInt(MARK_DEATHS) == deaths(player);
+    }
+
+    /** El ultimo golpe a uno marcado, dado por el que lo marco. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onMarkedDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !(event.getSource().getEntity() instanceof ServerPlayer player) || !isMarkedBy(mob, player) || isServant(mob)
+                || servantCount(player) >= servantLimit(player)) {
+            return;
+        }
+        event.setCanceled(true);
+        mob.getPersistentData().remove(MARK_KEY);
+        mob.setHealth(Math.max(1.0F, mob.getMaxHealth() * 0.4F));
+        mob.removeAllEffects();
+        mob.setTarget(null);
+        mob.setNoAi(true);
+        mob.setInvulnerable(true);
+        horror(mob, true);
+        TURNS.add(new Turn(mob, player.getUUID(), mob.level().getGameTime() + GRAB_TICKS));
+    }
+
+    private record Turn(Mob mob, UUID owner, long until) {
+    }
+
+    private static final List<Turn> TURNS = new ArrayList<>();
+
+    private static void tickTurns(MinecraftServer server) {
+        for (Turn turn : List.copyOf(TURNS)) {
+            Mob mob = turn.mob;
+            ServerPlayer owner = server.getPlayerList().getPlayer(turn.owner);
+            boolean done = mob.level().getGameTime() >= turn.until;
+            if (!done && owner != null && !mob.isRemoved()) {
+                scream(mob);
+                continue;
+            }
+            TURNS.remove(turn);
+            mob.setNoAi(false);
+            mob.setInvulnerable(false);
+            horror(mob, false);
+            if (owner != null && !mob.isRemoved()) {
+                makeServant(owner, mob);
+            }
+        }
+    }
+
+    private static void horror(Mob mob, boolean on) {
+        if (mob instanceof FactionNpcEntity npc) {
+            npc.pass(on ? FactionNpcEntity.Pastime.HORROR : FactionNpcEntity.Pastime.NONE);
+        }
+    }
+
+    /** Grita y se sacude mientras cambia. */
+    private static void scream(Mob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        long time = level.getGameTime();
+        if (time % 14 == 0) {
+            level.playSound(null, mob.blockPosition(), mob instanceof FactionNpcEntity ? SoundEvents.PLAYER_HURT_ON_FIRE : SoundEvents.ENDERMAN_SCREAM, SoundSource.NEUTRAL, 1.6F, 0.55F + level.random.nextFloat() * 0.35F);
+        }
+        if (time % 20 == 0) {
+            level.playSound(null, mob.blockPosition(), SoundEvents.GHAST_SCREAM, SoundSource.NEUTRAL, 0.5F, 0.6F);
+        }
+        if (!(mob instanceof FactionNpcEntity)) {
+            mob.setYRot(mob.getYRot() + (level.random.nextFloat() - 0.5F) * 40.0F);
+            mob.yBodyRot = mob.yHeadRot = mob.getYRot();
+        }
+        level.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY(0.6), mob.getZ(), 2, 0.3, 0.5, 0.3, 0.03);
+        level.sendParticles(ParticleTypes.SMOKE, mob.getX(), mob.getY(0.8), mob.getZ(), 3, 0.3, 0.4, 0.3, 0.02);
     }
 
     private static void tickGrab(ServerPlayer player, Grab grab) {
@@ -389,6 +489,7 @@ public final class RacialAbilities {
         mob.fallDistance = 0.0F;
         mob.hurtMarked = true;
         level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 4, 0.3, 0.4, 0.3, 0.2);
+        scream(mob);
         grab.ticks--;
         if (grab.ticks <= 0) {
             releaseGrab(player, mob);
@@ -912,6 +1013,9 @@ public final class RacialAbilities {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !TURNS.isEmpty()) {
+            tickTurns(event.getServer());
+        }
         if (event.phase == TickEvent.Phase.END && !THROWN.isEmpty()) {
             tickThrown(event.getServer());
         }

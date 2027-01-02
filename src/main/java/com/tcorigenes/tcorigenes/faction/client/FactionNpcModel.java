@@ -163,6 +163,22 @@ public class FactionNpcModel extends EntityModel<FactionNpcEntity> implements Ar
                 armL.xRot = -0.7F;
                 foreL.xRot = -0.7F;
             }
+            case HORROR -> { // se agarra la cabeza, se dobla y sacude todo el cuerpo
+                float shake = Mth.sin(age * 2.6F) * 0.06F, heave = Mth.sin(age * 0.31F) * 0.12F;
+                torso.xRot = -0.16F + heave;
+                torso.zRot = shake;
+                head.xRot = -0.55F + heave;
+                head.yRot = Mth.sin(age * 1.9F) * 0.32F;
+                head.zRot = Mth.sin(age * 2.3F) * 0.14F;
+                armR.xRot = armL.xRot = -2.35F + shake;
+                armR.yRot = 0.25F;
+                armL.yRot = -0.25F;
+                armR.zRot = -0.45F;
+                armL.zRot = 0.45F;
+                foreR.xRot = foreL.xRot = -1.45F + shake * 2.0F;
+                legR.xRot = 0.18F + shake;
+                legL.xRot = -0.16F - shake;
+            }
             default -> {
             }
         }
