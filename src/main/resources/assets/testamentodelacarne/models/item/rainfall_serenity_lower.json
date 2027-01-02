@@ -1,6 +1,106 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "forge:obj",
+  "model": "testamentodelacarne:models/item/rainfall_serenity_lower.obj",
+  "flip_v": true,
+  "gui_light": "front",
   "textures": {
-    "layer0": "testamentodelacarne:item/rainfall_serenity_lower"
+    "skin": "testamentodelacarne:item/rainfall_serenity_part",
+    "particle": "testamentodelacarne:item/rainfall_serenity_part"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "translation": [
+        0,
+        -0.25,
+        1.75
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "thirdperson_lefthand": {
+      "translation": [
+        0,
+        -0.25,
+        1.75
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        15,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        15,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "gui": {
+      "rotation": [
+        90,
+        -135,
+        90
+      ],
+      "translation": [
+        -0.669,
+        -4.985,
+        0
+      ],
+      "scale": [
+        0.574,
+        0.574,
+        0.574
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90,
+        45,
+        90
+      ],
+      "translation": [
+        0.669,
+        -4.985,
+        0
+      ],
+      "scale": [
+        0.574,
+        0.574,
+        0.574
+      ]
+    }
   }
 }
