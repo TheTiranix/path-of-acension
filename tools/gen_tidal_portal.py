@@ -53,11 +53,11 @@ for y, row in enumerate(EYE):
     for x, c in enumerate(row):
         if c != '.':
             eye.putpixel((x, y), COLORS[c] + (255,))
-eye.save(A + '/textures/item/abyssal_eye.png')
+eye.save(A + '/textures/item/eye_of_the_abyss.png')
 
 write(A + '/blockstates/tidal_portal.json', {'variants': {'axis=x': {'model': 'tcorigenes:block/tidal_portal_ns'}, 'axis=z': {'model': 'tcorigenes:block/tidal_portal_ew'}}})
 for side in ('ns', 'ew'):
     write(A + '/models/block/tidal_portal_%s.json' % side, {'parent': 'minecraft:block/nether_portal_' + side, 'render_type': 'minecraft:translucent', 'textures': {'particle': 'tcorigenes:block/tidal_portal', 'portal': 'tcorigenes:block/tidal_portal'}})
-write(A + '/models/item/abyssal_eye.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'tcorigenes:item/abyssal_eye'}})
-write(RES + '/data/tcorigenes/recipes/abyssal_eye.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['SES', 'CNC', 'EDE'], 'key': {
-    'S': {'item': 'minecraft:shulker_shell'}, 'E': {'item': 'minecraft:echo_shard'}, 'C': {'item': 'minecraft:sculk_catalyst'}, 'N': {'item': 'minecraft:nether_star'}, 'D': {'item': 'minecraft:dragon_breath'}}, 'result': {'item': 'tcorigenes:abyssal_eye'}})
+write(A + '/models/item/eye_of_the_abyss.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'tcorigenes:item/eye_of_the_abyss'}})
+write(RES + '/data/tcorigenes/recipes/eye_of_the_abyss.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['SES', 'CNC', 'EDE'], 'key': {
+    'S': {'item': 'minecraft:shulker_shell'}, 'E': {'item': 'minecraft:echo_shard'}, 'C': {'item': 'minecraft:sculk_catalyst'}, 'N': {'item': 'minecraft:nether_star'}, 'D': {'item': 'minecraft:dragon_breath'}}, 'result': {'item': 'tcorigenes:eye_of_the_abyss'}})

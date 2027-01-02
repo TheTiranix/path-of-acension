@@ -57,7 +57,7 @@ public class ModItems {
     /** La llave del Twilight Forest (en lugar del diamante) y el que levanta el portal de Primal Caves. */
     public static final RegistryObject<Item> TWILIGHT_CRYSTAL = ITEMS.register("twilight_crystal", () -> new HintedItem(new Item.Properties().rarity(Rarity.EPIC)));
     /** Enciende el marco de una ciudad antigua: del otro lado esta Tidal Ossuary (realm.TidalPortal). */
-    public static final RegistryObject<Item> ABYSSAL_EYE = ITEMS.register("abyssal_eye", AbyssalEyeItem::new);
+    public static final RegistryObject<Item> ABYSSAL_EYE = ITEMS.register("eye_of_the_abyss", AbyssalEyeItem::new);
     public static final RegistryObject<Item> IDOLO_PRIMIGENIO = ITEMS.register("idolo_primigenio", IdoloPrimigenioItem::new);
 
     /** Lo que se junta a mano al empezar (ver core.BareHands) y el hacha que se arma con eso. */
