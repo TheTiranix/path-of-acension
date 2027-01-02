@@ -17,6 +17,7 @@ public final class CraftingClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ModCrafting.TIER3_MENU.get(), Tier3CraftingScreen::new);
+            MenuScreens.register(ModCrafting.TIER4_MENU.get(), Tier3CraftingScreen::new);
             MenuScreens.register(ModCrafting.CELESTIAL_MENU.get(), Tier3CraftingScreen::new);
         });
     }

@@ -15,7 +15,6 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
@@ -24,7 +23,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.level.storage.LevelSummary;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -36,7 +34,9 @@ import org.apache.logging.log4j.Logger;
 /**
  * Elegir el punto de guardado ANTES de cargar el mundo (desde "Seleccionar mundo"), para no cargar el mundo dos veces: antes el save se
  * elegia dentro del mundo, que despues se cerraba para restaurar y habia que entrar de nuevo. Aca el mundo esta cerrado: se copia el snapshot
- * elegido sobre el mundo y se entra a jugar en una sola carga (se marca para que el juego no vuelva a ofrecer la lista al entrar).
+ * elegido sobre el mundo y se entra a jugar en una sola carga (se marca para que el juego no vuelva a ofrecer la lista al entrar). Se abre
+ * sola al darle Jugar a un mundo con saves de cama (WorldOpenMixin), y ahi hay que elegir uno, igual que al entrar; con el boton, ademas, se
+ * puede seguir como esta o volver al save inicial.
  */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class PreloadCheckpoint {
@@ -44,6 +44,20 @@ public final class PreloadCheckpoint {
     private static final String SKIP_FILE = "skip_load_screen.txt";
 
     private PreloadCheckpoint() {
+    }
+
+    /** Al abrir un mundo: true si tiene saves de cama y todavia no se eligio ninguno, y entonces se pregunta. */
+    public static boolean asks(Screen parent, String levelId) {
+        Minecraft mc = Minecraft.getInstance();
+        if (Files.exists(mc.gameDirectory.toPath().resolve(SKIP_FILE))) {
+            return false;
+        }
+        List<Entry> beds = readEntries(mc.gameDirectory.toPath(), levelId).stream().filter(entry -> !entry.initial()).toList();
+        if (beds.isEmpty()) {
+            return false;
+        }
+        mc.setScreen(new PickScreen(parent, levelId, beds, true));
+        return true;
     }
 
     record Entry(UUID id, int number, long day, boolean initial) {
@@ -60,7 +74,7 @@ public final class PreloadCheckpoint {
             if (levelId == null) {
                 return;
             }
-            Minecraft.getInstance().setScreen(new PickScreen(screen, levelId));
+            Minecraft.getInstance().setScreen(new PickScreen(screen, levelId, readEntries(Minecraft.getInstance().gameDirectory.toPath(), levelId), false));
         }).bounds(Math.max(4, width - 136), 4, 132, 18).build());
     }
 
@@ -96,12 +110,14 @@ public final class PreloadCheckpoint {
         if (Files.isRegularFile(dat)) {
             try {
                 CompoundTag root = NbtIo.readCompressed(dat.toFile());
+                long now = NbtIo.readCompressed(gameDir.resolve("saves").resolve(levelId).resolve("level.dat").toFile()).getCompound("Data").getLong("Time");
                 initial = root.getCompound("data").hasUUID("initial_id") ? root.getCompound("data").getUUID("initial_id") : null;
                 ListTag list = root.getCompound("data").getList("checkpoints", Tag.TAG_COMPOUND);
                 for (int i = 0; i < list.size(); i++) {
                     CompoundTag tag = list.getCompound(i);
                     UUID id = tag.getUUID("id");
-                    if (Files.isDirectory(snapshots.resolve(id.toString()))) {
+                    long until = tag.contains("supersededAt") ? tag.getLong("supersededAt") : -1L;
+                    if ((until < 0 || now < until) && Files.isDirectory(snapshots.resolve(id.toString()))) {
                         result.add(new Entry(id, tag.getInt("number"), Checkpoint.dayOf(tag), false));
                     }
                 }
@@ -123,15 +139,18 @@ public final class PreloadCheckpoint {
         private final Screen parent;
         private final String levelId;
         private final List<Entry> entries;
+        /** Hay que elegir uno: sin seguir como esta. */
+        private final boolean must;
         private int page;
         private volatile String status = "";
         private volatile boolean busy;
 
-        PickScreen(Screen parent, String levelId) {
+        PickScreen(Screen parent, String levelId, List<Entry> entries, boolean must) {
             super(Component.translatable("tcorigenes.preload.title"));
             this.parent = parent;
             this.levelId = levelId;
-            this.entries = readEntries(Minecraft.getInstance().gameDirectory.toPath(), levelId);
+            this.entries = entries;
+            this.must = must;
         }
 
         @Override
@@ -159,10 +178,10 @@ public final class PreloadCheckpoint {
                     rebuildWidgets();
                 }).bounds(cx + 60, y + 4, 40, 18).build());
             }
-            addRenderableWidget(Button.builder(Component.translatable("tcorigenes.preload.continue"), button -> {
-                markSkip();
-                minecraft.setScreen(parent);
-            }).bounds(cx - 100, this.height / 2 + 82, 200, 20).build());
+            if (!must) {
+                addRenderableWidget(Button.builder(Component.translatable("tcorigenes.preload.continue"), button -> open())
+                        .bounds(cx - 100, this.height / 2 + 82, 200, 20).build());
+            }
             addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> minecraft.setScreen(parent))
                     .bounds(cx - 100, this.height / 2 + 104, 200, 20).build());
         }
@@ -215,16 +234,12 @@ public final class PreloadCheckpoint {
                 status = Component.translatable("tcorigenes.preload.failed").getString();
                 return;
             }
+            open();
+        }
+
+        private void open() {
             markSkip();
-            minecraft.setScreen(parent);
-            // entra al mundo de una: el boton "Jugar el mundo seleccionado" de la lista
-            for (GuiEventListener child : parent.children()) {
-                if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents tc
-                        && tc.getKey().equals("selectWorld.select")) {
-                    button.onPress();
-                    return;
-                }
-            }
+            minecraft.createWorldOpenFlows().loadLevel(parent, levelId);
         }
 
         @Override

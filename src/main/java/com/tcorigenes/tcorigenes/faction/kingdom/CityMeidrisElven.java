@@ -341,13 +341,22 @@ final class CityMeidrisElven {
                 }
             }
         }
+        for (int d = 0; d < 4; d++) { // la azalea de siempre, en un cantero con ofrendas por los cuatro lados
+            Kit s = k.at(0, 0, 0, d);
+            s.b(0, 3, 1, "end_stone_brick_stairs[facing=north,half=top]");
+            s.b(0, 4, 1, Altar.MEIDRIS.candle());
+            s.b(1, 3, 1, "end_stone_brick_slab[type=top]");
+            s.b(1, 4, 1, "potted_azalea_bush");
+            s.b(3, 3, 3, Altar.MEIDRIS.candle());
+        }
         k.b(0, 3, 0, "moss_block");
-        k.b(0, 4, 0, "flowering_azalea");
+        k.b(0, 4, 0, "birch_log[axis=y]");
+        k.b(0, 5, 0, Altar.MEIDRIS.relic());
         k.b(3, 9, 0, "lantern[hanging=true]");
         k.b(3, 10, 0, IVORY);
         k.b(-3, 9, 0, "lantern[hanging=true]");
         k.b(-3, 10, 0, IVORY);
-        k.chest(-3, 3, -3);
+        k.chest(-4, 3, -1);
         k.person(2, 3, 2, false);
         k.person(-1, 3, 11, true);
     }

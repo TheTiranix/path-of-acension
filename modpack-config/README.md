@@ -21,6 +21,7 @@ los mismos cambios. Los mods de terceros NO estan en este repo (ver `MODS.txt`).
 | `config/apotheosis/` | `config/apotheosis/` | Bosses invasores tambien en Twilight Forest y The Aether |
 | `config/twilightforest-common.toml` | `config/` | `cloudBlockPrecipitationDistance = 0`: con 32 miraba 32 bloques hacia arriba por cada criatura y cada tick |
 | `config/shouldersurfing-client.toml` | `config/` | La mira de la camara al hombro busca a 64 bloques y no a 400: lo hace varias veces por cuadro |
+| `config/modernfix-mixins.properties` | `config/` | `remove_spawn_chunks`: no mantiene cargados los 441 trozos del punto de aparicion. Prepararlos tardaba 80 a 90 segundos cada vez que se abria un mundo; ahora menos de uno. Una granja en el punto de aparicion ya no anda sola con los jugadores lejos |
 | `config/tcorigenes-teclas.txt` | `config/` | Las teclas del pack, pensadas para un teclado 70%. El mod las pone una sola vez (`PackKeys`) y guarda las anteriores en `options_antes_de_las_teclas_1.txt`. Para que se vuelvan a poner en todos, subir el numero de `version` |
 | `config/controlflex/radial_menu/` | `config/controlflex/radial_menu/` | Las 3 ruedas de funciones: Tab, Y y U |
 | `legacy-kubejs/startup_scripts/ruedas_de_teclas.js` | `kubejs/startup_scripts/` | Hace que las ruedas funcionen con teclado: ControlFlex solo ejecuta lo elegido si hay un mando |

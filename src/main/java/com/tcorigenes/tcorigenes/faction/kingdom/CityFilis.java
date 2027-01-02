@@ -481,14 +481,12 @@ final class CityFilis {
         s.box(-1, 7, -2, 1, 7, -2, "white_wool|hay_block");
         s.b(0, 6, -2, "bell[attachment=ceiling,facing=north]");
         s.b(0, 7, -2, WOOD);
-        s.box(-2, 3, -12, 2, 3, -11, "smooth_quartz");
-        s.b(0, 4, -12, "gold_block");
-        s.b(-2, 4, -12, "potted_cherry_sapling");
-        s.b(2, 4, -12, "potted_cherry_sapling");
+        Altar.high(s.at(0, 3, -10, 0), Altar.FILIS);
+        s.b(-4, 3, -12, "potted_cherry_sapling");
         s.chest(4, 3, -12);
         s.b(-3, 7, -9, "lantern[hanging=true]");
         s.b(3, 7, -9, "lantern[hanging=true]");
-        s.person(2, 3, -8, false);
+        s.person(3, 3, -7, false);
         s.person(-4, 3, -3, true);
     }
 

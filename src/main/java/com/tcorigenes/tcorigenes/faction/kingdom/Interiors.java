@@ -22,7 +22,7 @@ import java.util.Set;
  */
 final class Interiors {
     /** Materiales y colores de un reino. royal: los dos del damero y el borde de los pisos reales; trim y hearth: escaleras de molduras y de hogares; pane: con que se cierran las ventanas. */
-    record Style(String wood, String wall, String color, String accent, String floor, String[] royal, String trim, String hearth, String pane) {
+    record Style(String wood, String wall, String color, String accent, String floor, String[] royal, String trim, String hearth, String pane, String relic) {
     }
 
     /** El orden es el de los cofres privados: primero donde vive la gente importante. */
@@ -729,28 +729,54 @@ final class Interiors {
         }
     }
 
+    /** Un altar de verdad: sobre una tarima con escalones, un retablo con la reliquia del reino entre pilares encendidos, la mesa con velas y la bandeja de las ofrendas, quien oficia parado entre los dos, y los bancos de frente. */
     private boolean oratory(int[] cells, Set<Integer> room, int y) {
-        int[] m = middle(cells, room, 10, 7, 6, 3);
+        int[] m = middle(cells, room, 11, 7, 6, 3);
         if (m == null) {
             return false;
         }
-        int half = m[3] / 2;
-        for (int b = 0; b < m[3]; b++) {
-            set(m, 0, y, b, style.wood() + "_planks");
-            set(m, 1, y, b, style.wood() + "_planks");
-            set(m, 2, y, b, style.wood() + "_stairs[facing=west,half=bottom]");
-            for (int a = 3; a < m[2]; a++) {
-                boolean aisle = b == half || m[3] % 2 == 0 && b == half - 1;
-                if (aisle || a % 2 == 0) {
-                    set(m, a, y, b, aisle ? style.color() + "_carpet" : style.wood() + "_stairs[facing=east,half=bottom]");
+        int w = m[3], half = w / 2, low = w % 2 == 0 ? half - 1 : half; // con un ancho par el eje son dos filas
+        String stone = style.royal()[0], candles = style.color() + "_candle[candles=3,lit=true]";
+        int x = m[0] + (m[4] == 0 ? 1 : w - 1 - half), z = m[1] + (m[4] == 0 ? half : 1), base = height(x, y, z) >= 5 ? y + 1 : y;
+        for (int b = 0; b < w; b++) {
+            int off = b < low ? low - b : Math.max(0, b - half); // cuanto se aparta del eje
+            String inward = b < low ? "south" : "north";
+            for (int a = 0; a < 3; a++) {
+                set(m, a, y, b, a == 0 ? stone : style.wall());
+            }
+            set(m, 3, y, b, style.trim() + "_stairs[facing=west,half=bottom]");
+            if (off == 0) {
+                if (base > y) {
+                    set(m, 0, base, b, stone);
+                }
+                set(m, 0, base + 1, b, style.relic());
+                set(m, 0, base + 2, b, style.trim() + "_slab[type=bottom]");
+                set(m, 2, y + 1, b, w < 5 ? stone : style.trim() + "_slab[type=top]");
+                set(m, 2, y + 2, b, w < 5 ? candles : "light_weighted_pressure_plate");
+            } else if (off == 1) {
+                set(m, 0, y + 1, b, stone);
+                if (base > y) {
+                    set(m, 0, y + 2, b, style.trim() + "_stairs[facing=" + inward + ",half=bottom]");
+                }
+                if (w >= 5) {
+                    set(m, 2, y + 1, b, style.trim() + "_stairs[facing=" + inward + ",half=top]");
+                    set(m, 2, y + 2, b, candles);
+                }
+            } else if (off == half || b == 0) {
+                set(m, 0, y + 1, b, style.wood() + "_fence");
+                set(m, 0, y + 2, b, base > y ? style.wood() + "_fence" : "lantern");
+                if (base > y) {
+                    set(m, 0, y + 3, b, "lantern");
+                }
+            } else {
+                set(m, 0, y + 1, b, candles);
+            }
+            for (int a = 4; a < m[2]; a++) {
+                if (off == 0 || a % 2 == 1) {
+                    set(m, a, y, b, off == 0 ? style.color() + "_carpet" : chair("east"));
                 }
             }
         }
-        set(m, 1, y + 1, half, "lectern[facing=west]");
-        set(m, 0, y + 1, 0, style.color() + "_candle[candles=4,lit=true]");
-        set(m, 0, y + 1, m[3] - 1, style.color() + "_candle[candles=4,lit=true]");
-        int x = m[0] + (m[4] == 0 ? 0 : m[3] - 1 - half);
-        int z = m[1] + (m[4] == 0 ? half : 0);
         bp.people.add(new Blueprint.Spot(x, y + 1, z, Blueprint.Job.CITIZEN));
         reserved.add(walk.cell(x, y + 1, z));
         return true;

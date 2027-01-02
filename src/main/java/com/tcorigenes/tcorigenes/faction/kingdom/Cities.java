@@ -104,25 +104,25 @@ public final class Cities {
     private static Interiors.Style style(String id) {
         return switch (id) {
             case "pater_1" -> new Interiors.Style("dark_oak", "stone_bricks*5|cracked_stone_bricks", "blue", "yellow", "polished_andesite*3|smooth_stone",
-                    new String[] {"polished_diorite", "blue_concrete", "dark_oak_planks"}, "dark_oak", "brick", "glass_pane");
+                    new String[] {"polished_diorite", "blue_concrete", "dark_oak_planks"}, "dark_oak", "brick", "glass_pane", "gold_block");
             case "nythros_1" -> new Interiors.Style("dark_oak", "deepslate_tiles*5|deepslate_bricks*2", "blue", "light_blue", "polished_deepslate*4|dark_prismarine",
-                    new String[] {"dark_prismarine", "polished_deepslate", "dark_oak_planks"}, "deepslate_tile", "deepslate_brick", "light_blue_stained_glass_pane");
+                    new String[] {"dark_prismarine", "polished_deepslate", "dark_oak_planks"}, "deepslate_tile", "deepslate_brick", "light_blue_stained_glass_pane", "sea_lantern");
             case "pater_2", "nythros_2" -> new Interiors.Style("birch", "smooth_quartz*4|quartz_bricks", "light_blue", "yellow", "smooth_quartz*3|polished_diorite",
-                    new String[] {"smooth_quartz", "light_blue_concrete", "quartz_bricks"}, "quartz", "stone_brick", "light_blue_stained_glass_pane");
+                    new String[] {"smooth_quartz", "light_blue_concrete", "quartz_bricks"}, "quartz", "stone_brick", "light_blue_stained_glass_pane", id.equals("pater_2") ? "gold_block" : "sea_lantern");
             case "filis" -> new Interiors.Style("spruce", "white_concrete*4|calcite", "pink", "white", "polished_andesite*3|stone_bricks",
-                    new String[] {"bamboo_planks", "bamboo_mosaic", "spruce_planks"}, "spruce", "deepslate_brick", "dark_oak_fence");
+                    new String[] {"bamboo_planks", "bamboo_mosaic", "spruce_planks"}, "spruce", "deepslate_brick", "dark_oak_fence", "flowering_azalea_leaves[persistent=true]");
             case "deiros_1" -> new Interiors.Style("acacia", "smooth_sandstone*3|cut_sandstone", "orange", "red", "smooth_sandstone*3|cut_sandstone",
-                    new String[] {"cut_red_sandstone", "smooth_sandstone", "orange_terracotta"}, "smooth_red_sandstone", "mud_brick", "acacia_fence");
+                    new String[] {"cut_red_sandstone", "smooth_sandstone", "orange_terracotta"}, "smooth_red_sandstone", "mud_brick", "acacia_fence", "shroomlight");
             case "deiros_2" -> new Interiors.Style("crimson", "polished_blackstone_bricks*5|cracked_polished_blackstone_bricks", "red", "black",
-                    "polished_blackstone_bricks*3|red_nether_bricks", new String[] {"polished_blackstone", "red_nether_bricks", "crimson_planks"}, "polished_blackstone_brick", "nether_brick", "red_stained_glass_pane");
+                    "polished_blackstone_bricks*3|red_nether_bricks", new String[] {"polished_blackstone", "red_nether_bricks", "crimson_planks"}, "polished_blackstone_brick", "nether_brick", "red_stained_glass_pane", "crying_obsidian");
             case "luna" -> new Interiors.Style("dark_oak", "cut_sandstone*3|smooth_sandstone", "purple", "yellow", "smooth_sandstone*3|cut_sandstone",
-                    new String[] {"purpur_block", "smooth_sandstone", "blue_terracotta"}, "purpur", "mud_brick", "purple_stained_glass_pane");
+                    new String[] {"purpur_block", "smooth_sandstone", "blue_terracotta"}, "purpur", "mud_brick", "purple_stained_glass_pane", "amethyst_block");
             case "meidris_1" -> new Interiors.Style("oak", "spruce_planks", "green", "brown", "oak_planks*3|spruce_planks",
-                    new String[] {"oak_planks", "dark_oak_planks", "moss_block"}, "oak", "stone_brick", "oak_fence");
+                    new String[] {"oak_planks", "dark_oak_planks", "moss_block"}, "oak", "stone_brick", "oak_fence", "flowering_azalea");
             case "meidris_2" -> new Interiors.Style("birch", "end_stone_bricks*4|birch_planks", "lime", "white", "end_stone_bricks*3|birch_planks",
-                    new String[] {"end_stone_bricks", "birch_planks", "moss_block"}, "birch", "stone_brick", "lime_stained_glass_pane");
+                    new String[] {"end_stone_bricks", "birch_planks", "moss_block"}, "birch", "stone_brick", "lime_stained_glass_pane", "flowering_azalea");
             default -> new Interiors.Style("spruce", "spruce_planks*3|dark_oak_planks", "red", "white", "spruce_planks*3|dark_oak_planks",
-                    new String[] {"spruce_planks", "dark_oak_planks", "stripped_dark_oak_log[axis=y]"}, "spruce", "deepslate_brick", "spruce_fence");
+                    new String[] {"spruce_planks", "dark_oak_planks", "stripped_dark_oak_log[axis=y]"}, "spruce", "deepslate_brick", "spruce_fence", "carved_pumpkin[facing=east]");
         };
     }
 }

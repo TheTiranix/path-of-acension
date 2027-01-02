@@ -82,7 +82,9 @@
   ],
   "client": [
     "DecayingZombieMixin",
+    "JerBiomesMixin",
     "RecipeTabsMixin",
+    "WorldOpenMixin",
     "DreamMixin",
     "LostHeartsMixin",
     "ProTipsMixin",

@@ -1,0 +1,6 @@
+{
+  "parent": "basicweapons:item/handheld_big_spear",
+  "textures": {
+    "layer0": "testamentodelacarne:item/dragonsteel_fire_spear_held"
+  }
+}

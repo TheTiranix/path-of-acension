@@ -390,9 +390,9 @@ final class CityPaterSky {
         k.box(-1, y0, cb + (thick ? 14 : 8), 1, y0, -4 - step, "yellow_carpet");
         if (thick) {
             winged(k.at(0, y0, cb + 8, 0), 0.55);
+            Altar.table(k.at(0, y0, cb + 13, 0), Altar.SKY, 0);
         } else {
-            k.box(-1, y0, cb + 2, 1, y0, cb + 3, "smooth_quartz");
-            k.box(0, y0 + 1, cb + 2, 0, y0 + 3, cb + 2, "gold_block|yellow_concrete*2");
+            Altar.high(k.at(0, y0, cb + 3, 0), Altar.SKY);
         }
         k.b(in - 2, y0, cb + 2, "chest[facing=south]");
         k.b(-in + 2, y0, cb + 2, "chest[facing=south]");

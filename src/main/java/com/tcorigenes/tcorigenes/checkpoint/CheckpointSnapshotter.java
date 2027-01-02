@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -69,7 +71,7 @@ public final class CheckpointSnapshotter {
             Path partial = dest.resolveSibling(checkpointId + ".parcial");
             try {
                 deleteTree(partial);
-                copyTree(worldRoot, partial);
+                copyTree(worldRoot, partial, false);
                 deleteTree(dest);
                 rename(partial, dest);
                 LOGGER.info("[tcorigenes] Punto de guardado {}: copia del mundo lista en {}", checkpointId, dest);
@@ -127,11 +129,24 @@ public final class CheckpointSnapshotter {
     /** Reemplaza worldRoot por la copia del snapshot. Sincronico: se llama con el mundo ya cerrado
      *  (ver ClientWorldRestore), nunca mientras el server sigue corriendo. */
     public static void restoreFromSnapshot(Path worldRoot, Path snapshot) throws IOException {
-        deleteTree(worldRoot);
-        copyTree(snapshot, worldRoot);
+        mirror(snapshot, worldRoot, true);
     }
 
-    public static void copyTree(Path source, Path dest) throws IOException {
+    /** Deja dest igual que source tocando solo lo que cambio: lo que tiene el mismo largo y la misma fecha ya esta. strict: si un archivo no se puede copiar, falla (se reintenta). */
+    public static void mirror(Path source, Path dest, boolean strict) throws IOException {
+        copyTree(source, dest, strict);
+        List<Path> there;
+        try (var walk = Files.walk(dest)) {
+            there = walk.sorted(Comparator.reverseOrder()).toList(); // primero lo de adentro de cada carpeta
+        }
+        for (Path path : there) {
+            if (!Files.exists(source.resolve(dest.relativize(path).toString()))) {
+                Files.delete(path);
+            }
+        }
+    }
+
+    private static void copyTree(Path source, Path dest, boolean strict) throws IOException {
         Files.createDirectories(dest);
         Files.walkFileTree(source, new SimpleFileVisitor<>() {
             @Override
@@ -141,15 +156,20 @@ public final class CheckpointSnapshotter {
             }
 
             @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 // session.lock lo tiene abierto el server: no hace falta copiarlo (no forma parte del mundo en si).
                 if (file.getFileName().toString().equals("session.lock")) {
                     return FileVisitResult.CONTINUE;
                 }
+                Path to = dest.resolve(source.relativize(file));
                 try {
-                    Files.copy(file, dest.resolve(source.relativize(file)),
-                            StandardCopyOption.REPLACE_EXISTING);
+                    if (!Files.exists(to) || Files.size(to) != attrs.size() || !Files.getLastModifiedTime(to).equals(attrs.lastModifiedTime())) {
+                        Files.copy(file, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+                    }
                 } catch (IOException e) {
+                    if (strict) {
+                        throw e;
+                    }
                     LOGGER.warn("[tcorigenes] No se pudo copiar {} al snapshot", file, e);
                 }
                 return FileVisitResult.CONTINUE;

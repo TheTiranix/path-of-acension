@@ -1,282 +1,212 @@
-"""Texturas de la interfaz del jugador (HudOverrides), de estilo frio y limpio: marcos finos y translucidos rojos, rombo central chico, casillas
-sueltas. Las piezas "tintables" (gemas, resplandor, casilla elegida) son blancas y el codigo las pinta con el color de la
-raza del jugador. Cada textura lleva su .mcmeta con blur, porque se dibuja a 1/4 de su tamano (4 px de textura por pixel de interfaz).
-Se dibuja a 8x y se reduce a 4x para que los bordes salgan suaves.
-Uso: python tools/gen_hud.py"""
+"""Las texturas de la interfaz del jugador (client.HudOverrides): una sola hoja, hud/hud.png, donde un pixel de la imagen es un pixel de interfaz. Nada se achica ni se estira, asi se ve nitido en cualquier escala.
+Lo que va en blanco (la casilla elegida, las gemas y el resplandor del rombo, los numeros) lo tiñe el codigo. Ademas, low_health.png (el borde rojo con poca vida) y emblem/<raza>.png (los iconos de raza a 16x16).
+Uso: python tools/gen_hud.py [vista previa.png]"""
+import glob
+import math
 import os
+import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "tcorigenes", "textures", "gui", "hud")
-K = 8  # supersampling
-TEX = 4  # pixeles de textura por pixel de interfaz
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUI = os.path.join(HERE, '..', 'src', 'main', 'resources', 'assets', 'tcorigenes', 'textures', 'gui')
+OUT = os.path.join(GUI, 'hud')
 
-STEEL = (146, 20, 32, 255)
-STEEL_DK = (74, 12, 20, 255)
-NAVY = (14, 4, 7, 240)
-NAVY2 = (30, 8, 12, 210)
-CYAN = (196, 36, 50, 255)
-ICE = (200, 84, 90, 255)
-WHITE = (255, 255, 255, 255)
-CLEAR = (0, 0, 0, 0)
-
-STALE = ["badge.png", "hotbar_plate.png", "icon_xp.png", "boss.png", "boss_crest.png"]  # texturas de la version anterior
+EDGE, LIGHT, DARK, INNER, HOLE = (150, 24, 36, 255), (214, 82, 88, 255), (92, 12, 22, 255), (44, 8, 14, 255), (20, 7, 10, 235)
+OUTLINE = (22, 8, 10, 255)
+HALF, WIDE, TALL, STEP = 91, 182, 13, 15   # media consola, el ancho de la barra rapida, el alto de un marco y de un marco al otro
+ROMB = 16                                  # media diagonal del rombo; su fila 0 va 2 pixeles arriba del primer marco
 
 
-def canvas(w, h):
-    return Image.new("RGBA", (int(w * K), int(h * K)), CLEAR)
+def reach(row):
+    """Hasta donde llega un marco de la izquierda en esa fila, contada desde el de arriba: sigue el lado del rombo, a dos pixeles."""
+    k = row + 2
+    half = k + 1 if k < ROMB else 2 * ROMB - k
+    return HALF - max(0, half) - 2
 
 
-def pts(points):
-    return [(x * K, y * K) for x, y in points]
+def erode(shape):
+    return {(x, y) for x, y in shape if all((x + i, y + j) in shape for i in (-1, 0, 1) for j in (-1, 0, 1))}
 
 
-def poly(d, points, fill):
-    d.polygon(pts(points), fill=fill)
+def frame(row0, splits=()):
+    """Un marco de la izquierda y sus huecos. splits: columnas donde se parte en dos."""
+    shape = {(x, y) for y in range(TALL) for x in range(reach(row0 + y)) if x + min(y, TALL - 1 - y) >= 2}
+    ring = erode(shape)
+    hole = {(x, y) for x, y in ring if 2 <= y <= TALL - 3 and x >= 2 and x < reach(row0 + y) - 3}
+    im = Image.new('RGBA', (HALF, TALL))
+    px = im.load()
+    for x, y in shape:
+        px[x, y] = EDGE if (x, y) not in ring else INNER
+    for x, y in shape - ring:
+        if y == 0:
+            px[x, y] = LIGHT
+        elif y == TALL - 1:
+            px[x, y] = DARK
+    for x, y in hole:
+        px[x, y] = HOLE
+    for s in splits:
+        for y in range(TALL):
+            for x, c in ((s - 1, INNER), (s, EDGE), (s + 1, INNER)):
+                if (x, y) in ring:
+                    px[x, y] = c
+    return im
 
 
-def rect(d, x0, y0, x1, y1, fill):
-    d.rectangle((x0 * K, y0 * K, x1 * K - 1, y1 * K - 1), fill=fill)
+def romb():
+    im, gems, glow = (Image.new('RGBA', (2 * ROMB, 2 * ROMB)) for _ in range(3))
+    px, gx, hx = im.load(), gems.load(), glow.load()
+    for y in range(2 * ROMB):
+        for x in range(2 * ROMB):
+            far = abs(x + 0.5 - ROMB) + abs(y + 0.5 - ROMB)
+            if far <= ROMB:
+                top = y < ROMB and x < ROMB
+                px[x, y] = (LIGHT if top else EDGE if y < ROMB or x < ROMB else DARK) if far > ROMB - 1 else INNER if far > ROMB - 2 else DARK if far > ROMB - 3 else (52, 16, 24, 255)
+                hx[x, y] = (255, 255, 255, 255) if ROMB - 3 < far <= ROMB - 1 else (0, 0, 0, 0)
+    for cx, cy in ((ROMB, 3), (ROMB, 2 * ROMB - 3), (3, ROMB), (2 * ROMB - 3, ROMB)):   # un engarce en cada punta
+        for y in range(cy - 3, cy + 3):
+            for x in range(cx - 3, cx + 3):
+                far = abs(x + 0.5 - cx) + abs(y + 0.5 - cy)
+                if far <= 3 and 0 <= x < 2 * ROMB and 0 <= y < 2 * ROMB:
+                    px[x, y] = OUTLINE
+                    hx[x, y] = (0, 0, 0, 0)
+                    if far <= 2:
+                        v = 255 if y < cy and x < cx else 205 if y < cy or x < cx else 150
+                        gx[x, y] = (v, v, v, 255)
+    return im, gems, glow
 
 
-def circle(d, cx, cy, r, fill):
-    d.ellipse(((cx - r) * K, (cy - r) * K, (cx + r) * K, (cy + r) * K), fill=fill)
+def box(w, h, cells=1):
+    """Una placa con casillas de 18 cada 20 pixeles."""
+    im = Image.new('RGBA', (w, h))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            cut = min(x, w - 1 - x) + min(y, h - 1 - y)
+            if cut < 2:
+                continue
+            rim = x == 0 or y == 0 or x == w - 1 or y == h - 1 or cut == 2
+            px[x, y] = (LIGHT if y == 0 else DARK if y == h - 1 else EDGE) if rim else INNER
+    for i in range(cells):
+        for y in range(2, h - 2):
+            for x in range(2 + 20 * i, 20 + 20 * i):
+                corner = (x - 2 - 20 * i in (0, 17)) and y in (2, h - 3)
+                px[x, y] = INNER if corner else (12, 4, 6, 215) if y == 2 or x == 2 + 20 * i else (38, 16, 20, 205) if y == h - 3 or x == 19 + 20 * i else (26, 10, 13, 195)
+    return im
 
 
-def diamond(cx, cy, r):
-    return [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+def chosen():
+    im = Image.new('RGBA', (24, 24))
+    px = im.load()
+    for y in range(24):
+        for x in range(24):
+            d, cut = min(x, y, 23 - x, 23 - y), min(x, 23 - x) + min(y, 23 - y)
+            if cut >= 2 and d < 3:
+                corner = min(x, 23 - x) < 8 and min(y, 23 - y) < 8
+                px[x, y] = (40, 40, 40, 255) if d == 0 or d == 2 or cut == 2 else (255, 255, 255, 255) if corner else (205, 205, 205, 255)
+    return im
 
 
-def chamfer(x0, y0, x1, y1, c):
-    """Rectangulo con las cuatro esquinas cortadas en diagonal."""
-    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+def sketch(rows, colors):
+    """Un dibujo con letras; lo que queda alrededor se contornea solo."""
+    h, w = len(rows), max(map(len, rows))
+    im = Image.new('RGBA', (w + 2, h + 2))
+    px = im.load()
+    solid = {(x + 1, y + 1): colors[c] for y, r in enumerate(rows) for x, c in enumerate(r) if c != '.'}
+    for (x, y) in solid:
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px[x + i, y + j] = OUTLINE
+    for at, c in solid.items():
+        px[at] = c + (255,)
+    return im
 
 
-def write_meta(name):
-    with open(os.path.join(OUT, name + ".mcmeta"), "w", encoding="utf-8") as f:
-        f.write('{"texture": {"blur": true}}\n')
-
-
-def save(im, name, w, h):
-    os.makedirs(OUT, exist_ok=True)
-    im.resize((int(w * TEX), int(h * TEX)), Image.LANCZOS).save(os.path.join(OUT, name))
-    write_meta(name)
-    print(name, int(w * TEX), int(h * TEX))
-
-
-def frame(w, h, name, hole, c):
-    """Marco fino: contorno de acero con el borde de arriba mas claro, fondo rojo oscuro translucido, hueco oscuro y marcas rojas en los extremos."""
-    im = canvas(w, h)
-    d = ImageDraw.Draw(im)
-    poly(d, chamfer(0, 0, w, h, c), STEEL)
-    poly(d, chamfer(0.9, 0.9, w - 0.9, h - 0.9, max(0.4, c - 0.8)), NAVY2)
-    x0, y0, x1, y1 = hole
-    rect(d, x0, y0, x1, y1, NAVY)
-    rect(d, x0, y0, x1, y0 + 0.8, (0, 0, 0, 120))                 # sombra interior de arriba
-    rect(d, c + 2, 0, w - c - 2, 0.7, ICE)                          # filo claro del borde de arriba
-    mid = h / 2
-    for tx in (1.15, w - 1.95):                                      # marcas rojas de los extremos
-        rect(d, tx, mid - 1.6, tx + 0.8, mid + 1.6, CYAN)
-    save(im, name, w, h)
-
-
-def badge_icon(name, color, draw_shape):
-    """Icono de 10x10 con contorno oscuro y brillo arriba a la izquierda (se dibuja a 7x7 dentro de la barra)."""
-    mask = Image.new("L", (10 * K, 10 * K), 0)
-    draw_shape(ImageDraw.Draw(mask))
-    outline = mask.filter(ImageFilter.MaxFilter(K // 2 * 2 + 1))
-    base = Image.new("RGBA", mask.size, CLEAR)
-    base.paste((10, 14, 22, 255), mask=outline)
-    body = Image.new("RGBA", mask.size, color + (255,))
-    shade = Image.new("RGBA", mask.size, CLEAR)
-    sd = ImageDraw.Draw(shade)
-    sd.rectangle((0, 5.2 * K, 10 * K, 10 * K), fill=(0, 0, 0, 60))
-    sd.ellipse((1.2 * K, 1.0 * K, 4.2 * K, 3.4 * K), fill=(255, 255, 255, 120))
-    body = Image.alpha_composite(body, shade)
-    base.paste(body, mask=mask)
-    base.resize((10 * TEX, 10 * TEX), Image.LANCZOS).save(os.path.join(OUT, name))
-    write_meta(name)
-    print(name, 10 * TEX, 10 * TEX)
-
-
-def heart(d):
-    circle(d, 3.3, 3.5, 2.5, 255)
-    circle(d, 6.7, 3.5, 2.5, 255)
-    d.polygon(pts([(0.9, 4.4), (9.1, 4.4), (5, 9.3)]), fill=255)
-
-
-def drumstick(d):
-    circle(d, 6.3, 3.7, 3.0, 255)
-    d.line(pts([(4.3, 5.7), (1.7, 8.3)]), fill=255, width=int(1.5 * K))
-    circle(d, 1.3, 7.5, 1.0, 255)
-    circle(d, 2.5, 8.7, 1.0, 255)
-
-
-def drop(d):
-    circle(d, 5, 6.1, 3.3, 255)
-    d.polygon(pts([(5, 0.5), (2.2, 5.0), (7.8, 5.0)]), fill=255)
-
-
-def sparkle(d):
-    d.polygon(pts([(5, 0.4), (6.1, 3.9), (9.6, 5), (6.1, 6.1), (5, 9.6), (3.9, 6.1), (0.4, 5), (3.9, 3.9)]), fill=255)
-
-
-def bolt(d):
-    d.polygon(pts([(6.4, 0.3), (2.0, 5.5), (4.6, 5.5), (3.3, 9.7), (8.0, 4.0), (5.4, 4.0)]), fill=255)
-
-
-def battery(d):
-    d.rectangle(pts([(3.6, 0.6), (6.4, 2.0)]), fill=255)
-    d.rounded_rectangle(pts([(1.9, 1.8), (8.1, 9.5)]), radius=K, fill=255)
-    d.polygon(pts([(5.9, 2.8), (3.1, 6.1), (4.8, 6.1), (4.1, 8.6), (6.9, 5.2), (5.2, 5.2)]), fill=0)
-
-
-GEMS = ((15, 2.9), (15, 27.1), (2.9, 15), (27.1, 15))
-
-
-def emblem(name, gem_name, glow_name):
-    """Rombo central de 30x30: borde de acero, anillo fino, hueco claro para el icono de la raza y engarces en las cuatro puntas (gemas aparte)."""
-    S = 30
-    c = S / 2
-    im = canvas(S, S)
-    d = ImageDraw.Draw(im)
-    poly(d, diamond(c, c, c), STEEL)
-    poly(d, diamond(c, c, c - 1.0), NAVY2)
-    poly(d, diamond(c, c, c - 2.6), STEEL_DK)
-    poly(d, diamond(c, c, c - 3.1), (48, 16, 22, 255))   # mas claro que las barras para que se lea el icono
-    d.line(pts([(c, 0.5), (0.5, c)]), fill=ICE, width=int(0.5 * K))   # filo claro arriba a la izquierda
-    for gx, gy in GEMS:
-        circle(d, gx, gy, 1.9, STEEL)
-        circle(d, gx, gy, 1.35, NAVY)
-    save(im, name, S, S)
-
-    gem = canvas(S, S)
-    g = ImageDraw.Draw(gem)
-    for gx, gy in GEMS:
-        circle(g, gx, gy, 1.05, WHITE)
-    save(gem, gem_name, S, S)
-
-    glow = Image.radial_gradient("L").resize((44 * TEX, 44 * TEX), Image.LANCZOS)   # 0 al centro, 255 en el borde
-    img = Image.new("RGBA", glow.size, (255, 255, 255, 0))
-    img.putalpha(glow.point(lambda v: int(max(0, 255 - v * 1.45) * 0.55)))
-    img.save(os.path.join(OUT, glow_name))
-    write_meta(glow_name)
-    print(glow_name, glow.size)
-
-
-def slot(name):
-    """Casilla suelta: contorno fino de acero oscuro, fondo rojo oscuro translucido y filo claro arriba."""
-    S = 18
-    im = canvas(S, S)
-    d = ImageDraw.Draw(im)
-    poly(d, chamfer(0, 0, S, S, 1.4), STEEL_DK)
-    poly(d, chamfer(0.9, 0.9, S - 0.9, S - 0.9, 0.8), (18, 5, 8, 180))
-    rect(d, 2, 0, S - 2, 0.7, STEEL)
-    rect(d, 1, 1, S - 1, 2, (0, 0, 0, 90))
-    save(im, name, S, S)
-
-
-def selected(name):
-    """Realce de la casilla elegida (tintable): marco blanco fino con esquinas marcadas y centro transparente."""
-    S = 22
-    im = canvas(S, S)
-    d = ImageDraw.Draw(im)
-    poly(d, chamfer(0, 0, S, S, 1.8), (255, 255, 255, 235))
-    poly(d, chamfer(1.3, 1.3, S - 1.3, S - 1.3, 1.0), (255, 255, 255, 70))
-    poly(d, chamfer(2.1, 2.1, S - 2.1, S - 2.1, 0.7), CLEAR)
-    for x, y in ((0, 0), (S - 3, 0), (0, S - 3), (S - 3, S - 3)):
-        rect(d, x, y, x + 3, y + 3, WHITE)
-    save(im, name, S, S)
-
-
-def slot_big(name):
-    """Casilla de la mano secundaria: mas grande, doble contorno de acero y gemas rojas en las esquinas."""
-    S = 24
-    im = canvas(S, S)
-    d = ImageDraw.Draw(im)
-    poly(d, chamfer(0, 0, S, S, 2.4), STEEL)
-    poly(d, chamfer(1.0, 1.0, S - 1.0, S - 1.0, 1.6), (24, 7, 11, 235))
-    poly(d, chamfer(1.8, 1.8, S - 1.8, S - 1.8, 1.0), STEEL_DK)
-    poly(d, chamfer(2.4, 2.4, S - 2.4, S - 2.4, 0.7), (18, 5, 8, 195))
-    rect(d, 4, 0, S - 4, 0.7, ICE)
-    for x, y in ((2.0, 2.0), (S - 2.0, 2.0), (2.0, S - 2.0), (S - 2.0, S - 2.0)):
-        poly(d, diamond(x, y, 1.1), CYAN)
-    save(im, name, S, S)
-
-
-for stale in STALE:
-    for suffix in ("", ".mcmeta"):
-        path = os.path.join(OUT, stale + suffix)
-        if os.path.exists(path):
-            os.remove(path)
-
-frame(92, 11, "bar.png", (3, 2, 89, 9), 2.0)
-frame(45, 11, "bar_half.png", (3, 2, 42, 9), 2.0)
-badge_icon("icon_health.png", (240, 88, 106), heart)
-badge_icon("icon_food.png", (240, 176, 80), drumstick)
-badge_icon("icon_thirst.png", (88, 200, 248), drop)
-badge_icon("icon_mana.png", (160, 128, 255), sparkle)
-badge_icon("icon_stamina.png", (96, 224, 168), bolt)
-badge_icon("icon_battery.png", (92, 246, 232), battery)
-emblem("emblem.png", "emblem_gem.png", "emblem_glow.png")
-slot("slot.png")
-selected("slot_selected.png")
-slot_big("slot_big.png")
-
-
-GLYPHS = "0123456789/:."
-CELL_W, CELL_H = 7, 9  # celda de cada caracter en px de interfaz (el digito mide 5x7 y el resto es margen para el contorno)
-STROKE = 0.6           # grosor del trazo
-OUTLINE = 0.5          # contorno oscuro
-
-
-def _mirror(path):
-    return [(5 - x, 7 - y) for x, y in path]
-
-
-# Digitos de aspecto antiguo, angulares, como tallados, parecidos a la muestra del usuario (cuña afilada, 2 con barra, 3 con curva, 6 con marca,
-# 8 tachado, 0 con cuernos). Cada glifo es una lista de trazos (lineas) en una caja de 5x7; ("fill", puntos) es una forma rellena.
-_SIX = [(4.4, 0), (1.5, 0), (0, 1.5), (0, 5.5), (1.5, 7), (3.5, 7), (5, 5.5), (5, 4), (3.5, 3), (0, 3.4)]
-STROKES = {
-    "0": [[(1.2, 0), (3.8, 0), (5, 1.6), (5, 5.4), (3.8, 7), (1.2, 7), (0, 5.4), (0, 1.6), (1.2, 0)], [(1.0, -0.7), (1.0, 0.4)], [(4.0, -0.7), (4.0, 0.4)]],
-    "1": [("fill", [(1.9, 0), (3.1, 0), (2.8, 5.4), (2.5, 7), (2.2, 5.4)])],
-    "2": [[(0, 1.4), (1.4, 0), (3.6, 0), (5, 1.4), (5, 2.8), (0, 7), (5, 7)], [(0.9, 4.2), (4.1, 4.2)]],
-    "3": [[(0.2, 0.2), (4.8, 0.2), (1.8, 3.0), (3.8, 3.0), (5, 4.2), (5, 5.6), (3.8, 7), (1.0, 7), (0, 6.2)]],
-    "4": [[(4.4, 7), (4.4, 0.2), (1.2, 4.8), (5, 4.8)]],
-    "5": [[(4.8, 0.2), (0.6, 0.2), (0, 3.3), (3.6, 2.6), (5, 4), (5, 5.8), (3.8, 7), (0, 7)]],
-    "6": [_SIX, [(-0.5, 0.9), (1.0, 0.9)]],
-    "7": [[(0, 2), (1.6, 0), (3.8, 0), (4.8, 1.4), (3.0, 3.6), (2.4, 7)]],
-    "8": [[(1.2, 0), (3.8, 0), (5, 1.2), (5, 2.4), (3.8, 3.5), (1.2, 3.5), (0, 2.4), (0, 1.2), (1.2, 0)],
-          [(1.2, 3.5), (3.8, 3.5), (5, 4.7), (5, 5.8), (3.8, 7), (1.2, 7), (0, 5.8), (0, 4.7), (1.2, 3.5)], [(0.3, 6.6), (4.7, 0.4)]],
-    "9": [_mirror(_SIX), [(5.5, 6.1), (4.0, 6.1)]],
-    "/": [[(0.2, 7), (4.8, 0)]],
-    ":": [[(2.5, 1.9), (2.5, 2.7)], [(2.5, 4.9), (2.5, 5.7)]],
-    ".": [[(2.5, 6.2), (2.5, 7)]],
+ICONS = {
+    'health': ((".##.##.", "#o####d", "#o####d", "######d", ".####d.", "..##d..", "...d..."), {'#': (226, 44, 62), 'o': (255, 168, 172), 'd': (150, 18, 38)}),
+    'food': (("...###.", "..#oo##", "..#o###", "..####d", ".w##dd.", "ww.....", ".w....."), {'#': (206, 120, 52), 'o': (244, 184, 112), 'd': (140, 72, 30), 'w': (238, 226, 200)}),
+    'thirst': (("...#...", "...#...", "..###..", ".#o###.", ".#o##d.", ".####d.", "..ddd.."), {'#': (70, 168, 240), 'o': (200, 238, 255), 'd': (30, 96, 180)}),
+    'mana': (("...o...", "...o...", "..o##..", "oo###dd", "..##d..", "...d...", "...d..."), {'#': (158, 128, 255), 'o': (226, 214, 255), 'd': (92, 64, 208)}),
+    'stamina': (("...oo..", "..oo...", ".oo#...", ".####d.", "...#d..", "..#d...", "..d...."), {'#': (88, 214, 150), 'o': (210, 255, 226), 'd': (36, 140, 96)}),
+    'battery': (("..ww...", ".#####.", ".#oo#d.", ".#o##d.", ".#o##d.", ".####d.", ".ddddd."), {'#': (64, 214, 214), 'o': (206, 255, 250), 'd': (22, 126, 150), 'w': (200, 220, 224)}),
+    'armor': (("#######", "#oo###d", "#o####d", "#o####d", ".####d.", "..##d..", "...d..."), {'#': (160, 172, 190), 'o': (226, 234, 244), 'd': (96, 106, 126)}),
+    'toughness': (("...o...", "..oo#..", ".oo###.", "oo####d", ".###dd.", "..#dd..", "...d..."), {'#': (72, 204, 222), 'o': (212, 250, 255), 'd': (28, 128, 158)}),
+    'air': (("..###..", ".#oo##.", "#oo####", "#o####d", "#####od", ".####d.", "..ddd.."), {'#': (104, 176, 232), 'o': (232, 248, 255), 'd': (52, 112, 184)}),
+    'mount': (("...#.#.", "..####.", ".##o###", "######d", "##.###d", "..###d.", ".####d."), {'#': (158, 100, 60), 'o': (24, 12, 8), 'd': (102, 60, 34)}),
+    'level': (("...o...", "..o#...", ".o###..", "oo###dd", "..##d..", "...d...", "...d..."), {'#': (244, 204, 84), 'o': (255, 246, 190), 'd': (176, 126, 36)}),
 }
 
+DIGITS = {
+    '0': (".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."), '1': ("..#.", ".##.", "..#.", "..#.", "..#.", "..#.", ".###"),
+    '2': (".##.", "#..#", "...#", "..#.", ".#..", "#...", "####"), '3': (".##.", "#..#", "...#", ".##.", "...#", "#..#", ".##."),
+    '4': ("#..#", "#..#", "#..#", "####", "...#", "...#", "...#"), '5': ("####", "#...", "###.", "...#", "...#", "#..#", ".##."),
+    '6': (".##.", "#...", "#...", "###.", "#..#", "#..#", ".##."), '7': ("####", "...#", "...#", "..#.", "..#.", ".#..", ".#.."),
+    '8': (".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##."), '9': (".##.", "#..#", "#..#", ".###", "...#", "...#", ".##."),
+    '/': ("...#", "...#", "..#.", "..#.", ".#..", ".#..", "#..."), ':': ("....", ".#..", "....", "....", "....", ".#..", "...."),
+    '.': ("....", "....", "....", "....", "....", "....", ".#.."), '%': ("#..#", "...#", "..#.", "..#.", ".#..", "#...", "#..#"),
+    '-': ("....", "....", "....", "####", "....", "....", "...."), 'k': ("#...", "#...", "#..#", "#.#.", "##..", "#.#.", "#..#"),
+}
+GLYPHS = '0123456789/:.%-k'
 
-def digits(name):
-    """Atlas de los numeros del HUD: 0-9 / : . en glifos angulares de aspecto antiguo, blancos con contorno oscuro marcado (se tinen por codigo)."""
-    im = Image.new("RGBA", (CELL_W * K * len(GLYPHS), CELL_H * K), CLEAR)
-    ox, oy = (CELL_W - 5) / 2, (CELL_H - 7) / 2
-    r = STROKE * K / 2
+
+def digits():
+    im = Image.new('RGBA', (len(GLYPHS) * 6, 9))
     for i, c in enumerate(GLYPHS):
-        mask = Image.new("L", (CELL_W * K, CELL_H * K), 0)
-        md = ImageDraw.Draw(mask)
-        for path in STROKES[c]:
-            if isinstance(path, tuple):   # forma rellena
-                md.polygon([((x + ox) * K, (y + oy) * K) for x, y in path[1]], fill=255)
-                continue
-            xy = [((x + ox) * K, (y + oy) * K) for x, y in path]
-            md.line(xy, fill=255, width=int(STROKE * K), joint="curve")
-            for px, py in (xy[0], xy[-1]):   # extremos redondos para que no queden cortes feos
-                md.ellipse((px - r, py - r, px + r, py + r), fill=255)
-        outline = mask.filter(ImageFilter.MaxFilter(int(OUTLINE * K) * 2 + 1))
-        cell = Image.new("RGBA", mask.size, CLEAR)
-        cell.paste((10, 2, 4, 255), mask=outline)
-        cell.paste(WHITE, mask=mask)
-        im.alpha_composite(cell, (i * CELL_W * K, 0))
-    save(im, name, CELL_W * len(GLYPHS), CELL_H)
+        im.paste(sketch(DIGITS[c], {'#': (255, 255, 255)}), (i * 6, 0))
+    return im
 
 
-digits("digits.png")
+def small(path):
+    """El icono de raza a la mitad: cada 2x2 pasa a un pixel con el color que mas pesa, y el contorno se rehace."""
+    big = Image.open(path).convert('RGBA')
+    big = big.resize((32, 32), Image.NEAREST) if big.size != (32, 32) else big
+    im = Image.new('RGBA', (16, 16))
+    src, px = big.load(), im.load()
+    for y in range(16):
+        for x in range(16):
+            four = [src[2 * x + i, 2 * y + j] for i in (0, 1) for j in (0, 1)]
+            full = [c for c in four if c[3] > 127]
+            if len(full) >= 2:
+                lit = [c for c in full if sum(c[:3]) > 110] or full     # el contorno negro no se come los detalles
+                lit = lit if len(lit) >= 2 else full
+                px[x, y] = tuple(sum(c[k] for c in lit) // len(lit) for k in range(3)) + (255,)
+    return im
+
+
+SHEET = Image.new('RGBA', (256, 128))
+PLACE = {}
+
+
+def put(name, im, x, y):
+    SHEET.paste(im, (x, y))
+    PLACE[name] = (x, y, im.width, im.height)
+
+
+FOOD = 38   # la columna que separa el hambre de la sed
+high, low, both = frame(0), frame(STEP), frame(STEP, (FOOD,))
+flip = Image.FLIP_LEFT_RIGHT
+put('high_left', high, 0, 0), put('high_right', high.transpose(flip), 91, 0)
+put('low_left', low, 0, 13), put('low_right', low.transpose(flip), 91, 13)
+put('low_split', both, 0, 26)
+e, g, h = romb()
+put('romb', e, 0, 40), put('gems', g, 32, 40), put('glow', h, 64, 40)
+put('chosen', chosen(), 96, 40), put('slot', box(22, 22), 120, 40)
+put('hotbar', box(WIDE, 22, 9), 0, 72)
+for n, name in enumerate(ICONS):
+    put(name, sketch(*ICONS[name]), 9 * n, 95)
+put('digits', digits(), 0, 105)
+
+if __name__ == '__main__':
+    os.makedirs(os.path.join(OUT, 'emblem'), exist_ok=True)
+    SHEET.save(os.path.join(OUT, 'hud.png'))
+    for path in glob.glob(os.path.join(GUI, 'origin', '*.png')):
+        small(path).save(os.path.join(OUT, 'emblem', os.path.basename(path)))
+    red = Image.new('RGBA', (128, 128))
+    px = red.load()
+    for y in range(128):
+        for x in range(128):
+            far = max(0.0, math.hypot((x - 63.5) / 64, (y - 63.5) / 64) - 0.62) / 0.79
+            px[x, y] = (196, 22, 34, int(255 * min(1.0, far) ** 1.35))
+    red.save(os.path.join(OUT, 'low_health.png'))
+    with open(os.path.join(OUT, 'low_health.png.mcmeta'), 'w', encoding='utf-8') as f:
+        f.write('{"texture": {"blur": true}}\n')
+    print(PLACE)

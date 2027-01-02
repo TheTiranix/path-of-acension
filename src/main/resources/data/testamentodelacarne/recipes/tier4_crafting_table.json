@@ -1,0 +1,37 @@
+{
+  "type": "testamentodelacarne:tier3_shaped",
+  "category": "misc",
+  "pattern": [
+    "CAMAC",
+    "GSBSG",
+    " GTG ",
+    "  B  ",
+    "GGGGG"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:amethyst_block"
+    },
+    "A": {
+      "item": "irons_spellbooks:arcane_ingot"
+    },
+    "M": {
+      "item": "minecraft:nether_star"
+    },
+    "G": {
+      "item": "testamentodelacarne:gravitite_ingot"
+    },
+    "S": {
+      "item": "minecraft:sea_lantern"
+    },
+    "B": {
+      "item": "cataclysm:black_steel_ingot"
+    },
+    "T": {
+      "item": "testamentodelacarne:tier3_crafting_table"
+    }
+  },
+  "result": {
+    "item": "testamentodelacarne:tier4_crafting_table"
+  }
+}

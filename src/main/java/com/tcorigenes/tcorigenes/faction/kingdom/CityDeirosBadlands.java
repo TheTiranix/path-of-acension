@@ -507,7 +507,17 @@ final class CityDeirosBadlands {
         k.cyl(0, 0, 1, 3, 3, JADE);
         k.b(0, 4, 0, "campfire[lit=true]");
         for (int d = 0; d < 4; d++) {
-            k.at(0, 0, 0, d).b(0, 1, 4, "sandstone_stairs[facing=north,half=bottom]");
+            Kit s = k.at(0, 0, 0, d);
+            for (int x = -1; x <= 1; x++) {
+                s.b(x, 1, 4, "sandstone_stairs[facing=north,half=bottom]");
+                s.b(x, 2, 3, "red_sandstone_stairs[facing=north,half=bottom]");
+            }
+            s.b(1, 3, 1, "red_sandstone_wall");
+            s.b(1, 4, 1, "gold_block");
+            s.b(1, 5, 1, "orange_candle[candles=3,lit=true]");
+            s.box(3, 2, 3, 3, 3, 3, "cut_red_sandstone");
+            s.b(3, 4, 3, "shroomlight");
+            s.b(2, 3, 0, "decorated_pot[facing=south]");
         }
     }
 

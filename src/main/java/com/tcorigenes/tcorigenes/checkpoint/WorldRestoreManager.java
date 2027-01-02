@@ -33,7 +33,7 @@ public final class WorldRestoreManager {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final String MARKER_FILE = "pending_restore.txt";
     /** Tiempo para que se lea el aviso antes de que el juego se cierre solo. */
-    private static final int COUNTDOWN_TICKS = 20 * 5;
+    private static final int COUNTDOWN_TICKS = 20 * 2;
 
     private static boolean restoring = false;
     private static int countdown = -1;
@@ -66,6 +66,9 @@ public final class WorldRestoreManager {
         CheckpointSnapshotter.awaitCopies(); // antes que nada: si se va a cargar un save, el mundo que se copia esta por ser reemplazado
         if (server.getServerDirectory().toPath().resolve(MARKER_FILE).toFile().exists()) {
             return;
+        }
+        if (restoring) {
+            return; // cayo el grupo y hay saves de cama: al volver a abrir el mundo se carga uno, y copiar este no sirve
         }
         Path initial = CheckpointSnapshotter.initialPath(server);
         boolean noBeds = CheckpointManager.active(server).isEmpty();
@@ -141,7 +144,7 @@ public final class WorldRestoreManager {
     }
 
     /** Pedido de cargar un punto de guardado (caida de grupo, o elegido a mano al entrar al mundo):
-     *  escribe el marcador, avisa y en 5 segundos frena el server; ClientWorldRestore hace la copia. */
+     *  escribe el marcador, avisa y en 2 segundos frena el server; ClientWorldRestore hace la copia. */
     public static boolean beginRestore(MinecraftServer server, Checkpoint target, Component message) {
         return beginRestore(server, target == null ? null : CheckpointSnapshotter.snapshotPathFor(server, target.id), message);
     }

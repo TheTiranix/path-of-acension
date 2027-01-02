@@ -65,11 +65,13 @@ public class ModJeiPlugin implements IModPlugin {
         }
     }
 
-    /** Recetas que solo se pueden hacer en la mesa tier 2 (3x3) y en la tier 3 (5x5), ver CraftingGate. */
+    /** Recetas que solo se pueden hacer en la mesa tier 2 (3x3) y en las tier 3 y 4 (5x5), ver CraftingGate. */
     public static final RecipeType<CraftingRecipe> TIER2_CRAFTING =
             RecipeType.create("tcorigenes", "tier2_crafting", CraftingRecipe.class);
     public static final RecipeType<CraftingRecipe> TIER3_CRAFTING =
             RecipeType.create("tcorigenes", "tier3_crafting", CraftingRecipe.class);
+    public static final RecipeType<CraftingRecipe> TIER4_CRAFTING =
+            RecipeType.create("tcorigenes", "tier4_crafting", CraftingRecipe.class);
     /** Las de la mesa celestial: todo Celestisynth, con lo de la starlit factory. */
     public static final RecipeType<CraftingRecipe> CELESTIAL_CRAFTING =
             RecipeType.create("tcorigenes", "celestial_crafting", CraftingRecipe.class);
@@ -99,10 +101,10 @@ public class ModJeiPlugin implements IModPlugin {
                 result.add(recipe);
             }
         }
-        if (tier == 3 && own) {
-            result.addAll(manager.getAllRecipesFor(ModCrafting.TIER3_TYPE.get()));
+        if (own) {
+            manager.getAllRecipesFor(ModCrafting.TIER3_TYPE.get()).stream().filter(recipe -> CraftingGate.requiredTier(recipe, level.registryAccess()) == tier).forEach(result::add);
         }
-        if (tier == 4 && own) {
+        if (tier == CraftingGate.CELESTIAL && own) {
             result.addAll(CraftingGate.starlit(manager, level.registryAccess()));
         }
         return result;
@@ -134,10 +136,11 @@ public class ModJeiPlugin implements IModPlugin {
         if (!hidden.isEmpty()) {
             jeiRuntime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
         }
-        // Las recetas de tier 2, 3 y 4 salen de la categoria de crafteo comun (ya estan en las suyas).
+        // Las recetas de las mesas con nivel salen de la categoria de crafteo comun (ya estan en las suyas).
         List<CraftingRecipe> gated = new ArrayList<>(craftingRecipes(2));
         gated.addAll(craftingRecipes(3, false));
         gated.addAll(craftingRecipes(4, false));
+        gated.addAll(craftingRecipes(CraftingGate.CELESTIAL, false));
         if (!gated.isEmpty()) {
             jeiRuntime.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, gated);
         }
@@ -205,6 +208,8 @@ public class ModJeiPlugin implements IModPlugin {
                 new ItemStack(ModCrafting.TIER2_TABLE_ITEM.get()), 3, guiHelper));
         registration.addRecipeCategories(new TieredCraftingCategory(TIER3_CRAFTING, Component.translatable("pa.msg.230719fc3d"),
                 new ItemStack(ModCrafting.TIER3_TABLE_ITEM.get()), 5, guiHelper));
+        registration.addRecipeCategories(new TieredCraftingCategory(TIER4_CRAFTING, Component.translatable("container.testamentodelacarne.tier4_crafting"),
+                new ItemStack(ModCrafting.TIER4_TABLE_ITEM.get()), 5, guiHelper));
         if (!celestialTable().isEmpty()) {
             registration.addRecipeCategories(new TieredCraftingCategory(CELESTIAL_CRAFTING, Component.translatable("container.testamentodelacarne.celestial_crafting"), celestialTable(), 9, guiHelper));
         }
@@ -220,8 +225,9 @@ public class ModJeiPlugin implements IModPlugin {
         registration.addRecipes(FULL_SETS, pages(LightArmorSets.complete()));
         registration.addRecipes(TIER2_CRAFTING, craftingRecipes(2));
         registration.addRecipes(TIER3_CRAFTING, craftingRecipes(3));
+        registration.addRecipes(TIER4_CRAFTING, craftingRecipes(4));
         if (!celestialTable().isEmpty()) {
-            registration.addRecipes(CELESTIAL_CRAFTING, craftingRecipes(4));
+            registration.addRecipes(CELESTIAL_CRAFTING, craftingRecipes(CraftingGate.CELESTIAL));
         }
         registration.addRecipes(DAMAGE_SORT, chunk(damageEntries, "Daño"));
         registration.addRecipes(PROJECTILE_SORT, chunk(ItemStatRanking.projectileRanking(), "Daño"));
@@ -270,12 +276,14 @@ public class ModJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         var tier2 = ModCrafting.TIER2_TABLE_ITEM.get();
         var tier3 = ModCrafting.TIER3_TABLE_ITEM.get();
-        registration.addRecipeCatalysts(TIER2_CRAFTING, tier2, tier3);
-        registration.addRecipeCatalysts(TIER3_CRAFTING, tier3);
+        var tier4 = ModCrafting.TIER4_TABLE_ITEM.get();
+        registration.addRecipeCatalysts(TIER2_CRAFTING, tier2, tier3, tier4);
+        registration.addRecipeCatalysts(TIER3_CRAFTING, tier3, tier4);
+        registration.addRecipeCatalysts(TIER4_CRAFTING, tier4);
         // las mesas de nivel tambien hacen las recetas comunes
-        registration.addRecipeCatalysts(RecipeTypes.CRAFTING, tier2, tier3);
+        registration.addRecipeCatalysts(RecipeTypes.CRAFTING, tier2, tier3, tier4);
         if (!celestialTable().isEmpty()) {
-            for (var type : List.of(TIER2_CRAFTING, TIER3_CRAFTING, CELESTIAL_CRAFTING, RecipeTypes.CRAFTING)) {
+            for (var type : List.of(TIER2_CRAFTING, TIER3_CRAFTING, TIER4_CRAFTING, CELESTIAL_CRAFTING, RecipeTypes.CRAFTING)) {
                 registration.addRecipeCatalyst(celestialTable(), type);
             }
         }

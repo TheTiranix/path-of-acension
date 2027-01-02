@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Mesa de crafteo tier 3: grilla de 5x5. Resuelve primero las recetas de 5x5 (Tier3ShapedRecipe) y despues las de crafteo comun
- * (las de 3x3 caben en la grilla). La mesa celestial es la misma con nivel 4 y 9x9: tambien hace lo de Celestisynth (ver CraftingGate).
+ * (las de 3x3 caben en la grilla). La de nivel 4 es igual, y la celestial es la misma con 9x9: tambien hace lo de Celestisynth (ver CraftingGate).
  */
 public class Tier3CraftingMenu extends AbstractContainerMenu implements CraftingTier {
     public static final int GRID = 5, CELESTIAL_GRID = 9;
@@ -45,9 +45,9 @@ public class Tier3CraftingMenu extends AbstractContainerMenu implements Crafting
     }
 
     public Tier3CraftingMenu(int id, Inventory inventory, ContainerLevelAccess access, Block table, int tier) {
-        super(tier == 4 ? ModCrafting.CELESTIAL_MENU.get() : ModCrafting.TIER3_MENU.get(), id);
-        int grid = tier == 4 ? CELESTIAL_GRID : GRID;
-        boolean wide = tier == 4; // la de 9x9 lleva el inventario al costado: abajo no entraba en la pantalla
+        super((tier == CraftingGate.CELESTIAL ? ModCrafting.CELESTIAL_MENU : tier == 4 ? ModCrafting.TIER4_MENU : ModCrafting.TIER3_MENU).get(), id);
+        int grid = tier == CraftingGate.CELESTIAL ? CELESTIAL_GRID : GRID;
+        boolean wide = tier == CraftingGate.CELESTIAL; // la de 9x9 lleva el inventario al costado: abajo no entraba en la pantalla
         this.craftSlots = new TransientCraftingContainer(this, grid, grid);
         this.invStart = GRID_START + grid * grid;
         this.invEnd = invStart + 27;
@@ -129,14 +129,14 @@ public class Tier3CraftingMenu extends AbstractContainerMenu implements Crafting
         }
         var manager = level.getRecipeManager();
         var big = manager.getRecipeFor(ModCrafting.TIER3_TYPE.get(), used, level);
-        if (big.isPresent()) {
+        if (big.isPresent() && CraftingGate.requiredTier(big.get(), level.registryAccess()) <= this.tier) {
             return big.get();
         }
         var common = manager.getRecipeFor(RecipeType.CRAFTING, used, level);
         if (common.isPresent() && CraftingGate.requiredTier(common.get(), level.registryAccess()) <= this.tier && CraftingGate.allowedHere(common.get(), this.player)) {
             return common.get();
         }
-        return this.tier < 4 ? null : CraftingGate.starlit(manager, level.registryAccess()).stream().filter(r -> r.matches(used, level)).findFirst().orElse(null);
+        return this.tier < CraftingGate.CELESTIAL ? null : CraftingGate.starlit(manager, level.registryAccess()).stream().filter(r -> r.matches(used, level)).findFirst().orElse(null);
     }
 
     @Override

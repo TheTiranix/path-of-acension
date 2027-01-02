@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.client;
 
-import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
 import com.tcorigenes.tcorigenes.ability.client.ClientAbilityCooldowns;
 import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
+import com.tcorigenes.tcorigenes.client.HudSheet.Icon;
 import com.tcorigenes.tcorigenes.compat.TanCompat;
+import com.tcorigenes.tcorigenes.core.AutomataBattery;
 import com.tcorigenes.tcorigenes.core.Race;
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -20,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,156 +38,41 @@ import net.minecraftforge.registries.ForgeRegistries;
 import toughasnails.temperature.TemperatureOverlayRenderer;
 
 /**
- * Interfaz del jugador del pack: marcos finos y translucidos rojos (texturas de textures/gui/hud, hechas con
- * tools/gen_hud.py). Sobre la barra rapida van dos filas de barras a cada lado de un rombo chico, separadas de el: vida y
- * hambre (con la sed de Tough As Nails al lado) a la izquierda; mana (Iron's Spellbooks) y estamina (ParCool) a la derecha. El rombo lleva el
- * icono de la raza y, si tiene habilidad racial, hace de indicador de su cooldown. La experiencia es una linea fina sobre la barra rapida con
- * el nivel al lado. Tambien reemplaza la proteccion (dos numeros), y la barra rapida con casillas sueltas (la barra de los jefes queda la de vanilla). La vida se
- * llena segun vida actual / maxima (el color se elige en la pestaña "Interfaz" y late cuando queda poca). Se apaga entero con la opcion
- * customHud (HudConfig): vuelven los corazones y la barra de vanilla.
+ * La interfaz del jugador, en lugar de la de Minecraft. Todo entra en el ancho de la barra rapida: arriba de ella la linea de experiencia y dos filas de barras a cada lado de un rombo con la raza, que corta los marcos en
+ * diagonal (vida, y hambre con sed, a la izquierda; mana y estamina a la derecha). Lo que no es una barra va en placas apoyadas arriba: proteccion y dureza a la izquierda, nivel y aire a la derecha. Afuera, a la izquierda la
+ * cordura y la otra mano; a la derecha la temperatura y la habilidad en espera. Los dibujos salen de HudSheet, pixel por pixel. Se apaga entera con customHud (HudConfig).
  */
 @EventBusSubscriber(modid = "tcorigenes", value = Dist.CLIENT)
 public final class HudOverrides {
     private static final ResourceLocation SANITY = ResourceLocation.fromNamespaceAndPath("sanitydim", "sanitydim.sanity_indicator");
-    private static final ResourceLocation ICONS = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/hud_icons.png");
-    private static final ResourceLocation VANILLA_ICONS = ResourceLocation.withDefaultNamespace("textures/gui/icons.png"); // las burbujas de aire
-    private static final ResourceLocation BAR = tex("bar");
-    private static final ResourceLocation BAR_HALF = tex("bar_half");
-    private static final ResourceLocation EMBLEM = tex("emblem");
-    private static final ResourceLocation EMBLEM_GEM = tex("emblem_gem");
-    private static final ResourceLocation EMBLEM_GLOW = tex("emblem_glow");
-    private static final ResourceLocation SLOT = tex("slot");
-    private static final ResourceLocation SLOT_ON = tex("slot_selected");
-    private static final ResourceLocation SLOT_BIG = tex("slot_big");
-    private static final ResourceLocation ICON_HEALTH = tex("icon_health");
-    private static final ResourceLocation ICON_FOOD = tex("icon_food");
-    private static final ResourceLocation ICON_THIRST = tex("icon_thirst");
-    private static final ResourceLocation ICON_MANA = tex("icon_mana");
-    private static final ResourceLocation ICON_STAMINA = tex("icon_stamina");
-    private static final ResourceLocation ICON_BATTERY = tex("icon_battery");
-    private static final ResourceLocation DIGITS = tex("digits");
-    private static final String GLYPHS = "0123456789/:.";   // orden de las celdas de digits.png (7x9 px de interfaz cada una)
+    private static final ResourceLocation LOW_HEALTH = ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/hud/low_health.png");
 
-    private static final int FRAME_W = 92;     // marco de la barra; las texturas tienen 4 px por pixel de interfaz
-    private static final int FRAME_H = 11;
-    private static final int BAR_WIDTH = 86;   // hueco del marco donde se dibuja el relleno (3 px de marco a cada lado, 2 arriba y abajo)
-    private static final int HALF_WIDTH = 39;  // hueco de la media barra (hambre y sed comparten la fila)
-    private static final int BAR_HEIGHT = 7;
-    private static final int ROW1 = 50;        // distancia desde abajo de la pantalla al marco de la fila alta
-    private static final int ROW2 = 37;        // idem, fila baja
-    private static final int CENTER_GAP = 19;  // de la mitad de la pantalla al borde interno de cada marco (el rombo mide 15 de media diagonal)
+    /** Media consola, y los altos de cada cosa desde el primer marco (TOP desde abajo de la pantalla). */
+    private static final int HALF = 91, TOP = 57, ROW = 15, FRAME = 13, EXPERIENCE = 29, HOTBAR = 34, TABS = 12;
+    /** Media diagonal del rombo, que empieza dos pixeles arriba del primer marco. */
+    private static final int ROMB = 16;
+    /** El hueco de un marco: desde que columna, su alto, y la que separa el hambre de la sed. */
+    private static final int FROM = 2, DEEP = 9, SPLIT = 38;
+    /** El relleno empieza despues del icono: con poca vida, si no, quedaba todo tapado. */
+    private static final int BAR = FROM + DEEP + 1;
+    /** De la consola a lo que va afuera. */
+    private static final int ASIDE = 5;
+    /** Todo lo que ocupa de alto: los textos que pone el juego arriba de la barra rapida empiezan aca. */
+    private static final int HEIGHT = TOP + TABS + 10;
 
-    // paleta
-    private static final int EDGE = 0xFF2A3A4C;
-    private static final int EDGE_HOT = 0xFFFF4458;
-    private static final int TEXT = 0xFFFFEEEE;
-    private static final int HEALTH_TOP = 0xFFF0586A;
-    private static final int HEALTH_BOTTOM = 0xFFB02440;
-    private static final int FOOD_TOP = 0xFFF0B050;
-    private static final int FOOD_BOTTOM = 0xFFB87828;
-    private static final int WATER_TOP = 0xFF58C8F8;
-    private static final int WATER_BOTTOM = 0xFF2C80C8;
-    private static final int STAMINA_TOP = 0xFF60E0A8;
-    private static final int STAMINA_BOTTOM = 0xFF2C9870;
-    private static final int BATTERY_TOP = 0xFF5CF6E8;
-    private static final int BATTERY_BOTTOM = 0xFF1688A8;
-    private static final int MANA_TOP = 0xFFA080FF;
-    private static final int MANA_BOTTOM = 0xFF5038D0;
-    private static final int XP_TOP = 0xFFFFE890;
-    private static final int XP_BOTTOM = 0xFFC8A040;
-
-    private static ResourceLocation tex(String name) {
-        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/hud/" + name + ".png");
-    }
+    private static final int TEXT = 0xFFEEEE, HOT = 0xFF4458;
+    private static final int[] HEALTH = {0xF04858, 0xA01A30}, FOOD = {0xF0AA4C, 0xB06822}, ROTTEN = {0x9DB048, 0x4A5A1C}, WATER = {0x5CC8F8, 0x2876C4}, STAMINA = {0x60E0A8, 0x288C64}, TIRED = {0x8A8A8A, 0x4A4A4A},
+            BATTERY = {0x5CF6E8, 0x1688A8}, MANA = {0xA080FF, 0x5038D0}, XP = {0xFFE890, 0xC8A040}, JUMP = {0xBFE6FF, 0x5C9CD0}, AIR = {0xA8DCFF, 0x3C74BE}, MOUNT = {0xE08A58, 0x8C4424};
 
     private HudOverrides() {
     }
 
-    // el texto de la vida y de la armadura se recalcula solo cuando cambian los valores
-    private static float cachedCurrent = Float.NaN;
-    private static float cachedMax = Float.NaN;
-    private static String cachedHealthText = "";
-    private static double cachedArmor = Double.NaN;
-    private static double cachedToughness = Double.NaN;
-    private static String cachedArmorText = "";
-    private static String cachedToughnessText = "";
-
-    // los numeros de las barras se acumulan y se dibujan en un segundo lote, asi quedan siempre por encima de formas y texturas
-    private static final int MAX_LABELS = 8;
-    private static final String[] LABEL_TEXT = new String[MAX_LABELS];
-    private static final int[] LABEL_X = new int[MAX_LABELS];
-    private static final int[] LABEL_Y = new int[MAX_LABELS];
-    private static final int[] LABEL_COLOR = new int[MAX_LABELS];
-    private static int labels;
-
-    private static String number(double value) {
-        String text = String.format(Locale.ROOT, "%.1f", value);
-        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
-    }
+    // ------------------------------------------------------------------ que capa de la interfaz reemplaza cada cosa
 
     private static boolean survival(Minecraft mc) {
         return mc.gameMode != null && mc.gameMode.canHurtPlayer() && mc.getCameraEntity() instanceof LocalPlayer;
     }
 
-    private static void label(String text, int centerX, int y, int color) {
-        if (labels < MAX_LABELS) {
-            LABEL_TEXT[labels] = text;
-            LABEL_X[labels] = centerX;
-            LABEL_Y[labels] = y;
-            LABEL_COLOR[labels] = color;
-            labels++;
-        }
-    }
-
-    private static float advance(char c) {
-        return c >= '0' && c <= '9' ? 6.0F : c == '/' ? 5.0F : 3.0F; // los digitos, la barra, y ':' '.' ' '
-    }
-
-    private static float glyphWidth(String text) {
-        float width = 0.0F;
-        for (int i = 0; i < text.length(); i++) {
-            width += advance(text.charAt(i));
-        }
-        return width;
-    }
-
-    /**
-     * Numeros con la textura digits.png (glifos angulares de aspecto antiguo, con contorno oscuro), alineados a la izquierda en x. La altura
-     * de la celda es 9; "y" es el tope de un hueco de barra (7 de alto), asi que el numero queda centrado en el.
-     */
-    private static void glyphs(GuiGraphics g, String text, float x, float y, int color, float scale) {
-        tint(g, color & 0xFFFFFF, 1.0F);
-        g.pose().pushPose();
-        g.pose().translate(x, y + (BAR_HEIGHT - 9 * scale) / 2.0F, 0.0F);
-        g.pose().scale(scale, scale, 1.0F);
-        float cursor = 0.0F;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            int cell = GLYPHS.indexOf(c);
-            if (cell >= 0) {
-                g.blit(DIGITS, Math.round(cursor), 0, 7, 9, cell * 28, 0, 28, 36, 364, 36);
-            }
-            cursor += advance(c);
-        }
-        g.pose().popPose();
-        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-    }
-
-    /** Igual, centrado en cx; si no cabe en 70 px se achica. */
-    private static void centeredGlyphs(GuiGraphics g, String text, float cx, float y, int color, float maxScale) {
-        float width = glyphWidth(text);
-        float scale = Math.min(maxScale, 70.0F / Math.max(1.0F, width));
-        glyphs(g, text, cx - width * scale / 2.0F, y, color, scale);
-    }
-
-    private static void drawLabels(GuiGraphics g) {
-        for (int i = 0; i < labels; i++) {
-            centeredGlyphs(g, LABEL_TEXT[i], LABEL_X[i], LABEL_Y[i], LABEL_COLOR[i], 0.85F);
-        }
-        labels = 0;
-    }
-
-    // ------------------------------------------------------------------ eventos
     @SubscribeEvent
     public static void onOverlay(RenderGuiOverlayEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
@@ -194,281 +81,428 @@ public final class HudOverrides {
         }
         ResourceLocation id = event.getOverlay().id();
         GuiGraphics g = event.getGuiGraphics();
-        int width = event.getWindow().getGuiScaledWidth();
-        int height = event.getWindow().getGuiScaledHeight();
+        int middle = event.getWindow().getGuiScaledWidth() / 2, bottom = event.getWindow().getGuiScaledHeight();
         LocalPlayer player = mc.player;
-
         if (id.equals(VanillaGuiOverlay.HOTBAR.id())) {
             if (mc.gameMode.getPlayerMode() != GameType.SPECTATOR && mc.getCameraEntity() instanceof Player) {
                 event.setCanceled(true);
-                drawHotbar(g, mc, player, width, height);
+                hotbar(g, mc, player, middle, bottom - TOP + HOTBAR, event.getPartialTick());
             }
-            return;
-        }
-        if (id.equals(VanillaGuiOverlay.EXPERIENCE_BAR.id())) {
-            if (mc.gameMode.hasExperience() && player.jumpableVehicle() == null) {
+        } else if (id.equals(VanillaGuiOverlay.EXPERIENCE_BAR.id())) {
+            if (mc.gameMode.hasExperience() && player.jumpableVehicle() == null && mc.getCameraEntity() instanceof Player) {
                 event.setCanceled(true);
-                drawExperience(g, player, width, height);
+                line(g, middle, bottom - TOP + EXPERIENCE, player.experienceProgress, XP);
             }
+        } else if (id.equals(VanillaGuiOverlay.JUMP_BAR.id())) {
+            PlayerRideableJumping mount = player.jumpableVehicle();
+            if (mount != null) {
+                event.setCanceled(true);
+                line(g, middle, bottom - TOP + EXPERIENCE, player.getJumpRidingScale(), JUMP);
+            }
+        } else if (id.getNamespace().equals("irons_spellbooks") && id.getPath().equals("mana_overlay") || id.getNamespace().equals("parcool") && id.getPath().contains("stamina")) {
+            event.setCanceled(true); // tienen su barra aca
+        } else if (!survival(mc)) {
             return;
-        }
-        if (id.getNamespace().equals("irons_spellbooks") && id.getPath().equals("mana_overlay")) {
-            event.setCanceled(true); // la barra de mana la dibuja este HUD, arriba a la derecha del rombo
-            return;
-        }
-        if (id.getNamespace().equals("parcool") && id.getPath().contains("stamina")) {
-            event.setCanceled(true); // la estamina la dibuja este HUD, abajo a la derecha del rombo
-            return;
-        }
-        if (!survival(mc)) {
-            return;
-        }
-        boolean riding = player.getVehicle() instanceof LivingEntity;
-        if (id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id())) {
+        } else if (id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id())) {
             event.setCanceled(true);
-            // todas las barras y el rombo van en el mismo evento: el rombo se dibuja ultimo y tapa los extremos de los marcos
-            g.drawManaged(() -> drawBars(g, player, width, height, riding));
-            g.drawManaged(() -> drawLabels(g));
-            // arriba de la fila alta, y aca y no en la capa de la armadura: otro mod (Tridot) la cancela y los numeros desaparecian
-            g.drawManaged(() -> drawArmor(g, player, width / 2 - CENTER_GAP - FRAME_W, height - ROW1 - 8));
-            gui.leftHeight = ROW1 + 18;
-        } else if (id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id())) {
-            event.setCanceled(true); // ya esta dibujada
-        } else if (id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())) {
-            event.setCanceled(true); // ya la dibujo drawBars
-            if (TanCompat.isLoaded()) {
-                drawTemperature(g, event.getPartialTick(), width, height);
-            }
-            if (!riding) {
-                gui.rightHeight = ROW1 + 8;
-            }
-        } else if (id.getNamespace().equals("toughasnails") && id.getPath().contains("thirst") && !riding && thirstOf(player) >= 0) {
-            event.setCanceled(true); // idem
-            gui.rightHeight = ROW1 + 8;
+            console(g, mc, player, middle, bottom - TOP, event.getPartialTick());
+            lowHealth(g, player, event.getWindow().getGuiScaledWidth(), bottom);
+            gui.leftHeight = gui.rightHeight = HEIGHT;
+        } else if (id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id()) || id.equals(VanillaGuiOverlay.FOOD_LEVEL.id()) || id.equals(VanillaGuiOverlay.MOUNT_HEALTH.id())
+                || id.getNamespace().equals("toughasnails") && id.getPath().contains("thirst")) {
+            event.setCanceled(true); // todo esto ya lo dibujo console
         }
     }
 
-    /**
-     * Tough As Nails (9.x) no registra una capa de sed: GlitchCore envuelve la capa del aire y TAN dibuja sus gotas ahi dentro. Como la sed ya
-     * tiene su barra, se cancela la capa del aire antes que nadie (prioridad maxima) y las burbujas de vanilla se dibujan a mano (misma cuenta
-     * que Gui.renderAir), sobre las filas de barras.
-     */
-    /** El cerebro de la cordura solo le hace lugar al casillero de la mano izquierda si tiene algo, y este HUD lo muestra siempre: con la mano vacia lo tapaba. */
-    private static boolean covers(RenderGuiOverlayEvent event) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        return event.getOverlay().id().equals(SANITY) && player != null && HudConfig.CUSTOM_HUD.get() && player.getOffhandItem().isEmpty() && player.getMainArm() == HumanoidArm.RIGHT;
+    /** Tough As Nails dibuja sus gotas adentro de la capa del aire, sin una propia (GlitchCore la envuelve): se la cancela antes que nadie. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onAirOverlay(RenderGuiOverlayEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getOverlay().id().equals(VanillaGuiOverlay.AIR_LEVEL.id()) && mc.player != null && HudConfig.CUSTOM_HUD.get() && survival(mc)) {
+            event.setCanceled(true);
+        }
     }
 
+    private static boolean isSanity(RenderGuiOverlayEvent event) {
+        return event.getOverlay().id().equals(SANITY) && Minecraft.getInstance().player != null && HudConfig.CUSTOM_HUD.get();
+    }
+
+    /** El cerebro de la cordura se para al lado de la barra rapida, y se corre solo si hay algo en la otra mano: va siempre en el mismo lugar, al lado de las barras y arriba de ese casillero. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void beforeSanity(RenderGuiOverlayEvent.Pre event) {
-        if (covers(event)) {
+        if (isSanity(event)) {
             event.getGuiGraphics().pose().pushPose();
-            event.getGuiGraphics().pose().translate(-29.0F, 0.0F, 0.0F); // lo mismo que se corre solo
+            event.getGuiGraphics().pose().translate(Minecraft.getInstance().player.getOffhandItem().isEmpty() ? 1.0F : 30.0F, -26.0F, 0.0F);
         }
     }
 
     @SubscribeEvent
     public static void afterSanity(RenderGuiOverlayEvent.Post event) {
-        if (covers(event)) {
+        if (isSanity(event)) {
             event.getGuiGraphics().pose().popPose();
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onAirOverlay(RenderGuiOverlayEvent.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!event.getOverlay().id().equals(VanillaGuiOverlay.AIR_LEVEL.id()) || !(mc.gui instanceof ForgeGui gui) || mc.player == null
-                || !HudConfig.CUSTOM_HUD.get() || !survival(mc) || mc.player.getVehicle() instanceof LivingEntity || thirstOf(mc.player) < 0) {
+    // ------------------------------------------------------------------ las barras
+
+    /** Hasta que columna llega un marco de la izquierda en esa fila, contada desde la de arriba de todo: sigue el lado del rombo a dos pixeles (igual que tools/gen_hud.py). */
+    private static int reach(int row) {
+        int k = row + 2, half = k + 1 <= ROMB ? k + 1 : 2 * ROMB - k;
+        return HALF - Math.max(0, half) - 2;
+    }
+
+    /** Las columnas del hueco de un marco, desde la de afuera: la de la derecha, sin contarla, en cada fila. */
+    private static int end(int row0, int deep, int split) {
+        return Math.min(split, reach(row0 + 2 + deep) - 3);
+    }
+
+    private static int longest(int row0, int split) {
+        return Math.max(end(row0, 0, split), end(row0, DEEP - 1, split));
+    }
+
+    /** Pinta un pedazo del hueco, entre dos columnas contadas desde afuera; del lado del rombo lo corta la diagonal. */
+    private static void stripe(GuiGraphics g, int middle, int y, int row0, int deep, int from, int to, int split, boolean left, int color) {
+        int until = Math.min(to, end(row0, deep, split));
+        if (until > from) {
+            g.fill(left ? middle - HALF + from : middle + HALF - until, y + 2 + deep, left ? middle - HALF + until : middle + HALF - from, y + 3 + deep, color);
+        }
+    }
+
+    /** El relleno de una barra, que crece hacia el rombo: claro arriba y oscuro abajo. trail: hasta donde estaba recien. */
+    private static void fill(GuiGraphics g, int middle, int y, int row0, int from, int split, boolean left, float ratio, float trail, int[] shades) {
+        int wide = longest(row0, split) - from, to = from + Math.round(wide * Mth.clamp(ratio, 0.0F, 1.0F)), was = from + Math.round(wide * Mth.clamp(trail, 0.0F, 1.0F));
+        for (int deep = 0; deep < DEEP; deep++) {
+            int color = HudSheet.lerp(shades[0], shades[1], deep / (DEEP - 1.0F));
+            color = deep == 0 ? HudSheet.lerp(color, 0xFFFFFF, 0.38F) : deep == 1 ? HudSheet.lerp(color, 0xFFFFFF, 0.12F) : deep == DEEP - 1 ? HudSheet.lerp(color, 0x000000, 0.3F) : color;
+            stripe(g, middle, y, row0, deep, from, to, split, left, color);
+            if (was > to) {
+                stripe(g, middle, y, row0, deep, to, was, split, left, 0xFFE8C8C0);
+            }
+        }
+    }
+
+    /** El fondo de una barra que esta por acabarse late en rojo. */
+    private static void alarm(GuiGraphics g, int middle, int y, int row0, int from, int split, boolean left) {
+        int alpha = (int) (40 + 90 * beat(6.0));
+        for (int deep = 0; deep < DEEP; deep++) {
+            stripe(g, middle, y, row0, deep, from, 999, split, left, alpha << 24 | HOT);
+        }
+    }
+
+    private static float beat(double speed) {
+        return 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 1000.0 * speed);
+    }
+
+    private static String number(double value) {
+        String text = String.format(Locale.ROOT, "%.1f", value);
+        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
+    }
+
+    /** Sin decimales cuando no entran: con mas de cien de vida un decimo no dice nada. */
+    private static String health(float value) {
+        return value >= 100.0F ? Integer.toString(Mth.ceil(value)) : number(value);
+    }
+
+    private static void console(GuiGraphics g, Minecraft mc, LocalPlayer player, int middle, int top, float partial) {
+        int low = top + ROW, left = middle - HALF;
+        int thirst = thirstOf(player);
+        boolean automata = ClientRaceData.get(player.getUUID()) == Race.AUTOMATA, shared = !automata && thirst >= 0;
+        HudSheet.piece(g, left, top, 0, 0, HALF, FRAME);
+        HudSheet.piece(g, middle, top, HALF, 0, HALF, FRAME);
+        HudSheet.piece(g, left, low, 0, shared ? 2 * FRAME : FRAME, HALF, FRAME);
+        HudSheet.piece(g, middle, low, HALF, FRAME, HALF, FRAME);
+
+        float max = Math.max(1.0F, player.getMaxHealth()), now = Mth.clamp(player.getHealth(), 0.0F, max), extra = player.getAbsorptionAmount();
+        int solid = HudConfig.solidColor(HudConfig.HEALTH_COLOR.get());
+        int[] blood = solid == 0 ? HEALTH : new int[] {solid & 0xFFFFFF, (solid & 0xFEFEFE) >> 1};
+        trail(now / max);
+        int food = player.getFoodData().getFoodLevel(), charge = AutomataBattery.shown(), split = shared ? SPLIT - 1 : 999;
+        float saturation = Math.min(player.getFoodData().getSaturationLevel(), food);
+        double manaMax = manaMax(player);
+        int mana = manaMax > 0.0 ? mana() : 0;
+        int[] stamina = automata ? null : stamina(player);
+
+        g.drawManaged(() -> { // todos los rellenos juntos
+            if (now / max <= 0.3F) {
+                alarm(g, middle, top, 0, BAR, 999, true);
+            }
+            fill(g, middle, top, 0, BAR, 999, true, now / max, trail, blood);
+            for (int deep = DEEP - 2; extra > 0.0F && deep < DEEP; deep++) { // los corazones de mas, dorados, abajo
+                stripe(g, middle, top, 0, deep, BAR, BAR + Math.round((longest(0, 999) - BAR) * Math.min(1.0F, extra / max)), 999, true, deep == DEEP - 1 ? 0xFFB88A20 : 0xFFFFDC60);
+            }
+            if (automata) { // una sola bateria, que sigue del otro lado del rombo
+                fill(g, middle, low, ROW, BAR, 999, true, charge / 50.0F, 0.0F, BATTERY);
+                fill(g, middle, low, ROW, BAR, 999, false, 0.0F, 0.0F, BATTERY);
+                rest(g, middle, low, charge / 50.0F - 1.0F);
+            } else {
+                if (food <= 6) {
+                    alarm(g, middle, low, ROW, BAR, split, true);
+                }
+                fill(g, middle, low, ROW, BAR, split, true, food / 20.0F, 0.0F, player.hasEffect(MobEffects.HUNGER) ? ROTTEN : FOOD);
+                stripe(g, middle, low, ROW, DEEP - 1, BAR, BAR + Math.round((longest(ROW, split) - BAR) * saturation / 20.0F), split, true, 0xFFFFE6A0);
+                if (shared) {
+                    if (thirst <= 6) {
+                        alarm(g, middle, low, ROW, SPLIT + 2 + DEEP + 1, 999, true);
+                    }
+                    fill(g, middle, low, ROW, SPLIT + 2 + DEEP + 1, 999, true, thirst / 20.0F, 0.0F, WATER);
+                }
+            }
+            if (manaMax > 0.0) {
+                fill(g, middle, top, 0, BAR, 999, false, (float) (mana / manaMax), 0.0F, MANA);
+            }
+            if (stamina != null) {
+                if (stamina[2] != 0) {
+                    alarm(g, middle, low, ROW, BAR, 999, false);
+                }
+                fill(g, middle, low, ROW, BAR, 999, false, stamina[0] / (float) stamina[1], 0.0F, stamina[2] != 0 ? TIRED : STAMINA);
+            }
+        });
+
+        int in = left + BAR, out = middle - ROMB, y1 = top + 2, y2 = low + 2; // entre el icono y el rombo van los numeros
+        HudSheet.icon(g, Icon.HEALTH, left + FROM, y1);
+        if (HudConfig.HEALTH_TEXT.get()) {
+            HudSheet.centered(g, health(now + extra) + "/" + health(max), in, out, y1, extra > 0.0F ? 0xFFE890 : TEXT);
+        }
+        if (automata) {
+            HudSheet.icon(g, Icon.BATTERY, left + FROM, y2);
+            HudSheet.centered(g, charge + "/100", in, out, y2, TEXT);
+        } else {
+            HudSheet.icon(g, Icon.FOOD, left + FROM, y2);
+            HudSheet.centered(g, Integer.toString(food), in, shared ? left + SPLIT - 1 : out, y2, TEXT);
+            if (shared) {
+                HudSheet.icon(g, Icon.THIRST, left + SPLIT + 2, y2);
+                HudSheet.centered(g, Integer.toString(thirst), left + SPLIT + 3 + DEEP, out, y2, TEXT);
+            }
+        }
+        int end = middle + HALF - FROM - DEEP;
+        if (manaMax > 0.0) {
+            HudSheet.icon(g, Icon.MANA, end, y1);
+            HudSheet.centered(g, mana + "/" + (int) manaMax, middle + ROMB, end - 1, y1, TEXT);
+        }
+        if (stamina != null) {
+            HudSheet.icon(g, Icon.STAMINA, end, y2);
+            HudSheet.centered(g, Integer.toString(stamina[0]), middle + ROMB, end - 1, y2, TEXT);
+        }
+        emblem(g, player, middle, top - 2);
+        tabs(g, mc, player, middle, top - TABS);
+        if (TanCompat.isLoaded()) { // la dibuja Tough As Nails: centra su icono de 16 en el ancho que se le pasa y lo pone 52 arriba del alto
+            int x = middle + HALF + ASIDE, y = top + 3;
+            HudSheet.slot(g, x, y);
+            RenderSystem.enableBlend();
+            TemperatureOverlayRenderer.renderTemperature(g, partial, (x + 11) * 2, y + 3 + 52);
+        }
+    }
+
+    /** La segunda mitad de la bateria: empieza en el rombo y va para afuera. */
+    private static void rest(GuiGraphics g, int middle, int y, float ratio) {
+        int wide = longest(ROW, 999) - FROM, from = FROM + wide - Math.round(wide * Mth.clamp(ratio, 0.0F, 1.0F));
+        for (int deep = 0; ratio > 0.0F && deep < DEEP; deep++) {
+            int color = HudSheet.lerp(BATTERY[0], BATTERY[1], deep / (DEEP - 1.0F));
+            stripe(g, middle, y, ROW, deep, from, 999, 999, false, deep == 0 ? HudSheet.lerp(color, 0xFFFFFF, 0.38F) : deep == DEEP - 1 ? HudSheet.lerp(color, 0x000000, 0.3F) : color);
+        }
+    }
+
+    /** Lo que se acaba de perder queda un momento en claro y se va achicando. */
+    private static float trail;
+    private static long trailAt, hurtAt;
+
+    private static void trail(float ratio) {
+        long time = System.currentTimeMillis();
+        if (ratio >= trail) {
+            trail = ratio;
+            hurtAt = time;
+        } else if (time - hurtAt > 450L) {
+            trail = Math.max(ratio, trail - Math.min(100L, time - trailAt) * 0.0006F);
+        }
+        trailAt = time;
+    }
+
+    // ------------------------------------------------------------------ las placas de arriba
+
+    private static void tabs(GuiGraphics g, Minecraft mc, LocalPlayer player, int middle, int y) {
+        String armor = number(player.getArmorValue()), toughness = number(player.getAttributeValue(Attributes.ARMOR_TOUGHNESS)), level = Integer.toString(player.experienceLevel);
+        int x = middle - HALF;
+        HudSheet.plate(g, x, y, 24 + HudSheet.width(armor) + HudSheet.width(toughness) + 3);
+        HudSheet.icon(g, Icon.ARMOR, x + 1, y + 1);
+        x = HudSheet.number(g, armor, x + 11, y + 1, TEXT) + 3;
+        HudSheet.icon(g, Icon.TOUGHNESS, x, y + 1);
+        HudSheet.number(g, toughness, x + 10, y + 1, 0x9AE9F5);
+
+        int wide = 13 + HudSheet.width(level), right = middle + HALF - wide;
+        HudSheet.plate(g, right, y, wide);
+        HudSheet.icon(g, Icon.LEVEL, right + 1, y + 1);
+        HudSheet.number(g, level, right + 11, y + 1, 0xFFECAA);
+        right -= 3;
+        int air = player.getAirSupply(), most = player.getMaxAirSupply();
+        if (player.isEyeInFluid(FluidTags.WATER) || air < most) {
+            gauge(g, middle, right, y, Icon.AIR, air / (float) most, AIR);
+            y -= TABS;
+        }
+        if (player.getVehicle() instanceof LivingEntity mount) {
+            gauge(g, middle, right, y, Icon.MOUNT, mount.getHealth() / Math.max(1.0F, mount.getMaxHealth()), MOUNT);
+        }
+    }
+
+    /** Una placa con una barra chica: el aire, o la vida de la montura. */
+    private static void gauge(GuiGraphics g, int middle, int right, int y, Icon icon, float ratio, int[] shades) {
+        int wide = Math.min(62, right - middle - 4), x = right - wide, from = x + 12, to = from + Math.round((wide - 15) * Mth.clamp(ratio, 0.0F, 1.0F));
+        HudSheet.plate(g, x, y, wide);
+        g.drawManaged(() -> {
+            g.fill(from, y + 3, x + wide - 3, y + 8, 0xFF000000 | 0x0C0406);
+            g.fillGradient(from, y + 3, to, y + 8, 0xFF000000 | shades[0], 0xFF000000 | shades[1]);
+        });
+        HudSheet.icon(g, icon, x + 1, y + 1);
+    }
+
+    // ------------------------------------------------------------------ el rombo: la raza y la espera de su habilidad
+
+    /** Color de cada raza: el de las gemas y el filo del rombo, y el de la casilla elegida. */
+    private static int accentOf(Race race) {
+        return switch (race) {
+            case ANGEL -> 0xFFF2B0;
+            case DEVOTO -> 0xFFE08A;
+            case DEMONIO -> 0xF03030;
+            case SIERVO_DE_LA_LUNA -> 0x5A82FF;
+            case MALNACIDO -> 0xC81850;
+            case STONE_GIANT -> 0xC8A070;
+            case ENDER_WARRIOR -> 0xB050F0;
+            case AUTOMATA -> 0x40D8E0;
+            case RATA -> 0xB89C88;
+            case HEREJE -> 0xB8B8B8;
+            default -> 0xE03048;
+        };
+    }
+
+    private static String clock(int millis) {
+        int seconds = (millis + 999) / 1000;
+        return seconds >= 60 ? seconds / 60 + ":" + String.format(Locale.ROOT, "%02d", seconds % 60) : Integer.toString(seconds);
+    }
+
+    /** Si la raza tiene habilidad, el filo late cuando esta lista; en espera, una cortina oscura baja del tope y se va recogiendo, con el tiempo que falta. */
+    private static void emblem(GuiGraphics g, LocalPlayer player, int middle, int top) {
+        Race race = ClientRaceData.get(player.getUUID());
+        String id = ActivateRacialAbilityPacket.RACE_ABILITIES.get(race);
+        PlayerAbility ability = id == null ? null : AbilityRegistry.get(id);
+        int waits = ability == null ? 0 : ClientAbilityCooldowns.getRemainingMillis(id), accent = accentOf(race), x = middle - ROMB;
+        HudSheet.piece(g, x, top, 0, 40, 32, 32);
+        HudSheet.tint(g, accent, ability != null && waits <= 0 ? 0.45F + 0.55F * beat(2.4) : 0.3F);
+        HudSheet.piece(g, x, top, 64, 40, 32, 32);
+        HudSheet.tint(g, accent, 1.0F);
+        HudSheet.piece(g, x, top, 32, 40, 32, 32);
+        HudSheet.plain(g);
+        g.blit(raceIcon(race), middle - 8, top + 8, 0.0F, 0.0F, 16, 16, 16, 16);
+        if (waits > 0) {
+            int inside = ROMB - 3, covered = Math.round(2 * inside * Mth.clamp(waits / (ability.cooldownTicks() * 50.0F), 0.0F, 1.0F));
+            g.drawManaged(() -> {
+                for (int i = 0; i < covered; i++) {
+                    int half = i < inside ? i + 1 : 2 * inside - i;
+                    g.fill(middle - half, top + 3 + i, middle + half, top + 4 + i, 0xB8000000);
+                }
+            });
+            String left = clock(waits);
+            HudSheet.centered(g, left, middle - ROMB, middle + ROMB, top + 12, 0xFFFFFF);
+        }
+    }
+
+    private static ResourceLocation raceIcon(Race race) {
+        String name = switch (race) {
+            case SIERVO_DE_LA_LUNA -> "siervo";
+            case ENDER_WARRIOR -> "ender";
+            default -> race.name().toLowerCase(Locale.ROOT);
+        };
+        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/hud/emblem/" + name + ".png");
+    }
+
+    // ------------------------------------------------------------------ la linea de experiencia y la barra rapida
+
+    /** Una linea del ancho de la barra rapida, partida en el medio para la punta del rombo. */
+    private static void line(GuiGraphics g, int middle, int y, float ratio, int[] shades) {
+        int left = middle - HALF, full = left + 1 + Math.round(2 * (HALF - 1) * Mth.clamp(ratio, 0.0F, 1.0F));
+        g.drawManaged(() -> {
+            for (int side = 0; side < 2; side++) {
+                int from = side == 0 ? left : middle + 4, to = side == 0 ? middle - 4 : middle + HALF;
+                g.fill(from, y, to, y + 4, HudSheet.INNER);
+                g.fill(from + 1, y + 1, to - 1, y + 3, 0xF01E0E0C);
+                int until = Math.min(to - 1, full);
+                if (until > from + 1) {
+                    g.fill(from + 1, y + 1, until, y + 2, 0xFF000000 | shades[0]);
+                    g.fill(from + 1, y + 2, until, y + 3, 0xFF000000 | shades[1]);
+                }
+            }
+        });
+    }
+
+    /** Donde va el casillero suelto del lado de la otra mano, o el del lado contrario. */
+    public static int asideX(Player player, int middle, boolean offhand) {
+        return player.getMainArm().getOpposite() == HumanoidArm.LEFT == offhand ? middle - HALF - ASIDE - 22 : middle + HALF + ASIDE;
+    }
+
+    public static int hotbarY(int bottom) {
+        return bottom - TOP + HOTBAR;
+    }
+
+    private static void hotbar(GuiGraphics g, Minecraft mc, LocalPlayer player, int middle, int y, float partial) {
+        int x = middle - HALF, aside = asideX(player, middle, true);
+        HudSheet.piece(g, x, y, 0, 72, 2 * HALF, 22);
+        HudSheet.slot(g, aside, y);
+        HudSheet.tint(g, HudSheet.lerp(accentOf(ClientRaceData.get(player.getUUID())), 0xFFFFFF, 0.15F), 1.0F);
+        HudSheet.piece(g, x - 1 + player.getInventory().selected * 20, y - 1, 96, 40, 24, 24);
+        HudSheet.plain(g);
+        for (int i = 0; i < 9; i++) {
+            item(g, mc, player, player.getInventory().items.get(i), x + 3 + i * 20, y + 3, partial, i + 1);
+        }
+        item(g, mc, player, player.getOffhandItem(), aside + 3, y + 3, partial, 10);
+    }
+
+    /** Recien agarrado, salta como en la barra de Minecraft. */
+    private static void item(GuiGraphics g, Minecraft mc, LocalPlayer player, ItemStack stack, int x, int y, float partial, int seed) {
+        if (stack.isEmpty()) {
             return;
         }
-        event.setCanceled(true);
-        int air = mc.player.getAirSupply();
-        int max = mc.player.getMaxAirSupply();
-        if (mc.player.isEyeInFluid(FluidTags.WATER) || air < max) {
-            int y = event.getWindow().getGuiScaledHeight() - gui.rightHeight;
-            int x = event.getWindow().getGuiScaledWidth() / 2 + 91;
-            gui.rightHeight += 10;
-            int full = Mth.ceil((air - 2) * 10.0 / max);
-            int shown = Mth.ceil(air * 10.0 / max); // las "completas" y la ultima a medias (la que revienta)
-            for (int i = 0; i < shown; i++) {
-                event.getGuiGraphics().blit(VANILLA_ICONS, x - i * 8 - 9, y, i < full ? 16 : 25, 18, 9, 9);
-            }
+        float pop = stack.getPopTime() - partial;
+        if (pop > 0.0F) {
+            float much = 1.0F + pop / 5.0F;
+            g.pose().pushPose();
+            g.pose().translate(x + 8, y + 12, 0.0F);
+            g.pose().scale(1.0F / much, (much + 1.0F) / 2.0F, 1.0F);
+            g.pose().translate(-(x + 8), -(y + 12), 0.0F);
         }
+        g.renderItem(player, stack, x, y, seed);
+        if (pop > 0.0F) {
+            g.pose().popPose();
+        }
+        g.renderItemDecorations(mc.font, stack, x, y);
     }
 
-    /**
-     * Tough As Nails dibuja la temperatura adentro de la capa del hambre, que este HUD cancela, y en el medio, donde va el rombo. Se la dibuja aca, a la derecha
-     * de las barras: el centra el icono (16 px) en el ancho que se le pasa y lo pone 52 px arriba del alto.
-     */
-    private static void drawTemperature(GuiGraphics g, float partial, int width, int height) {
-        int x = width / 2 + CENTER_GAP + FRAME_W + 3;
-        int y = height - (ROW1 + ROW2 - FRAME_H) / 2 - 8;
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        TemperatureOverlayRenderer.renderTemperature(g, partial, (x + 8) * 2, y + 52);
-    }
+    // ------------------------------------------------------------------ poca vida
 
-    private static void drawBars(GuiGraphics g, LocalPlayer player, int width, int height, boolean riding) {
-        int cx = width / 2;
-        int barL = cx - CENTER_GAP - FRAME_W + 3;   // hueco interior de las barras de la izquierda
-        int barR = cx + CENTER_GAP + 3;             // y de la derecha
-        int row1 = height - ROW1 + 2;
-        int row2 = height - ROW2 + 2;
-        lowHealthVignette(g, player, width, height);
-        drawHealth(g, player, barL, row1);
-        boolean automata = ClientRaceData.get(player.getUUID()) == Race.AUTOMATA;
-        if (automata) {
-            drawBattery(g, barL, row2);
-        } else if (!riding) {
-            drawFood(g, player, barL, row2, thirstOf(player));
-        }
-        if (manaMax(player) > 0) {
-            drawMana(g, player, barR, row1);
-        }
-        if (!automata) { // no se cansa
-            drawStamina(g, player, barR, row2);
-        }
-        drawEmblem(g, player, cx, height - 38);
-    }
-
-    // ------------------------------------------------------------------ piezas
-    /**
-     * Barra con marco fino: (x, y) es el hueco interior. Relleno con degradado y brillo arriba (las de la izquierda se llenan hacia el rombo, las de
-     * la derecha tambien), un destello lo recorre y un icono chico va en el extremo de afuera; si "edge" no es el borde normal, un filete late.
-     */
-    private static void bar(GuiGraphics g, int x, int y, int w, float ratio, int top, int bottom, int edge, ResourceLocation icon, boolean left) {
-        int fw = w + 6;
-        g.blit(w == HALF_WIDTH ? BAR_HALF : BAR, x - 3, y - 2, fw, FRAME_H, 0, 0, fw * 4, FRAME_H * 4, fw * 4, FRAME_H * 4);
-        int filled = Math.round(w * Mth.clamp(ratio, 0.0F, 1.0F));
-        if (filled > 0) {
-            int x0 = left ? x : x + w - filled;
-            int x1 = x0 + filled;
-            g.fillGradient(x0, y, x1, y + BAR_HEIGHT, top, bottom);
-            g.fill(x0, y, x1, y + 3, 0x24FFFFFF);
-            g.fill(x0, y, x1, y + 1, 0x44FFFFFF);
-            int sx = x0 + (int) ((filled + 16) * (System.currentTimeMillis() % 2600L) / 2600.0F) - 8;
-            int lo = Math.max(x0, sx);
-            int hi = Math.min(x1, sx + 5);
-            if (hi > lo) {
-                g.fill(lo, y, hi, y + BAR_HEIGHT, 0x2CFFFFFF);
-            }
-        }
-        if (edge != EDGE) {
-            g.renderOutline(x, y, w, BAR_HEIGHT, edge & 0x80FFFFFF);
-        }
-        g.flush(); // las formas van en lote; sin esto el icono (textura) quedaria debajo del relleno
-        g.blit(icon, left ? x + 1 : x + w - 8, y, 7, 7, 0, 0, 40, 40, 40, 40);
-    }
-
-    private static int pulse(int quiet, int hot, double speed) {
-        float t = (float) ((Math.sin(System.currentTimeMillis() / 1000.0 * speed) + 1.0) / 2.0);
-        return lerp(quiet, hot, t);
-    }
-
-    private static int lerp(int a, int b, float t) {
-        int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
-        int gr = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
-        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
-        return 0xFF000000 | (r << 16) | (gr << 8) | bl;
-    }
-
-    // ------------------------------------------------------------------ vida
-    /** Con menos del 20 % de vida los bordes de la pantalla se tiñen de carmesi y laten (mas rapido bajo el 10 %). */
-    private static void lowHealthVignette(GuiGraphics g, LocalPlayer player, int w, int h) {
+    /** Con menos del 20 % de vida los bordes de la pantalla se tiñen de rojo y laten, mas rapido abajo del 10 %. */
+    private static void lowHealth(GuiGraphics g, LocalPlayer player, int width, int height) {
         float ratio = player.getHealth() / Math.max(1.0F, player.getMaxHealth());
         if (ratio >= 0.2F) {
             return;
         }
-        float beat = (float) ((Math.sin(System.currentTimeMillis() / 1000.0 * (ratio < 0.1F ? 7.0 : 4.0)) + 1.0) / 2.0);
-        int base = (int) ((0.12F + 0.22F * beat) * (1.0F - ratio / 0.6F) * 255);
-        for (int i = 0; i < 18; i++) {
-            int color = ((base * (18 - i) / 18) << 24) | 0xC4202C;
-            g.fill(0, i, w, i + 1, color);
-            g.fill(0, h - 1 - i, w, h - i, color);
-            g.fill(i, 0, i + 1, h, color);
-            g.fill(w - 1 - i, 0, w - i, h, color);
-        }
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1.0F, 1.0F, 1.0F, (0.35F + 0.4F * beat(ratio < 0.1F ? 7.0 : 4.0)) * (1.0F - ratio * 2.0F));
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, -90.0F);
+        g.blit(LOW_HEALTH, 0, 0, width, height, 0.0F, 0.0F, 128, 128, 128, 128);
+        g.pose().popPose();
+        HudSheet.plain(g);
     }
 
-    private static void drawHealth(GuiGraphics g, LocalPlayer player, int x, int y) {
-        float max = Math.max(1.0F, player.getMaxHealth());
-        float current = Mth.clamp(player.getHealth(), 0.0F, max);
-        float ratio = current / max;
-        int solid = HudConfig.solidColor(HudConfig.HEALTH_COLOR.get());
-        int top = solid != 0 ? solid : HEALTH_TOP;
-        int bottom = solid != 0 ? (solid & 0xFEFEFE) >> 1 | 0xFF000000 : HEALTH_BOTTOM;
-        int edge = ratio <= 0.3F ? pulse(EDGE, EDGE_HOT, 7.0) : EDGE; // poca vida: el borde late
-        bar(g, x, y, BAR_WIDTH, ratio, top, bottom, edge, ICON_HEALTH, true);
-        float absorption = player.getAbsorptionAmount();
-        if (absorption > 0.0F) {
-            int gold = Math.min(BAR_WIDTH, Math.round(BAR_WIDTH * absorption / max));
-            g.fill(x, y + BAR_HEIGHT - 2, x + gold, y + BAR_HEIGHT, 0xFFE6C040);
-        }
-        if (HudConfig.HEALTH_TEXT.get()) {
-            if (current != cachedCurrent || max != cachedMax) {
-                cachedCurrent = current;
-                cachedMax = max;
-                cachedHealthText = number(current) + " / " + number(max);
-            }
-            label(cachedHealthText, x + BAR_WIDTH / 2 + 3, y, TEXT);
-        }
-    }
-
-    // ------------------------------------------------------------------ proteccion
     /** El escudito de la proteccion o el de la dureza, para usarlo tambien en las listas de armaduras. */
     public static void defenseIcon(GuiGraphics g, int x, int y, boolean toughness) {
-        g.blit(ICONS, x, y, toughness ? 10 : 0, 0, 9, 9, 32, 16);
+        HudSheet.icon(g, toughness ? Icon.TOUGHNESS : Icon.ARMOR, x, y);
     }
 
-    private static void drawArmor(GuiGraphics g, LocalPlayer player, int x, int y) {
-        double armorValue = player.getArmorValue();
-        double toughnessValue = player.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-        if (armorValue != cachedArmor || toughnessValue != cachedToughness) {
-            cachedArmor = armorValue;
-            cachedToughness = toughnessValue;
-            cachedArmorText = number(armorValue);
-            cachedToughnessText = number(toughnessValue);
-        }
-        g.blit(ICONS, x, y, 0, 0, 9, 9, 32, 16);
-        int tx = x + 11;
-        glyphs(g, cachedArmorText, tx, y + 1, TEXT, 0.9F);
-        int next = tx + (int) (glyphWidth(cachedArmorText) * 0.9F) + 6;
-        g.blit(ICONS, next, y, 10, 0, 9, 9, 32, 16);
-        glyphs(g, cachedToughnessText, next + 11, y + 1, 0xFF9AE9F5, 0.9F);
-    }
+    // ------------------------------------------------------------------ lo que se les pregunta a los otros mods, por reflexion
 
-    // ------------------------------------------------------------------ hambre y sed (comparten la fila baja de la izquierda)
-    private static void drawFood(GuiGraphics g, LocalPlayer player, int x, int y, int thirst) {
-        int food = player.getFoodData().getFoodLevel();
-        boolean starving = player.hasEffect(MobEffects.HUNGER);
-        int edge = food <= 6 ? pulse(EDGE, EDGE_HOT, 5.0) : EDGE;
-        int w = thirst >= 0 ? HALF_WIDTH : BAR_WIDTH;
-        bar(g, x, y, w, food / 20.0F, starving ? 0xFF8FA040 : FOOD_TOP, starving ? 0xFF4A5A1C : FOOD_BOTTOM, edge, ICON_FOOD, true);
-        float saturation = Math.min(player.getFoodData().getSaturationLevel(), food);
-        if (saturation > 0.0F) {
-            g.fill(x, y + BAR_HEIGHT - 2, x + Math.round(w * saturation / 20.0F), y + BAR_HEIGHT, 0xFFF5E2A8);
-        }
-        label(Integer.toString(food), x + w / 2 + 3, y, TEXT);
-        if (thirst >= 0) {
-            int tx = x + HALF_WIDTH + 8;
-            int thirstEdge = thirst <= 6 ? pulse(EDGE, EDGE_HOT, 5.0) : EDGE;
-            bar(g, tx, y, HALF_WIDTH, thirst / 20.0F, WATER_TOP, WATER_BOTTOM, thirstEdge, ICON_THIRST, true);
-            label(Integer.toString(thirst), tx + HALF_WIDTH / 2 + 3, y, TEXT);
-        }
-    }
+    private static Method thirstHelper, thirstGetter, manaGetter, staminaOf, staminaValue, staminaMax, staminaExhausted;
+    private static boolean thirstMissing, manaMissing, staminaMissing;
 
-    /** La del Autómata, en el lugar del hambre y la sed (core.AutomataBattery). */
-    private static void drawBattery(GuiGraphics g, int x, int y) {
-        int charge = AutomataBattery.shown();
-        bar(g, x, y, BAR_WIDTH, charge / 100.0F, BATTERY_TOP, BATTERY_BOTTOM, charge <= 20 ? pulse(EDGE, EDGE_HOT, 5.0) : EDGE, ICON_BATTERY, true);
-        label(Integer.toString(charge), x + BAR_WIDTH / 2 + 3, y, TEXT);
-    }
-
-    private static Method thirstHelper;
-    private static Method thirstGetter;
-    private static boolean thirstMissing;
-
-    /** Sed de Tough As Nails (0 a 20), o -1 si el mod no esta o cambio su API (en ese caso se deja su barra como viene). Se busca por reflexion. */
+    /** La sed, de 0 a 20; -1 si no esta Tough As Nails o cambio. */
     private static int thirstOf(Player player) {
         if (thirstMissing) {
             return -1;
@@ -479,139 +513,37 @@ public final class HudOverrides {
                 thirstGetter = Class.forName("toughasnails.api.thirst.IThirst").getMethod("getThirst");
             }
             return (Integer) thirstGetter.invoke(thirstHelper.invoke(null, player));
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | LinkageError gone) {
             thirstMissing = true;
             return -1;
         }
     }
 
-    // ------------------------------------------------------------------ emblema central: icono de la raza + cooldown de su habilidad racial
-    /** Color de acento de cada raza (RGB): tine el resplandor, las gemas del rombo y el realce de la casilla elegida. */
-    private static int accentOf(Race race) {
-        return switch (race) {
-            case ANGEL -> 0xFFF2B0;
-            case DEVOTO -> 0xFFE08A;
-            case DEMONIO -> 0xE02828;
-            case SIERVO_DE_LA_LUNA -> 0x5A82FF;
-            case MALNACIDO -> 0xB01040;
-            case STONE_GIANT -> 0xB89060;
-            case ENDER_WARRIOR -> 0xB050F0;
-            case AUTOMATA -> 0x40D8E0;
-            case RATA -> 0xA88C78;
-            case HEREJE -> 0xA8A8A8;
-            default -> 0xD42A40;
-        };
-    }
-
-    private static void tint(GuiGraphics g, int rgb, float alpha) {
-        g.setColor(((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F, (rgb & 255) / 255.0F, alpha);
-    }
-
-    private static String clock(int millis) {
-        int seconds = (millis + 999) / 1000;
-        return seconds >= 60 ? (seconds / 60) + ":" + String.format(Locale.ROOT, "%02d", seconds % 60) : Integer.toString(seconds);
-    }
-
-    /**
-     * Rombo del centro: el icono de la raza elegida. Si la raza tiene habilidad racial, el rombo es su indicador de cooldown (una cortina oscura
-     * que baja del tope y se va recogiendo, con el tiempo que falta) y late cuando esta lista.
-     */
-    private static void drawEmblem(GuiGraphics g, LocalPlayer player, int cx, int cy) {
-        Race race = ClientRaceData.get(player.getUUID());
-        int accent = accentOf(race);
-        String abilityId = ActivateRacialAbilityPacket.RACE_ABILITIES.get(race);
-        PlayerAbility ability = abilityId == null ? null : AbilityRegistry.get(abilityId);
-        int remaining = ability == null ? 0 : ClientAbilityCooldowns.getRemainingMillis(abilityId);
-        float beat = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 1000.0 * 2.2);
-        boolean ready = ability != null && remaining <= 0;
-
-        g.flush(); // las formas de las barras van en lote: salen antes de que el rombo las tape
-        tint(g, accent, ready ? 0.45F + 0.35F * beat : 0.24F + 0.10F * beat);
-        g.blit(EMBLEM_GLOW, cx - 22, cy - 22, 44, 44, 0, 0, 176, 176, 176, 176);
-        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        g.blit(EMBLEM, cx - 15, cy - 15, 30, 30, 0, 0, 120, 120, 120, 120);
-        g.blit(raceIcon(race), cx - 8, cy - 8, 16, 16, 0, 0, 32, 32, 32, 32);
-        if (remaining > 0) {
-            float left = Mth.clamp(remaining / (ability.cooldownTicks() * 50.0F), 0.0F, 1.0F);
-            int covered = Math.round(22 * left);
-            for (int i = 0; i < covered; i++) { // la cortina se recorta al hueco del rombo (media diagonal 11)
-                int half = (int) (11 - Math.abs(i + 0.5F - 11));
-                g.fill(cx - half, cy - 11 + i, cx + half, cy - 10 + i, 0xB4000000);
-            }
-            label(clock(remaining), cx, cy - 4, 0xFFFFFFFF);
-        }
-        g.flush();
-        tint(g, accent, 1.0F);
-        g.blit(EMBLEM_GEM, cx - 15, cy - 15, 30, 30, 0, 0, 120, 120, 120, 120);
-        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-    }
-
-    private static ResourceLocation raceIcon(Race race) {
-        String name = switch (race) {
-            case SIERVO_DE_LA_LUNA -> "siervo";
-            case ENDER_WARRIOR -> "ender";
-            default -> race.name().toLowerCase(Locale.ROOT);
-        };
-        return ResourceLocation.fromNamespaceAndPath("tcorigenes", "textures/gui/origin/" + name + ".png");
-    }
-
-    // ------------------------------------------------------------------ experiencia: linea fina sobre la barra rapida, con el nivel a la derecha
-    private static void drawExperience(GuiGraphics g, LocalPlayer player, int width, int height) {
-        int x = width / 2 - 91;
-        int y = height - 24;
-        g.drawManaged(() -> {
-            g.fill(x - 1, y - 1, x + 171, y + 3, 0xA0060A12);
-            int filled = Math.round(170 * Mth.clamp(player.experienceProgress, 0.0F, 1.0F));
-            if (filled > 0) {
-                g.fillGradient(x, y, x + filled, y + 2, XP_TOP, XP_BOTTOM);
-            }
-        });
-        String level = Integer.toString(player.experienceLevel);
-        g.drawManaged(() -> glyphs(g, level, x + 182 - glyphWidth(level) * 0.7F, y - 3, 0xFFFFF0C0, 0.7F));
-    }
-
-    // ------------------------------------------------------------------ mana (Iron's Spellbooks, por reflexion)
-    private static Method manaGetter;
-    private static boolean manaMissing;
-
     private static double manaMax(Player player) {
         if (manaMissing || !ModList.get().isLoaded("irons_spellbooks")) {
-            return 0;
+            return 0.0;
         }
         var attribute = ForgeRegistries.ATTRIBUTES.getValue(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "max_mana"));
-        return attribute == null ? 0 : player.getAttributeValue(attribute);
+        return attribute == null ? 0.0 : player.getAttributeValue(attribute);
     }
 
-    private static void drawMana(GuiGraphics g, LocalPlayer player, int x, int y) {
-        int mana;
+    private static int mana() {
         try {
             if (manaGetter == null) {
                 manaGetter = Class.forName("io.redspace.ironsspellbooks.player.ClientMagicData").getMethod("getPlayerMana");
             }
-            mana = (Integer) manaGetter.invoke(null);
-        } catch (Throwable t) {
+            return (Integer) manaGetter.invoke(null);
+        } catch (ReflectiveOperationException | LinkageError gone) {
             manaMissing = true;
-            return;
+            return 0;
         }
-        double max = manaMax(player);
-        bar(g, x, y, BAR_WIDTH, (float) (mana / max), MANA_TOP, MANA_BOTTOM, EDGE, ICON_MANA, false);
-        label(mana + " / " + (int) max, x + BAR_WIDTH / 2 - 3, y, TEXT);
     }
 
-    // ------------------------------------------------------------------ estamina (ParCool, por reflexion)
-    private static Method staminaOf;
-    private static Method staminaValue;
-    private static Method staminaMax;
-    private static Method staminaExhausted;
-    private static boolean staminaMissing;
-
-    private static void drawStamina(GuiGraphics g, LocalPlayer player, int x, int y) {
+    /** La estamina de ParCool, su maximo y si esta agotada; null si no hay. */
+    private static int[] stamina(Player player) {
         if (staminaMissing || !ModList.get().isLoaded("parcool")) {
-            return;
+            return null;
         }
-        int value;
-        int max;
-        boolean exhausted;
         try {
             if (staminaOf == null) {
                 Class<?> type = Class.forName("com.alrex.parcool.common.capability.IStamina");
@@ -620,51 +552,12 @@ public final class HudOverrides {
                 staminaExhausted = type.getMethod("isExhausted");
                 staminaOf = type.getMethod("get", Player.class);
             }
-            Object stamina = staminaOf.invoke(null, player);
-            if (stamina == null) {
-                return;
-            }
-            value = (Integer) staminaValue.invoke(stamina);
-            max = (Integer) staminaMax.invoke(stamina);
-            exhausted = (Boolean) staminaExhausted.invoke(stamina);
-        } catch (Throwable t) {
+            Object its = staminaOf.invoke(null, player);
+            int most = its == null ? 0 : (Integer) staminaMax.invoke(its);
+            return most <= 0 ? null : new int[] {(Integer) staminaValue.invoke(its), most, (Boolean) staminaExhausted.invoke(its) ? 1 : 0};
+        } catch (ReflectiveOperationException | LinkageError gone) {
             staminaMissing = true;
-            return;
-        }
-        if (max <= 0) {
-            return;
-        }
-        int edge = exhausted ? pulse(EDGE, EDGE_HOT, 6.0) : EDGE;
-        bar(g, x, y, BAR_WIDTH, value / (float) max, exhausted ? 0xFF8A8A8A : STAMINA_TOP, exhausted ? 0xFF4A4A4A : STAMINA_BOTTOM, edge, ICON_STAMINA, false);
-        label(Integer.toString(value), x + BAR_WIDTH / 2 - 3, y, TEXT);
-    }
-
-    // ------------------------------------------------------------------ barra rapida: casillas sueltas y la mano secundaria aparte
-    private static void drawHotbar(GuiGraphics g, Minecraft mc, LocalPlayer player, int width, int height) {
-        int x0 = width / 2 - 91;
-        int y0 = height - 22;
-        int selected = player.getInventory().selected;
-        ItemStack off = player.getOffhandItem();
-        int ox = player.getMainArm().getOpposite() == HumanoidArm.LEFT ? x0 - 30 : x0 + 188;
-        int accent = accentOf(ClientRaceData.get(player.getUUID()));
-        float beat = 0.8F + 0.2F * (float) Math.sin(System.currentTimeMillis() / 1000.0 * 4.0);
-        g.drawManaged(() -> {
-            for (int i = 0; i < 9; i++) {
-                g.blit(SLOT, x0 + i * 20 + 1, y0 + 2, 18, 18, 0, 0, 72, 72, 72, 72);
-            }
-            g.blit(SLOT_BIG, ox, y0 - 1, 24, 24, 0, 0, 96, 96, 96, 96);
-            tint(g, accent, beat);
-            g.blit(SLOT_ON, x0 + selected * 20 - 1, y0, 22, 22, 0, 0, 88, 88, 88, 88);
-            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        });
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = player.getInventory().items.get(i);
-            g.renderItem(stack, x0 + 2 + i * 20, y0 + 3);
-            g.renderItemDecorations(mc.font, stack, x0 + 2 + i * 20, y0 + 3);
-        }
-        if (!off.isEmpty()) {
-            g.renderItem(off, ox + 4, y0 + 3);
-            g.renderItemDecorations(mc.font, off, ox + 4, y0 + 3);
+            return null;
         }
     }
 }

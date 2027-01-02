@@ -92,8 +92,7 @@ public final class ClientWorldRestore {
             if (worldRootStr != null && backupStr != null) {
                 // Copia oculta del mundo tal como quedo al salir (fuera de la lista de saves del juego).
                 try {
-                    CheckpointSnapshotter.deleteTree(Path.of(backupStr));
-                    CheckpointSnapshotter.copyTree(Path.of(worldRootStr), Path.of(backupStr));
+                    CheckpointSnapshotter.mirror(Path.of(worldRootStr), Path.of(backupStr), false);
                 } catch (IOException e) {
                     LOGGER.warn("[tcorigenes] No se pudo copiar el guardado de salida", e);
                 }

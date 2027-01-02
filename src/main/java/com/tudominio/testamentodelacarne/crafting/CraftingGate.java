@@ -24,7 +24,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Nivel de mesa que pide cada receta de crafteo (pedido de alejandr0):
- * - nivel 4 (mesa celestial, la mas avanzada): todo lo de Celestisynth; ademas hace, sin esperar, lo de su starlit factory;
+ * - nivel 5 (mesa celestial, la mas avanzada): todo lo de Celestisynth; ademas hace, sin esperar, lo de su starlit factory;
+ * - nivel 4: lo que se hace con materiales de Tidal Ossuary y Synthetic Wasteland (TIER4_PREFIXES);
  * - nivel 3 (mesa de 5x5): las recetas propias de ese tipo (Tier3ShapedRecipe) y cualquiera que fabrique armas, herramientas o
  *   armaduras de arcane, black steel, dragonsteel, fiery o wintry (las recetas viejas de 3x3 de esos items se sacan con KubeJS);
  * - nivel 2: los lingotes de netherite y de gravitite, las llaves de los portales (FIXED) y todo crafteo que use dark metal, gravitite, zanite o netherite como ingrediente (un ingrediente cuenta solo si TODOS
@@ -34,17 +35,21 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 @EventBusSubscriber(modid = "testamentodelacarne")
 public final class CraftingGate {
+    /** El nivel de la mesa celestial, la mas alta. */
+    public static final int CELESTIAL = 5;
     /** Nivel de la mesa que esta calculando un resultado ahora mismo (-1 = ninguna, no se filtra). Lo pone CraftingMenuMixin. */
     public static int currentTier = -1;
     /** Quien la esta usando. */
     public static Player currentPlayer;
 
     private static final String[] TIER2_MARKERS = {"dark_metal", "darkmetal", "gravitite", "zanite", "netherite"};
-    private static final Map<String, Integer> FIXED = Map.of("minecraft:netherite_ingot", 2, "testamentodelacarne:gravitite_ingot", 2, "tcorigenes:twilight_crystal", 2, "tcorigenes:idolo_primigenio", 2);
+    private static final Map<String, Integer> FIXED = Map.of("minecraft:netherite_ingot", 2, "testamentodelacarne:gravitite_ingot", 2, "testamentodelacarne:tier3_crafting_table", 2, "tcorigenes:twilight_crystal", 2, "tcorigenes:idolo_primigenio", 2);
     private static final ResourceLocation TWILIGHT_CRYSTAL = ResourceLocation.fromNamespaceAndPath("tcorigenes", "twilight_crystal");
     private static final List<String> TIER3_PREFIXES = List.of(
             "testamentodelacarne:arcane_", "testamentodelacarne:black_steel_", "cataclysm:black_steel_",
-            "iceandfire:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "twilightforest:fiery_");
+            "iceandfire:dragonsteel_", "testamentodelacarne:dragonsteel_", "testamentodelacarne:fiery_", "testamentodelacarne:wintry_", "testamentodelacarne:neon_", "twilightforest:fiery_");
+    /** Lo que se hace con materiales de Synthetic Wasteland y Tidal Ossuary. */
+    private static final List<String> TIER4_PREFIXES = List.of("testamentodelacarne:neon_");
     private static final List<String> ARMOR_SUFFIXES = List.of("_helmet", "_chestplate", "_leggings", "_boots");
     /** Los colores de escama de dragon de Ice and Fire: los otros "armor_" son de cobre, plata y bronce. */
     private static final List<String> DRAGONS = List.of("red", "bronze", "green", "gray", "blue", "white", "sapphire", "silver", "electric", "amythest", "copper", "black");
@@ -56,6 +61,10 @@ public final class CraftingGate {
     @SubscribeEvent
     public static void onTags(TagsUpdatedEvent event) {
         CACHE.clear();
+    }
+
+    private static boolean isRealmGear(ResourceLocation id) {
+        return id != null && TIER4_PREFIXES.stream().anyMatch(id.toString()::startsWith);
     }
 
     private static boolean isTier2Material(ResourceLocation id) {
@@ -121,9 +130,6 @@ public final class CraftingGate {
     }
 
     public static int requiredTier(CraftingRecipe recipe, RegistryAccess access) {
-        if (recipe instanceof Tier3ShapedRecipe) {
-            return 3;
-        }
         Integer cached = CACHE.get(recipe.getId());
         if (cached != null) {
             return cached;
@@ -136,7 +142,11 @@ public final class CraftingGate {
             result = ItemStack.EMPTY; // recetas especiales que no saben decir su resultado sin contexto
         }
         ResourceLocation resultId = result.isEmpty() ? null : ForgeRegistries.ITEMS.getKey(result.getItem());
-        if (resultId != null && (resultId.getNamespace().equals("celestisynth") || resultId.toString().startsWith("testamentodelacarne:divine_"))) {
+        if (recipe instanceof Tier3ShapedRecipe) { // las de 5x5
+            tier = isRealmGear(resultId) ? 4 : 3;
+        } else if (resultId != null && (resultId.getNamespace().equals("celestisynth") || resultId.toString().startsWith("testamentodelacarne:divine_"))) {
+            tier = CELESTIAL;
+        } else if (isRealmGear(resultId)) {
             tier = 4;
         } else if (resultId != null && FIXED.containsKey(resultId.toString())) {
             tier = FIXED.get(resultId.toString());

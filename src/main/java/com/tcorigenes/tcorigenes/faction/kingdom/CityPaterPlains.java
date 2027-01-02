@@ -501,21 +501,20 @@ final class CityPaterPlains {
         k.box(-4, 26, 0, 4, 26, 1, "stone_brick_slab[type=top]");
         k.battlement(-4, 0, 4, 0, 27, "stone_brick_wall");
         // interior
-        k.box(-1, 1, -40, 1, 1, -2, "blue_carpet");
+        k.box(-1, 1, -40, 1, 1, -2, Altar.PATER.cloth());
         for (int z = -6; z >= -26; z -= 3) {
             k.box(-4, 1, z, -2, 1, z, "spruce_stairs[facing=south,half=bottom]");
             k.box(2, 1, z, 4, 1, z, "spruce_stairs[facing=south,half=bottom]");
         }
-        k.box(-4, 1, -46, 4, 1, -42, "smooth_quartz");
-        k.box(-1, 2, -45, 1, 2, -45, "quartz_block");
-        k.b(0, 3, -45, "gold_block");
-        k.b(-1, 3, -45, "candle[candles=3,lit=true]");
-        k.b(1, 3, -45, "candle[candles=3,lit=true]");
-        k.chest(3, 2, -45);
+        k.box(-5, 1, -50, 5, 1, -42, "smooth_quartz"); // el presbiterio, un escalon arriba de la nave
+        for (int x = -5; x <= 5; x++) {
+            k.b(x, 1, -41, "quartz_stairs[facing=north,half=bottom]");
+        }
+        Altar.high(k.at(0, 2, -46, 0), Altar.PATER);
+        k.chest(5, 2, -45);
         for (int z = -8; z >= -44; z -= 9) {
             k.hang(0, 21, z, 5, "lantern");
         }
-        k.person(0, 2, -43, false);
         k.person(-3, 1, -33, false);
         k.person(4, 1, -33, false);
     }

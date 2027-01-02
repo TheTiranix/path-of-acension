@@ -9,7 +9,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 
 /** El orden de las solapas de crafteo de JEI: la mesa comun, la de nivel 2, la de nivel 3 y las de mas arriba, todas juntas donde estaba la primera de ellas. */
 public final class CraftingTabs {
-    private static final List<RecipeType<?>> ORDER = List.of(RecipeTypes.CRAFTING, ModJeiPlugin.TIER2_CRAFTING, ModJeiPlugin.TIER3_CRAFTING, ModJeiPlugin.CELESTIAL_CRAFTING);
+    private static final List<RecipeType<?>> ORDER = List.of(RecipeTypes.CRAFTING, ModJeiPlugin.TIER2_CRAFTING, ModJeiPlugin.TIER3_CRAFTING, ModJeiPlugin.TIER4_CRAFTING, ModJeiPlugin.CELESTIAL_CRAFTING);
 
     private CraftingTabs() {
     }

@@ -3,17 +3,16 @@ package com.tcorigenes.tcorigenes.ability.client;
 
 import com.tcorigenes.tcorigenes.ability.AbilityRegistry;
 import com.tcorigenes.tcorigenes.ability.PlayerAbility;
+import com.tcorigenes.tcorigenes.ability.network.ActivateRacialAbilityPacket;
+import com.tcorigenes.tcorigenes.client.HudOverrides;
+import com.tcorigenes.tcorigenes.client.HudSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
-/**
- * Icono 16x16 abajo al centro con el tiempo de cooldown restante encima (en segundos).
- * Muestra la ultima habilidad que el jugador intento usar (alcanza para la habilidad de
- * prueba; cuando haya mas de una habilidad equipable simultanea, esto hay que expandirlo
- * a una fila de iconos en vez de uno solo).
- */
+/** La ultima habilidad usada, mientras se recarga: un casillero al costado de la barra rapida, del lado contrario al de la otra mano, con lo que falta. La de la raza no va: la muestra el rombo (client.HudOverrides). */
 public class AbilityHudOverlay implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
@@ -27,17 +26,15 @@ public class AbilityHudOverlay implements IGuiOverlay {
         }
 
         int remainingMillis = ClientAbilityCooldowns.getRemainingMillis(abilityId);
-        // A la derecha de la hotbar (el indicador de temperatura de Tough As Nails ocupa el centro, encima de ella).
-        int x = screenWidth / 2 + 122;
-        int y = screenHeight - 20;
-
-        guiGraphics.blit(ability.icon(), x, y, 0, 0, 16, 16, 16, 16);
-
-        if (remainingMillis > 0) {
-            guiGraphics.fill(x, y, x + 16, y + 16, 0x90000000);
-            String seconds = String.valueOf((remainingMillis / 1000) + 1);
-            Minecraft mc = Minecraft.getInstance();
-            guiGraphics.drawCenteredString(mc.font, seconds, x + 8, y + 4, 0xFFFFFF);
+        Player player = Minecraft.getInstance().player;
+        if (remainingMillis <= 0 || player == null || ActivateRacialAbilityPacket.RACE_ABILITIES.containsValue(abilityId)) {
+            return;
         }
+        int x = HudOverrides.asideX(player, screenWidth / 2, false), y = HudOverrides.hotbarY(screenHeight);
+        HudSheet.slot(guiGraphics, x, y);
+        guiGraphics.blit(ability.icon(), x + 3, y + 3, 0, 0, 16, 16, 16, 16);
+        guiGraphics.fill(x + 3, y + 3, x + 19, y + 3 + Math.round(16 * Math.min(1.0F, remainingMillis / (ability.cooldownTicks() * 50.0F))), 0xA0000000);
+        String seconds = String.valueOf(remainingMillis / 1000 + 1);
+        HudSheet.number(guiGraphics, seconds, x + 11 - HudSheet.width(seconds) / 2, y + 7, 0xFFFFFF);
     }
 }

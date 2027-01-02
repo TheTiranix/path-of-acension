@@ -7,22 +7,28 @@ import com.tcorigenes.tcorigenes.weapon.WeaponDamageOverrides;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.common.ForgeTier;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Armas nuevas de Zanite, Gravitite, Black Steel, Knightmetal, Steeleaf, Fiery, Zafiro y Dark Metal con los tipos de Variant Tools y
+ * Armas nuevas de Zanite, Gravitite, Black Steel, Knightmetal, Steeleaf, Fiery, Zafiro, Dark Metal y los tres dracgium con los tipos de Variant Tools y
  * Basic Weapons que quedaron sin eliminar (pedido de alejandr0). Su daño es proporcional al tipo de arma
  * (el del diamante de ese tipo, ya rebalanceado) segun lo que el material aporta respecto a una espada de
  * diamante; la velocidad es la del tipo. Los valores se resuelven al primer uso (cuando ya estan registrados
@@ -42,6 +48,10 @@ public final class MaterialWeapons {
             new Material("gravitite", "Gravitite", 34.0 / 7.0, 1300, "testamentodelacarne:gravitite_gem"),
             // black steel y arcane: el daño lo pone WeaponBalance.forgeSteels (el 90% del dracgium)
             new Material("black_steel", "Black Steel", 225.0 / 7.0, 6062, "cataclysm:black_steel_ingot"),
+            // los tres dracgium: lo mismo que su espada (250) y 7274 usos; al pegar hacen lo que hace ella (DragonWeapon)
+            new Material("dragonsteel_fire", "Fire Dragonsteel", 250.0 / 7.0, 7274, "iceandfire:dragonsteel_fire_ingot"),
+            new Material("dragonsteel_ice", "Ice Dragonsteel", 250.0 / 7.0, 7274, "iceandfire:dragonsteel_ice_ingot"),
+            new Material("dragonsteel_lightning", "Lightning Dragonsteel", 250.0 / 7.0, 7274, "iceandfire:dragonsteel_lightning_ingot"),
             new Material("knightmetal", "Knightmetal", 1.0, 1500, "twilightforest:knightmetal_ingot"),
             new Material("steeleaf", "Steeleaf", 1.0, 1100, "twilightforest:steeleaf_ingot"),
             // fiery: espada de 50 (como dragonsteel antes) y 1000 usos mas que las herramientas de netherite (2031 + 1000)
@@ -85,7 +95,7 @@ public final class MaterialWeapons {
                     () -> Ingredient.of(ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(material.ingredient()))));
             for (Type type : TYPES) {
                 ALL.add(items.register(material.id() + "_" + type.id(),
-                        () -> new WeaponItem(tier, material, type, new Item.Properties())));
+                        () -> material.id().startsWith("dragonsteel") ? new DragonWeapon(tier, material, type) : new WeaponItem(tier, material, type, new Item.Properties())));
             }
         }
     }
@@ -118,6 +128,26 @@ public final class MaterialWeapons {
                 this.attributes = builder.build();
             }
             return this.attributes;
+        }
+    }
+
+    /** Las de dracgium: al pegar queman, congelan o llaman al rayo igual que la espada de su metal, que tambien las gasta y las describe. */
+    public static class DragonWeapon extends WeaponItem {
+        private final ResourceLocation sword;
+
+        public DragonWeapon(ForgeTier tier, Material material, Type type) {
+            super(tier, material, type, new Item.Properties());
+            this.sword = ResourceLocation.fromNamespaceAndPath("iceandfire", material.id() + "_sword");
+        }
+
+        @Override
+        public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+            return ForgeRegistries.ITEMS.getValue(this.sword).hurtEnemy(stack, target, attacker);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+            ForgeRegistries.ITEMS.getValue(this.sword).appendHoverText(stack, level, lines, flag);
         }
     }
 }

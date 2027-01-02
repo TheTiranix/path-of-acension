@@ -182,7 +182,7 @@ public final class WeaponBalance {
         if (full.startsWith("testamentodelacarne:arcane_") || path.startsWith("black_steel_") || full.equals("irons_spellbooks:amethyst_rapier") || full.equals("irons_spellbooks:spellbreaker")) {
             return 6.0;
         }
-        if (full.startsWith("iceandfire:dragonsteel_")) {
+        if (full.startsWith("iceandfire:dragonsteel_") || full.startsWith("testamentodelacarne:dragonsteel_")) {
             return 5.0;
         }
         if (path.contains("netherite") || path.contains("gravitite") || full.startsWith("testamentodelacarne:ruby_") || path.startsWith("cobalt_") && !path.endsWith("multi_tool")) {

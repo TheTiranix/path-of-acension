@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -101,8 +102,8 @@ public final class AnalyzeKey {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTooltip(ItemTooltipEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getEntity() == null || mc.level == null) {
-            return;
+        if (event.getEntity() == null || mc.level == null || mc.screen == null || mc.screen instanceof ReceivingLevelScreen) {
+            return; // sin una pantalla abierta la pide JEI, que al entrar al mundo anota la descripcion de todo: mirar las recetas de cada objeto le sumaba diez segundos
         }
         Item shown = event.getItemStack().getItem();
         if (shown == last && mc.level.getGameTime() < until) {

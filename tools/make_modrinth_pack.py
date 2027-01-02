@@ -19,6 +19,8 @@ DEFAULT_INSTANCE = "C:/Users/agust/AppData/Roaming/ATLauncher/instances/Testamen
 OWN_JAR_PREFIX = "pathofascension"
 OVERRIDE_DIRS = ["config", "defaultconfigs", "kubejs"]
 OWN_RESOURCEPACKS = ["Testamento Sonoro"]
+# Packs de texturas de otros: van solo como enlace a Modrinth, porque su licencia no deja redistribuirlos (ver client/DefaultPack.java). Proyecto -> version.
+LINKED_RESOURCEPACKS = {"klautos-fantasia": "3FIToAhn"}
 SKIP_SUFFIXES = (".bak", ".log", ".tmp")
 
 
@@ -102,6 +104,15 @@ def main():
             "path": "mods/" + name,
             "hashes": {"sha1": entry["hashes"]["sha1"], "sha512": entry["hashes"]["sha512"]},
             "env": {"client": "required", "server": "required"},
+            "downloads": [entry["url"]],
+            "fileSize": entry["size"],
+        })
+    for version_id in LINKED_RESOURCEPACKS.values():
+        entry = json.load(urllib.request.urlopen(urllib.request.Request("https://api.modrinth.com/v2/version/" + version_id, headers={"User-Agent": "path-of-ascension-modpack/1.0"})))["files"][0]
+        files.append({
+            "path": "resourcepacks/" + entry["filename"],
+            "hashes": {"sha1": entry["hashes"]["sha1"], "sha512": entry["hashes"]["sha512"]},
+            "env": {"client": "required", "server": "unsupported"},
             "downloads": [entry["url"]],
             "fileSize": entry["size"],
         })
