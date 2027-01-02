@@ -6,9 +6,11 @@ import com.tcorigenes.tcorigenes.block.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +38,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.registries.RegistryObject;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * El portal a Primal Caves: un arco de 5x6 que se levanta con el Idolo Primigenio por debajo de la capa 0, apagado. Se enciende con mechero (o carga
@@ -85,8 +88,9 @@ public final class PrimalPortal {
         }
     }
 
-    public static final class Gate extends Block {
-        private static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    /** El velo de un portal; el de Tidal Ossuary (TidalPortal) cambia el marco, las particulas y adonde lleva. */
+    public static class Gate extends Block {
+        static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
         private static final VoxelShape ALONG_X = Block.box(0, 0, 6, 16, 16, 10), ALONG_Z = Block.box(6, 0, 0, 10, 16, 16);
 
         Gate(Properties properties) {
@@ -107,7 +111,19 @@ public final class PrimalPortal {
         @Override
         public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos from) {
             boolean inPlane = side.getAxis().isVertical() || side.getAxis() == state.getValue(AXIS);
-            return inPlane && !neighbor.is(this) && !neighbor.is(FRAME.get()) ? Blocks.AIR.defaultBlockState() : state;
+            return inPlane && !neighbor.is(this) && !isFrame(neighbor) ? Blocks.AIR.defaultBlockState() : state;
+        }
+
+        protected boolean isFrame(BlockState state) {
+            return state.is(FRAME.get());
+        }
+
+        protected void cross(ServerPlayer player) {
+            PrimalPortal.cross(player);
+        }
+
+        protected ParticleOptions mote() {
+            return ParticleTypes.SPORE_BLOSSOM_AIR;
         }
 
         /** El de Entity vive adentro del portal hasta que sale: sin eso, al llegar volveria a cruzar. */
@@ -134,7 +150,7 @@ public final class PrimalPortal {
                 level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5F, 0.5F, false);
             }
             if (random.nextInt(3) == 0) {
-                level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), 0, 0, 0);
+                level.addParticle(mote(), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), 0, 0, 0);
             }
         }
     }
@@ -164,17 +180,23 @@ public final class PrimalPortal {
     // ------------------------------------------------------------------ encender
 
     private static boolean light(Level level, BlockPos frame) {
+        return light(level, frame, PORTAL.get(), state -> state.is(FRAME.get()), INSIDE, INSIDE) != null;
+    }
+
+    /** Llena de portal el hueco que rodea ese marco, si tiene entre least y most casillas. Devuelve una de las casillas, o null. */
+    @Nullable
+    static BlockPos light(Level level, BlockPos frame, Block portal, Predicate<BlockState> isFrame, int least, int most) {
         for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
             for (int i = 0; i < 9; i++) { // el hueco esta al lado o, desde una esquina del marco, en diagonal
-                Set<BlockPos> hole = hole(level, at(frame, axis, i % 3 - 1, i / 3 - 1, 0), axis);
-                if (hole.size() == INSIDE) {
-                    BlockState gate = PORTAL.get().defaultBlockState().setValue(Gate.AXIS, axis);
+                Set<BlockPos> hole = hole(level, at(frame, axis, i % 3 - 1, i / 3 - 1, 0), axis, isFrame, most);
+                if (hole.size() >= least) {
+                    BlockState gate = portal.defaultBlockState().setValue(Gate.AXIS, axis);
                     hole.forEach(at -> level.setBlock(at, gate, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
-                    return true;
+                    return hole.iterator().next();
                 }
             }
         }
-        return false;
+        return null;
     }
 
     private static Direction[] sides(Direction.Axis axis) {
@@ -182,16 +204,16 @@ public final class PrimalPortal {
     }
 
     /** Las casillas vacias rodeadas de marco a las que se llega desde ahi; vacio si por algun lado se escapa. */
-    private static Set<BlockPos> hole(Level level, BlockPos start, Direction.Axis axis) {
+    private static Set<BlockPos> hole(Level level, BlockPos start, Direction.Axis axis, Predicate<BlockState> isFrame, int most) {
         Set<BlockPos> found = new HashSet<>();
         ArrayDeque<BlockPos> pending = new ArrayDeque<>(Set.of(start));
         while (!pending.isEmpty()) {
             BlockPos at = pending.poll();
             BlockState state = level.getBlockState(at);
-            if (state.is(FRAME.get()) || found.contains(at)) {
+            if (isFrame.test(state) || found.contains(at)) {
                 continue;
             }
-            if (!state.isAir() && !state.is(BlockTags.FIRE) || found.size() == INSIDE) {
+            if (!state.isAir() && !state.is(BlockTags.FIRE) && !state.is(Blocks.SCULK_VEIN) || found.size() == most) {
                 return Set.of();
             }
             found.add(at);

@@ -138,15 +138,17 @@ public class RaceFeaturesLayer extends RenderLayer<AbstractClientPlayer, PlayerM
         face.render(poseStack, consumer, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
         float sway = 0.16F + Math.min(1.0F, limbSwingAmount) * 0.22F;
+        boolean down = RatPose.isDown(player);
         for (int i = 0; i < ModModelLayers.RAT_TAIL; i++) {
             segment = segment.getChild("tail_" + i);
             segment.yRot = (float) Math.sin(ageInTicks * 0.11F - i * 0.7F) * sway;
-            segment.xRot = i == 0 ? -0.75F : i < 3 ? 0.20F : 0.30F;
+            segment.xRot = down ? (i == 0 ? -1.35F : i < 3 ? 0.02F : 0.10F) : i == 0 ? -0.75F : i < 3 ? 0.20F : 0.30F; // en cuatro patas sigue la linea del lomo
         }
         poseStack.pushPose();
         this.getParentModel().body.translateAndRotate(poseStack);
         this.rat.getChild("tail_0").render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(RAT_TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
+        RatPose.paws(this.getParentModel(), player, poseStack, buffer, packedLight);
     }
 
     /** Cuanto hay que adelantar lo que cuelga del pecho para que quede por encima de la pechera: las de modelo propio son mas gruesas que las comunes. */

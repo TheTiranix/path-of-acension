@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "tcorigenes:block/tidal_portal_ns"
+    },
+    "axis=z": {
+      "model": "tcorigenes:block/tidal_portal_ew"
+    }
+  }
+}

@@ -275,6 +275,7 @@ public class TCOrigenes {
             event.accept(ModItems.MEMORIA_DEL_CIELO);
             event.accept(ModItems.TWILIGHT_CRYSTAL);
             event.accept(ModItems.IDOLO_PRIMIGENIO);
+            event.accept(ModItems.ABYSSAL_EYE);
             event.accept(ModItems.BARCA_DE_CARONTE);
             event.accept(ModItems.COLMILLO_DE_CERBERO);
             event.accept(ModItems.MAZO_DE_MINOS);

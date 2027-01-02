@@ -2,6 +2,7 @@
 package com.tcorigenes.tcorigenes.core.capability.event;
 
 import com.tcorigenes.tcorigenes.client.ClientRaceData;
+import com.tcorigenes.tcorigenes.core.Quadruped;
 import com.tcorigenes.tcorigenes.core.Race;
 import com.tcorigenes.tcorigenes.core.capability.PlayerRaceProvider;
 import net.minecraft.world.entity.EntityDimensions;
@@ -50,6 +51,11 @@ public final class EnderWarriorSize {
             // 25% mas alto y ancho en cualquier pose.
             event.setNewSize(EntityDimensions.scalable(old.width * STONE_GIANT_SCALE, old.height * STONE_GIANT_SCALE));
             event.setNewEyeHeight(event.getNewEyeHeight() * STONE_GIANT_SCALE);
+            return;
+        }
+        if (race == Race.RATA && Quadruped.walks(player, event.getPose())) {
+            event.setNewSize(Quadruped.SIZE);
+            event.setNewEyeHeight(Quadruped.EYES);
             return;
         }
         if (race == Race.RATA) {

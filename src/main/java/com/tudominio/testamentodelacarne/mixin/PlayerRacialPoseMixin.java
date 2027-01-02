@@ -1,13 +1,10 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tudominio.testamentodelacarne.mixin;
 
-import org.spongepowered.asm.mixin.Unique;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.client.model.geom.ModelPart;
 import com.tcorigenes.tcorigenes.core.Race;
-import com.tcorigenes.tcorigenes.client.ClientRaceData;
 import com.tcorigenes.tcorigenes.client.BedScene;
 import com.tcorigenes.tcorigenes.client.ClientRacialState;
+import com.tcorigenes.tcorigenes.client.RatPose;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,7 +28,7 @@ public abstract class PlayerRacialPoseMixin {
             return;
         }
         int id = entity.getId();
-        testamentodelacarne$hunch(entity, model);
+        RatPose.pose(entity, model, limbSwing, limbSwingAmount, ageInTicks, headPitch);
         if (ClientRacialState.isPraying(id)) {
             model.rightArm.xRot = -1.05F;
             model.leftArm.xRot = -1.05F;
@@ -58,33 +55,5 @@ public abstract class PlayerRacialPoseMixin {
         }
         model.rightSleeve.copyFrom(model.rightArm);
         model.leftSleeve.copyFrom(model.leftArm);
-    }
-
-    /** La rata humana anda encorvada: la mitad de lo que se agacha cualquiera al ir agachado, con la cabeza adelantada. */
-    @Unique
-    private static void testamentodelacarne$hunch(LivingEntity entity, PlayerModel<?> model) {
-        if (!(entity instanceof Player player) || ClientRaceData.get(player.getUUID()) != Race.RATA || model.crouching || model.riding || player.isVisuallySwimming() || player.isFallFlying() || player.isSleeping()) {
-            return;
-        }
-        model.body.xRot += 0.30F;
-        model.body.y += 1.9F;
-        model.body.z -= 0.6F;
-        model.head.y += 2.4F;
-        model.head.z -= 1.2F;
-        for (ModelPart arm : new ModelPart[] {model.rightArm, model.leftArm}) {
-            arm.y += 1.9F;
-            arm.z -= 0.6F;
-            arm.xRot += 0.12F;
-        }
-        for (ModelPart leg : new ModelPart[] {model.rightLeg, model.leftLeg}) {
-            leg.z += 2.4F;
-            leg.y += 0.1F;
-        }
-        model.hat.copyFrom(model.head);
-        model.jacket.copyFrom(model.body);
-        model.rightSleeve.copyFrom(model.rightArm);
-        model.leftSleeve.copyFrom(model.leftArm);
-        model.rightPants.copyFrom(model.rightLeg);
-        model.leftPants.copyFrom(model.leftLeg);
     }
 }

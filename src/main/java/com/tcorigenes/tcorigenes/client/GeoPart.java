@@ -32,6 +32,18 @@ public final class GeoPart {
         }
     }
 
+    /** Un solo hueso de los de afuera, quieto: para un modelo que trae varias piezas sueltas. */
+    public static void render(ResourceLocation model, String name, PoseStack pose, VertexConsumer buffer, int light) {
+        BakedGeoModel baked = GeckoLibCache.getBakedModels().get(model);
+        if (baked != null) {
+            for (GeoBone bone : baked.topLevelBones()) {
+                if (bone.getName().equals(name)) {
+                    bone(bone, pose, buffer, light, n -> 0.0);
+                }
+            }
+        }
+    }
+
     private static void bone(GeoBone bone, PoseStack pose, VertexConsumer buffer, int light, ToDoubleFunction<String> spin) {
         pose.pushPose();
         bone.setRotZ((float) spin.applyAsDouble(bone.getName()));

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/nether_portal_ns",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "tcorigenes:block/tidal_portal",
+    "portal": "tcorigenes:block/tidal_portal"
+  }
+}

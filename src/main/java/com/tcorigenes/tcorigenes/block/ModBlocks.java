@@ -10,6 +10,7 @@ import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlock;
 import com.tcorigenes.tcorigenes.faction.siege.HeavyCrossbowBlockEntity;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.realm.PrimalPortal;
+import com.tcorigenes.tcorigenes.realm.TidalPortal;
 import com.tcorigenes.tcorigenes.realm.RealmBlocks;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -154,6 +155,7 @@ public class ModBlocks {
     public static void register(IEventBus eventBus) {
         RealmBlocks.register();
         PrimalPortal.register();
+        TidalPortal.register();
         BLOCKS.register(eventBus);
         ITEMS.register(eventBus);
         BLOCK_ENTITIES.register(eventBus);

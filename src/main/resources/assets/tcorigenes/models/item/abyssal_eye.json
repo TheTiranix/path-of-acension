@@ -1,3 +1,6 @@
 {
-  "parent": "tcorigenes:block/abyssal_eye"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tcorigenes:item/abyssal_eye"
+  }
 }

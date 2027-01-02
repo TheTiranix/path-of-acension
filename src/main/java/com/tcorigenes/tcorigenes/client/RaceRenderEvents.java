@@ -9,7 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -74,6 +77,7 @@ public final class RaceRenderEvents {
             event.getPoseStack().scale(RAT_WIDTH_SCALE, EnderWarriorSize.RAT_SCALE, RAT_WIDTH_SCALE);
             setScale(event.getRenderer().getModel().head, RAT_HEAD_SCALE);
             setScale(event.getRenderer().getModel().hat, RAT_HEAD_SCALE);
+            RatPose.limbs(event.getRenderer().getModel(), true);
         } else if (race == Race.STONE_GIANT) {
             event.getPoseStack().pushPose();
             event.getPoseStack().scale(1.25F, 1.25F, 1.25F);
@@ -93,6 +97,11 @@ public final class RaceRenderEvents {
     @SubscribeEvent
     public static void onRenderArm(RenderArmEvent event) {
         AbstractClientPlayer player = event.getPlayer();
+        if (ClientRaceData.get(player.getUUID()) == Race.RATA) {
+            event.setCanceled(true);
+            ratArm(player, event.getArm() == HumanoidArm.RIGHT, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         if (event.getArm() == HumanoidArm.RIGHT && ClientRaceData.get(player.getUUID()) == Race.MALNACIDO
                 && !ClientRaceData.isPurified(player.getUUID())) {
             PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance()
@@ -101,6 +110,24 @@ public final class RaceRenderEvents {
             setScale(model.rightSleeve, MALNACIDO_ARM_SCALE);
             armScaled = true;
         }
+    }
+
+    /** El brazo en primera persona: finito y con la pata en la punta. Es lo mismo que hace el juego con el suyo. */
+    private static void ratArm(AbstractClientPlayer player, boolean right, PoseStack pose, MultiBufferSource buffers, int light) {
+        PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)).getModel();
+        model.attackTime = 0.0F;
+        model.crouching = false;
+        model.swimAmount = 0.0F;
+        model.setAllVisible(true);
+        ModelPart arm = right ? model.rightArm : model.leftArm, sleeve = right ? model.rightSleeve : model.leftSleeve;
+        arm.resetPose();
+        arm.zRot = right ? 0.1F : -0.1F; // como queda el del juego en reposo
+        RatPose.limbs(model, true);
+        sleeve.copyFrom(arm);
+        arm.render(pose, buffers.getBuffer(RenderType.entitySolid(player.getSkinTextureLocation())), light, OverlayTexture.NO_OVERLAY);
+        sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation())), light, OverlayTexture.NO_OVERLAY);
+        RatPose.paw(arm, right ? "mano_der" : "mano_izq", right ? -1.0F : 1.0F, 10.0F, false, pose, buffers, light);
+        RatPose.limbs(model, false);
     }
 
     /** El renderer de jugador es compartido con los demas jugadores: hay que devolver la escala al terminar el frame. */
@@ -133,6 +160,7 @@ public final class RaceRenderEvents {
         if (race == Race.RATA) {
             setScale(event.getRenderer().getModel().head, 1.0F);
             setScale(event.getRenderer().getModel().hat, 1.0F);
+            RatPose.limbs(event.getRenderer().getModel(), false);
         }
         if (isScaled(race)) {
             event.getPoseStack().popPose();
@@ -162,7 +190,7 @@ public final class RaceRenderEvents {
      */
     public static void ratHand(PoseStack pose) {
         Matrix4f at = pose.last().pose();
-        float size = (float) Math.cbrt(Math.abs(at.determinant3x3()) / (RAT_WIDTH_SCALE * EnderWarriorSize.RAT_SCALE * RAT_WIDTH_SCALE));
+        float size = (float) Math.cbrt(Math.abs(at.determinant3x3()) / (RAT_WIDTH_SCALE * EnderWarriorSize.RAT_SCALE * RAT_WIDTH_SCALE * RatPose.LIMB * RatPose.LIMB));
         Vector3f up = at.getColumn(1, new Vector3f()).normalize(), side = at.getColumn(0, new Vector3f());
         side.sub(new Vector3f(up).mul(side.dot(up))).normalize();
         Vector3f front = new Vector3f(side).cross(up);

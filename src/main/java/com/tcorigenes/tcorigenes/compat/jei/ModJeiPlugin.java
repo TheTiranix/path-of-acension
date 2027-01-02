@@ -115,6 +115,7 @@ public class ModJeiPlugin implements IModPlugin {
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
+        SearchWatch.start(jeiRuntime);
         runtime = jeiRuntime;
         // Armas eliminadas del pack (ver RemovedItems): fuera de JEI.
         List<ItemStack> hidden = new ArrayList<>();

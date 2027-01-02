@@ -258,6 +258,11 @@ public final class BedScene {
         }
     }
 
+    /** Se lo esta acomodando ahora mismo: las animaciones de otros mods se frenan (compat.EmfCompat). */
+    public static boolean isPosing(Player player) {
+        return SCENES.containsKey(player.getId());
+    }
+
     /** Las piernas siguen apoyadas en la cama mientras se inclina, y cuelgan cuando se sienta en el borde. Lo llama PlayerRacialPoseMixin; devuelve si lo acomodo. */
     public static boolean pose(LivingEntity player, PlayerModel<?> model) {
         Scene scene = SCENES.isEmpty() ? null : SCENES.get(player.getId());

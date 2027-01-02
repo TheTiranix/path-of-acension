@@ -235,15 +235,17 @@ def lay(image, corners, size):
 
 
 def icon(i, t):
-    """El libro del inventario, acostado en diagonal como los de vanilla: la tapa con el dibujo grabado, el lomo adelante y el canto de las hojas a la derecha."""
+    """El libro del inventario, acostado en diagonal como los de vanilla: la tapa con el dibujo grabado."""
     c, k = rgb(t['cover']), mix(rgb(t['cover']), (12, 8, 10), 0.6); face = Image.new('RGBA', (96, 96), c); d = ImageDraw.Draw(face)
     d.rectangle([0, 0, 95, 95], outline=mix(c, (255, 255, 255), 0.18), width=4); d.rectangle([0, 0, 13, 95], fill=mix(c, (0, 0, 0), 0.3)); [d.rectangle([0, y, 13, y + 6], fill=mix(c, rgb(t['ink']), 0.5)) for y in (14, 74)]
     e = Image.new('RGBA', (64, 64)); emblem(ImageDraw.Draw(e), i, rgb(t['ink']), k, 4); face.alpha_composite(e, (24, 17))
-    left, top, right, low, deep = (6, 60), (62, 8), (122, 50), (66, 104), 16; down = lambda p: (p[0], p[1] + deep)
-    big = Image.new('RGBA', (128, 128)); d = ImageDraw.Draw(big); d.polygon([left, low, down(low), down(left)], fill=mix(c, (0, 0, 0), 0.38)); d.polygon([low, right, down(right), down(low)], fill=(226, 214, 184))
-    for n in (4, 8, 12): d.line([(low[0], low[1] + n), (right[0], right[1] + n)], fill=(184, 168, 136), width=2)
-    d.line([down(left), down(low), down(right)], fill=k, width=5); d.line([right, down(right)], fill=k, width=4)
-    big.alpha_composite(lay(face, (left, top, right, low), 128)); d.polygon([left, top, right, low], outline=k, width=3); return big.resize((32, 32), Image.LANCZOS)
+    # las mismas esquinas que el libro de vanilla: el lado largo sube hacia la derecha, el lomo queda atras y las hojas se ven en los dos cantos de adelante
+    left, top, right, low, deep = (5, 56), (78, 7), (123, 46), (46, 100), 15; down = lambda p: (p[0], p[1] + deep)
+    big = Image.new('RGBA', (128, 128)); d = ImageDraw.Draw(big); d.polygon([left, low, down(low), down(left)], fill=(232, 222, 196)); d.polygon([low, right, down(right), down(low)], fill=(200, 186, 156))
+    for n in (5, 10):
+        d.line([(left[0], left[1] + n), (low[0], low[1] + n)], fill=(196, 182, 150), width=2); d.line([(low[0], low[1] + n), (right[0], right[1] + n)], fill=(164, 148, 120), width=2)
+    d.line([down(left), down(low), down(right)], fill=k, width=6); d.line([left, down(left)], fill=k, width=5); d.line([right, down(right)], fill=k, width=2)
+    big.alpha_composite(lay(face, (top, right, low, left), 128)); d.polygon([left, top, right, low], outline=k, width=3); return big.resize((32, 32), Image.LANCZOS)
 
 
 def engraving(i, t):
