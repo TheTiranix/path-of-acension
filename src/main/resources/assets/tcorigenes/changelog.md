@@ -1,44 +1,55 @@
-# 0.6.0
+# 0.7.0
 
-## Dioses
-- **Tres barras de vida:** hay que vaciarlas una por una, y con cada una cambian de etapa. Pater y Deiros: 130, 150 y 200 millones; Meidris, Filis y Luna: 130, 130 y 160; Nythros: 110, 110 y 130.
-- **Ya no reviven.** Los arcángeles tampoco, y si te peleás con uno el otro también te ataca.
-- **Los golpes lastiman cuando el arma te toca**, una vez por pasada, y cada ataque se ve venir.
-- **Te miran:** en su forma humana giran la cabeza y se agachan para verte; en la verdadera, todos sus ojos te siguen siempre.
-- Con una pelea empezada tienen la espada en alto. Nythros la levanta cada vez que va a cortar.
-- **Pater** te aplasta con la espada y también te la lanza y la vuelve a atraer. Él y Filis atacan menos seguido.
-- **Deiros** ya no te sostiene en el aire: te persigue hasta el piso, y tiene la boca tapada.
-- Retocados: ojos y estrellas de la forma final de Pater, espalda de Luna, cara y pelo de Meidris, cabezas de la forma final de Filis, postura de Deiros y brazos de todos al moverse.
-- Estar cerca de la forma final de un dios te deja la cordura en cero.
+## Interfaz nueva
+- **Vida, comida, sed, cordura y experiencia rehechas de cero**, alineadas con la barra de objetos y con el emblema de tu raza. Vuelven la protección y la dureza arriba de la vida.
+- **Pantalla de carga:** una sola barra abajo, desde que elegís el mundo hasta que entrás.
+- **Árbol de habilidades:** cada modificador muestra el objeto del que viene, y la protección dice cuánto daño frena. Los dioses tienen retratos nuevos y los ocho niveles de progreso.
+- **Atributos de los objetos** en orden: protección, daño, velocidades y lo demás. Cada porcentaje aclara si es primario o secundario.
+- Todas las pociones explican qué hacen, y la comida dice qué efectos da.
 
-## Cordura en cero
-- No aparece más el enemigo: es tu cuerpo el que deja de responder. Temblás, ves distorsionado, das pasos en falso, atacás sin querer y no podés comer ni beber. A los 5 minutos te golpeás, y a los 10 no sobrevivís.
+## Carga de mundos
+- **Entrar a un mundo tarda mucho menos:** ya no se genera de nuevo la zona del comienzo, y el buscador de recetas termina de armarse mientras jugás. Las granjas en el punto de aparición no funcionan si no hay nadie cerca.
+- El punto de guardado se elige antes de abrir el mundo, que se carga una sola vez.
+- Al morir volvés al menú en 2 segundos.
 
-## Siervo de la Luna
-- **Nombres arcanos:** la relación con un vecino ahora va de -100 a 1000, y pasados los 500 puede confiarte el suyo. Anotalo en el **compendio de nombres arcanos** y tu habilidad lo vuelve tu siervo.
-- **Marca de siervo:** la otra forma. Marcalo con la habilidad y dale vos el último golpe.
-- Se empieza con dos siervos.
+## Defensa
+- **Blindaje:** atributo nuevo que frena lo que queda después de la protección y la dureza, sobre todo los golpes débiles. Lo da la obsidiana refinada, 5 por pieza.
+- Protección, dureza y blindaje tienen variantes físicas y mágicas.
+- Los porcentajes de los efectos de estado ahora son secundarios: se suman con los de objetos y habilidades, y los de raza y clase se aplican después.
 
-## Carne y piezas
-- **Trozos enteros de carne:** los animales sin cuerpo propio, como los dinosaurios, sueltan trozos con su nombre, más cuanto más grandes son. Se cuelgan del gancho y al filetearlos dan carne y lo que soltaba el animal.
-- **Piezas de las armas de Celestisynth:** rehechas en 3D, del tamaño real del arma y con espiga para agarrarlas.
+## Armas
+- **Arcane steel, black steel y dracgium:** espadas rediseñadas, y todas las variantes de los tres dracgium.
+- **Final Fractal:** textura animada y ataques propios.
+- Podés desviar flechas golpeándolas.
+- Saltar para dar un crítico te frena un rato.
+- Dark warblade: 100 de fuerza y una espada de zafiro en la receta. Skullbreaker: 14 de daño.
+
+## Mesas de crafteo
+- **Mesa de nivel 3:** ya tiene receta, y necesita una estructura alrededor. Al hacerla te dan un libro con los planos.
+- **Mesa de nivel 4:** nueva, con una estructura más grande, para lo de Tidal Ossuary y Synthetic Wasteland.
+- Las recetas se muestran de la mesa común a la de más nivel.
+
+## Reinos
+- **Cada reino tiene su nombre**, que aparece al entrar a su territorio.
+- **Avanzadas:** los arqueros de las torres pelean, los guardias reparan lo roto, llegan médicos y de a poco se recuperan los que cayeron.
+- **Aldeas sometidas** al lado de algunas ciudades, con guardias que las vigilan.
+- Los arqueros usan escudo o daga y se cubren. Los magos se alejan y esquivan.
+- Templos con altares nuevos, y los comerciantes llegan a sus puestos.
+- Si te ven cargando un cofre del reino, te atacan. Si tiene alarma, suena.
+- Conversar llena la reputación más despacio.
+
+## Rata humana
+- Brazos y piernas finos, patas, postura encorvada y un botón en el inventario para andar en cuatro patas.
 
 ## Mundo
-- **Neón de la Synthetic Wasteland:** se mina tocando siete puntos de luz con el pico. Si le errás, explota y te intoxica.
-- **Cosmisium:** azul y violeta, brilla y suelta partículas. Gema nueva.
-- **Tierra Rota:** el doble de alta y 25 veces más extensa.
-- **Tidal Ossuary:** la nebulosa del cielo se mueve.
-- **Libros de recetas:** aparecen según la habitación, y tres veces más en las que son bibliotecas.
+- **Tidal Ossuary:** el portal de las ciudades antiguas se enciende con el Eye of the Abyss.
+- **Ents:** uno de cada quince mangles y abedules, con partículas en las hojas. Despiertan al tocar el árbol.
+- **Bebidas de Valoria:** dan cordura. Hay petacas y copas de vino nuevas.
+- **Fumar la pipa muy seguido** te baja la estamina máxima.
+- Hierba alucinógena, poción de serenidad y jugos que también dan comida.
 
-## Combate y magia
-- **Dureza de la armadura:** ahora solo reduce el daño extra que te entra por la perforación de armadura.
-- Los hechizos dicen tiempo de lanzamiento y costo de maná, base y efectivo.
-- `/debug magic`: maná infinito y sin descanso entre hechizos.
-
-## Varios
-- Solo se puede levantar a los mobs domesticados.
-- Opción para sacar los corazones que salen al recibir daño.
-- Consejos de la pantalla de carga al día y sin spoilers.
+## Texturas
+- El modpack usa **Klautos Fantasia** si está en `resourcepacks/`. Se baja aparte, desde [Modrinth](https://modrinth.com/resourcepack/klautos-fantasia/version/19.1).
 
 ## Instalación
 Reemplazá `pathofascension-0.1.0.jar` en `mods/` y copiá tu mundo antes.

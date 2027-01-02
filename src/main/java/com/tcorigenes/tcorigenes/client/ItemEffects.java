@@ -3,6 +3,7 @@ package com.tcorigenes.tcorigenes.client;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mojang.datafixers.util.Pair;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -16,6 +17,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -66,7 +69,7 @@ public final class ItemEffects {
             }
             String name = effect.getDisplayName().getString().toLowerCase();
             if (lines.stream().skip(1).noneMatch(line -> line.getString().toLowerCase().contains(name))) {
-                fresh.add(line(part, effect));
+                fresh.add(line(part, effect, percent(event.getItemStack().getItem(), part, effect)));
             }
         }
         int at = 1;
@@ -79,8 +82,20 @@ public final class ItemEffects {
         lines.addAll(at, fresh);
     }
 
-    private static Component line(String[] part, MobEffect effect) {
-        int level = Integer.parseInt(part[2]), ticks = Integer.parseInt(part[3]), percent = Integer.parseInt(part[4]);
+    /** La comida dice ella misma con que frecuencia da cada efecto. */
+    private static int percent(Item item, String[] part, MobEffect effect) {
+        if (part[0].equals("eat") && item.getFoodProperties() != null) {
+            for (Pair<MobEffectInstance, Float> own : item.getFoodProperties().getEffects()) {
+                if (own.getFirst() != null && own.getFirst().getEffect() == effect) {
+                    return Math.round(own.getSecond() * 100.0F);
+                }
+            }
+        }
+        return Integer.parseInt(part[4]);
+    }
+
+    private static Component line(String[] part, MobEffect effect, int percent) {
+        int level = Integer.parseInt(part[2]), ticks = Integer.parseInt(part[3]);
         MutableComponent what = effect.getDisplayName().copy();
         if (level > 1) {
             what.append(" ").append(level <= 10 ? Component.translatable("enchantment.level." + level) : Component.literal(Integer.toString(level)));
