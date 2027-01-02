@@ -34,9 +34,8 @@ public final class ClassSelection {
         player.getCapability(PlayerAbilityLoadoutProvider.ABILITY_LOADOUT_CAPABILITY)
                 .ifPresent(loadout -> loadout.setEquippedAbilityId(
                         classAbility != null && loadout.isUnlocked(classAbility) ? classAbility : null));
-        ItemStack names = new ItemStack(ModItems.COMPENDIUM.get());
-        if (EnderWarriorSize.raceOf(player) == Race.SIERVO_DE_LA_LUNA && !player.getInventory().contains(names)) {
-            player.getInventory().add(names); // la libreta donde anota los nombres arcanos
+        if (EnderWarriorSize.raceOf(player) == Race.SIERVO_DE_LA_LUNA && player.getInventory().countItem(ModItems.COMPENDIUM.get()) == 0) {
+            player.getInventory().add(new ItemStack(ModItems.COMPENDIUM.get())); // la libreta donde anota los nombres arcanos
         }
         if (selectedClass == PlayerClass.GUERRERO_ANIMA) {
             // Espada ligada al alma desde el principio (solo si todavia no la tiene). Demonio, Hereje y Angel

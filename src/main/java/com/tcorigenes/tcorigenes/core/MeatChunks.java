@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.core;
 
+import net.minecraft.world.entity.animal.FlyingAnimal;
 import com.tcorigenes.tcorigenes.item.MeatChunkItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,14 +38,10 @@ public final class MeatChunks {
     private static final float[] SIZES = {0.12F, 0.7F, 3.2F, 14.0F};
     private static final int MOST = 16;
     private static final int[] MEAT = {1, 2, 3, 5, 8};
-    /** Los que nunca: los que ya tienen su cuerpo, los dragones, los jefes y los que no son de carne. Y los que si aunque no sean animales para el juego. */
-    private static final TagKey<EntityType<?>> NEVER = tag("no_meat_chunk"), ALSO = tag("meat_chunk");
+    /** Los que ya tienen su cuerpo, los jefes, los peces que caen enteros y los que no son de carne. */
+    private static final TagKey<EntityType<?>> NEVER = TagKey.create(ForgeRegistries.ENTITY_TYPES.getRegistryKey(), ResourceLocation.fromNamespaceAndPath("tcorigenes", "no_meat_chunk"));
 
     private MeatChunks() {
-    }
-
-    private static TagKey<EntityType<?>> tag(String name) {
-        return TagKey.create(ForgeRegistries.ENTITY_TYPES.getRegistryKey(), ResourceLocation.fromNamespaceAndPath("tcorigenes", name));
     }
 
     public static boolean leaves(Entity entity) {
@@ -55,7 +52,7 @@ public final class MeatChunks {
             return false;
         }
         boolean flesh = animal.getMobType() != MobType.UNDEAD && animal.getMobType() != MobType.ARTHROPOD;
-        return animal.getType().is(ALSO) || flesh && (animal instanceof Animal || animal instanceof WaterAnimal && !(animal instanceof AbstractFish));
+        return flesh && (animal instanceof Animal || animal instanceof WaterAnimal && !(animal instanceof AbstractFish));
     }
 
     private static float bulk(EntityType<?> type) {
@@ -86,6 +83,9 @@ public final class MeatChunks {
         int size = size(type), pieces = count(type);
         ItemStack meat = new ItemStack(size == 0 ? Items.RABBIT : Items.BEEF);
         if (type.create(level) instanceof LivingEntity animal) {
+            if (animal instanceof FlyingAnimal) {
+                meat = new ItemStack(Items.CHICKEN);
+            }
             animal.moveTo(Vec3.atCenterOf(pos));
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, animal).withParameter(LootContextParams.ORIGIN, animal.position())
                     .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(player)).withParameter(LootContextParams.KILLER_ENTITY, player)

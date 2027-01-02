@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.Direction;
 import java.util.HashSet;
 import com.tcorigenes.tcorigenes.faction.ModEntityTypes;
 import java.util.List;
@@ -127,7 +129,11 @@ public class GodProp extends Projectile implements GeoEntity {
 
     private void roundTrip(ServerLevel level, Vec3 speed) {
         Vec3 hand = getOwner().position().add(0.0, getOwner().getBbHeight() * 0.65, 0.0), way = hand.subtract(position());
-        if (!returning && (tickCount > OUTWARD || level.clip(new ClipContext(position(), position().add(speed), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS)) {
+        BlockHitResult wall = level.clip(new ClipContext(position(), position().add(speed), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (!returning && wall.getType() != HitResult.Type.MISS && wall.getDirection() == Direction.UP) { // el piso no la frena: sigue a ras
+            speed = new Vec3(speed.x, 0.0, speed.z);
+            setDeltaMovement(speed);
+        } else if (!returning && (tickCount > OUTWARD || wall.getType() != HitResult.Type.MISS)) {
             returning = true;
             cut.clear();
             level.playSound(null, blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 3.0F, 0.5F);

@@ -213,6 +213,7 @@ final class DeirosFight extends GodFight {
             fly(beside(target, REACH), 0.2);
         }
         swing(level, "deiros", "golpe", t, 17, 22, NEAR, 1.2, foe -> {
+            once(foe); // la onda que sale de ese golpe no lo agarra otra vez
             foe.setSecondsOnFire(5);
             catches(foe, target);
         });

@@ -129,7 +129,7 @@ final class LunaFight extends GodFight {
             sound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 4.0F, 1.2F);
         }
         if (t < 36) {
-            fly(floor(level, beside(target, 3.6)), 0.35);
+            fly(floor(level, beside(target, 4.7)), 0.45); // el borde del circulo que hacen las medialunas
         }
         if (t >= 14 + LAG && t < 31 + LAG && t % 4 == 0) {
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 1.4F);
@@ -154,7 +154,7 @@ final class LunaFight extends GodFight {
             sound(SoundEvents.PHANTOM_BITE, 3.0F, 0.6F);
         }
         for (int from = 9; from <= 21; from += 12) {
-            swing(level, "luna_garras", "garras", t, from, from + 6, 0.6, 0.5, foe -> foe.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1)));
+            swing(level, "luna_garras", "garras", t, from, from + 6, 0.9, 0.5, foe -> foe.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1)));
         }
         return t >= 45;
     }
