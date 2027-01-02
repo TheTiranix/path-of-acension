@@ -81,6 +81,10 @@ public class GodGeoRenderer extends GeoEntityRenderer<GodBossEntity> {
     @Override
     public void render(GodBossEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
         super.render(entity, yaw, partialTick, poseStack, buffers, LightTexture.FULL_BRIGHT);
+        if ("pater_final".equals(entity.look())) {
+            float spread = getGeoModel().getBone("estrellas").map(bone -> bone.getScaleX()).orElse(1.0F) * getGeoModel().getBone("raiz").map(bone -> bone.getScaleX()).orElse(1.0F);
+            Stars.draw(entity, poseStack, buffers, partialTick, spread);
+        }
         Vec3 beam = entity.beam();
         if (!beam.equals(Vec3.ZERO)) {
             boolean moon = "luna".equals(entity.god());
