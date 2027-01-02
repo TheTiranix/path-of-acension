@@ -1,4 +1,12 @@
-# 0.6.0
+# 0.6.0 con losas (versión de prueba)
+
+## Losas en el terreno
+- **El terreno sube de a medio bloque.** Donde el suelo sube un bloque, el escalón de abajo lleva media losa de ese mismo suelo: pasto, tierra, arena, grava, nieve, piedra y los suelos propios de cada dimensión.
+- Está en los biomas de todas las dimensiones, incluido el fondo del agua.
+- Solo cambia las zonas que todavía no exploraste.
+- Las losas se rompen y se ponen como cualquier otra.
+
+Lo demás es igual a la 0.6.0:
 
 ## Dioses
 - **Tres barras de vida:** hay que vaciarlas una por una, y con cada una cambian de etapa. Pater y Deiros: 130, 150 y 200 millones; Meidris, Filis y Luna: 130, 130 y 160; Nythros: 110, 110 y 130.
@@ -41,4 +49,4 @@
 - Consejos de la pantalla de carga al día y sin spoilers.
 
 ## Instalación
-Reemplazá `pathofascension-0.1.0.jar` en `mods/` y copiá tu mundo antes.
+Reemplazá `pathofascension-0.1.0.jar` en `mods/` y **copiá tu mundo antes**: si volvés a la versión sin losas, las que ya se generaron desaparecen.

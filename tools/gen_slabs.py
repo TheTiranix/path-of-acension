@@ -54,7 +54,7 @@ def look(base):
             if value:
                 return value if ':' in value else 'minecraft:' + value
         raise SystemExit(f'{base}: sin textura entre {keys} ({textures})')
-    return model, real('top', 'up', 'end', 'all', 'particle'), real('side', 'north', 'all', 'particle'), real('bottom', 'down', 'end', 'all', 'particle'), real('overlay') if 'overlay' in textures else None
+    return model, real('top', 'up', 'end', 'all', 'particle'), real('side', 'north', 'all', 'particle'), real('bottom', 'down', 'end', 'all', 'particle'), real('overlay', 'side_overlay') if 'overlay' in textures or 'side_overlay' in textures else None
 
 
 def write(path, data):

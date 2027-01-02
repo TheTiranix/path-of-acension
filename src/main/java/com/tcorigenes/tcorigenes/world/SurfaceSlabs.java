@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.fml.ModList;
@@ -111,16 +113,25 @@ public final class SurfaceSlabs {
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         if (level.dimensionType().hasCeiling()) { // con techo hay varios pisos: se buscan todos
-            for (int x = x0; x < x0 + 16; x++) {
-                for (int z = z0; z < z0 + 16; z++) {
-                    boolean open = false;
-                    for (int y = level.getMaxBuildHeight() - 2; y > level.getMinBuildHeight(); y--) {
-                        BlockState state = chunk.getBlockState(at.set(x, y, z));
-                        if (open && !state.isAir()) {
-                            step(level, at, x, y, z, state);
+            boolean[] open = new boolean[256]; // si el bloque de arriba de cada columna es aire
+            for (int s = chunk.getSectionsCount() - 1; s >= 0; s--) {
+                LevelChunkSection section = chunk.getSection(s);
+                if (section.hasOnlyAir()) {
+                    Arrays.fill(open, true);
+                    continue;
+                }
+                int y0 = chunk.getSectionYFromSectionIndex(s) << 4, low = section.maybeHas(BlockState::isAir) ? 0 : 15; // maciza: solo importa su tapa
+                for (int i = 0; i < 256; i++) {
+                    int x = i & 15, z = i >> 4;
+                    boolean air = open[i];
+                    for (int y = 15; y >= low; y--) {
+                        BlockState state = section.getBlockState(x, y, z);
+                        if (air && !state.isAir()) {
+                            step(level, at, x0 + x, y0 + y, z0 + z, state);
                         }
-                        open = state.isAir();
+                        air = state.isAir();
                     }
+                    open[i] = air;
                 }
             }
             return;
