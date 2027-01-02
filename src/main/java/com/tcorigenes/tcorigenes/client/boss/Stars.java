@@ -49,7 +49,7 @@ final class Stars extends RenderStateShard {
             // titila rapido y desparejo, late lento y cada tanto destella
             float flicker = 0.82F + 0.10F * Mth.sin(time * (0.9F + i * 0.13F) + i) + 0.08F * Mth.sin(time * (2.3F - i * 0.07F)), beat = 0.5F + 0.5F * Mth.sin(time * (0.05F + i * 0.004F) + i * 2.1F);
             float flash = (float) Math.pow(Math.max(0.0F, Mth.sin(time * 0.021F + i * 1.9F)), 40.0), bright = Mth.clamp((0.45F + 0.55F * beat) * flicker + flash, 0.0F, 1.0F);
-            float size = (i % 4 == 0 ? 1.5F : i % 4 == 1 ? 1.1F : 0.75F) * god.size() * Math.min(1.0F, spread) * (0.8F + 0.25F * beat + 0.9F * flash);
+            float size = (i % 4 == 0 ? 2.6F : i % 4 == 1 ? 1.9F : 1.3F) * god.size() * Math.min(1.0F, spread) * (0.8F + 0.25F * beat + 0.9F * flash);
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);
             pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
