@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Agustin (TheTiranix). All rights reserved. See LICENSE.txt.
 package com.tcorigenes.tcorigenes.boss;
 
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import com.tcorigenes.tcorigenes.favor.Deity;
 import com.tcorigenes.tcorigenes.hell.MazoItem;
 import java.util.EnumSet;
@@ -78,6 +80,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<String> POSE = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Vector3f> BEAM = SynchedEntityData.defineId(GodBossEntity.class, EntityDataSerializers.VECTOR3);
     private static final String STAGE_KEY = "pa_etapa";
+    /** La vida de cada barra. */
+    private static final Map<String, double[]> BARS = Map.of("pater", new double[] {130.0E6, 150.0E6, 200.0E6}, "deiros", new double[] {130.0E6, 150.0E6, 200.0E6},
+            "meidris", new double[] {130.0E6, 130.0E6, 160.0E6}, "filis", new double[] {130.0E6, 130.0E6, 160.0E6}, "luna", new double[] {130.0E6, 130.0E6, 160.0E6},
+            "nythros", new double[] {110.0E6, 110.0E6, 130.0E6});
+    /** El tope de vida del juego (y el que le deja AttributeFix, un millon) no alcanza. */
+    private static final double CEILING = 1.0E9;
     /** Los golpes de cada modelo: los dispara el servidor (play) y vuelve solo a la postura. */
     private static final Map<String, String[]> ACTS = Map.ofEntries(
             entry("deiros", new String[] {"tajo", "golpe", "garra", "orbe", "rugido"}), entry("deiros_final", new String[] {"rayo", "plumas", "espadazo", "grito"}),
@@ -129,6 +137,16 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.xpReward = 1000;
         this.setNoGravity(true);
         this.setPersistenceRequired();
+        if (this.fight != null) {
+            raiseCeiling();
+            stage(0);
+        }
+    }
+
+    private static void raiseCeiling() {
+        if (Attributes.MAX_HEALTH instanceof RangedAttribute health && health.getMaxValue() < CEILING) {
+            ObfuscationReflectionHelper.setPrivateValue(RangedAttribute.class, health, CEILING, "f_22308_"); // maxValue
+        }
     }
 
     private static BossEvent.BossBarColor colorOf(String god) {
@@ -162,6 +180,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
     void stage(int stage) {
         this.entityData.set(STAGE, stage);
         getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(last() ? GIANT_SIGHT : SIGHT);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(BARS.get(this.god)[Math.min(stage, GodFight.LAST)]);
+        super.setHealth(getMaxHealth());
         this.bossEvent.setName(title());
     }
 
@@ -192,7 +212,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     /** En la ultima etapa. */
     public boolean last() {
-        return this.fight != null && stage() >= this.fight.ends().length;
+        return this.fight != null && stage() >= GodFight.LAST;
     }
 
     /** Cuantas veces el tamaño de su modelo. */
@@ -269,18 +289,20 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        stage(tag.getInt(STAGE_KEY)); // antes que la vida: segun la etapa hasta donde puede bajar
+        if (this.fight != null) {
+            stage(Math.min(tag.getInt(STAGE_KEY), GodFight.LAST)); // antes que la vida: cada etapa tiene la suya
+        }
         super.readAdditionalSaveData(tag);
     }
 
-    /** Un golpe no se puede saltear una etapa: la vida se frena donde empieza la siguiente. */
+    /** Un golpe no se puede saltear una etapa: con la barra vacia no muere, pasa a la siguiente. */
     @Override
     public void setHealth(float health) {
-        if (this.fight == null || this.condemned || level().isClientSide || health >= this.fight.floor()) {
+        if (this.fight == null || this.condemned || level().isClientSide || last() || health > 0.0F) { // en la ultima no hay siguiente: un golpe de mas (vida negativa) lo mata
             super.setHealth(health);
             return;
         }
-        super.setHealth(Math.max(this.fight.floor(), 1.0F));
+        super.setHealth(1.0F);
         this.fight.advance();
     }
 
@@ -389,7 +411,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 5_000_000.0) // son dioses: millones de vida (AttributeFix sube el tope de vida)
+                .add(Attributes.MAX_HEALTH, 5_000_000.0) // la de Tempo; los demas, la de cada barra (BARS)
                 .add(Attributes.ATTACK_DAMAGE, 500.0)
                 .add(Attributes.ARMOR, 30.0)
                 .add(Attributes.FOLLOW_RANGE, SIGHT)

@@ -14,16 +14,10 @@ import net.minecraft.world.phys.Vec3;
  * y es un coloso: desde el pecho tira un rayo de luz de luna.
  */
 final class LunaFight extends GodFight {
-    private static final float[] ENDS = {0.4F};
     private Vec3 aim = Vec3.ZERO;
 
     LunaFight(GodBossEntity god) {
         super(god);
-    }
-
-    @Override
-    float[] ends() {
-        return ENDS;
     }
 
     @Override
@@ -33,7 +27,7 @@ final class LunaFight extends GodFight {
 
     @Override
     Move change(int next) {
-        return this::swallow;
+        return next == LAST ? this::swallow : this::rage;
     }
 
     /** Se le abre el pecho y la luna de atras le entra; todo se oscurece. */
@@ -80,7 +74,7 @@ final class LunaFight extends GodFight {
             rest = 26;
             return distance < 26.0 && roll < 4 ? this::claws : roll < 6 ? this::moonbeam : roll < 8 ? this::crescents : this::moonfall;
         }
-        rest = 18;
+        rest = god.stage() == 1 ? 12 : 18;
         if (distance < 7.0) {
             return roll < 6 ? this::whirl : this::hands;
         }

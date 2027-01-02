@@ -14,16 +14,10 @@ import net.minecraft.world.phys.Vec3;
  * es un arbol enorme, lento, que todavia sostiene el arco.
  */
 final class MeidrisFight extends GodFight {
-    private static final float[] ENDS = {0.4F};
     private Vec3 aim = Vec3.ZERO;
 
     MeidrisFight(GodBossEntity god) {
         super(god);
-    }
-
-    @Override
-    float[] ends() {
-        return ENDS;
     }
 
     @Override
@@ -33,7 +27,7 @@ final class MeidrisFight extends GodFight {
 
     @Override
     Move change(int next) {
-        return this::root;
+        return next == LAST ? this::root : this::rage;
     }
 
     /** Las ramas la levantan y la tapan; en su lugar crece el arbol. */
@@ -93,7 +87,7 @@ final class MeidrisFight extends GodFight {
             rest = 26;
             return distance < 26.0 && roll < 4 ? this::claw : roll < 6 ? this::rings : roll < 8 ? this::volley : this::leaves;
         }
-        rest = 16;
+        rest = god.stage() == 1 ? 11 : 16;
         if (distance < 6.0) {
             return roll < 6 ? this::leap : this::sweep;
         }

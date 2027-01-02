@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
  * redimio, juntos en un solo cuerpo.
  */
 final class FilisFight extends GodFight {
-    private static final float[] ENDS = {0.4F};
     /** Cuanto recupera cada vez, de su vida, y cuantos ticks pasan hasta que puede de nuevo. */
     private static final float MEND = 0.02F;
     private static final int MEND_COOLDOWN = 600;
@@ -26,18 +25,13 @@ final class FilisFight extends GodFight {
     }
 
     @Override
-    float[] ends() {
-        return ENDS;
-    }
-
-    @Override
     String idlePose() {
         return "parado";
     }
 
     @Override
     Move change(int next) {
-        return this::gather;
+        return next == LAST ? this::gather : this::rage;
     }
 
     /** Todos los que redimio salen a la vez. */
@@ -82,10 +76,10 @@ final class FilisFight extends GodFight {
         double distance = god.distanceTo(target);
         int roll = random.nextInt(10);
         if (god.last()) {
-            rest = 26;
+            rest = 64;
             return distance < 26.0 && roll < 3 ? this::clap : distance < 34.0 && roll < 5 ? this::wail : roll < 7 ? this::grasp : roll < 9 ? this::thistle : this::wheels;
         }
-        rest = 16;
+        rest = god.stage() == 1 ? 32 : 42;
         if (god.tickCount >= nextMend && god.getHealth() < god.getMaxHealth() * 0.9F) {
             nextMend = god.tickCount + MEND_COOLDOWN;
             return this::mend;

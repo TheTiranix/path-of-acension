@@ -52,8 +52,8 @@ abstract class GodFight {
         this.random = god.getRandom();
     }
 
-    /** Con que parte de la vida termina cada etapa, de la primera en adelante. */
-    abstract float[] ends();
+    /** Cada dios tiene tres barras de vida, una por etapa: la ultima es su forma verdadera. */
+    static final int LAST = 2;
 
     /** Empieza la etapa siguiente; mientras dura el movimiento que devuelve no se lo puede lastimar. */
     abstract Move change(int next);
@@ -86,16 +86,31 @@ abstract class GodFight {
         return changing;
     }
 
-    /** La vida que no puede bajar de un golpe: ahi empieza la etapa siguiente. */
-    final float floor() {
-        return god.stage() < ends().length ? ends()[god.stage()] * god.getMaxHealth() : 0.0F;
-    }
-
+    /** Se le vacio una barra. */
     final void advance() {
         if (!changing) {
             changing = true;
             begin(change(god.stage() + 1));
         }
+    }
+
+    /** El mismo cuerpo, mas enojado: lo que hace entre la primera barra y la segunda el que no cambia de forma hasta el final. */
+    protected final boolean rage(ServerLevel level, LivingEntity target, int t) {
+        if (t == 0) {
+            god.pose("estallar");
+            sound(SoundEvents.WITHER_HURT, 6.0F, 0.5F);
+        }
+        particles(level, ParticleTypes.END_ROD, point(0.0, 5.0, 0.0), 4 + t / 4, 0.8 + t * 0.04, 0.1);
+        if (t == 44) {
+            god.stage(god.stage() + 1);
+            god.pose(idlePose());
+            sound(SoundEvents.TOTEM_USE, 6.0F, 0.5F);
+            particles(level, ParticleTypes.EXPLOSION, point(0.0, 5.0, 0.0), 16, 3.0, 0.0);
+            for (LivingEntity foe : foes(level, god.position(), 14.0)) {
+                push(foe, foe.position().subtract(god.position()).multiply(1.0, 0.0, 1.0).normalize().scale(1.6).add(0.0, 0.4, 0.0));
+            }
+        }
+        return t >= 58;
     }
 
     protected final void begin(Move next) {

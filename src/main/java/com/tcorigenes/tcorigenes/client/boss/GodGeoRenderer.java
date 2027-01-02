@@ -56,13 +56,18 @@ public class GodGeoRenderer extends GeoEntityRenderer<GodBossEntity> {
 
         /** Deiros se va volviendo una amalgama de negro, rojo, violeta y naranja, con los ojos cada vez mas rojos; a Meidris la piel se le hace corteza. */
         private static String skin(GodBossEntity god) {
-            float life = god.getHealth() / god.getMaxHealth();
+            float worn = worn(god);
             return switch (god.look()) {
-                case "deiros" -> life > 0.8F ? "" : life > 0.6F ? "_1" : life > 0.42F ? "_2" : "_3";
-                case "meidris" -> life > 0.8F ? "" : life > 0.6F ? "_1" : "_2";
+                case "deiros" -> worn < 0.45F ? "" : worn < 0.95F ? "_1" : worn < 1.5F ? "_2" : "_3";
+                case "meidris" -> worn < 0.35F ? "" : worn < 0.8F ? "_1" : "_2";
                 default -> "";
             };
         }
+    }
+
+    /** Cuantas barras de vida lleva perdidas: 0 recien llegado, 1.5 por la mitad de la segunda. */
+    private static float worn(GodBossEntity god) {
+        return god.stage() + 1.0F - god.getHealth() / god.getMaxHealth();
     }
 
     /** Son dioses: se ven igual de iluminados de noche y en cuevas. */
@@ -126,7 +131,7 @@ public class GodGeoRenderer extends GeoEntityRenderer<GodBossEntity> {
         }
         if ("meidris".equals(god.look())) { // el pelo se le va estirando en ramas
             for (int i = 1; i <= 4; i++) {
-                show(model, "rama_" + i, god.getHealth() < god.getMaxHealth() * (1.0F - 0.12F * i));
+                show(model, "rama_" + i, worn(god) > 0.2F * i);
             }
         }
         super.preRender(pose, god, model, buffers, buffer, isReRender, partialTick, light, overlay, red, green, blue, alpha);

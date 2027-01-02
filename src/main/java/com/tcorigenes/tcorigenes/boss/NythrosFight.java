@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
  * abre los ojos, primero los de la cara y enseguida los de todo el cuerpo, y al final es una maraña de sombras.
  */
 final class NythrosFight extends GodFight {
-    private static final float[] ENDS = {0.65F, 0.3F};
     /** Entre una esquivada y la siguiente. */
     private static final int DODGE = 50;
     private int dodged;
@@ -30,11 +29,6 @@ final class NythrosFight extends GodFight {
     }
 
     @Override
-    float[] ends() {
-        return ENDS;
-    }
-
-    @Override
     String idlePose() {
         return god.last() ? "flotar" : "parado";
     }
@@ -43,7 +37,7 @@ final class NythrosFight extends GodFight {
 
     @Override
     Move change(int next) {
-        return next == ENDS.length ? this::unravel : this::awaken;
+        return next == LAST ? this::unravel : this::awaken;
     }
 
     /** Se envuelve en las alas, abre los ojos de la cara y despues los del cuerpo. */

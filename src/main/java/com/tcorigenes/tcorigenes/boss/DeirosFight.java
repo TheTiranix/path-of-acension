@@ -17,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
  * sigue pegandote en el aire.
  */
 final class DeirosFight extends GodFight {
-    private static final float[] ENDS = {0.6F, 0.25F};
     /** Donde queda el agarrado respecto de Deiros con la postura "sostener" (izquierda, arriba, adelante). */
     private static final Vec3 HAND = new Vec3(1.5, 6.0, 5.4);
     /** El centro del ojo, arriba de sus pies. */
@@ -38,11 +37,6 @@ final class DeirosFight extends GodFight {
     }
 
     @Override
-    float[] ends() {
-        return ENDS;
-    }
-
-    @Override
     String idlePose() {
         return god.last() ? "flotar" : "parado";
     }
@@ -57,7 +51,7 @@ final class DeirosFight extends GodFight {
     @Override
     Move change(int next) {
         quit();
-        return next == ENDS.length ? this::burst : this::beheaded;
+        return next == LAST ? this::burst : this::beheaded;
     }
 
     /** Le cortan la cabeza, que rueda; del cuello en llamas salen dos. */
@@ -376,17 +370,16 @@ final class DeirosFight extends GodFight {
         return false;
     }
 
-    /** Cuerpo a cuerpo en el aire: lo cruza, le pega y lo manda para otro lado antes de que caiga. Un golpe a tiempo le corta el suyo. */
+    /** Cuerpo a cuerpo, volando: lo cruza y le pega, sin sostenerlo. El otro cae y se mueve como quiera, y el lo sigue hasta el piso. Un golpe a tiempo le corta el suyo. */
     private boolean duel(ServerLevel level, LivingEntity target, int t) {
         god.pose("rafaga");
         god.noPhysics = true;
-        target.fallDistance = 0.0F;
-        if (!playing(target) || t >= 156 || t > 30 && target.onGround()) {
-            target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 240, 0));
+        target.fallDistance = 0.0F; // lo tiro el: la caida no lo mata
+        if (!playing(target) || t >= 156) {
             return true;
         }
         int beat = t % 13;
-        Vec3 chest = target.getBoundingBox().getCenter().add(0.0, -5.5, 0.0);
+        Vec3 chest = target.position().add(0.0, target.onGround() ? 0.0 : -4.6, 0.0);
         if (beat == 0) {
             double a = random.nextDouble() * Math.PI * 2.0;
             aim = new Vec3(Math.cos(a), 0.0, Math.sin(a));
@@ -399,12 +392,11 @@ final class DeirosFight extends GodFight {
             if (god.tickCount < parried) { // se le adelanto
                 sound(SoundEvents.SHIELD_BLOCK, 3.0F, 0.6F);
                 particles(level, ParticleTypes.CRIT, target.getEyePosition(), 30, 0.6, 0.4);
-                push(target, target.getDeltaMovement().multiply(0.5, 0.0, 0.5).add(0.0, 0.5, 0.0));
             } else if (god.position().distanceTo(target.position()) < 11.0) {
                 hit(target, 0.25);
                 sound(SoundEvents.PLAYER_ATTACK_STRONG, 3.0F, 0.5F);
                 particles(level, ParticleTypes.SWEEP_ATTACK, target.getBoundingBox().getCenter(), 3, 0.6, 0.0);
-                push(target, aim.scale(-1.5).add(0.0, 0.52, 0.0));
+                push(target, target.getDeltaMovement().add(aim.scale(-0.5)));
             }
         }
         return false;

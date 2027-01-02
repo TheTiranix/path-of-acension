@@ -193,6 +193,7 @@ public class ArchangelEntity extends PathfinderMob implements GeoEntity {
         if (source.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
             GateGuards.offend(player);
             setTarget(player);
+            GateGuards.alert(this, player);
         }
         return super.hurt(source, amount);
     }

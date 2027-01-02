@@ -47,6 +47,9 @@ public final class GateGuards {
     private static final class Visit {
         private int warned, talk;
         private long grudge = Long.MIN_VALUE;
+        /** Cuantos bajaron del cielo por el, y cuando: vencidos esos dos, no baja otro por un dia. */
+        private int sent;
+        private long sentAt;
         private boolean greeted, hunted;
     }
 
@@ -75,6 +78,15 @@ public final class GateGuards {
 
     static void offend(ServerPlayer player) {
         of(player).grudge = player.level().getGameTime() + GRUDGE;
+    }
+
+    /** Pelear con uno es pelear con todos los que lo ven. */
+    static void alert(ArchangelEntity struck, ServerPlayer player) {
+        for (ArchangelEntity guard : struck.level().getEntitiesOfClass(ArchangelEntity.class, struck.getBoundingBox().inflate(90.0))) {
+            if (guard.getTarget() == null) {
+                guard.setTarget(player);
+            }
+        }
     }
 
     static void fallen(ArchangelEntity guard, ServerLevel level) {
@@ -189,7 +201,12 @@ public final class GateGuards {
             visit.hunted = true;
             say(player, speaker(level, player), "castigo." + pick(player, 2));
         }
-        for (; after < 2; after++) { // lejos de las puertas bajan del cielo
+        if (visit.sent > 0 && level.getGameTime() - visit.sentAt > FALLEN) {
+            visit.sent = 0;
+        }
+        for (; after < 2 && visit.sent < 2; after++) { // lejos de las puertas bajan del cielo
+            visit.sent++;
+            visit.sentAt = level.getGameTime();
             double angle = player.getRandom().nextDouble() * Math.PI * 2;
             Vec3 at = player.position().add(16.0 * Math.cos(angle), 10.0, 16.0 * Math.sin(angle));
             ArchangelEntity guard = create(level, at, Component.translatable("entity.tcorigenes.arcangel"));

@@ -47,10 +47,10 @@ public final class GodBars {
         }
         event.setCanceled(true);
         event.setIncrement(FRAME / 2 + GAP);
-        draw(event.getGuiGraphics(), texture, boss, event.getWindow().getGuiScaledWidth() / 2, event.getY() - 10);
+        draw(event.getGuiGraphics(), texture, name.getKey().endsWith(".1") ? 1 : name.getKey().endsWith(".2") ? 2 : 0, boss, event.getWindow().getGuiScaledWidth() / 2, event.getY() - 10);
     }
 
-    private static void draw(GuiGraphics graphics, ResourceLocation texture, LerpingBossEvent boss, int middle, int top) {
+    private static void draw(GuiGraphics graphics, ResourceLocation texture, int stage, LerpingBossEvent boss, int middle, int top) {
         long now = Util.getMillis();
         float life = boss.getProgress(), passed = Mth.clamp((now - last) / 1000.0F, 0.0F, 0.1F);
         last = now;
@@ -71,6 +71,14 @@ public final class GodBars {
         graphics.blit(texture, 0, 0, 0.0F, 0.0F, WIDTH, FRAME, WIDTH, HEIGHT);
         graphics.pose().popPose();
         graphics.drawCenteredString(Minecraft.getInstance().font, boss.getName(), middle, top + FRAME / 2 + 1, 0xFFE8D8);
+        int width = Minecraft.getInstance().font.width(boss.getName()) / 2 + 10;
+        for (int i = 0; i < 3; i++) { // un rombo por barra de vida que le queda
+            int x = middle + width + i * 9, y = top + FRAME / 2 + 5;
+            for (int k = -3; k <= 3; k++) {
+                int half = 3 - Math.abs(k);
+                graphics.fill(x - half, y + k, x + half + 1, y + k + 1, i >= stage ? 0xFFFFD27A : 0xFF3A2C2C);
+            }
+        }
     }
 
     private static void strip(GuiGraphics graphics, ResourceLocation texture, int row, float part) {

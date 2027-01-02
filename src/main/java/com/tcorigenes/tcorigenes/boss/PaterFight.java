@@ -13,15 +13,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pater. Dos espadas, los rayos de siempre y, con la mano derecha en alto, una lluvia de espadas de luz. Al final el cuerpo se le abre en una maraña de galaxias con muchos brazos. */
 final class PaterFight extends GodFight {
-    private static final float[] ENDS = {0.4F};
 
     PaterFight(GodBossEntity god) {
         super(god);
-    }
-
-    @Override
-    float[] ends() {
-        return ENDS;
     }
 
     @Override
@@ -31,7 +25,7 @@ final class PaterFight extends GodFight {
 
     @Override
     Move change(int next) {
-        return this::unfold;
+        return next == LAST ? this::unfold : this::rage;
     }
 
     private boolean unfold(ServerLevel level, LivingEntity target, int t) {
@@ -70,10 +64,10 @@ final class PaterFight extends GodFight {
         double distance = god.distanceTo(target);
         int roll = random.nextInt(10);
         if (god.last()) {
-            rest = 28;
+            rest = 66;
             return roll < 4 && distance < 25.0 ? this::scissors : roll < 6 ? this::comets : roll < 8 ? this::swords : this::supernova;
         }
-        rest = 20;
+        rest = god.stage() == 1 ? 34 : 46;
         if (distance > 9.0) {
             return roll < 4 ? this::swords : roll < 7 ? this::bolts : this::whirl;
         }
